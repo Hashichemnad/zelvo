@@ -89,8 +89,16 @@ internal sealed class FakeKeycloakAdmin : IKeycloakAdmin
     /// <summary>Task M2: passwords the fake realm's policy refuses (shorter than this).</summary>
     public int MinimumPasswordLength { get; set; } = 12;
 
-    public Task SetPasswordAsync(string realm, string subject, string password, CancellationToken cancellationToken)
+    /// <summary>Task M3: how long setting a password takes, so concurrent requests overlap.</summary>
+    public TimeSpan PasswordDelay { get; set; }
+
+    public async Task SetPasswordAsync(string realm, string subject, string password, CancellationToken cancellationToken)
     {
+        if (PasswordDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(PasswordDelay, cancellationToken);
+        }
+
         if (password.Length < MinimumPasswordLength)
         {
             throw new KeycloakAdminException("Keycloak refused PUT reset-password with 400: invalidPasswordMinLengthMessage", System.Net.HttpStatusCode.BadRequest);
@@ -100,8 +108,6 @@ internal sealed class FakeKeycloakAdmin : IKeycloakAdmin
         {
             PasswordCalls.Add((realm, subject, password));
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>Task J3: passkey settings applied per realm.</summary>
