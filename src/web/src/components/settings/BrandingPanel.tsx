@@ -231,7 +231,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
           const image = settings.images[camel(slot)] ?? null;
           const src = brandingImagePath(tenant, slot, image?.url);
           return (
-            <li key={slot} className="space-y-2 rounded-md border border-line p-3" data-testid={`branding-image-${slot}`}>
+            <li key={slot} className="min-w-0 space-y-2 rounded-md border border-line p-3" data-testid={`branding-image-${slot}`}>
               <h3 className="font-semibold">{t(`images.slots.${slot}`)}</h3>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {src && image?.scanStatus !== "Pending" && <img src={src} alt={t("images.previewAlt", { name: t(`images.slots.${slot}`) })} className="max-h-24 w-auto" />}
@@ -240,7 +240,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
               <label className="block text-sm">
                 <span className="font-semibold">{t("images.choose")}</span>
                 <input type="file" accept={slot === "Favicon" ? ".png,.jpg,.jpeg,.webp,.ico" : slot === "AppIcon" ? ".png" : ".png,.jpg,.jpeg,.webp"} disabled={busy !== null}
-                  onChange={(e) => void upload(slot, e.target.files?.[0])} className="block text-sm" />
+                  onChange={(e) => void upload(slot, e.target.files?.[0])} className="block w-full max-w-full text-sm" />
               </label>
               {image && <button type="button" onClick={() => void remove(slot)} className="text-sm font-semibold text-bad underline">{t("images.remove")}</button>}
             </li>
