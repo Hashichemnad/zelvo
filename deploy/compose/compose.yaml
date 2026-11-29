@@ -435,6 +435,10 @@ services:
         Identity__PublicUrl: http://localhost:${KEYCLOAK_PORT:-8180}
         Identity__InternalUrl: http://keycloak:8080
         Identity__ProvisionerClientSecret: ${KEYCLOAK_PROVISIONER_SECRET:?set in .env}
+        # Task M3: at most this many sign-in sessions per person (installations: 5). Development and
+        # demo accounts are shared by many people and by the end-to-end tests running in parallel,
+        # so they get more; a sixth session would end another test's or presenter's session.
+        Identity__MaxSessionsPerPerson: ${ZELVO_MAX_SESSIONS_PER_PERSON:-50}
         # Task M3: the optional breached-password check (needs internet; off unless set to true).
         Identity__BreachedPasswords__Enabled: ${ZELVO_BREACHED_PASSWORD_CHECK:-false}
         Identity__BreachedPasswords__Token: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
