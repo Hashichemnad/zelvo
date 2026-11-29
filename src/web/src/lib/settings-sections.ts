@@ -6,6 +6,7 @@ export interface SettingsSection {
   /** Key under `settings.sections` in the translation files. */
   key:
     | "language"
+    | "eventRules"
     | "branding"
     | "signIn"
     | "users"
@@ -97,6 +98,8 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "problems", href: "/settings/problems", permission: "problems.manage" },
   // Task H3: the risk questionnaire, approval paths, blackout periods and standard changes (module 17).
   { key: "changes", href: "/settings/changes", permission: "changes.manage" },
+  // Task N1: event rules and the grouping of alerts (module 22).
+  { key: "eventRules", href: "/settings/event-rules", permission: "events.manage" },
   // Task K2: custom record types on the ticket core (module 20).
   { key: "recordTypes", href: "/settings/record-types", permission: "recordtypes.manage" },
   // Task K3: the low-code app builder and data lists (module 20).

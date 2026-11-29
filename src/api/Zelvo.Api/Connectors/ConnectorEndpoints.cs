@@ -13,6 +13,8 @@ using Zelvo.Connectors;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Connectors;
+using Zelvo.Data.Events;
+using Zelvo.Data.Localization;
 using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
 using Zelvo.Secrets;
@@ -101,7 +103,7 @@ internal static partial class ConnectorEndpoints
             .Produces<IReadOnlyList<MonitoringSourceResponse>>();
         sources.MapPost("/", CreateSourceAsync)
             .WithName("CreateMonitoringSource")
-            .WithSummary("Adds a source: Prometheus Alertmanager, or any JSON with a field mapping (presets for Zabbix and Datadog). The token is shown once; only its hash is kept. Needs connectors.manage; audited.")
+            .WithSummary("Adds a source: Prometheus Alertmanager, any JSON with a field mapping (presets for Zabbix and Datadog), emails of an Alerts mailbox with parsing rules per sender, or Zelvo's events API. The token is shown once; only its hash is kept. Unless createRule is false, an event rule that raises incidents for the source's alerts (with the given group, category, location and closing on clear) is added too. Needs connectors.manage; audited.")
             .RequirePermission(Permissions.ConnectorsManage)
             .Produces<MonitoringSourceCreated>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
@@ -129,9 +131,9 @@ internal static partial class ConnectorEndpoints
 
         group.MapPost("/hooks/monitoring/{id:guid}", ReceiveAlertsAsync).WithTags("Connectors").RequireTenant()
             .WithName("ReceiveMonitoringAlerts")
-            .WithSummary("Alerts from a monitoring tool, with the source's token as Authorization: Bearer or ?token=. New alerts raise incidents, repeats add to them, cleared alerts add a note and, when the source says so, resolve them.")
+            .WithSummary("Alerts from a monitoring tool, with the source's token as Authorization: Bearer or ?token=. Alerts are deduplicated, grouped with related alerts and handled by the event rules (task N1): an incident, a note on the group's incident, a notification or nothing; cleared alerts clear their group, whose incident the rule may resolve.")
             .AllowAnonymousAccess()
-            .Produces<AlertOutcome>(StatusCodes.Status202Accepted);
+            .Produces<Events.AlertOutcome>(StatusCodes.Status202Accepted);
         return group;
     }
 
@@ -404,6 +406,11 @@ internal static partial class ConnectorEndpoints
     internal static async Task<IResult> CreateSourceAsync(
         MonitoringSourceRequest request, ZelvoDbContext db, Zelvo.Channels.ChannelOptions options, ITenantContext tenant, CancellationToken cancellationToken)
     {
+        if (await RuleTargetsProblemAsync(request, db, cancellationToken) is { } targets)
+        {
+            return targets;
+        }
+
         var token = NewToken();
         var source = new MonitoringSource { Name = string.Empty, TokenHash = AlertIntake.Hash(token) };
         if (await ApplySourceAsync(source, request, db, creating: true, cancellationToken) is { } problem)
@@ -414,6 +421,20 @@ internal static partial class ConnectorEndpoints
         var account = await SystemAccounts.CreateAsync(db, "monitoring", source.Name, cancellationToken);
         source.SystemUserId = account.Id;
         db.MonitoringSources.Add(source);
+        if (request.CreateRule != false)
+        {
+            // Task N1: what E7 did for every new alert, as the source's own event rule (editable in Settings → Event rules).
+            var position = await db.EventRules.Select(r => (int?)r.Position).MaxAsync(cancellationToken) ?? 0;
+            db.EventRules.Add(new Data.Events.EventRule
+            {
+                Name = new LocalizedText(Cut($"Alerts of {source.Name}", Data.Events.EventRule.NameMaxLength), Cut($"تنبيهات {source.Name}", Data.Events.EventRule.NameMaxLength)),
+                Position = position + 1,
+                Conditions = Events.EventConditions.Write([new Zelvo.Workflows.Rules.WorkflowCondition { Field = Events.EventConditions.Source, Op = "in", Value = new JsonArray(source.Id.ToString()) }]),
+                Action = Data.Events.EventRuleAction.CreateIncident,
+                GroupId = NullIfEmpty(request.GroupId), CategoryId = NullIfEmpty(request.CategoryId), LocationId = NullIfEmpty(request.LocationId), CloseOnClear = request.ResolveOnClear ?? false,
+            });
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Created($"/api/v1/monitoring/sources/{source.Id}", new MonitoringSourceCreated(MonitoringSourceResponse.From(source, options, tenant.Slug!), token));
     }
@@ -476,12 +497,15 @@ internal static partial class ConnectorEndpoints
         var alerts = db.MonitoringAlerts.AsNoTracking().Where(a => a.SourceId == id);
         var total = await alerts.LongCountAsync(cancellationToken);
         var page = await alerts.OrderByDescending(a => a.LastSeenAt).Skip(query.Skip).Take(query.Size)
-            .Join(db.Tickets.AsNoTracking(), a => a.TicketId, t => t.Id, (a, t) => new MonitoringAlertResponse(a.Id, a.Key, a.State, a.Count, a.FirstSeenAt, a.LastSeenAt, t.Id, t.Number, t.Title, t.State))
+            .GroupJoin(db.Tickets.AsNoTracking(), a => a.TicketId, t => t.Id, (a, t) => new { a, t })
+            .SelectMany(x => x.t.DefaultIfEmpty(), (x, t) => new MonitoringAlertResponse(
+                x.a.Id, x.a.Key, x.a.State, x.a.Summary, x.a.Severity, x.a.Count, x.a.FirstSeenAt, x.a.LastSeenAt, x.a.GroupId, t == null ? null : t.Id, t == null ? null : t.Number,
+                t == null ? null : t.Title, t == null ? null : t.State))
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(new PageResult<MonitoringAlertResponse>(page, query.Number, query.Size, total));
     }
 
-    internal static async Task<IResult> ReceiveAlertsAsync(Guid id, HttpRequest request, ZelvoDbContext db, AlertIntake intake, CancellationToken cancellationToken)
+    internal static async Task<IResult> ReceiveAlertsAsync(Guid id, HttpRequest request, ZelvoDbContext db, Events.EventEngine engine, CancellationToken cancellationToken)
     {
         var source = await db.MonitoringSources.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
         var given = request.Headers.Authorization.ToString() is { } header && header.StartsWith("Bearer ", StringComparison.Ordinal) ? header[7..].Trim() : request.Query["token"].ToString();
@@ -493,7 +517,7 @@ internal static partial class ConnectorEndpoints
 
         if (!source.Active)
         {
-            return TypedResults.Accepted((string?)null, new AlertOutcome(0, 0, 0, 0));
+            return TypedResults.Accepted((string?)null, new Events.AlertOutcome(0, 0, 0, 0));
         }
 
         JsonNode? payload;
@@ -511,7 +535,20 @@ internal static partial class ConnectorEndpoints
             return ApiProblem.Create(StatusCodes.Status400BadRequest, "bad-request", "Send the alert as JSON.");
         }
 
-        return TypedResults.Accepted((string?)null, await intake.ProcessAsync(source, payload, cancellationToken));
+        if (source.Format is AlertFormat.Email)
+        {
+            return ApiProblem.Create(StatusCodes.Status400BadRequest, "source-format", "This source reads emails; it takes no webhook calls.");
+        }
+
+        // The events API's own format is read like a generic mapping with Zelvo's field names.
+        var mapping = source.Format switch
+        {
+            AlertFormat.Api => Events.EventApi.Mapping,
+            AlertFormat.Alertmanager => AlertMapping.Alertmanager,
+            _ => AlertMapping.Read(source.Mapping),
+        };
+        var alerts = AlertNormaliser.Read(source.Format == AlertFormat.Api ? AlertFormat.Generic : source.Format, mapping, payload);
+        return TypedResults.Accepted((string?)null, await engine.ProcessAsync(source, alerts, cancellationToken));
     }
 
     // Checks the request and applies it; returns a problem or null.
@@ -754,32 +791,36 @@ internal static partial class ConnectorEndpoints
 
             source.Mapping = mapping.Write();
         }
-        else if (creating && source.Format == AlertFormat.Generic)
+        else if (creating && source.Format is AlertFormat.Generic or AlertFormat.Email)
         {
             return UserEndpoints.Validation("mapping", "Choose a preset or map the alert's fields.");
         }
 
-        source.ResolveOnClear = request.ResolveOnClear ?? source.ResolveOnClear;
         source.Active = request.Active ?? source.Active;
-        if (request.CategoryId is not null || request.GroupId is not null || request.LocationId is not null || creating)
+        if (source.Format == AlertFormat.Email)
         {
-            source.CategoryId = request.CategoryId == Guid.Empty ? null : request.CategoryId ?? source.CategoryId;
-            source.GroupId = request.GroupId == Guid.Empty ? null : request.GroupId ?? source.GroupId;
-            source.LocationId = request.LocationId == Guid.Empty ? null : request.LocationId ?? source.LocationId;
-            if (source.CategoryId is { } category && !await db.Categories.AnyAsync(c => c.Id == category, cancellationToken))
+            if (request.MailboxId is { } mailboxId)
             {
-                return UserEndpoints.Validation("categoryId", "Choose one of the tenant's categories.");
-            }
+                if (!await db.Mailboxes.AnyAsync(m => m.Id == mailboxId && m.Purpose == Data.Channels.MailboxPurpose.Alerts, cancellationToken))
+                {
+                    return UserEndpoints.Validation("mailboxId", "Choose one of the tenant's mailboxes of purpose Alerts.");
+                }
 
-            if (source.GroupId is { } group && !await db.SupportGroups.AnyAsync(g => g.Id == group, cancellationToken))
-            {
-                return UserEndpoints.Validation("groupId", "Choose one of the tenant's groups.");
-            }
+                if (await db.MonitoringSources.AnyAsync(m => m.MailboxId == mailboxId && m.Id != source.Id, cancellationToken))
+                {
+                    return UserEndpoints.Validation("mailboxId", "Another source already reads this mailbox.");
+                }
 
-            if (source.LocationId is { } location && !await db.Locations.AnyAsync(l => l.Id == location, cancellationToken))
-            {
-                return UserEndpoints.Validation("locationId", "Choose one of the tenant's locations.");
+                source.MailboxId = mailboxId;
             }
+            else if (creating)
+            {
+                return UserEndpoints.Validation("mailboxId", "Choose the Alerts mailbox this source reads.");
+            }
+        }
+        else
+        {
+            source.MailboxId = null;
         }
 
         return null;
@@ -818,6 +859,30 @@ internal static partial class ConnectorEndpoints
     private static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
     private static IResult NotFound() => ApiProblem.Create(StatusCodes.Status404NotFound, "connector-not-found", "The connector does not exist.");
+
+    private static async Task<IResult?> RuleTargetsProblemAsync(MonitoringSourceRequest request, ZelvoDbContext db, CancellationToken cancellationToken)
+    {
+        if (NullIfEmpty(request.CategoryId) is { } category && !await db.Categories.AnyAsync(c => c.Id == category, cancellationToken))
+        {
+            return UserEndpoints.Validation("categoryId", "Choose one of the tenant's categories.");
+        }
+
+        if (NullIfEmpty(request.GroupId) is { } group && !await db.SupportGroups.AnyAsync(g => g.Id == group, cancellationToken))
+        {
+            return UserEndpoints.Validation("groupId", "Choose one of the tenant's groups.");
+        }
+
+        if (NullIfEmpty(request.LocationId) is { } location && !await db.Locations.AnyAsync(l => l.Id == location, cancellationToken))
+        {
+            return UserEndpoints.Validation("locationId", "Choose one of the tenant's locations.");
+        }
+
+        return null;
+    }
+
+    private static Guid? NullIfEmpty(Guid? id) => id == Guid.Empty ? null : id;
+
+    private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
 
     private static IResult SourceNotFound() => ApiProblem.Create(StatusCodes.Status404NotFound, "source-not-found", "The monitoring source does not exist.");
 
@@ -894,16 +959,22 @@ public sealed class MonitoringSourceRequest
     /// <summary>Generic: the field mapping.</summary>
     public AlertMapping? Mapping { get; init; }
 
-    /// <summary>Category of the incidents (empty id: none).</summary>
+    /// <summary>Task N1, format Email: the mailbox of purpose Alerts it reads.</summary>
+    public Guid? MailboxId { get; init; }
+
+    /// <summary>Task N1, when adding: also add an event rule that raises incidents for the source's alerts (default true).</summary>
+    public bool? CreateRule { get; init; }
+
+    /// <summary>When adding, the new rule's category of the incidents (empty id: none). Afterwards set in Settings → Event rules.</summary>
     public Guid? CategoryId { get; init; }
 
-    /// <summary>Location of the incidents (empty id: none).</summary>
+    /// <summary>When adding, the new rule's location of the incidents.</summary>
     public Guid? LocationId { get; init; }
 
-    /// <summary>Group of the incidents (empty id: the assignment rules).</summary>
+    /// <summary>When adding, the new rule's group of the incidents (empty: the assignment rules).</summary>
     public Guid? GroupId { get; init; }
 
-    /// <summary>Resolve incidents when their alert clears.</summary>
+    /// <summary>When adding, whether the new rule resolves incidents when their alerts clear.</summary>
     public bool? ResolveOnClear { get; init; }
 
     /// <summary>Whether alerts are taken.</summary>
@@ -965,12 +1036,13 @@ internal sealed record RestOperationSummary(string Key, LocalizedTextDto Name);
 
 /// <summary>A monitoring source (never its token).</summary>
 internal sealed record MonitoringSourceResponse(
-    Guid Id, string Name, AlertFormat Format, JsonNode Mapping, string WebhookUrl, Guid? CategoryId, Guid? LocationId, Guid? GroupId, bool ResolveOnClear, bool Active,
+    Guid Id, string Name, AlertFormat Format, JsonNode Mapping, string? WebhookUrl, Guid? MailboxId, bool Active,
     DateTimeOffset? LastAlertAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
     public static MonitoringSourceResponse From(MonitoringSource s, Zelvo.Channels.ChannelOptions options, string tenantSlug) => new(
-        s.Id, s.Name, s.Format, JsonNode.Parse(s.Mapping) ?? new JsonObject(), new Uri(options.PublicUrl, $"hooks/{tenantSlug}/monitoring/{s.Id}").AbsoluteUri,
-        s.CategoryId, s.LocationId, s.GroupId, s.ResolveOnClear, s.Active, s.LastAlertAt, s.CreatedAt, s.UpdatedAt);
+        s.Id, s.Name, s.Format, JsonNode.Parse(s.Mapping) ?? new JsonObject(),
+        s.Format == AlertFormat.Email ? null : new Uri(options.PublicUrl, $"hooks/{tenantSlug}/monitoring/{s.Id}").AbsoluteUri,
+        s.MailboxId, s.Active, s.LastAlertAt, s.CreatedAt, s.UpdatedAt);
 }
 
 /// <summary>A source with its token, shown once.</summary>
@@ -978,4 +1050,5 @@ internal sealed record MonitoringSourceCreated(MonitoringSourceResponse Source, 
 
 /// <summary>An alert and its incident.</summary>
 internal sealed record MonitoringAlertResponse(
-    long Id, string Key, AlertState State, int Count, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt, Guid TicketId, string TicketNumber, string TicketTitle, TicketState TicketState);
+    long Id, string Key, AlertState State, string Summary, Data.Events.AlertSeverity Severity, int Count, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt, Guid? GroupId,
+    Guid? TicketId, string? TicketNumber, string? TicketTitle, TicketState? TicketState);

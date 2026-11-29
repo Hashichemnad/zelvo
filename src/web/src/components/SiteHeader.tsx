@@ -38,6 +38,7 @@ export async function SiteHeader() {
   const tWellbeing = await getTranslations("wellbeing");
   const tProblems = await getTranslations("problems");
   const tChanges = await getTranslations("changes");
+  const tEvents = await getTranslations("events");
   const tRecords = await getTranslations("records");
   const config = await getRequestAuthConfig();
   const locale = await getLocale();
@@ -195,6 +196,14 @@ export async function SiteHeader() {
                     <li>
                       <Link href="/changes" className="text-brand underline-offset-4 hover:underline" data-testid="nav-changes">
                         {tChanges("nav")}
+                      </Link>
+                    </li>
+                  )}
+                  {/* Task N1: the event console. */}
+                  {user.permissions.includes("events.read") && (
+                    <li>
+                      <Link href="/events" className="text-brand underline-offset-4 hover:underline" data-testid="nav-events">
+                        {tEvents("nav")}
                       </Link>
                     </li>
                   )}

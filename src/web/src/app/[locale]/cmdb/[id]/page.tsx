@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CiHistory } from "@/components/cmdb/CiHistory";
 import { CiDiscoveryPanel } from "@/components/cmdb/CiDiscoveryPanel";
+import { MaintenanceWindowLine } from "@/components/events/MaintenanceWindows";
+import type { MaintenanceWindow } from "@/lib/events";
 import { CiItemView } from "@/components/cmdb/CiItemView";
 import { CiRelationsArea } from "@/components/cmdb/CiRelationsArea";
 import { CiTickets } from "@/components/cmdb/CiTickets";
@@ -46,6 +48,9 @@ export default async function CiPage({ params }: PageProps<"/[locale]/cmdb/[id]"
     getDisplayFormat(),
     get<CiDiscovery>(`/api/v1/cmdb/items/${id}/discovery`),
   ]);
+  // Task N2: maintenance windows covering the item (module 22).
+  const windows = await get<MaintenanceWindow[]>(`/api/v1/cmdb/items/${id}/maintenance-windows`);
+  const tWindows = await getTranslations({ locale, namespace: "events.maintenance" });
   if (!item) notFound();
   const display = { locale, ...format };
   const canManage = permissions.includes("cmdb.manage");
@@ -61,6 +66,14 @@ export default async function CiPage({ params }: PageProps<"/[locale]/cmdb/[id]"
         canManage={canManage} csrfToken={session.data.csrfToken} />
       <CiRelationsArea itemId={item.id} types={types ?? []} classes={classes ?? []} canManage={canManage} csrfToken={session.data.csrfToken} digits={display.digits} />
       {discovery && <CiDiscoveryPanel discovery={discovery} attributes={item.attributes} display={display} />}
+      {windows && windows.length > 0 && (
+        <section aria-labelledby="ci-windows-heading" className="space-y-2" data-testid="ci-maintenance">
+          <h2 id="ci-windows-heading" className="text-xl font-semibold">{tWindows("itemPanel")}</h2>
+          <ul className="space-y-1">
+            {windows.map((w) => <li key={w.id ?? `change-${w.changeId}`}><MaintenanceWindowLine window={w} display={display} /></li>)}
+          </ul>
+        </section>
+      )}
       <CiTickets tickets={tickets ?? []} display={display} />
       <CiHistory entries={history ?? []} display={display} />
     </article>

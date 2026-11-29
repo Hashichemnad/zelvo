@@ -66,6 +66,16 @@ public enum NewSenderPolicy
     KnownUsers,
 }
 
+/// <summary>What a mailbox's emails are for (task N1, decision 11 of the Phase 3 plan).</summary>
+public enum MailboxPurpose
+{
+    /// <summary>Emails become tickets and replies (E2).</summary>
+    Tickets,
+
+    /// <summary>Emails from monitoring tools become alerts: parsed by the monitoring source's rules per sender; never a requester account, never a reply.</summary>
+    Alerts,
+}
+
 /// <summary>Whether Zelvo reads a mailbox.</summary>
 public enum MailboxStatus
 {
@@ -166,6 +176,9 @@ public sealed class Mailbox : ITenantOwned, IAuditedEntity
     /// <summary>Who may raise tickets by email.</summary>
     public NewSenderPolicy NewSenders { get; set; } = NewSenderPolicy.Anyone;
 
+    /// <summary>Task N1: tickets (E2) or alerts (an Alerts mailbox never makes requester accounts and never replies).</summary>
+    public MailboxPurpose Purpose { get; set; } = MailboxPurpose.Tickets;
+
     /// <summary>With <see cref="NewSenderPolicy.AllowedDomains"/>: domains such as <c>entity.gov.ae</c>.</summary>
     public string[] AllowedDomains { get; set; } = [];
 
@@ -230,6 +243,9 @@ public enum InboundEmailOutcome
 
     /// <summary>Zelvo could not process it; it is tried again with the next read.</summary>
     Failed,
+
+    /// <summary>Task N1: an email of an Alerts mailbox read as an alert (waiting for the event job).</summary>
+    Alert,
 }
 
 /// <summary>

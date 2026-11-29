@@ -112,12 +112,21 @@ internal sealed class DemoConnectorsSeeder : IDemoSeeder
             Name = "Prometheus",
             Format = AlertFormat.Alertmanager,
             TokenHash = AlertIntake.Hash(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))),
-            GroupId = group,
-            ResolveOnClear = true,
             SystemUserId = account.Id,
             LastAlertAt = DateTimeOffset.UtcNow.AddMinutes(-40),
         };
         db.MonitoringSources.Add(source);
+        // Task N1: E7's per-source settings are the source's event rule.
+        var rule = new Data.Events.EventRule
+        {
+            Name = new LocalizedText("Alerts of Prometheus", "تنبيهات Prometheus"),
+            Position = 1,
+            Conditions = $$"""[{"field":"source","op":"in","value":["{{source.Id}}"]}]""",
+            Action = Data.Events.EventRuleAction.CreateIncident,
+            GroupId = group,
+            CloseOnClear = true,
+        };
+        db.EventRules.Add(rule);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var prefixes = await TicketSettingKeys.ReadAsync<IReadOnlyDictionary<TicketType, string>>(db, TicketSettingKeys.NumberPrefixes,
@@ -146,7 +155,18 @@ internal sealed class DemoConnectorsSeeder : IDemoSeeder
         };
         ticket.Incident = new Incident { TicketId = ticket.Id, Impact = 1, Urgency = 1, Priority = matrix.PriorityOf(1, 1) };
         db.Tickets.Add(ticket);
-        db.MonitoringAlerts.Add(new MonitoringAlert { SourceId = source.Id, Key = "demo-disk-full-db-01", TicketId = ticket.Id, State = AlertState.Firing, Count = 2, FirstSeenAt = at, LastSeenAt = at.AddMinutes(20) });
+        var alertGroup = new Data.Events.AlertGroup
+        {
+            Title = "Disk almost full on db-01", Severity = Data.Events.AlertSeverity.Critical, State = Data.Events.AlertGroupState.Open, Outcome = Data.Events.AlertGroupOutcome.Incident,
+            Host = "db-01", RuleId = rule.Id, TicketId = ticket.Id, CloseOnClear = true, OpenedAt = at, LastAlertAt = at.AddMinutes(20),
+        };
+        db.AlertGroups.Add(alertGroup);
+        db.MonitoringAlerts.Add(new MonitoringAlert
+        {
+            SourceId = source.Id, Key = "demo-disk-full-db-01", TicketId = ticket.Id, GroupId = alertGroup.Id, State = AlertState.Firing, Count = 2, FirstSeenAt = at, LastSeenAt = at.AddMinutes(20),
+            Summary = "Disk almost full on db-01", Description = "Free space below 5 % on /var/lib/postgresql.", Severity = Data.Events.AlertSeverity.Critical, SeverityText = "critical",
+            Impact = 1, Urgency = 1, Host = "db-01", Labels = """{"alertname":"DiskAlmostFull","instance":"db-01:9100","severity":"critical"}""",
+        });
         db.TicketComments.Add(new TicketComment
         {
             TicketId = ticket.Id, Visibility = CommentVisibility.Internal, ByStaff = true, AuthorId = account.Id, Language = organisation.DefaultLanguage, CreatedAt = at.AddMinutes(20),
