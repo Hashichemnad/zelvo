@@ -279,6 +279,10 @@ services:
       KC_TRACING_SERVICE_NAME: keycloak
       # Task F7 (ASVS V16.3.1): sign-in events (realm events are on) also in Keycloak's log at info.
       KC_SPI_EVENTS_LISTENER__JBOSS_LOGGING__SUCCESS_LEVEL: info
+      # Task M3: where the zelvoBreachedPassword policy asks for hash ranges (used only when the
+      # check is on, ZELVO_BREACHED_PASSWORD_CHECK=true).
+      ZELVO_PASSWORD_CHECK_URL: http://api:8080/internal/passwords/pwned-range/
+      ZELVO_PASSWORD_CHECK_TOKEN: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
     depends_on:
@@ -431,6 +435,9 @@ services:
         Identity__PublicUrl: http://localhost:${KEYCLOAK_PORT:-8180}
         Identity__InternalUrl: http://keycloak:8080
         Identity__ProvisionerClientSecret: ${KEYCLOAK_PROVISIONER_SECRET:?set in .env}
+        # Task M3: the optional breached-password check (needs internet; off unless set to true).
+        Identity__BreachedPasswords__Enabled: ${ZELVO_BREACHED_PASSWORD_CHECK:-false}
+        Identity__BreachedPasswords__Token: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
         # Development only: offers "Mock" as a UAE PASS environment. Browsers open the first
         # address; Keycloak calls the second. Never set in an install.
         Identity__UaePass__Mock__PublicUrl: http://localhost:${UAEPASS_MOCK_PORT:-8095}

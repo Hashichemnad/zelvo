@@ -47,6 +47,7 @@ spec:
             - { name: Identity__PublicUrl, value: "https://{{ .Values.publicHost }}/auth" }
             - { name: Identity__InternalUrl, value: "http://{{ $fullname }}-keycloak:8080/auth" }
             {{- include "zelvo.secretEnv" (dict "root" . "env" "Identity__ProvisionerClientSecret" "key" "keycloakProvisionerSecret") | nindent 12 }}
+            - { name: Identity__BreachedPasswords__Enabled, value: {{ .Values.breachedPasswordCheck.enabled | quote }} }
             - { name: Identity__Provisioning__AdminUser, value: admin }
             {{- include "zelvo.secretEnv" (dict "root" . "env" "Identity__Provisioning__AdminPassword" "key" "keycloakAdminPassword") | nindent 12 }}
             - { name: Identity__Provisioning__WebUrl, value: "https://{{ .Values.publicHost }}" }

@@ -7602,7 +7602,9 @@
       "invalidPasswordMinDigitsMessage": "The password needs more digits.",
       "invalidPasswordMinUpperCaseCharsMessage": "The password needs more capital letters.",
       "invalidPasswordMinLowerCaseCharsMessage": "The password needs more small letters.",
-      "invalidPasswordMinSpecialCharsMessage": "The password needs more special characters."
+      "invalidPasswordMinSpecialCharsMessage": "The password needs more special characters.",
+      "invalidPasswordContextWordsMessage": "The password cannot contain the name of this organisation, its web address or the product name.",
+      "invalidPasswordBreachedMessage": "This password appears in lists of passwords leaked from other websites. Choose another one."
     }
   },
   "assets": {

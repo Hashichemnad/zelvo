@@ -98,6 +98,9 @@ spec:
             - { name: Redis__CaFile, value: /run/certs/ca.crt }
             {{- include "zelvo.secretEnv" (dict "root" $root "env" "Identity__ProvisionerClientSecret" "key" "keycloakProvisionerSecret") | nindent 12 }}
             {{- include "zelvo.secretEnv" (dict "root" $root "env" "Branding__TlsToken" "key" "tlsToken") | nindent 12 }}
+            {{- if $root.Values.breachedPasswordCheck.enabled }}
+            {{- include "zelvo.secretEnv" (dict "root" $root "env" "Identity__BreachedPasswords__Token" "key" "passwordCheckToken") | nindent 12 }}
+            {{- end }}
             {{- else }}
             - { name: HOME, value: /tmp }
             - { name: Worker__HeartbeatFile, value: /tmp/zelvo-worker.heartbeat }

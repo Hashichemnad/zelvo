@@ -9,7 +9,7 @@ kubectl create secret generic zelvo-secrets --namespace "$namespace" --dry-run=c
   --from-literal=postgresOwnerPassword="$(r)" --from-literal=postgresAppPassword="$(r)" \
   --from-literal=keycloakDbPassword="$(r)" --from-literal=keycloakAdminPassword="$(r)" \
   --from-literal=keycloakProvisionerSecret="$(r)" --from-literal=webClientSecret="$(r)" \
-  --from-literal=tlsToken="$(r)" --from-literal=redisPassword="$(r)" \
+  --from-literal=tlsToken="$(r)" --from-literal=passwordCheckToken="$(r)" --from-literal=redisPassword="$(r)" \
   --from-literal=rabbitmqApiPassword="$(r)" --from-literal=rabbitmqWorkerPassword="$(r)" \
   --from-literal=opensearchApiPassword="$(r)" --from-literal=opensearchWorkerPassword="$(r)" \
   --from-literal=smtpPassword="" --from-literal=masterKey="$(openssl rand -base64 32)"

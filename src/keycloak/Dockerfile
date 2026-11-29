@@ -28,6 +28,9 @@ RUN dnf upgrade --installroot /mnt/rootfs --releasever 9 --setopt install_weak_d
 FROM scratch
 COPY --from=os-updates /mnt/rootfs /
 COPY --from=build --chown=1000:0 /src/target/zelvo-keycloak-extensions-*.jar /opt/keycloak/providers/zelvo-keycloak-extensions.jar
+# Task M3 (ASVS V6.2.4): the common-password blocklist for the realms' passwordBlacklist policy
+# (100,000 passwords of 12 to 128 characters; see password-blacklists/README.md).
+COPY --chown=1000:0 password-blacklists/zelvo-common-passwords.txt /opt/keycloak/data/password-blacklists/zelvo-common-passwords.txt
 ENV LANG=en_US.UTF-8 \
     KC_RUN_IN_CONTAINER=true
 USER 1000

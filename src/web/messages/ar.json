@@ -7602,7 +7602,9 @@
       "invalidPasswordMinDigitsMessage": "تحتاج كلمة المرور إلى مزيد من الأرقام.",
       "invalidPasswordMinUpperCaseCharsMessage": "تحتاج كلمة المرور إلى مزيد من الأحرف اللاتينية الكبيرة.",
       "invalidPasswordMinLowerCaseCharsMessage": "تحتاج كلمة المرور إلى مزيد من الأحرف اللاتينية الصغيرة.",
-      "invalidPasswordMinSpecialCharsMessage": "تحتاج كلمة المرور إلى مزيد من الرموز الخاصة."
+      "invalidPasswordMinSpecialCharsMessage": "تحتاج كلمة المرور إلى مزيد من الرموز الخاصة.",
+      "invalidPasswordContextWordsMessage": "لا يجوز أن تتضمن كلمة المرور اسم هذه الجهة أو عنوانها الإلكتروني أو اسم المنتج.",
+      "invalidPasswordBreachedMessage": "وردت كلمة المرور هذه في قوائم كلمات مرور مسرّبة من مواقع أخرى. يُرجى اختيار كلمة أخرى."
     }
   },
   "assets": {

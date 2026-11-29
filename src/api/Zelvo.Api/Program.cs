@@ -241,6 +241,8 @@ v1.ForModule(LicensedModules.Omnichannel).MapZelvoChannels();
 // Task E7: identity, CRM and REST connectors and monitoring alerts (module 14).
 v1.ForModule(LicensedModules.Integrations).MapConnectorEndpoints();
 app.MapBrandingEndpoints(v1);
+// Task M3: the breached-password range address of Keycloak's zelvoBreachedPassword policy (internal only).
+app.MapBreachedPasswordEndpoints();
 // Task J1: the installable web app (module 19): app icon sizes and offline data.
 v1.MapAppEndpoints();
 

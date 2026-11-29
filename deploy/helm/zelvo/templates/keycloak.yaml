@@ -54,6 +54,11 @@ spec:
             - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
             - { name: KC_PROXY_HEADERS, value: xforwarded }
             - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=70" }
+            {{- if .Values.breachedPasswordCheck.enabled }}
+            # Task M3: the api's internal hash-range address of the breached-password check.
+            - { name: ZELVO_PASSWORD_CHECK_URL, value: "http://{{ include "zelvo.fullname" . }}-api:8080/internal/passwords/pwned-range/" }
+            {{- include "zelvo.secretEnv" (dict "root" . "env" "ZELVO_PASSWORD_CHECK_TOKEN" "key" "passwordCheckToken") | nindent 12 }}
+            {{- end }}
             {{- if .Values.telemetry.otlpEndpoint }}
             - { name: KC_TRACING_ENABLED, value: "true" }
             - { name: KC_TRACING_ENDPOINT, value: {{ .Values.telemetry.otlpEndpoint | quote }} }
