@@ -229,6 +229,9 @@ public sealed class ImprovementApiTests(DatabaseFixture database) : IAsyncDispos
             var export = await db.DocumentExports.AsNoTracking().SingleAsync(e => e.Id == Guid.Parse((string)pdf["id"]!), Ct);
             Assert.Equal(Data.Branding.ExportKind.ImprovementRegister, export.Kind);
             var sheet = Zelvo.Tickets.Reports.RegisterSheet.Read(export.Parameters)!;
+
+            // Leave nothing pending for other tests' export jobs, which run across every tenant.
+            await db.DocumentExports.Where(e => e.Id == export.Id).ExecuteDeleteAsync(Ct);
             Assert.Equal(2, sheet.Rows.Count);
             Assert.Equal("منجز", sheet.Rows[0].Status);
             var html = Zelvo.Tickets.Reports.RegisterDocument.Html(Data.Branding.BrandingValue.Default, new Data.Localization.LocalizedText("Org", "جهة"), null, sheet, "ar", null);
