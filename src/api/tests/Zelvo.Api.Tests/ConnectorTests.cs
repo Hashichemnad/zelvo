@@ -327,7 +327,7 @@ public sealed class ConnectorTests : IAsyncDisposable
         }
 
         var alerts = (await admin.SendOkAsync(HttpMethod.Get, $"/api/v1/monitoring/sources/{source}/alerts"))["items"]!.AsArray();
-        Assert.Equal(["Firing", "Resolved"], alerts.Select(a => (string?)a!["state"]));
+        Assert.Equal(["Firing", "Cleared"], alerts.Select(a => (string?)a!["state"]));
     }
     [Fact]
     public async Task A_directory_sync_never_fills_in_or_recreates_a_person_whose_data_was_erased()

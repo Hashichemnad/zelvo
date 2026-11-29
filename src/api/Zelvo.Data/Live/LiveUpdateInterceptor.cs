@@ -104,6 +104,8 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
                 // Task E2: the email of a reply going out (its delivery shows in the conversation), and live chats.
                 OutboundEmail => entry.State is EntityState.Added or EntityState.Modified,
                 ChatSession or ChatMessage => entry.State is EntityState.Added or EntityState.Modified,
+                // Task N1: the event console follows alert groups.
+                Events.AlertGroup => entry.State is EntityState.Added or EntityState.Modified,
                 Notification => entry.State == EntityState.Modified
                     && (entry.Property(nameof(Notification.Status)).IsModified || entry.Property(nameof(Notification.ReadAt)).IsModified),
                 _ => false,
@@ -125,6 +127,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
         var tickets = new HashSet<(Guid Tenant, Guid Ticket)>();
         var people = new HashSet<(Guid Tenant, Guid User)>();
         var chats = new HashSet<(Guid Tenant, Guid Chat)>();
+        var alertGroups = new HashSet<(Guid Tenant, Guid Group)>();
         foreach (var entity in _pending)
         {
             switch (entity)
@@ -138,6 +141,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
                 case OutboundEmail o: tickets.Add((o.TenantId, o.TicketId)); break;
                 case ChatSession c: chats.Add((c.TenantId, c.Id)); break;
                 case ChatMessage m: chats.Add((m.TenantId, m.SessionId)); break;
+                case Events.AlertGroup g: alertGroups.Add((g.TenantId, g.Id)); break;
             }
         }
 
@@ -145,6 +149,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
         tickets.RemoveWhere(t => t.Tenant == Guid.Empty);
         people.RemoveWhere(p => p.Tenant == Guid.Empty);
         chats.RemoveWhere(c => c.Tenant == Guid.Empty);
+        alertGroups.RemoveWhere(g => g.Tenant == Guid.Empty);
         var payloads = new List<string>();
         foreach (var tenant in tickets.GroupBy(t => t.Tenant))
         {
@@ -155,13 +160,15 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
 
         payloads.AddRange(people.Select(p => LiveEvent.NotificationsChanged(p.Tenant, p.User).ToJson()));
         payloads.AddRange(chats.Select(c => LiveEvent.ChatChanged(c.Tenant, c.Chat).ToJson()));
+        // One message per tenant and save: the console reloads its list.
+        payloads.AddRange(alertGroups.GroupBy(g => g.Tenant).Select(g => LiveEvent.EventsChanged(g.Key, g.Count() == 1 ? g.First().Group : null).ToJson()));
         return [.. payloads];
     }
 }
 
 /// <summary>One live update, as sent on <see cref="LiveUpdateInterceptor.Channel"/>.</summary>
 /// <param name="Tenant">The tenant.</param>
-/// <param name="Kind"><c>ticket</c>, <c>refresh</c> (many tickets), <c>notifications</c> or <c>chat</c>.</param>
+/// <param name="Kind"><c>ticket</c>, <c>refresh</c> (many tickets), <c>notifications</c>, <c>chat</c> or <c>events</c> (task N1).</param>
 /// <param name="Id">The ticket (<c>ticket</c>), the person (<c>notifications</c>) or the live chat (<c>chat</c>).</param>
 public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
 {
@@ -178,6 +185,12 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
 
     /// <summary>A live chat changed: its state or messages (task E2).</summary>
     public const string Chat = "chat";
+
+    /// <summary>Task N1: alert groups changed (the event console).</summary>
+    public const string Events = "events";
+
+    /// <summary>Alert groups of a tenant changed; <paramref name="group"/> when only one did.</summary>
+    public static LiveEvent EventsChanged(Guid tenant, Guid? group) => new(tenant, Events, group);
 
     /// <summary>A change of the live chat <paramref name="chat"/>.</summary>
     public static LiveEvent ChatChanged(Guid tenant, Guid chat) => new(tenant, Chat, chat);
@@ -200,7 +213,7 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
         try
         {
             var parsed = JsonSerializer.Deserialize<LiveEvent>(payload, Json);
-            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat } && parsed.Tenant != Guid.Empty ? parsed : null;
+            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat or Events } && parsed.Tenant != Guid.Empty ? parsed : null;
         }
         catch (JsonException)
         {

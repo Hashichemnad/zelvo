@@ -254,6 +254,15 @@ internal static class Permissions
     /// <summary>Task H3, a member of the change advisory board (decision 11): approves changes on the board's path.</summary>
     public const string ChangesApprove = Zelvo.Tickets.ChangePermissions.Approve;
 
+    /// <summary>Task N1 (module 22): the event console (alert groups, their alerts and incidents), acknowledging groups, and alerts on incidents.</summary>
+    public const string EventsRead = "events.read";
+
+    /// <summary>Task N1: send alerts through <c>POST /events/alerts</c> (integrations of monitoring tools).</summary>
+    public const string EventsWrite = "events.write";
+
+    /// <summary>Task N1: Settings → Event rules and the grouping and flapping settings.</summary>
+    public const string EventsManage = "events.manage";
+
     /// <summary>
     /// Task K2 (module 20): Settings → Record types, the custom record types of the tenant. Making a
     /// type makes its permissions (<c>records.&lt;key&gt;.read</c>, <c>.edit</c>, <c>.assign</c>) and grants them.
@@ -421,6 +430,9 @@ internal static class PermissionCatalog
         Permissions.ChangesEdit,
         Permissions.ChangesManage,
         Permissions.ChangesApprove,
+        Permissions.EventsRead,
+        Permissions.EventsWrite,
+        Permissions.EventsManage,
         Permissions.ImprovementRead,
         Permissions.ImprovementManage,
         Permissions.SurveysManage,
@@ -480,6 +492,9 @@ internal static class PermissionCatalog
         // Task H3, for the product owner's approval: the change manager sets who approves changes
         // (the approval paths) and closes reviews; like workflows.manage it stays with people.
         Permissions.ChangesManage,
+        // Task N1, for the product owner's approval: event rules decide which alerts raise incidents
+        // and whom they notify, so a leaked key could silence monitoring or flood people.
+        Permissions.EventsManage,
         // Task P3, for the product owner's approval: a survey's wording and audience reach people's
         // mailboxes and phones, like notification templates.
         Permissions.SurveysManage,
@@ -545,14 +560,14 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ImprovementRead],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.KnowledgePublish, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove,
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
                 Permissions.ImprovementRead, Permissions.ImprovementManage],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
@@ -563,7 +578,7 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.ImprovementRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
     ];
 
@@ -596,6 +611,7 @@ internal static class PermissionCatalog
             => Zelvo.Licensing.LicensedModules.CmdbAssets,
         Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
+        Permissions.EventsRead or Permissions.EventsWrite or Permissions.EventsManage => Zelvo.Licensing.LicensedModules.EventManagement,
         Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
             => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,

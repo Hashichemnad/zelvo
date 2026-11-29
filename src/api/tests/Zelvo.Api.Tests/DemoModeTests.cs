@@ -160,10 +160,23 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("b4-workspace", ran);
         Assert.Contains("c1-forms", ran);
         Assert.Contains("h2-problem-detection", ran);
+        Assert.Contains("n1-events", ran);
+        Assert.Contains("n2-maintenance", ran);
         Assert.Contains("p2-improvement", ran);
         Assert.Contains("p3-surveys", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
+
+        // Task N1: the database server's Prometheus alert and the email alert of the database on it share one group and incident; the warning is ignored.
+        var groups = await db.AlertGroups.AsNoTracking().Where(g => g.Title.StartsWith("Disk I/O") || g.Title.StartsWith("Memory")).ToListAsync(Ct);
+        var correlated = groups.Single(g => g.Outcome == Data.Events.AlertGroupOutcome.Incident);
+        Assert.Equal(2, await db.MonitoringAlerts.CountAsync(a => a.GroupId == correlated.Id && a.TicketId == correlated.TicketId, Ct));
+        Assert.Contains(groups, g => g.Outcome == Data.Events.AlertGroupOutcome.Ignored);
+        // Task N2: the web server's alert during its scheduled change is kept as suppressed, and a manual window is planned.
+        var suppressedAlert = await db.MonitoringAlerts.SingleAsync(a => a.Key == "demo-maintenance-down", Ct);
+        Assert.Equal(Data.Connectors.AlertState.Suppressed, suppressedAlert.State);
+        Assert.NotNull(suppressedAlert.SuppressedByChangeId);
+        Assert.True(await db.MaintenanceWindows.AnyAsync(Ct));
 
         // Task P3: a resolution survey with months of answers and two experience targets.
         Assert.True(await db.SurveyResponses.AnyAsync(Ct));

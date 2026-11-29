@@ -439,6 +439,7 @@ internal static partial class MailboxEndpoints
         if (request.ClientId is not null) mailbox.ClientId = Blank(request.ClientId);
         if (request.DirectoryId is not null) mailbox.DirectoryId = Blank(request.DirectoryId);
         if (request.NewSenders is { } newSenders) mailbox.NewSenders = newSenders;
+        if (request.Purpose is { } purpose) mailbox.Purpose = purpose;
         if (request.AllowedDomains is { } domains)
         {
             var cleaned = domains.Select(d => d.Trim().TrimStart('@').ToLowerInvariant()).Where(d => d.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
@@ -649,6 +650,9 @@ public sealed class MailboxRequest
     /// <summary>Who may raise tickets by email.</summary>
     public NewSenderPolicy? NewSenders { get; init; }
 
+    /// <summary>Task N1: tickets (default) or alerts from monitoring tools (read by a monitoring source of format Email; no accounts made, no replies).</summary>
+    public MailboxPurpose? Purpose { get; init; }
+
     /// <summary>With AllowedDomains: domains such as entity.gov.ae.</summary>
     [MaxLength(100)]
     public IReadOnlyList<string>? AllowedDomains { get; init; }
@@ -730,13 +734,13 @@ internal sealed record MailboxResponse(
     Guid Id, string Name, string Address, MailboxProvider Provider, MailboxAuth Auth,
     string? ImapHost, int? ImapPort, MailSecurity ImapSecurity, string? SmtpHost, int? SmtpPort, MailSecurity SmtpSecurity, string? Username,
     string? ClientId, string? DirectoryId, bool CredentialSet, DateTimeOffset? CredentialSetAt, string? SignedInAs, string RedirectUri,
-    NewSenderPolicy NewSenders, IReadOnlyList<string> AllowedDomains, Guid? CategoryId, Guid? GroupId, MailboxStatus Status,
+    NewSenderPolicy NewSenders, IReadOnlyList<string> AllowedDomains, Guid? CategoryId, Guid? GroupId, MailboxStatus Status, MailboxPurpose Purpose,
     DateTimeOffset? LastCheckedAt, bool? LastCheckSucceeded, string? LastError, DateTimeOffset NextCheckAt, DateTimeOffset UpdatedAt)
 {
     public static MailboxResponse From(Mailbox m, ChannelOptions options) => new(
         m.Id, m.Name, m.Address, m.Provider, m.Auth, m.ImapHost, m.ImapPort, m.ImapSecurity, m.SmtpHost, m.SmtpPort, m.SmtpSecurity, m.Username,
         m.ClientId, m.DirectoryId, m.CredentialCiphertext is not null, m.CredentialSetAt, m.SignedInAs, MailboxEndpoints.RedirectUri(options).AbsoluteUri,
-        m.NewSenders, m.AllowedDomains, m.CategoryId, m.GroupId, m.Status, m.LastCheckedAt, m.LastCheckSucceeded, m.LastError, m.NextCheckAt, m.UpdatedAt);
+        m.NewSenders, m.AllowedDomains, m.CategoryId, m.GroupId, m.Status, m.Purpose, m.LastCheckedAt, m.LastCheckSucceeded, m.LastError, m.NextCheckAt, m.UpdatedAt);
 }
 
 /// <summary>What a connection test found.</summary>

@@ -247,13 +247,19 @@ public enum AlertFormat
 
     /// <summary>Any JSON, read with the source's field mapping (presets for Zabbix and Datadog).</summary>
     Generic,
+
+    /// <summary>Task N1: emails to a mailbox of purpose Alerts, read with the source's parsing rules per sender.</summary>
+    Email,
+
+    /// <summary>Task N1: Zelvo's own alert format through <c>POST /events/alerts</c> (permission <c>events.write</c>).</summary>
+    Api,
 }
 
 /// <summary>
-/// A monitoring tool that sends alerts to Zelvo (module 14, task E7): Zabbix, Prometheus, Datadog
-/// and others post to the source's webhook address with its token (only its SHA-256 is stored);
-/// a new alert raises an incident, the same alert firing again adds to it, and clearing adds a note
-/// and, when the source says so, resolves it (product owner decision 2026-11-25).
+/// A monitoring tool that sends alerts to Zelvo (module 14, task E7; module 22, task N1): Zabbix,
+/// Prometheus, Datadog and others post to the source's webhook address with its token (only its
+/// SHA-256 is stored), emails arrive through a mailbox of purpose Alerts, and integrations post
+/// through the events API. Its alerts are grouped and the event rules decide what they raise.
 /// </summary>
 public sealed class MonitoringSource : ITenantOwned, IAuditedEntity
 {
@@ -279,17 +285,12 @@ public sealed class MonitoringSource : ITenantOwned, IAuditedEntity
     [SensitiveData]
     public required string TokenHash { get; set; }
 
-    /// <summary>Category of the incidents (then the assignment rules route them).</summary>
-    public Guid? CategoryId { get; set; }
-
-    /// <summary>Location of the incidents.</summary>
-    public Guid? LocationId { get; set; }
-
-    /// <summary>Group of the incidents (instead of the assignment rules).</summary>
-    public Guid? GroupId { get; set; }
-
-    /// <summary>Resolve the incident when its alert clears (off: a note only).</summary>
-    public bool ResolveOnClear { get; set; }
+    /// <summary>
+    /// Task N1: the mailbox of purpose Alerts whose emails this source reads (format Email). What
+    /// becomes of alerts (incident, group, category, closing on clear) is decided by the event
+    /// rules; E7's per-source settings were moved into a rule per source.
+    /// </summary>
+    public Guid? MailboxId { get; set; }
 
     /// <summary>Whether alerts are taken.</summary>
     public bool Active { get; set; } = true;
@@ -310,21 +311,41 @@ public sealed class MonitoringSource : ITenantOwned, IAuditedEntity
     public uint Version { get; init; }
 }
 
-/// <summary>Where a monitoring alert stands.</summary>
+/// <summary>Where a monitoring alert stands (task N1).</summary>
 public enum AlertState
 {
-    /// <summary>Firing: its incident is open.</summary>
+    /// <summary>Firing.</summary>
     Firing,
 
-    /// <summary>Cleared.</summary>
-    Resolved,
+    /// <summary>Firing, and its group was acknowledged.</summary>
+    Acknowledged,
+
+    /// <summary>Cleared (kept 90 days, longer while its group has an incident).</summary>
+    Cleared,
+
+    /// <summary>Task N2: fired in a maintenance window; no incident and no notification.</summary>
+    Suppressed,
 }
 
-/// <summary>One alert of a source and the incident it raised. The same key firing again while it fires adds to the incident.</summary>
+/// <summary>
+/// One alert of a source (task E7; a record of its own since task N1): deduplicated by the
+/// source's key or a fingerprint, linked to the configuration item the identification rules find,
+/// in an alert group whose incident it adds to. The same key again while it is open counts up;
+/// clearing and firing again within the flapping period counts as the same alert.
+/// </summary>
 public sealed class MonitoringAlert : ITenantOwned
 {
     /// <summary>Maximum length of <see cref="Key"/>.</summary>
     public const int KeyMaxLength = 300;
+
+    /// <summary>Maximum length of <see cref="Summary"/>.</summary>
+    public const int SummaryMaxLength = 200;
+
+    /// <summary>Maximum length of <see cref="Description"/>.</summary>
+    public const int DescriptionMaxLength = 4000;
+
+    /// <summary>Maximum length of <see cref="Host"/>, <see cref="IpAddress"/> and <see cref="ResourceId"/>.</summary>
+    public const int HostMaxLength = 300;
 
     /// <summary>Sequential id.</summary>
     public long Id { get; init; }
@@ -335,21 +356,72 @@ public sealed class MonitoringAlert : ITenantOwned
     /// <summary>The source.</summary>
     public Guid SourceId { get; init; }
 
-    /// <summary>The alert's identity at the source (Alertmanager fingerprint, Zabbix event id, Datadog alert id).</summary>
+    /// <summary>The alert's identity at the source (Alertmanager fingerprint, Zabbix event id, Datadog alert id, or a fingerprint of chosen fields).</summary>
     public required string Key { get; init; }
 
-    /// <summary>The incident.</summary>
-    public Guid TicketId { get; init; }
+    /// <summary>The incident it raised or was added to.</summary>
+    public Guid? TicketId { get; set; }
 
-    /// <summary>Firing or resolved.</summary>
+    /// <summary>Its group.</summary>
+    public Guid? GroupId { get; set; }
+
+    /// <summary>Firing, acknowledged, cleared or suppressed.</summary>
     public AlertState State { get; set; }
+
+    /// <summary>Severity from the source's mapping.</summary>
+    public Events.AlertSeverity Severity { get; set; } = Events.AlertSeverity.Medium;
+
+    /// <summary>The source's own severity word.</summary>
+    public string? SeverityText { get; set; }
+
+    /// <summary>Impact 1–3 the source's mapping gives (the incident's impact when a rule takes the priority from the severity).</summary>
+    public int Impact { get; set; } = 2;
+
+    /// <summary>Urgency 1–3 the source's mapping gives.</summary>
+    public int Urgency { get; set; } = 2;
+
+    /// <summary>Title.</summary>
+    public string Summary { get; set; } = string.Empty;
+
+    /// <summary>Details.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>Labels (name → value) as JSON.</summary>
+    public string Labels { get; set; } = "{}";
+
+    /// <summary>Host name it named.</summary>
+    public string? Host { get; set; }
+
+    /// <summary>IP address it named.</summary>
+    public string? IpAddress { get; set; }
+
+    /// <summary>Resource id it named.</summary>
+    public string? ResourceId { get; set; }
+
+    /// <summary>The configuration item the identification rules found.</summary>
+    public Guid? ConfigurationItemId { get; set; }
+
+    /// <summary>Whether the item was found, not found or ambiguous.</summary>
+    public Events.CiMatch CiMatch { get; set; }
 
     /// <summary>Times it fired.</summary>
     public int Count { get; set; } = 1;
+
+    /// <summary>Times it cleared and fired again within the flapping period.</summary>
+    public int FlapCount { get; set; }
 
     /// <summary>When it first fired.</summary>
     public DateTimeOffset FirstSeenAt { get; init; } = DateTimeOffset.UtcNow;
 
     /// <summary>When it last fired or cleared.</summary>
     public DateTimeOffset LastSeenAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>When it cleared.</summary>
+    public DateTimeOffset? ClearedAt { get; set; }
+
+    /// <summary>Task N2: the change whose maintenance window it fired in (while suppressed).</summary>
+    public Guid? SuppressedByChangeId { get; set; }
+
+    /// <summary>Task N2: the manual maintenance window it fired in (while suppressed).</summary>
+    public Guid? SuppressedByWindowId { get; set; }
 }

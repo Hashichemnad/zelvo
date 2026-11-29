@@ -192,7 +192,16 @@
     "wellbeing.kind.NewAssignments": "عدد الإسنادات الجديدة يوميًا",
     "wellbeing.kind.AfterHours": "ساعات العمل خارج أوقات الدوام خلال الأيام السبعة الماضية",
     "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)",
-    "push.title.survey.invited": "استبيان قصير لكم"
+    "push.title.survey.invited": "استبيان قصير لكم",
+    "monitoring.related": "انضم إلى هذا البلاغ تنبيه مرتبط",
+    "monitoring.flapping": "تكرر التنبيه بعد زواله بوقت قصير (تذبذب، {count} مرات)",
+    "monitoring.group-cleared": "زالت جميع تنبيهات المجموعة",
+    "alert.severity.Critical": "حرج",
+    "alert.severity.High": "مرتفع",
+    "alert.severity.Medium": "متوسط",
+    "alert.severity.Low": "منخفض",
+    "alert.severity.Info": "معلوماتي",
+    "push.title.alert.group-opened": "تنبيهات جديدة تستدعي الاهتمام"
   },
   "templates": {
     "incident.received": {
@@ -602,6 +611,12 @@
       "inApp": "يُرجى إطلاعنا على تجربتكم: {{survey.name}}.",
       "body": "حضرة {{recipient.name}}،\n\nنقدّر تخصيصكم بضع دقائق للإجابة عن استبيان «{{survey.name}}»، إذ تسهم إجاباتكم في تحسين خدماتنا.\n\nتوضح صفحة الاستبيان ما إذا كانت إجاباتكم مجهولة الهوية وكيفية استخدامها.\n\nوتفضلوا بقبول فائق الاحترام،\n{{tenant.name}}",
       "action": "الإجابة عن الاستبيان"
+    },
+    "alert.group-opened": {
+      "subject": "تنبيه {{alert.severity}}: {{alert.title}}",
+      "inApp": "تنبيه جديد بدرجة {{alert.severity}} من {{alert.source}}: {{alert.title}} ({{alert.item}}).",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بفتح مجموعة جديدة من التنبيهات واردة من {{alert.source}}.\n\nالتنبيه: {{alert.title}}\nالدرجة: {{alert.severity}}\nعنصر التهيئة: {{alert.item}}\n\nيُرجى مراجعتها في وحدة متابعة الأحداث.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح وحدة متابعة الأحداث"
     }
   },
   "samples": {
@@ -624,6 +639,9 @@
     "knownError.title": "تعذر الدخول إلى بوابة الموارد البشرية بعد تغيير كلمة المرور",
     "wellbeing.agent": "عمر الهاشمي",
     "wellbeing.group": "مكتب خدمات تقنية المعلومات",
-    "survey.name": "كيف كانت خدمتنا؟"
+    "survey.name": "كيف كانت خدمتنا؟",
+    "alert.title": "مساحة القرص منخفضة على web01",
+    "alert.source": "Prometheus",
+    "alert.item": "CI-000042 web01"
   }
 }

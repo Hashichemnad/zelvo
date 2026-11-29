@@ -410,6 +410,10 @@
       "experienceTargets": {
         "title": "Experience targets",
         "description": "XLAs on happiness, survey scores, effort and reopen and first-contact rates."
+      },
+      "eventRules": {
+        "title": "Event rules",
+        "description": "What alerts from monitoring tools raise, and how related alerts are grouped."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -685,7 +689,10 @@
         "improvement_read": "See customer voice themes and the improvement register",
         "improvement_manage": "Keep the improvement register and edit customer voice themes",
         "surveys_manage": "Build and send experience surveys and see their results",
-        "xla_manage": "Set the experience targets (XLAs)"
+        "xla_manage": "Set the experience targets (XLAs)",
+        "events_read": "See the event console and the alerts of incidents",
+        "events_write": "Send alerts through the events API",
+        "events_manage": "Set up event rules and the grouping of alerts"
       },
       "events": {
         "user_created": "A user was created",
@@ -2094,7 +2101,8 @@
         "apps": "App builder",
         "improvement": "Continual improvement",
         "surveys": "Experience surveys",
-        "xla": "Experience targets"
+        "xla": "Experience targets",
+        "events": "Event management"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2173,7 +2181,10 @@
       "improvement_read": "See customer voice themes and the improvement register",
       "improvement_manage": "Keep the improvement register and edit customer voice themes",
       "surveys_manage": "Build and send experience surveys and see their results",
-      "xla_manage": "Set the experience targets (XLAs)"
+      "xla_manage": "Set the experience targets (XLAs)",
+      "events_read": "See the event console, acknowledge alert groups and see the alerts of incidents",
+      "events_write": "Send alerts through the events API (monitoring integrations)",
+      "events_manage": "Set up event rules and the grouping of alerts"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -2764,7 +2775,8 @@
       "change_implemented": "A change is implemented and its review is due",
       "cab_invited": "You are invited to a change advisory board meeting",
       "cab_cancelled": "A change advisory board meeting is called off",
-      "survey_invited": "A survey you are asked to answer"
+      "survey_invited": "A survey you are asked to answer",
+      "alert_group_opened": "New alerts that an event rule tells you about"
     },
     "audiences": {
       "Requester": "Your incidents",
@@ -4379,7 +4391,8 @@
         "newSenders": "Who may raise tickets by email",
         "allowedDomains": "Allowed email domains",
         "categoryId": "Category of new incidents",
-        "groupId": "Group of new incidents"
+        "groupId": "Group of new incidents",
+        "purpose": "Purpose"
       },
       "addressHelp": "Replies to requesters come from this address.",
       "serverTitle": "Mail server",
@@ -4502,7 +4515,11 @@
         "Sent": "Sent",
         "Failed": "Not sent"
       },
-      "resend": "Send again"
+      "resend": "Send again",
+      "purposes": {
+        "Tickets": "Tickets: emails become tickets and replies",
+        "Alerts": "Alerts: emails from monitoring tools become alerts (no accounts, no replies)"
+      }
     },
     "widgets": {
       "title": "Live chat",
@@ -6111,18 +6128,20 @@
     "monitoring": {
       "title": "Monitoring",
       "unavailable": "The monitoring sources cannot be loaded right now.",
-      "intro": "Monitoring tools such as Zabbix, Prometheus and Datadog send their alerts here. A new alert raises an incident, the same alert again adds to it, and a cleared alert adds a note and, when you choose, resolves it.",
+      "intro": "Monitoring tools such as Zabbix, Prometheus and Datadog send their alerts here by webhook, by email or through the events API. Alerts are deduplicated and grouped; the event rules decide whether they raise incidents.",
       "empty": "No monitoring sources yet.",
       "formats": {
         "Alertmanager": "Prometheus Alertmanager",
-        "Generic": "JSON with field mapping"
+        "Generic": "JSON with field mapping",
+        "Email": "Email",
+        "Api": "Events API"
       },
       "lastAlert": "last alert {when}",
       "noAlerts": "No alerts yet.",
       "webhook": "Webhook address (send the token as Authorization: Bearer, or add ?token=):",
       "tokenOnce": "The token, shown only now. Store it in the monitoring tool.",
       "active": "Take alerts",
-      "resolveOnClear": "Resolve the incident when its alert clears",
+      "resolveOnClear": "The new rule resolves the incident when its alerts clear",
       "renew": "Make a new token",
       "showAlerts": "Show alerts",
       "alerts": {
@@ -6133,8 +6152,12 @@
         "last": "Last",
         "states": {
           "Firing": "Firing",
-          "Resolved": "Cleared"
-        }
+          "Acknowledged": "Acknowledged",
+          "Cleared": "Cleared",
+          "Suppressed": "Suppressed"
+        },
+        "summary": "Alert",
+        "noTicket": "No incident"
       },
       "add": "Add a monitoring source",
       "name": "Name",
@@ -6142,19 +6165,44 @@
       "presets": {
         "alertmanager": "Prometheus Alertmanager",
         "zabbix": "Zabbix",
-        "datadog": "Datadog"
+        "datadog": "Datadog",
+        "email": "Email (an Alerts mailbox)",
+        "api": "Zelvo's events API"
       },
       "presetHints": {
         "alertmanager": "Add a webhook receiver in Alertmanager with this address and the token as bearer credentials; severity labels critical, warning and info set the priority.",
         "zabbix": "Create a webhook media type that posts eventId, status (PROBLEM or RESOLVED), severity, subject and message as JSON.",
-        "datadog": "Create a webhook with the payload alertId ($ALERT_ID), transition ($ALERT_TRANSITION), title ($EVENT_TITLE), message ($EVENT_MSG) and priority ($ALERT_PRIORITY)."
+        "datadog": "Create a webhook with the payload alertId ($ALERT_ID), transition ($ALERT_TRANSITION), title ($EVENT_TITLE), message ($EVENT_MSG) and priority ($ALERT_PRIORITY).",
+        "email": "The tool emails a mailbox of purpose Alerts (Settings → Mailboxes); parsing rules per sender read the subject and body. No accounts are made and nobody gets a reply.",
+        "api": "An integration with events.write sends up to 500 alerts per call in Zelvo's own format."
       },
       "group": "Group of the incidents",
       "category": "Category of the incidents",
       "byRules": "By the assignment rules",
       "none": "None",
       "invalid": "Check the name and settings.",
-      "error": "Something went wrong. Try again."
+      "error": "Something went wrong. Try again.",
+      "rulesLink": "Event rules decide what alerts raise",
+      "apiHint": "Send alerts with POST /api/v1/events/alerts and sourceId {id}, from an integration with the permission events.write.",
+      "mailbox": "Alerts mailbox",
+      "chooseMailbox": "Choose a mailbox",
+      "noAlertMailboxes": "Add a mailbox of purpose Alerts in Settings → Mailboxes first.",
+      "ruleHint": "A rule that raises incidents for this source is added to the event rules; change it there.",
+      "email": {
+        "mailbox": "Reads the mailbox {name}.",
+        "noMailbox": "No mailbox chosen.",
+        "hint": "Named groups in the expressions give the values: summary, key, severity, host and ip. The clear expression says the alert cleared.",
+        "rule": "Parsing rule {number}",
+        "sender": "Sender (address, @domain or *)",
+        "subjectPattern": "Subject expression",
+        "bodyPattern": "Body expression (optional)",
+        "clearPattern": "Cleared when (optional)",
+        "remove": "Remove parsing rule {number}",
+        "add": "Add a parsing rule",
+        "save": "Save parsing rules",
+        "saved": "Saved.",
+        "failed": "The rules could not be saved. Check the expressions."
+      }
     }
   },
   "payments": {
@@ -6698,7 +6746,8 @@
       "m19-installable-app": "Installable web app",
       "m20-workflow-automation": "Workflow automation and the app builder",
       "m21-wellbeing": "Agent wellbeing",
-      "m25-continual-improvement": "Continual improvement and customer voice insights"
+      "m25-continual-improvement": "Continual improvement and customer voice insights",
+      "m22-event-management": "Event management"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -9404,6 +9453,223 @@
         "FirstContactRate": "The share of resolved tickets resolved with at most one staff reply and never reopened."
       },
       "addSubmit": "Add"
+    }
+  },
+  "events": {
+    "nav": "Events",
+    "console": {
+      "title": "Event console",
+      "noAccess": "You do not have access to the event console.",
+      "unavailable": "The event console cannot be loaded right now.",
+      "rules": "Event rules",
+      "maintenance": "Maintenance windows",
+      "intro": "Alerts from monitoring tools, grouped with related alerts on the same configuration item or items close to it in the CMDB. The event rules decide whether a group raises an incident, notifies people or is only kept here.",
+      "filters": "Show",
+      "filter": {
+        "open": "Open",
+        "cleared": "Cleared",
+        "all": "All"
+      },
+      "live": "Updates appear as they happen.",
+      "notLive": "Live updates are not connected; reload the page to see new alerts.",
+      "updated": "The list was updated: {count} groups.",
+      "empty": "No alert groups here.",
+      "state": "State",
+      "outcome": "Outcome",
+      "root": "Root item",
+      "noItem": "No configuration item",
+      "rule": "Rule",
+      "noRule": "No rule matched",
+      "incident": "Incident",
+      "noIncident": "None",
+      "alerts": "Alerts",
+      "alertCounts": "{open} open of {total}",
+      "sources": "Sources",
+      "lastAlert": "Last alert",
+      "windows": "Maintenance windows",
+      "acknowledgedBy": "Acknowledged by {who} on {when}:",
+      "someone": "someone",
+      "hideAlerts": "Hide alerts",
+      "showAlerts": "Show alerts",
+      "note": "Note (what is being done)",
+      "acknowledge": "Acknowledge",
+      "noteRequired": "Write a note first.",
+      "changed": "Someone changed this group meanwhile; reload the page.",
+      "ackFailed": "The group could not be acknowledged. Try again.",
+      "detailFailed": "The alerts cannot be loaded right now.",
+      "alertsOf": "Alerts of {title}"
+    },
+    "groupStates": {
+      "Open": "Open",
+      "Acknowledged": "Acknowledged",
+      "Cleared": "Cleared"
+    },
+    "outcomes": {
+      "Unmatched": "No rule matched",
+      "Incident": "Incident raised",
+      "Waiting": "Waiting for an incident",
+      "Notified": "People notified",
+      "Ignored": "Ignored by a rule",
+      "Suppressed": "In a maintenance window"
+    },
+    "severities": {
+      "Critical": "Critical",
+      "High": "High",
+      "Medium": "Medium",
+      "Low": "Low",
+      "Info": "Information"
+    },
+    "alertStates": {
+      "Firing": "Firing",
+      "Acknowledged": "Acknowledged",
+      "Cleared": "Cleared",
+      "Suppressed": "Suppressed"
+    },
+    "alerts": {
+      "summary": "Alert",
+      "severity": "Severity",
+      "state": "State",
+      "item": "Configuration item",
+      "source": "Source",
+      "count": "Times",
+      "last": "Last",
+      "countFlapping": "{count} (flapped {flaps} times)",
+      "ciMatch": {
+        "None": "no item found",
+        "Linked": "linked",
+        "Ambiguous": "several items match"
+      }
+    },
+    "incidentPanel": {
+      "title": "Alerts",
+      "group": "Alert group: {title}",
+      "alertsOf": "Alerts of {title}"
+    },
+    "rules": {
+      "title": "Event rules",
+      "unavailable": "The event rules cannot be loaded right now.",
+      "intro": "Rules are tried in order. The first active rule whose conditions match a new alert group decides what it gets; later alerts of the group follow that decision.",
+      "empty": "No event rules yet. Alerts are kept in the event console only.",
+      "active": "Active",
+      "inactive": "Off",
+      "closesOnClear": "resolves the incident when the group clears",
+      "conditionCount": "{count, plural, =0 {every alert} one {# condition} other {# conditions}}",
+      "edit": "Edit",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "remove": "Remove",
+      "add": "Add an event rule",
+      "name": "Name",
+      "conditions": "When",
+      "match": "Conditions",
+      "matchAll": "All conditions",
+      "matchAny": "Any condition",
+      "everyAlert": "No conditions: the rule matches every alert.",
+      "addCondition": "Add a condition",
+      "then": "Then",
+      "group": "Group",
+      "byAssignmentRules": "By the assignment rules",
+      "category": "Category of the incident",
+      "none": "None",
+      "location": "Location of the incident",
+      "priority": "Priority of the incident",
+      "fromSeverity": "From the alert's severity",
+      "priorityValue": "P{priority}",
+      "notify": "Notify",
+      "notifyHint": "People without access to the event console are not notified.",
+      "ruleGroup": "Members of the rule's group",
+      "ruleGroupLeads": "Team leads of the rule's group",
+      "otherGroups": "Members of these groups",
+      "closeOnClear": "Resolve the incident when every alert of the group cleared",
+      "save": "Save the rule",
+      "cancel": "Cancel",
+      "conditionNumber": "Condition {number}",
+      "field": "Field",
+      "labelName": "Label name",
+      "operator": "Is",
+      "from": "From",
+      "to": "To",
+      "days": "Days (none: every day)",
+      "day1": "Mon",
+      "day2": "Tue",
+      "day3": "Wed",
+      "day4": "Thu",
+      "day5": "Fri",
+      "day6": "Sat",
+      "day7": "Sun",
+      "values": "Values",
+      "noChoices": "Nothing to choose from yet.",
+      "value": "Value",
+      "removeCondition": "Remove condition {number}"
+    },
+    "actions": {
+      "CreateIncident": "Raise an incident (or add to the group's incident)",
+      "AddToIncident": "Add to the group's incident only",
+      "Notify": "Notify people only",
+      "Ignore": "Ignore"
+    },
+    "fields": {
+      "source": "Monitoring source",
+      "severity": "Severity",
+      "label": "Label",
+      "ciClass": "Configuration item class",
+      "businessService": "Business service affected",
+      "title": "Alert text",
+      "host": "Host name",
+      "timeOfDay": "Time of day"
+    },
+    "operators": {
+      "in": "one of",
+      "notIn": "none of",
+      "gte": "at least",
+      "lte": "at most",
+      "eq": "equal to",
+      "neq": "not equal to",
+      "contains": "containing",
+      "empty": "empty",
+      "notEmpty": "not empty",
+      "between": "between"
+    },
+    "settings": {
+      "title": "Grouping",
+      "window": "Grouping window (minutes)",
+      "windowHint": "Alerts within this time on the same item, or on items up to two relationships apart, join one group. 10 minutes by default.",
+      "flap": "Flapping period (minutes)",
+      "flapHint": "An alert that clears and fires again within this time counts as the same alert. 0 turns it off.",
+      "invalid": "Give 1 to 240 minutes for the window and 0 to 240 for flapping.",
+      "save": "Save"
+    },
+    "maintenance": {
+      "pageTitle": "Maintenance windows",
+      "intro": "While a change is scheduled or being implemented, alerts on its configuration items and on what runs on them are kept as suppressed: no incident and no notification. Add windows by hand for work that has no change. An alert still firing when its window ends is handled by the event rules then.",
+      "noAccess": "You do not have access to maintenance windows.",
+      "unavailable": "The maintenance windows cannot be loaded right now.",
+      "empty": "No maintenance windows now or in the next 31 days.",
+      "untilImplemented": "until it is implemented",
+      "inForce": "In force",
+      "edit": "Edit",
+      "remove": "Remove",
+      "add": "Add a maintenance window",
+      "name": "Title",
+      "reason": "Reason",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "items": "Configuration items",
+      "itemsHint": "A window covers its items and what runs on them; a business service also covers what it runs on.",
+      "removeItem": "Remove {name}",
+      "findItem": "Find a configuration item",
+      "search": "Search",
+      "results": "Configuration items found",
+      "addItem": "Add {name}",
+      "classes": "Classes (with the classes below them)",
+      "periodInvalid": "The window ends after it starts.",
+      "targetsRequired": "Choose at least one configuration item or class.",
+      "save": "Save the window",
+      "cancel": "Cancel",
+      "itemPanel": "Maintenance windows",
+      "calendarTitle": "Maintenance windows",
+      "noWindows": "No maintenance windows.",
+      "back": "Event console"
     }
   }
 }

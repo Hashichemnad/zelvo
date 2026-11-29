@@ -192,7 +192,16 @@
     "wellbeing.kind.NewAssignments": "new assignments per day",
     "wellbeing.kind.AfterHours": "hours of after-hours work in the last 7 days",
     "wellbeing.kind.Difficult": "share of angry or escalated tickets (%)",
-    "push.title.survey.invited": "A short survey for you"
+    "push.title.survey.invited": "A short survey for you",
+    "monitoring.related": "A related alert joined this incident",
+    "monitoring.flapping": "The alert fired again soon after clearing (flapping, {count} times)",
+    "monitoring.group-cleared": "Every alert of the group cleared",
+    "alert.severity.Critical": "critical",
+    "alert.severity.High": "high",
+    "alert.severity.Medium": "medium",
+    "alert.severity.Low": "low",
+    "alert.severity.Info": "information",
+    "push.title.alert.group-opened": "New alerts need attention"
   },
   "templates": {
     "incident.received": {
@@ -602,6 +611,12 @@
       "inApp": "Please tell us about your experience: {{survey.name}}.",
       "body": "Dear {{recipient.name}},\n\nWe would value a few minutes of your time to answer the survey “{{survey.name}}”. Your answers help us improve our services.\n\nThe survey page says whether your answers are anonymous and how they are used.\n\nKind regards,\n{{tenant.name}}",
       "action": "Answer the survey"
+    },
+    "alert.group-opened": {
+      "subject": "{{alert.severity}} alert: {{alert.title}}",
+      "inApp": "A new {{alert.severity}} alert from {{alert.source}}: {{alert.title}} ({{alert.item}}).",
+      "body": "Dear {{recipient.name}},\n\nA new group of alerts opened from {{alert.source}}.\n\nAlert: {{alert.title}}\nSeverity: {{alert.severity}}\nConfiguration item: {{alert.item}}\n\nPlease review it in the event console.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the event console"
     }
   },
   "samples": {
@@ -624,6 +639,9 @@
     "knownError.title": "Users cannot sign in to the HR portal after the password change",
     "wellbeing.agent": "Omar Al Hashimi",
     "wellbeing.group": "IT service desk",
-    "survey.name": "How was our service?"
+    "survey.name": "How was our service?",
+    "alert.title": "Disk space low on web01",
+    "alert.source": "Prometheus",
+    "alert.item": "CI-000042 web01"
   }
 }

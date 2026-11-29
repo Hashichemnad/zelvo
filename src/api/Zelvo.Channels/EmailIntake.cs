@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using MimeKit;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Channels;
+using Zelvo.Data.Connectors;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Tickets;
 using Zelvo.Tickets;
@@ -49,6 +51,13 @@ public sealed partial class EmailIntake(
         entry.MessageId = email.MessageId;
         entry.FromAddress = email.FromAddress;
         entry.Subject = Cut(email.Subject, InboundEmail.SubjectMaxLength);
+
+        // Task N1 (decision 11): an Alerts mailbox reads monitoring emails (often automatic) with the
+        // source's parsing rules; it never makes requester accounts and never replies.
+        if (mailbox.Purpose == MailboxPurpose.Alerts)
+        {
+            return await AlertAsync(mailbox, entry, email, cancellationToken).ConfigureAwait(false);
+        }
 
         if (email.AutoReason is { } auto)
         {
@@ -307,6 +316,43 @@ public sealed partial class EmailIntake(
         }
 
         return skipped == 0 ? null : $"files-skipped:{skipped}";
+    }
+
+    private async Task<InboundEmail> AlertAsync(Mailbox mailbox, InboundEmail entry, ParsedEmail email, CancellationToken cancellationToken)
+    {
+        if (email.FromAddress is not { } from)
+        {
+            return await FinishAsync(entry, InboundEmailOutcome.Rejected, "no-sender", cancellationToken).ConfigureAwait(false);
+        }
+
+        if (MessageIds.IsOurs(email.MessageId))
+        {
+            return await FinishAsync(entry, InboundEmailOutcome.Ignored, "own-mail", cancellationToken).ConfigureAwait(false);
+        }
+
+        if (email.DmarcFailed)
+        {
+            return await FinishAsync(entry, InboundEmailOutcome.Rejected, "dmarc-failed", cancellationToken).ConfigureAwait(false);
+        }
+
+        var source = await db.MonitoringSources.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.MailboxId == mailbox.Id && s.Format == AlertFormat.Email && s.Active, cancellationToken).ConfigureAwait(false);
+        if (source is null)
+        {
+            return await FinishAsync(entry, InboundEmailOutcome.Ignored, "no-alert-source", cancellationToken).ConfigureAwait(false);
+        }
+
+        var alert = Data.Events.AlertNormaliser.ReadEmail(Data.Events.AlertMapping.Read(source.Mapping), from, email.Subject, email.FullText);
+        if (alert is null)
+        {
+            return await FinishAsync(entry, InboundEmailOutcome.Ignored, "no-parsing-rule", cancellationToken).ConfigureAwait(false);
+        }
+
+        db.AlertInbox.Add(new Data.Events.AlertInboxEntry
+        {
+            TenantId = mailbox.TenantId, SourceId = source.Id, Alerts = JsonSerializer.Serialize(new[] { alert }, Data.Events.AlertMapping.JsonOptions), ReceivedAt = time.GetUtcNow(),
+        });
+        return await FinishAsync(entry, InboundEmailOutcome.Alert, null, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<InboundEmail> FinishAsync(InboundEmail entry, InboundEmailOutcome outcome, string? reason, CancellationToken cancellationToken)

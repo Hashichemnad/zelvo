@@ -256,6 +256,12 @@ public static class NotificationEvents
     public const string WellbeingAlertOpened = "wellbeing.alert-opened";
 
     /// <summary>
+    /// Task N1: a new alert group opened and its event rule notifies people; to the rule's recipients
+    /// (B5 recipients of the rule, staff only).
+    /// </summary>
+    public const string AlertGroupOpened = "alert.group-opened";
+
+    /// <summary>
     /// Task P3 (module 25, decision 19): a person is asked to answer an experience survey, after a
     /// ticket of theirs was resolved or as one of its audience; in the app, by email and by WhatsApp or
     /// SMS for people who turned them on.
@@ -373,6 +379,8 @@ public static class NotificationEvents
         new(SurveyInvited, NotificationAudience.Requester, true, [Placeholders.SurveyName, Placeholders.TicketNumber]),
         new(WellbeingAlertOpened, NotificationAudience.Staff, true,
             [Placeholders.WellbeingAgent, Placeholders.WellbeingKind, Placeholders.WellbeingGroup, Placeholders.WellbeingValue, Placeholders.WellbeingThreshold]),
+        // Task N1: alert groups whose rule notifies.
+        new(AlertGroupOpened, NotificationAudience.Staff, true, [Placeholders.AlertTitle, Placeholders.AlertSeverity, Placeholders.AlertSource, Placeholders.AlertItem]),
     ];
 
     /// <summary>Events that are not set up in Settings (their wording comes from elsewhere).</summary>
@@ -487,6 +495,18 @@ public static class Placeholders
 
     /// <summary>What kind of contract it is, in words.</summary>
     public const string ContractKind = "contract.kind";
+
+    /// <summary>Task N1: the first alert's summary of an alert group.</summary>
+    public const string AlertTitle = "alert.title";
+
+    /// <summary>Task N1: the group's severity, in words.</summary>
+    public const string AlertSeverity = "alert.severity";
+
+    /// <summary>Task N1: the monitoring source's name.</summary>
+    public const string AlertSource = "alert.source";
+
+    /// <summary>Task N1: the group's root configuration item (number and name), or its host.</summary>
+    public const string AlertItem = "alert.item";
 
     /// <summary>Task M3: how many new problem suggestions a detection run made.</summary>
     public const string SuggestionsCount = "suggestions.count";

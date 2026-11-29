@@ -79,7 +79,9 @@ const pages: Record<Persona, Target[]> = {
     "/changes", "/changes/new", "/changes/calendar",
     { from: "/changes", link: /\/changes\/[0-9a-f-]{36}$/, name: "/changes/[id]" },
     // Task K2: the demo's facilities record type and one of its records.
-    { from: "/records/facilities", link: /\/records\/facilities\/[0-9a-f-]{36}$/, name: "/records/[type]/[id]" }],
+    { from: "/records/facilities", link: /\/records\/facilities\/[0-9a-f-]{36}$/, name: "/records/[type]/[id]" },
+    // Task N1: the event console.
+    "/events", "/maintenance-windows"],
   // Task H2: the problem managers' queue of suggested problems (team leads are problem managers).
   // Task K4: the team lead's wellbeing dashboard of the groups they lead.
   lead: ["/knowledge/review", "/reports", "/reports/agents", "/settings/canned-responses", "/problems/suggestions", "/wellbeing",
@@ -95,7 +97,7 @@ const pages: Record<Persona, Target[]> = {
   admin: ["/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
     "/settings/ai", "/settings/ai/features", "/settings/ai/log", "/settings/ai/mcp", "/settings/ai/mcp-servers", "/settings/ai/prices",
     "/settings/ai/usage", "/settings/assignment", "/settings/attachments", "/settings/branding", "/settings/business-calendars",
-    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
+    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
     "/settings/customer-voice", "/settings/departments", "/settings/field-sets", "/settings/forms", "/settings/groups",
     "/settings/import-export", "/settings/incidents", "/settings/integrations", "/settings/integrations/log",
     "/settings/integrations/webhooks", "/settings/knowledge", "/settings/language", "/settings/license", "/settings/locations",
