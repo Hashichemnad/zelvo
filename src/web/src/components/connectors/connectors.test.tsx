@@ -10,6 +10,7 @@ import { MonitoringPanel } from "./MonitoringPanel";
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/settings/connectors",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 const display = { locale: "en", calendar: "gregory", digits: "latn", timeZone: "Asia/Dubai" } as const;
@@ -70,8 +71,8 @@ describe("Settings → Connectors (task E7)", () => {
 describe("Settings → Monitoring (task E7)", () => {
   it("shows the token once after adding a Zabbix source", async () => {
     const source: MonitoringSource = {
-      id: "s1", name: "Zabbix", format: "Generic", mapping: {}, webhookUrl: "https://zelvo.entity.gov.ae/hooks/entity/monitoring/s1", categoryId: null, locationId: null,
-      groupId: null, resolveOnClear: false, active: true, lastAlertAt: null, createdAt: "2026-11-25T08:00:00Z", updatedAt: "2026-11-25T08:00:00Z",
+      id: "s1", name: "Zabbix", format: "Generic", mapping: {}, webhookUrl: "https://zelvo.entity.gov.ae/hooks/entity/monitoring/s1", mailboxId: null,
+      active: true, lastAlertAt: null, createdAt: "2026-11-25T08:00:00Z", updatedAt: "2026-11-25T08:00:00Z",
     };
     const fetchMock = vi.fn().mockResolvedValue(json({ source, token: "token-made-once" }, 201));
     vi.stubGlobal("fetch", fetchMock);

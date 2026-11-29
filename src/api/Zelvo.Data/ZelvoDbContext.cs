@@ -2455,6 +2455,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_mailboxes_imap_security", EnumCheck("imap_security", Enum.GetNames<MailSecurity>()));
                 table.HasCheckConstraint("ck_mailboxes_smtp_security", EnumCheck("smtp_security", Enum.GetNames<MailSecurity>()));
                 table.HasCheckConstraint("ck_mailboxes_new_senders", EnumCheck("new_senders", Enum.GetNames<NewSenderPolicy>()));
+                table.HasCheckConstraint("ck_mailboxes_purpose", EnumCheck("purpose", Enum.GetNames<MailboxPurpose>()));
                 table.HasCheckConstraint("ck_mailboxes_status", EnumCheck("status", Enum.GetNames<MailboxStatus>()));
                 table.HasCheckConstraint("ck_mailboxes_ports", "(imap_port IS NULL OR imap_port BETWEEN 1 AND 65535) AND (smtp_port IS NULL OR smtp_port BETWEEN 1 AND 65535)");
             });
@@ -2470,6 +2471,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             mailbox.Property(m => m.ImapSecurity).HasConversion<string>().HasMaxLength(20);
             mailbox.Property(m => m.SmtpSecurity).HasConversion<string>().HasMaxLength(20);
             mailbox.Property(m => m.NewSenders).HasConversion<string>().HasMaxLength(20);
+            mailbox.Property(m => m.Purpose).HasConversion<string>().HasMaxLength(20).HasDefaultValue(MailboxPurpose.Tickets).HasSentinel(MailboxPurpose.Tickets);
             mailbox.Property(m => m.Status).HasConversion<string>().HasMaxLength(20);
             mailbox.Property(m => m.ImapHost).HasMaxLength(Mailbox.HostMaxLength);
             mailbox.Property(m => m.SmtpHost).HasMaxLength(Mailbox.HostMaxLength);

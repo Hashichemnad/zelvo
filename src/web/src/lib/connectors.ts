@@ -141,18 +141,24 @@ export interface RestOutcome {
   error: string | null;
 }
 
-export type AlertFormat = "Alertmanager" | "Generic";
+export type AlertFormat = "Alertmanager" | "Generic" | "Email" | "Api";
+
+/** Task N1: a parsing rule of an email alert source. */
+export interface EmailAlertRule {
+  sender: string;
+  subjectPattern: string;
+  bodyPattern: string | null;
+  clearPattern: string | null;
+}
 
 export interface MonitoringSource {
   id: string;
   name: string;
   format: AlertFormat;
-  mapping: Record<string, unknown>;
-  webhookUrl: string;
-  categoryId: string | null;
-  locationId: string | null;
-  groupId: string | null;
-  resolveOnClear: boolean;
+  mapping: Record<string, unknown> & { emailRules?: EmailAlertRule[] };
+  /** None for email sources. */
+  webhookUrl: string | null;
+  mailboxId: string | null;
   active: boolean;
   lastAlertAt: string | null;
   createdAt: string;
@@ -162,14 +168,17 @@ export interface MonitoringSource {
 export interface MonitoringAlert {
   id: number;
   key: string;
-  state: "Firing" | "Resolved";
+  state: "Firing" | "Acknowledged" | "Cleared" | "Suppressed";
+  summary: string;
+  severity: string;
   count: number;
   firstSeenAt: string;
   lastSeenAt: string;
-  ticketId: string;
-  ticketNumber: string;
-  ticketTitle: string;
-  ticketState: string;
+  groupId: string | null;
+  ticketId: string | null;
+  ticketNumber: string | null;
+  ticketTitle: string | null;
+  ticketState: string | null;
 }
 
 export const restPlaceholders = [

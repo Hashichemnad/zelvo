@@ -5,6 +5,9 @@ export type MailboxAuth = "Password" | "ClientSecret" | "ServiceAccount" | "OAut
 export type MailSecurity = "Auto" | "SslOnConnect" | "StartTls" | "None";
 export type NewSenderPolicy = "Anyone" | "AllowedDomains" | "KnownUsers";
 
+/** Task N1: what a mailbox's emails are for. */
+export type MailboxPurpose = "Tickets" | "Alerts";
+
 export interface Mailbox {
   id: string;
   name: string;
@@ -25,6 +28,8 @@ export interface Mailbox {
   signedInAs: string | null;
   redirectUri: string;
   newSenders: NewSenderPolicy;
+  /** Task N1: tickets, or alerts read by a monitoring source. */
+  purpose: MailboxPurpose;
   allowedDomains: string[];
   categoryId: string | null;
   groupId: string | null;
