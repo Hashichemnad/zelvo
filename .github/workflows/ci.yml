@@ -250,6 +250,12 @@ jobs:
           curl -fsk https://localhost/api/v1/system/info | grep -q '"activated":true'
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/v1/incidents)" = 401
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/v1/hooks/whatsapp)" = 404
+          # Task X1: the script runner's endpoints are for the internal network only.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/v1/script-runtime/secrets/x)" = 404
+          # The script runner reaches the API, and nothing outside the internal scripts network.
+          sudo docker compose --project-directory /opt/zelvo exec -T script-runner bash -c 'exec 3<>/dev/tcp/api/8080'
+          ! sudo docker compose --project-directory /opt/zelvo exec -T script-runner bash -c 'timeout 5 bash -c "exec 3<>/dev/tcp/1.1.1.1/443"'
+          ! sudo docker compose --project-directory /opt/zelvo exec -T script-runner bash -c 'timeout 5 bash -c "exec 3<>/dev/tcp/postgres/5432"'
           curl -sk -D - -o /dev/null https://localhost/api/v1/system/info | grep -qi '^strict-transport-security\|^cache-control: no-store'
       - name: The first administrator chooses a password with the one-time setup link (task M2)
         run: |
@@ -291,6 +297,7 @@ jobs:
           - { name: keycloak, context: src/keycloak, dockerfile: src/keycloak/Dockerfile }
           - { name: opensearch, context: deploy/opensearch, dockerfile: deploy/opensearch/Dockerfile }
           - { name: updater, context: ., dockerfile: src/updater/Zelvo.Updater/Dockerfile }
+          - { name: script-runner, context: ., dockerfile: src/script-runner/Zelvo.ScriptRunner/Dockerfile }
           - { name: postgres, context: deploy/postgres, dockerfile: deploy/postgres/Dockerfile }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

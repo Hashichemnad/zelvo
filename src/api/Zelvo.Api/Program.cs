@@ -2,6 +2,7 @@ using Zelvo.Api.Assets;
 using Zelvo.Api.Cmdb;
 using Zelvo.Api.Problems;
 using Zelvo.Api.Apps;
+using Zelvo.Api.Scripts;
 using Zelvo.Api.Changes;
 using Zelvo.Api.Records;
 using Zelvo.Workflows;
@@ -120,6 +121,8 @@ builder.Services.AddZelvoProblems();
 builder.Services.AddZelvoChanges();
 builder.Services.AddZelvoRecords();
 builder.Services.AddZelvoAppBuilder();
+// Task X1 (module 28): sandboxed server-side scripts, run by the script-runner service.
+builder.Services.AddZelvoApiScripts(builder.Configuration);
 builder.Services.AddZelvoCatalog();
 // Online payments (module 15, task E8).
 builder.Services.AddZelvoPayments(builder.Configuration);
@@ -161,6 +164,8 @@ app.UseMiddleware<AuditContextMiddleware>();
 // Task F7: refused calls (401, 403) as security events in the service log and the audit log.
 app.UseMiddleware<SecurityEventMiddleware>();
 app.UseMiddleware<CurrentUserMiddleware>();
+// Task X1: test runs of scripts change nothing.
+app.UseMiddleware<Zelvo.Api.Scripts.ScriptDryRunMiddleware>();
 // Task F3: activation mode and module gating.
 app.UseMiddleware<LicenseEnforcementMiddleware>();
 app.UseMiddleware<IntegrationLogMiddleware>();
@@ -219,6 +224,8 @@ v1.ForModule(LicensedModules.Problems).MapZelvoProblemEndpoints();
 v1.ForModule(LicensedModules.Changes).MapZelvoChangeEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
+v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();
+v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptRuntimeEndpoints();
 app.MapMalwareDefinitionMirror();
 v1.ForModule(LicensedModules.Incidents).MapIncidentEndpoints();
 v1.ForModule(LicensedModules.Incidents).MapIncidentSettingsEndpoints();

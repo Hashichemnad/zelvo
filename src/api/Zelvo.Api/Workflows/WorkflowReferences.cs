@@ -71,7 +71,9 @@ internal static class WorkflowReferences
     }
 
     /// <summary>Adds a problem for each action whose references do not exist.</summary>
-    public static async Task CheckActionsAsync(ZelvoDbContext db, IReadOnlyList<WorkflowAction> actions, string at, List<FormProblem> problems, CancellationToken cancellationToken)
+    /// <remarks>Task X1: <paramref name="pendingScripts"/> are scripts an app package installs with the rule (id → input keys).</remarks>
+    public static async Task CheckActionsAsync(ZelvoDbContext db, IReadOnlyList<WorkflowAction> actions, string at, List<FormProblem> problems, CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>>? pendingScripts = null)
     {
         for (var i = 0; i < actions.Count; i++)
         {
@@ -108,6 +110,32 @@ internal static class WorkflowReferences
                     break;
                 case ApprovalAction approval:
                     await CheckLevelsAsync(db, approval.Levels, $"{at}.{i}.levels", problems, cancellationToken);
+                    break;
+                case ScriptAction { ScriptId: { } pendingId } pendingAction when pendingScripts?.TryGetValue(pendingId, out var pendingInputs) == true:
+                    foreach (var unknown in pendingAction.Inputs.Keys.Where(k => !pendingInputs!.Contains(k)))
+                    {
+                        problems.Add(new($"{at}.{i}.inputs.{unknown}", "input-unknown", $"The script has no input '{unknown}'."));
+                    }
+
+                    break;
+                case ScriptAction { ScriptId: { } scriptId } scriptAction:
+                    // Task X1: the script must exist; its inputs are those of its approved version, else its draft.
+                    var script = await db.Scripts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == scriptId, cancellationToken);
+                    if (script is null)
+                    {
+                        problems.Add(new($"{at}.{i}.scriptId", "script-unknown", "Choose one of the scripts."));
+                        break;
+                    }
+
+                    var inputs = await db.ScriptVersions.AsNoTracking()
+                        .Where(v => v.ScriptId == scriptId && (v.State == Data.Scripts.ScriptVersionState.Approved || v.State == Data.Scripts.ScriptVersionState.Draft))
+                        .OrderBy(v => v.State == Data.Scripts.ScriptVersionState.Approved ? 0 : 1).Select(v => v.Inputs).FirstOrDefaultAsync(cancellationToken);
+                    var keys = Zelvo.Scripts.ScriptDocuments.ReadFields(inputs).Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
+                    foreach (var unknown in scriptAction.Inputs.Keys.Where(k => !keys.Contains(k)))
+                    {
+                        problems.Add(new($"{at}.{i}.inputs.{unknown}", "input-unknown", $"The script has no input '{unknown}'."));
+                    }
+
                     break;
                 case ConnectorAction { ConnectorId: { } connectorId } connector:
                     var target = await db.Connectors.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectorId && c.Kind == Data.Connectors.ConnectorKind.Rest, cancellationToken);

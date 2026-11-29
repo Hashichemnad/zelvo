@@ -293,6 +293,15 @@ internal static class Permissions
 
     /// <summary>Settings → Wellbeing (task K4): turn wellbeing on or off and set the default thresholds.</summary>
     public const string WellbeingManage = "wellbeing.manage";
+
+    /// <summary>
+    /// Task X1 (module 28): Settings → Scripts: write scripts and their drafts, their access (role,
+    /// scopes, approved hosts) and secrets, schedules, test runs and "Run now", and see their runs.
+    /// </summary>
+    public const string ScriptsManage = "scripts.manage";
+
+    /// <summary>Task X1 (decision 3): approve a script version written by someone else (four-eyes rule).</summary>
+    public const string ScriptsApprove = "scripts.approve";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -399,6 +408,8 @@ internal static class PermissionCatalog
         Permissions.ChangesEdit,
         Permissions.ChangesManage,
         Permissions.ChangesApprove,
+        Permissions.ScriptsManage,
+        Permissions.ScriptsApprove,
     ];
 
     /// <summary>
@@ -454,6 +465,10 @@ internal static class PermissionCatalog
         // Task H3, for the product owner's approval: the change manager sets who approves changes
         // (the approval paths) and closes reviews; like workflows.manage it stays with people.
         Permissions.ChangesManage,
+        // Task X1, for the product owner's approval: scripts run code with identities of their own
+        // and reach outside hosts; writing and approving them stays with people.
+        Permissions.ScriptsManage,
+        Permissions.ScriptsApprove,
     };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
@@ -566,6 +581,7 @@ internal static class PermissionCatalog
             => Zelvo.Licensing.LicensedModules.CmdbAssets,
         Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
+        Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

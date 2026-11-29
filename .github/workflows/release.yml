@@ -91,6 +91,7 @@ jobs:
           - { name: api, context: ., dockerfile: src/api/Zelvo.Api/Dockerfile, dotnet: true, app: /app }
           - { name: worker, context: ., dockerfile: src/worker/Zelvo.Worker/Dockerfile, dotnet: true, app: /app }
           - { name: updater, context: ., dockerfile: src/updater/Zelvo.Updater/Dockerfile, dotnet: true, app: /app }
+          - { name: script-runner, context: ., dockerfile: src/script-runner/Zelvo.ScriptRunner/Dockerfile, dotnet: true, app: /app }
           - { name: web, context: src/web, dockerfile: src/web/Dockerfile, dotnet: false, app: /app, exclude: .next/cache }
           - { name: keycloak, context: src/keycloak, dockerfile: src/keycloak/Dockerfile, dotnet: false }
           - { name: opensearch, context: deploy/opensearch, dockerfile: deploy/opensearch/Dockerfile, dotnet: false }

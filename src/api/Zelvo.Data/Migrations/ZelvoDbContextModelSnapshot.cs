@@ -7510,11 +7510,11 @@ namespace Zelvo.Data.Migrations
 
                     b.ToTable("api_clients", null, t =>
                         {
-                            t.HasCheckConstraint("ck_api_clients_credentials", "(kind = 'ApiKey' AND key_prefix IS NOT NULL AND key_hash IS NOT NULL AND keycloak_client_id IS NULL) OR (kind = 'OAuthClient' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NOT NULL)");
+                            t.HasCheckConstraint("ck_api_clients_credentials", "(kind = 'ApiKey' AND key_prefix IS NOT NULL AND key_hash IS NOT NULL AND keycloak_client_id IS NULL) OR (kind = 'OAuthClient' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NOT NULL) OR (kind = 'Script' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NULL)");
 
                             t.HasCheckConstraint("ck_api_clients_key_prefix", "key_prefix ~ '^[a-z0-9]{12}$'");
 
-                            t.HasCheckConstraint("ck_api_clients_kind", "kind IN ('ApiKey', 'OAuthClient')");
+                            t.HasCheckConstraint("ck_api_clients_kind", "kind IN ('ApiKey', 'OAuthClient', 'Script')");
 
                             t.HasCheckConstraint("ck_api_clients_rate_limit", "rate_limit_per_minute BETWEEN 1 AND 100000");
 
@@ -10669,6 +10669,511 @@ namespace Zelvo.Data.Migrations
                         .HasDatabaseName("ix_report_schedule_recipients_user_id");
 
                     b.ToTable("report_schedule_recipients", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.Script", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<Guid>("ApiClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("api_client_id");
+
+                    b.Property<Guid?>("AppId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("app_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<Guid?>("CurrentVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_version_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_run_at");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<DateTimeOffset?>("NextRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<int?>("ScheduleDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("schedule_day");
+
+                    b.Property<int?>("ScheduleEvery")
+                        .HasColumnType("integer")
+                        .HasColumnName("schedule_every");
+
+                    b.Property<string>("ScheduleInput")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("schedule_input");
+
+                    b.Property<string>("ScheduleKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("schedule_kind");
+
+                    b.Property<string>("ScheduleTime")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("schedule_time");
+
+                    b.Property<Guid?>("SystemUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("system_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Zelvo.Data.Scripts.Script.Description#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("description_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("description_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Zelvo.Data.Scripts.Script.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("name_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("name_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_scripts");
+
+                    b.HasIndex("ApiClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scripts_api_client_id");
+
+                    b.HasIndex("AppId")
+                        .HasDatabaseName("ix_scripts_app_id");
+
+                    b.HasIndex("CurrentVersionId")
+                        .HasDatabaseName("ix_scripts_current_version_id");
+
+                    b.HasIndex("SystemUserId")
+                        .HasDatabaseName("ix_scripts_system_user_id");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scripts_tenant_id_key");
+
+                    b.HasIndex("TenantId", "NextRunAt")
+                        .HasDatabaseName("ix_scripts_tenant_id_next_run_at")
+                        .HasFilter("schedule_kind <> 'None'");
+
+                    b.ToTable("scripts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scripts_key", "key ~ '^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$'");
+
+                            t.HasCheckConstraint("ck_scripts_schedule_day", "schedule_day IS NULL OR schedule_day BETWEEN 1 AND 28");
+
+                            t.HasCheckConstraint("ck_scripts_schedule_every", "schedule_every IS NULL OR schedule_every BETWEEN 5 AND 1440");
+
+                            t.HasCheckConstraint("ck_scripts_schedule_input", "jsonb_typeof(schedule_input) = 'object'");
+
+                            t.HasCheckConstraint("ck_scripts_schedule_kind", "schedule_kind IN ('None', 'Minutes', 'Daily', 'Weekly', 'Monthly')");
+
+                            t.HasCheckConstraint("ck_scripts_schedule_time", "schedule_time IS NULL OR schedule_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("action");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("DryRun")
+                        .HasColumnType("boolean")
+                        .HasColumnName("dry_run");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int?>("HostCalls")
+                        .HasColumnType("integer")
+                        .HasColumnName("host_calls");
+
+                    b.Property<string>("Input")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<string>("Log")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("log");
+
+                    b.Property<long?>("MemoryBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("memory_bytes");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("Output")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("output");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_id");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("ScriptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("script_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTimeOffset?>("TokenExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("token_expires_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<string>("TokenPrefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("token_prefix");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trigger");
+
+                    b.Property<Guid?>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_script_runs");
+
+                    b.HasIndex("ScriptId")
+                        .HasDatabaseName("ix_script_runs_script_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_script_runs_ticket_id");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("ix_script_runs_version_id");
+
+                    b.HasIndex("TenantId", "StartedAt")
+                        .HasDatabaseName("ix_script_runs_tenant_id_started_at");
+
+                    b.HasIndex("TenantId", "TokenPrefix")
+                        .IsUnique()
+                        .HasDatabaseName("ix_script_runs_tenant_id_token_prefix")
+                        .HasFilter("token_prefix IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ScriptId", "CreatedAt")
+                        .HasDatabaseName("ix_script_runs_tenant_id_script_id_created_at");
+
+                    b.HasIndex("TenantId", "Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_script_runs_tenant_id_status_next_attempt_at");
+
+                    b.ToTable("script_runs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_script_runs_input", "jsonb_typeof(input) = 'object'");
+
+                            t.HasCheckConstraint("ck_script_runs_log", "jsonb_typeof(log) = 'array'");
+
+                            t.HasCheckConstraint("ck_script_runs_status", "status IN ('Queued', 'Running', 'Succeeded', 'Failed')");
+
+                            t.HasCheckConstraint("ck_script_runs_token_prefix", "token_prefix ~ '^[a-z0-9]{12}$'");
+
+                            t.HasCheckConstraint("ck_script_runs_trigger", "trigger IN ('Test', 'Manual', 'Workflow', 'Schedule', 'Action')");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptSecret", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("ScriptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("script_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_script_secrets");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_script_secrets_tenant_id");
+
+                    b.HasIndex("ScriptId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_script_secrets_script_id_name");
+
+                    b.ToTable("script_secrets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_script_secrets_name", "name ~ '^[A-Za-z][A-Za-z0-9_]{0,63}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.PrimitiveCollection<string[]>("Hosts")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("hosts")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("Inputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inputs");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Outputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("outputs");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.PrimitiveCollection<string[]>("Scopes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("scopes")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<Guid>("ScriptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("script_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("TimeoutSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("timeout_seconds");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_script_versions");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_script_versions_role_id");
+
+                    b.HasIndex("ScriptId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_script_versions_one_approved")
+                        .HasFilter("state = 'Approved'");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_script_versions_tenant_id");
+
+                    b.HasIndex("ScriptId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_script_versions_script_id_number");
+
+                    b.ToTable("script_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_script_versions_approved", "(state IN ('Approved', 'Superseded')) = (approved_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_script_versions_code", "length(code) <= 204800");
+
+                            t.HasCheckConstraint("ck_script_versions_inputs", "jsonb_typeof(inputs) = 'array'");
+
+                            t.HasCheckConstraint("ck_script_versions_outputs", "jsonb_typeof(outputs) = 'array'");
+
+                            t.HasCheckConstraint("ck_script_versions_source", "source IN ('Manual', 'AppPackage')");
+
+                            t.HasCheckConstraint("ck_script_versions_state", "state IN ('Draft', 'Approved', 'Superseded', 'Discarded')");
+
+                            t.HasCheckConstraint("ck_script_versions_timeout", "timeout_seconds BETWEEN 1 AND 30");
+                        });
                 });
 
             modelBuilder.Entity("Zelvo.Data.Search.SearchIndexState", b =>
@@ -15910,6 +16415,111 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_report_schedule_recipients_users_user_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.Script", b =>
+                {
+                    b.HasOne("Zelvo.Data.Integrations.ApiClient", null)
+                        .WithMany()
+                        .HasForeignKey("ApiClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_scripts_api_clients_api_client_id");
+
+                    b.HasOne("Zelvo.Data.Apps.App", null)
+                        .WithMany()
+                        .HasForeignKey("AppId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_scripts_apps_app_id");
+
+                    b.HasOne("Zelvo.Data.Scripts.ScriptVersion", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_scripts_script_versions_current_version_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("SystemUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_scripts_users_system_user_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_scripts_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptRun", b =>
+                {
+                    b.HasOne("Zelvo.Data.Scripts.Script", null)
+                        .WithMany()
+                        .HasForeignKey("ScriptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_runs_scripts_script_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_runs_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_script_runs_tickets_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Scripts.ScriptVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_script_runs_script_versions_version_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptSecret", b =>
+                {
+                    b.HasOne("Zelvo.Data.Scripts.Script", null)
+                        .WithMany()
+                        .HasForeignKey("ScriptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_secrets_scripts_script_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_secrets_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Scripts.ScriptVersion", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_versions_roles_role_id");
+
+                    b.HasOne("Zelvo.Data.Scripts.Script", null)
+                        .WithMany()
+                        .HasForeignKey("ScriptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_versions_scripts_script_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_script_versions_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Search.SearchIndexState", b =>

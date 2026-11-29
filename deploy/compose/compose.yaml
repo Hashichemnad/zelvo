@@ -116,6 +116,17 @@ x-updates-volume: &updates-volume
   source: updates
   target: /var/lib/zelvo/updates
 
+# Task X1: where the API and the worker reach the script runner, and the token it accepts.
+x-scripts-env: &scripts-env
+  Scripts__RunnerUrl: http://script-runner:8080/
+  Scripts__RunnerToken: ${ZELVO_SCRIPT_RUNNER_TOKEN:-}
+  # Development and demo: zelvo.http may reach the directory mock (plain HTTP, Compose network).
+  # Installs keep HTTPS only and list the internal networks their systems are on.
+  Scripts__Network__AllowInsecureHttp: "true"
+  Scripts__Network__AllowedPrivateNetworks__0: 172.16.0.0/12
+  Scripts__Network__AllowedPrivateNetworks__1: 192.168.0.0/16
+  Scripts__Network__AllowedPrivateNetworks__2: 10.0.0.0/8
+
 x-secrets-env: &secrets-env
   Secrets__Provider: File
   Secrets__File__Path: /run/secrets/zelvo-master-key
@@ -394,6 +405,27 @@ services:
       timeout: 5s
       retries: 20
 
+  # Development and demo only (task X1): a fictional staff directory that the demo script
+  # "Employee directory lookup" calls through zelvo.http at http://directory.demo.zelvo.test:8099.
+  directory-mock:
+    <<: *restart
+    image: node:24-alpine
+    command: ["node", "/app/server.mjs"]
+    user: node
+    working_dir: /app
+    environment:
+      PORT: "8099"
+    volumes:
+      - ./directory-mock:/app:ro
+    networks:
+      default:
+        aliases: [directory.demo.zelvo.test]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8099/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Development only: an OpenAI-compatible AI provider for trying Settings → AI without a real
   # provider or key. Use http://ai-mock:8097/v1 as the endpoint of an "OpenAI-compatible" provider;
   # http://localhost:8097/received lists what it got (newest first).
@@ -477,7 +509,7 @@ services:
       Search__Password: ${OPENSEARCH_API_PASSWORD}
       Search__CaFile: /run/certs/ca.crt
       Services__KeycloakHealth: http://keycloak:9000/health/ready
-      <<: [*identity, *secrets-env, *telemetry-env, *integrations-env, *ai-env, *notifications-env, *channels-env, *branding-env, *payments-env, *licensing-env]
+      <<: [*identity, *secrets-env, *telemetry-env, *integrations-env, *ai-env, *notifications-env, *channels-env, *branding-env, *payments-env, *licensing-env, *scripts-env]
       # Development: everything in the Compose network (the web app's server) may forward client
       # addresses. Installs list their proxies' exact addresses.
       Network__TrustedProxies__0: 172.16.0.0/12
@@ -490,6 +522,8 @@ services:
       AttachmentScanning__Enabled: ${ZELVO_ATTACHMENT_SCANNING:-true}
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id, *updates-volume]
+    # Task X1: the script runner reaches only the API, on the internal scripts network.
+    networks: [default, scripts]
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
@@ -536,9 +570,10 @@ services:
       AttachmentScanning__Enabled: ${ZELVO_ATTACHMENT_SCANNING:-true}
       AttachmentScanning__Host: clamav
       AttachmentScanning__Port: "3310"
-      <<: [*secrets-env, *telemetry-env, *integrations-env, *ai-env, *notifications-env, *channels-env, *licensing-env]
+      <<: [*secrets-env, *telemetry-env, *integrations-env, *ai-env, *notifications-env, *channels-env, *licensing-env, *scripts-env]
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id]
+    networks: [default, scripts]
     depends_on:
       migrate: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
@@ -554,6 +589,42 @@ services:
       timeout: 5s
       retries: 12
       start_period: 15s
+
+  # Server-side scripts (task X1, module 28; decision 1 of the Phase 3 plan): JavaScript run by Jint
+  # in its own locked-down container. Its only network is the internal "scripts" network, where it
+  # reaches the API (and is reached by the API and the worker); no internet, no database, no Docker
+  # socket, a read-only file system, no capabilities, and CPU, memory and process limits.
+  script-runner:
+    <<: *restart
+    build:
+      context: ../..
+      dockerfile: src/script-runner/Zelvo.ScriptRunner/Dockerfile
+    image: zelvo/script-runner:${ZELVO_VERSION:-dev}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ScriptRunner__Token: ${ZELVO_SCRIPT_RUNNER_TOKEN}
+      ScriptRunner__ApiUrl: http://api:8080/
+      ScriptRunner__MaxConcurrentRuns: "4"
+    networks: [scripts]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   # Malware scanning of attachments (B1, product owner decision 2026-11-22): the official ClamAV
   # image, unmodified (GPL-2.0). It ships with malware definitions. Task M1 (approved 2026-11-26):
@@ -739,6 +810,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+
+networks:
+  default: {}
+  # Task X1: the script runner's only network; internal, so it has no route to the internet.
+  scripts:
+    internal: true
 
 volumes:
   postgres-data:

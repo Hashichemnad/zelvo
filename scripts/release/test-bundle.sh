@@ -22,6 +22,7 @@ build() { # name dockerfile context app-dir [exclude]
 build api src/api/Zelvo.Api/Dockerfile . /app
 build worker src/worker/Zelvo.Worker/Dockerfile . /app
 build updater src/updater/Zelvo.Updater/Dockerfile . /app
+build script-runner src/script-runner/Zelvo.ScriptRunner/Dockerfile . /app
 build web src/web/Dockerfile src/web /app .next/cache
 build keycloak src/keycloak/Dockerfile src/keycloak
 build opensearch deploy/opensearch/Dockerfile deploy/opensearch

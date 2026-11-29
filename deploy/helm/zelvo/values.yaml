@@ -145,6 +145,16 @@ keycloak:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi }
 
+# Task X1 (module 28): the script runner. Its pods take traffic only from the API and the worker and
+# reach only the API (network policies), with the restricted pod security of the other services.
+# The Secret needs scriptRunnerToken.
+scriptRunner:
+  replicas: 1
+  maxConcurrentRuns: 4
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
 clamav:
   enabled: true
   # Definitions come from Zelvo's private mirror: Settings → Updates → Malware definitions (task M1).

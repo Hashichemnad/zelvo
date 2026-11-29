@@ -94,7 +94,7 @@ internal static class McpEndpoints
 
     internal static async Task<IResult> SetAgentAsync(Guid clientId, SetMcpAgentRequest request, ZelvoDbContext db, CancellationToken cancellationToken)
     {
-        var client = await db.ApiClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == clientId, cancellationToken);
+        var client = await db.ApiClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == clientId && c.Kind != ApiClientKind.Script, cancellationToken);
         if (client is null)
         {
             return ApiProblem.Create(StatusCodes.Status404NotFound, "not-found", "There is no such integration.");

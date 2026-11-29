@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Zelvo.Scripts.Engine</RootNamespace>
+    <Description>Zelvo's sandboxed script engine (module 28, task X1): JavaScript run by Jint with limits on time, memory, statements, recursion and output, no CLR access, eval, timers, modules or file system, and only the zelvo host object. Used by the script-runner service; it has no database or secrets of its own.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Types/zelvo-scripts.d.ts" LogicalName="zelvo-scripts.d.ts" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelvo.Api.Tests" />
+  </ItemGroup>
+</Project>

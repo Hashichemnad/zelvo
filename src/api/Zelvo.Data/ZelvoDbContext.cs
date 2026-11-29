@@ -465,6 +465,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureChanges(modelBuilder);
         ConfigureRecords(modelBuilder);
         ConfigureApps(modelBuilder);
+        ConfigureScripts(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -1521,7 +1522,9 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                     $"rate_limit_per_minute BETWEEN {ApiClient.MinRateLimit} AND {ApiClient.MaxRateLimit}");
                 table.HasCheckConstraint("ck_api_clients_credentials",
                     "(kind = 'ApiKey' AND key_prefix IS NOT NULL AND key_hash IS NOT NULL AND keycloak_client_id IS NULL)"
-                    + " OR (kind = 'OAuthClient' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NOT NULL)");
+                    + " OR (kind = 'OAuthClient' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NOT NULL)"
+                    // Task X1: a script's identity has no credential of its own (each run gets a token).
+                    + " OR (kind = 'Script' AND key_prefix IS NULL AND key_hash IS NULL AND keycloak_client_id IS NULL)");
                 table.HasCheckConstraint("ck_api_clients_key_prefix", "key_prefix ~ '^[a-z0-9]{12}$'");
             });
             client.HasKey(c => c.Id);

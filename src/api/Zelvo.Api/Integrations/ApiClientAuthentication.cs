@@ -22,6 +22,12 @@ internal static class ApiClientClaims
 
     /// <summary>The OAuth client's id in Keycloak (authorised party).</summary>
     public const string AuthorizedParty = "azp";
+
+    /// <summary>Task X1: the script run whose token signed the request in.</summary>
+    public const string ScriptRun = "zelvo_script_run";
+
+    /// <summary>Task X1: the run is a test run, so the API refuses changes (<c>true</c>).</summary>
+    public const string DryRun = "zelvo_dry_run";
 }
 
 /// <summary>
@@ -89,6 +95,12 @@ internal sealed partial class ApiKeyAuthenticationHandler(
         }
 
         var key = values.Count == 1 ? values[0]?.Trim() : null;
+        // Task X1: a script run's short-lived token (zvs_…) signs in as the script's own identity.
+        if (Zelvo.Scripts.ScriptRunTokens.PrefixOf(key) is { } runPrefix)
+        {
+            return await AuthenticateRunAsync(key!, runPrefix).ConfigureAwait(false);
+        }
+
         var prefix = ApiKeys.PrefixOf(key);
         var client = prefix is null ? null : await directory.FindKeyAsync(prefix, Context.RequestAborted).ConfigureAwait(false);
         if (client?.KeyHash is not { } hash || !CryptographicOperations.FixedTimeEquals(hash, ApiKeys.Hash(key!)))
@@ -107,6 +119,28 @@ internal sealed partial class ApiKeyAuthenticationHandler(
                 new Claim("sub", $"apikey:{client.Id}"),
                 new Claim(ApiClientClaims.ClientId, client.Id.ToString()),
                 new Claim("name", client.Name),
+            ],
+            SchemeName, "name", "zelvo_no_roles_in_tokens");
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+    }
+
+    private async Task<AuthenticateResult> AuthenticateRunAsync(string token, string prefix)
+    {
+        var found = await directory.FindRunAsync(prefix, Context.RequestAborted).ConfigureAwait(false);
+        if (found is not var (run, client) || run.TokenHash is not { } hash || !CryptographicOperations.FixedTimeEquals(hash, Zelvo.Scripts.ScriptRunTokens.Hash(token))
+            || run.Status != Data.Scripts.ScriptRunStatus.Running || run.TokenExpiresAt is not { } expires || expires <= DateTimeOffset.UtcNow)
+        {
+            LogRefused(Logger, tenantContext.Slug);
+            return AuthenticateResult.Fail("The script run token is not valid.");
+        }
+
+        var identity = new ClaimsIdentity(
+            [
+                new Claim("sub", $"script:{client.Id}"),
+                new Claim(ApiClientClaims.ClientId, client.Id.ToString()),
+                new Claim("name", client.Name),
+                new Claim(ApiClientClaims.ScriptRun, run.Id.ToString()),
+                new Claim(ApiClientClaims.DryRun, run.DryRun ? "true" : "false"),
             ],
             SchemeName, "name", "zelvo_no_roles_in_tokens");
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
@@ -145,6 +179,35 @@ internal sealed class ApiClientDirectory(ZelvoDbContext db)
         }
 
         return client;
+    }
+
+    /// <summary>
+    /// Task X1: a running script run by its token prefix, with the script's identity acting with the
+    /// role and scopes of the version that runs (a draft's in test runs), never more.
+    /// </summary>
+    public async Task<(Data.Scripts.ScriptRun Run, ApiClient Client)?> FindRunAsync(string prefix, CancellationToken cancellationToken)
+    {
+        var run = await db.ScriptRuns.AsNoTracking().SingleOrDefaultAsync(r => r.TokenPrefix == prefix, cancellationToken).ConfigureAwait(false);
+        if (run?.VersionId is not { } versionId)
+        {
+            return null;
+        }
+
+        var version = await db.ScriptVersions.AsNoTracking().SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken).ConfigureAwait(false);
+        var script = await db.Scripts.AsNoTracking().SingleOrDefaultAsync(s => s.Id == run.ScriptId, cancellationToken).ConfigureAwait(false);
+        var identity = script is null ? null : await db.ApiClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == script.ApiClientId, cancellationToken).ConfigureAwait(false);
+        if (version is null || identity is not { Kind: ApiClientKind.Script })
+        {
+            return null;
+        }
+
+        var client = new ApiClient
+        {
+            Id = identity.Id, TenantId = identity.TenantId, Kind = ApiClientKind.Script, Name = identity.Name, RoleId = version.RoleId, Scopes = version.Scopes,
+            RateLimitPerMinute = identity.RateLimitPerMinute, Status = identity.Status, ExpiresAt = identity.ExpiresAt, CreatedAt = identity.CreatedAt,
+        };
+        _clients[client.Id] = client;
+        return (run, client);
     }
 
     public async Task<ApiClient?> GetAsync(Guid id, CancellationToken cancellationToken)

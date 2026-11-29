@@ -1,0 +1,61 @@
+{{- $fullname := include "zelvo.fullname" . -}}
+# Task X1 (module 28, decision 1): scripts run here, in Jint, with per-run limits. No service
+# account token, no database or secrets of its own, a read-only file system, restricted pod
+# security, and network policies that let it reach only the API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-script-runner
+  labels:
+    {{- include "zelvo.labels" . | nindent 4 }}
+    app.kubernetes.io/name: script-runner
+spec:
+  replicas: {{ .Values.scriptRunner.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {{- include "zelvo.selector" (dict "root" . "name" "script-runner") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "zelvo.labels" . | nindent 8 }}
+        app.kubernetes.io/name: script-runner
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "zelvo.podSecurity" . | nindent 8 }}
+        runAsUser: 1654
+        runAsGroup: 1654
+      containers:
+        - name: script-runner
+          image: {{ include "zelvo.image" (dict "root" . "name" "script-runner") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "zelvo.containerSecurity" . | nindent 12 }}
+          env:
+            - { name: ScriptRunner__ApiUrl, value: "http://{{ $fullname }}-api:8080/" }
+            - { name: ScriptRunner__MaxConcurrentRuns, value: {{ .Values.scriptRunner.maxConcurrentRuns | quote }} }
+            - { name: Release__ManifestPath, value: /etc/zelvo/release/release-manifest.json }
+            {{- include "zelvo.secretEnv" (dict "root" . "env" "ScriptRunner__Token" "key" "scriptRunnerToken") | nindent 12 }}
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20, failureThreshold: 6 }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: release, mountPath: /etc/zelvo/release, readOnly: true }
+          resources: {{- toYaml .Values.scriptRunner.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: release
+          configMap: { name: {{ $fullname }}-release }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-script-runner
+  labels: {{- include "zelvo.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "zelvo.selector" (dict "root" . "name" "script-runner") | nindent 4 }}
+  ports: [{ name: http, port: 8080, targetPort: http }]

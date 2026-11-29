@@ -42,6 +42,8 @@ export interface WorkflowChoices {
   customTypes?: { id: string; name: { en: string | null; ar: string | null } }[];
   /** Task E7: REST connectors and their operations (optional). */
   connectors?: import("@/lib/workflows").RestConnectorOperations[];
+  /** Task X1: scripts a rule can run (optional). */
+  scripts?: import("@/lib/workflows").ScriptChoice[];
 }
 
 const languageValues = ["en", "ar"] as const;

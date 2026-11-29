@@ -14,7 +14,8 @@ spec:
   policyTypes: [Ingress]
 {{- range $target := list (dict "name" "proxy" "from" (list) "ports" (list 8080 8443))
     (dict "name" "web" "from" (list "proxy") "ports" (list 3000))
-    (dict "name" "api" "from" (ternary (list "proxy" "web" "clamav" "keycloak") (list "proxy" "web" "clamav") $root.Values.breachedPasswordCheck.enabled) "ports" (list 8080))
+    (dict "name" "api" "from" (ternary (list "proxy" "web" "clamav" "keycloak" "script-runner") (list "proxy" "web" "clamav" "script-runner") $root.Values.breachedPasswordCheck.enabled) "ports" (list 8080))
+    (dict "name" "script-runner" "from" (list "api" "worker") "ports" (list 8080))
     (dict "name" "keycloak" "from" (list "proxy" "web" "api" "migrate" "keycloak") "ports" (list 8080 9000 7800 57800))
     (dict "name" "clamav" "from" (list "worker") "ports" (list 3310)) }}
 ---
@@ -39,5 +40,26 @@ spec:
             matchLabels: {{- include "zelvo.selector" (dict "root" $root "name" $from) | nindent 14 }}
         {{- end }}
       {{- end }}
+---
+# Task X1: the script runner reaches only the API (and the cluster's DNS); every other way out is closed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "zelvo.fullname" $root }}-script-runner-egress
+  labels: {{- include "zelvo.labels" $root | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "zelvo.selector" (dict "root" $root "name" "script-runner") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "zelvo.selector" (dict "root" $root "name" "api") | nindent 14 }}
+      ports: [{ port: 8080, protocol: TCP }]
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
 {{- end }}
 {{- end }}

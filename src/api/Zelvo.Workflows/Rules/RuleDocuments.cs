@@ -157,7 +157,32 @@ public sealed record RuleSubject(
 [JsonDerivedType(typeof(NotifyAction), "notify")]
 [JsonDerivedType(typeof(ApprovalAction), "approval")]
 [JsonDerivedType(typeof(ConnectorAction), "connector")]
+[JsonDerivedType(typeof(ScriptAction), "script")]
 public abstract record WorkflowAction;
+
+/// <summary>
+/// Task X1 (module 28, decision 2): run an approved script for the ticket. Queued with the change
+/// and run by the worker after commit with retries; the inputs are text with the connectors'
+/// placeholders (<c>{{ticket.number}}</c>), and the outputs become an internal note and, for the
+/// outputs named in <see cref="Fields"/>, answers on the ticket's form.
+/// </summary>
+public sealed record ScriptAction : WorkflowAction
+{
+    /// <summary>Most inputs and form fields an action names.</summary>
+    public const int MaxEntries = 30;
+
+    /// <summary>The script.</summary>
+    public Guid? ScriptId { get; init; }
+
+    /// <summary>Input key → text with placeholders.</summary>
+    public Dictionary<string, string> Inputs { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Write the outputs as an internal note.</summary>
+    public bool Note { get; init; } = true;
+
+    /// <summary>Output key → key of a field of the ticket's form whose answer it fills.</summary>
+    public Dictionary<string, string> Fields { get; init; } = new(StringComparer.Ordinal);
+}
 
 /// <summary>
 /// Task E7: call an operation of a REST connector (the no-code connector builder) for the ticket,

@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\api\Zelvo.Workflows\Zelvo.Workflows.csproj" />
     <ProjectReference Include="..\..\api\Zelvo.Channels\Zelvo.Channels.csproj" />
     <ProjectReference Include="..\..\api\Zelvo.Connectors\Zelvo.Connectors.csproj" />
+    <ProjectReference Include="..\..\api\Zelvo.Scripts\Zelvo.Scripts.csproj" />
     <ProjectReference Include="..\..\api\Zelvo.Ai\Zelvo.Ai.csproj" />
     <ProjectReference Include="..\..\api\Zelvo.Secrets\Zelvo.Secrets.csproj" />
     <ProjectReference Include="..\..\api\Zelvo.Observability\Zelvo.Observability.csproj" />

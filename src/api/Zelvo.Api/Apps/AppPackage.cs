@@ -14,7 +14,8 @@ namespace Zelvo.Api.Apps;
 /// one). Items of the package refer to each other by key; things the package does not carry
 /// (groups, categories, locations, departments, customer groups, services, people, connectors,
 /// configuration item classes) are listed in <see cref="References"/> by name, path, code or email
-/// and found again in the installation that imports it. Packages carry no code.
+/// and found again in the installation that imports it. Task X1: packages may carry scripts (module
+/// 28), approved with the package.
 /// </summary>
 internal sealed record AppPackage
 {
@@ -51,6 +52,9 @@ internal sealed record AppPackage
     /// <summary>Workflow rules on the app's record types.</summary>
     public List<PackageRule>? Rules { get; init; }
 
+    /// <summary>Task X1: scripts of the app and those its rules run, as their approved versions.</summary>
+    public List<PackageScript>? Scripts { get; init; }
+
     /// <summary>Things outside the package that its items refer to.</summary>
     public List<PackageReference>? References { get; init; }
 
@@ -65,6 +69,47 @@ internal sealed record AppPackage
 
     /// <summary>The same on one line, for what is stored.</summary>
     public static JsonSerializerOptions Compact { get; } = new(Json) { WriteIndented = false };
+}
+
+/// <summary>
+/// Task X1: a script in a package: its approved version's code and access. The rules of the package
+/// name it by <see cref="Id"/> (its id where it was exported); the role is a key of the package's
+/// roles or of a role this installation has.
+/// </summary>
+internal sealed record PackageScript
+{
+    /// <summary>Its id where it was exported (what the package's rules name).</summary>
+    public Guid? Id { get; init; }
+
+    /// <summary>Key.</summary>
+    public string? Key { get; init; }
+
+    /// <summary>Name.</summary>
+    public PackageText? Name { get; init; }
+
+    /// <summary>Description.</summary>
+    public PackageText? Description { get; init; }
+
+    /// <summary>The JavaScript code.</summary>
+    public string? Code { get; init; }
+
+    /// <summary>Inputs.</summary>
+    public List<Zelvo.Scripts.ScriptField>? Inputs { get; init; }
+
+    /// <summary>Outputs.</summary>
+    public List<Zelvo.Scripts.ScriptField>? Outputs { get; init; }
+
+    /// <summary>Approved hosts of zelvo.http.</summary>
+    public List<string>? Hosts { get; init; }
+
+    /// <summary>Key of the role its identity acts with.</summary>
+    public string? Role { get; init; }
+
+    /// <summary>Scopes.</summary>
+    public List<string>? Scopes { get; init; }
+
+    /// <summary>Time limit in seconds.</summary>
+    public int? TimeoutSeconds { get; init; }
 }
 
 /// <summary>Text in English and Arabic.</summary>
@@ -353,7 +398,10 @@ internal static class ReferenceKinds
     /// <summary>A configuration item class, by key.</summary>
     public const string CiClass = "ciClass";
 
-    /// <summary>Every kind.</summary>
+    /// <summary>Task X1: a script the package carries (never a reference: rules name the package's own scripts).</summary>
+    public const string Script = "script";
+
+    /// <summary>Every kind of reference.</summary>
     public static IReadOnlyList<string> All { get; } = [Category, Location, Group, Department, CustomerGroup, Service, User, Connector, CiClass];
 }
 
@@ -418,6 +466,7 @@ internal static class RuleReferences
             Zelvo.Workflows.Rules.AssignAction assign => assign with { GroupId = Id(ReferenceKinds.Group, assign.GroupId), AssigneeId = Id(ReferenceKinds.User, assign.AssigneeId) },
             Zelvo.Workflows.Rules.NotifyAction notify => notify with { Recipients = [.. notify.Recipients.Select(r => Recipient(r, map, role))] },
             Zelvo.Workflows.Rules.ConnectorAction connector => connector with { ConnectorId = Id(ReferenceKinds.Connector, connector.ConnectorId) },
+            Zelvo.Workflows.Rules.ScriptAction script => script with { ScriptId = Id(ReferenceKinds.Script, script.ScriptId) },
             Zelvo.Workflows.Rules.ApprovalAction approval => approval with { Levels = [.. approval.Levels.Select(l => l with
             {
                 Conditions = Conditions(l.Conditions, map),

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Zelvo.ScriptRunner</RootNamespace>
+    <Description>Zelvo's script-runner service (module 28, task X1): runs administrators' approved scripts in Jint with per-run limits, in its own locked-down container whose only network is the API's internal address. It holds no database connection, secrets or keys of its own.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\api\Zelvo.Scripts.Engine\Zelvo.Scripts.Engine.csproj" />
+    <ProjectReference Include="..\..\api\Zelvo.Licensing\Zelvo.Licensing.csproj" />
+    <ProjectReference Include="..\..\api\Zelvo.Observability\Zelvo.Observability.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelvo.Api.Tests" />
+  </ItemGroup>
+</Project>

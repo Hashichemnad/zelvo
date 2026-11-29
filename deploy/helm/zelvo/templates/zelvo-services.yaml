@@ -81,6 +81,9 @@ spec:
           envFrom: [{ configMapRef: { name: {{ $fullname }}-settings } }]
           env:
             {{- include "zelvo.dotnetEnv" $root | nindent 12 }}
+            # Task X1: the script runner and its shared token.
+            - { name: Scripts__RunnerUrl, value: "http://{{ $fullname }}-script-runner:8080/" }
+            {{- include "zelvo.secretEnv" (dict "root" $root "env" "Scripts__RunnerToken" "key" "scriptRunnerToken") | nindent 12 }}
             {{- include "zelvo.secretEnv" (dict "root" $root "env" "RABBITMQ_PASSWORD" "key" (printf "rabbitmq%sPassword" (title $name))) | nindent 12 }}
             - name: ConnectionStrings__RabbitMq
               value: "amqps://zelvo-{{ $name }}:$(RABBITMQ_PASSWORD)@{{ $root.Values.rabbitmq.host }}:{{ $root.Values.rabbitmq.port }}/{{ $root.Values.rabbitmq.vhost }}"

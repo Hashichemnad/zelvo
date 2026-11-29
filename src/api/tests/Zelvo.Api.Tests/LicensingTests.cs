@@ -87,7 +87,8 @@ public sealed class LicensingTests : IDisposable
         Assert.Equal(15, LicensedModules.Phase1.Distinct(StringComparer.Ordinal).Count());
         // Task M3: modules 16-21 too.
         Assert.Equal(6, LicensedModules.Phase2.Count);
-        Assert.Equal(21, LicensedModules.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Single(LicensedModules.Phase3);
+        Assert.Equal(22, LicensedModules.All.Distinct(StringComparer.Ordinal).Count());
         Assert.All(LicensedModules.All, m => Assert.Matches("^m[0-9]{2}-[a-z-]+$", m));
     }
 

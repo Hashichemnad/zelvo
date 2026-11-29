@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Api.Conventions;
+using Zelvo.Api.Identity;
 using Zelvo.Api.Incidents;
 using Zelvo.Api.Settings;
 using Zelvo.Api.Workflows;
@@ -14,6 +15,7 @@ using Zelvo.Data.Forms;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Records;
+using Zelvo.Data.Scripts;
 using Zelvo.Data.Tickets;
 using Zelvo.Data.Workflows;
 using Zelvo.Tickets;
@@ -66,7 +68,7 @@ internal sealed record PackagePlan(
 internal static partial class AppPackages
 {
     /// <summary>Limits on what one package holds.</summary>
-    public const int MaxRecordTypes = 20, MaxDataLists = 50, MaxRoles = 20, MaxForms = 50, MaxBindings = 200, MaxRules = 100, MaxReferences = 500;
+    public const int MaxRecordTypes = 20, MaxDataLists = 50, MaxRoles = 20, MaxForms = 50, MaxBindings = 200, MaxRules = 100, MaxReferences = 500, MaxScripts = 20;
 
     /// <summary>Choice that keeps what exists.</summary>
     public const string Keep = "keep";
@@ -110,6 +112,9 @@ internal static partial class AppPackages
             return id;
         }
 
+        // Scripts are content of the package, not references.
+        Guid? NoteRule(string kind, Guid id) => kind == ReferenceKinds.Script ? id : Note(kind, id);
+
         // Forms: published ones, with the fields of their field sets, without the data lists' items.
         var forms = new List<PackageForm>();
         var formKeys = new Dictionary<Guid, string>();
@@ -140,9 +145,16 @@ internal static partial class AppPackages
             RecordType = typeKeys[r.CustomRecordTypeId!.Value],
             Match = r.Match,
             Conditions = JsonSerializer.SerializeToNode(RuleReferences.Conditions(RuleDocuments.ReadConditions(r.Conditions), Note), RuleDocuments.Json)!.AsArray(),
-            Actions = JsonSerializer.SerializeToNode(RuleReferences.Actions(RuleDocuments.ReadActions(r.Actions), Note, k => k), RuleDocuments.Json)!.AsArray(),
+            Actions = JsonSerializer.SerializeToNode(RuleReferences.Actions(RuleDocuments.ReadActions(r.Actions), NoteRule, k => k), RuleDocuments.Json)!.AsArray(),
             StopProcessing = r.StopProcessing,
         }).ToList();
+
+        // Task X1: the app's scripts and those its rules run go with it, as their approved versions.
+        var ruleScripts = rules.SelectMany(r => RuleDocuments.ReadActions(r.Actions)).OfType<ScriptAction>().Select(a => a.ScriptId).OfType<Guid>().ToList();
+        var scripts = await db.Scripts.AsNoTracking().Where(x => (x.AppId == app.Id || ruleScripts.Contains(x.Id)) && x.CurrentVersionId != null).OrderBy(x => x.Key).ToListAsync(cancellationToken);
+        var scriptVersionIds = scripts.Select(x => x.CurrentVersionId!.Value).ToList();
+        var scriptVersions = await db.ScriptVersions.AsNoTracking().Where(v => scriptVersionIds.Contains(v.Id)).ToDictionaryAsync(v => v.ScriptId, cancellationToken);
+        var roleKeys = allRoles.ToDictionary(r => r.Id, r => r.Key);
 
         foreach (var binding in bindings.Where(b => b.CategoryId is not null))
         {
@@ -194,6 +206,12 @@ internal static partial class AppPackages
             Forms = forms,
             FormBindings = [.. bindings.Where(b => formKeys.ContainsKey(b.FormId)).Select(b => new PackageFormBinding(typeKeys[b.CustomRecordTypeId!.Value], formKeys[b.FormId], b.CategoryId))],
             Rules = packageRules,
+            Scripts = [.. scripts.Where(x => scriptVersions.ContainsKey(x.Id)).Select(x => scriptVersions[x.Id] is var v ? new PackageScript
+            {
+                Id = x.Id, Key = x.Key, Name = PackageText.From(x.Name), Description = PackageText.From(x.Description), Code = v.Code,
+                Inputs = Zelvo.Scripts.ScriptDocuments.ReadFields(v.Inputs), Outputs = Zelvo.Scripts.ScriptDocuments.ReadFields(v.Outputs), Hosts = [.. v.Hosts],
+                Role = roleKeys.GetValueOrDefault(v.RoleId), Scopes = [.. v.Scopes], TimeoutSeconds = v.TimeoutSeconds,
+            } : null!)],
             References = await DescribeAsync(db, references, cancellationToken),
         };
     }
@@ -434,6 +452,55 @@ internal static partial class AppPackages
     }
 
     private static bool DirectoryProblemsFit(PackageText text, int max) => (text.En?.Length ?? 0) <= max && (text.Ar?.Length ?? 0) <= max;
+
+    /// <summary>Task X1: problems of a package's script, with the checks of a draft in Settings → Scripts.</summary>
+    private static void CheckScript(PackageScript script, string at, HashSet<string> packageRoles, Dictionary<string, Role> roles, List<PackageProblem> problems)
+    {
+        if (script.Key is not { } key || !KeyPattern().IsMatch(key))
+        {
+            problems.Add(new($"{at}.key", "key-invalid", "Give a key of lower-case letters, digits and hyphens, starting with a letter, up to 40 characters."));
+        }
+
+        CheckName(script.Name, Script.NameMaxLength, $"{at}.name", problems);
+        CheckText(script.Description, Script.DescriptionMaxLength, $"{at}.description", problems);
+        if (script.Code is not { Length: > 0 } code || code.Length > Zelvo.Scripts.Engine.ScriptLimits.MaxCodeLength)
+        {
+            problems.Add(new($"{at}.code", "code-invalid", "Every script needs its code (at most 200 KB)."));
+        }
+        else if (Zelvo.Scripts.Engine.ScriptEngine.CheckSyntax(code) is { } syntax)
+        {
+            problems.Add(new($"{at}.code", "script-syntax", syntax.Line is { } line ? $"Line {line}: {syntax.Message}" : syntax.Message));
+        }
+
+        foreach (var problem in Zelvo.Scripts.ScriptDocuments.CheckFields(script.Inputs).Concat(Zelvo.Scripts.ScriptDocuments.CheckFields(script.Outputs)))
+        {
+            problems.Add(new($"{at}.fields", "fields-invalid", problem));
+        }
+
+        if ((script.Hosts ?? []).Count > ScriptVersion.MaxHosts || (script.Hosts ?? []).Any(h => h is null || !Zelvo.Scripts.ScriptDocuments.HostName().IsMatch(h)))
+        {
+            problems.Add(new($"{at}.hosts", "hosts-invalid", $"At most {ScriptVersion.MaxHosts} exact host names."));
+        }
+
+        if ((script.Scopes ?? []).Any(p => p is null || !PermissionCatalog.IsIntegrationScope(p)))
+        {
+            problems.Add(new($"{at}.scopes", "permission-not-allowed", "A script's scopes are permissions an integration may hold."));
+        }
+
+        if (script.TimeoutSeconds is { } timeout && timeout is < 1 or > 30)
+        {
+            problems.Add(new($"{at}.timeoutSeconds", "timeout-invalid", "Use 1 to 30 seconds."));
+        }
+
+        if (script.Role is not { } role || (!packageRoles.Contains(role) && !roles.ContainsKey(role)))
+        {
+            problems.Add(new($"{at}.role", "role-unknown", "The script acts with one of the package's roles or a role this installation has."));
+        }
+        else if (role == BuiltInRoles.TenantAdmin)
+        {
+            problems.Add(new($"{at}.role", "role-not-allowed", "A package's script cannot act as a tenant administrator."));
+        }
+    }
 
     // ---------------------------------------------------------------- import: plan
 
@@ -725,6 +792,41 @@ internal static partial class AppPackages
             }
         }
 
+        // Task X1: scripts, checked like Settings → Scripts checks a draft; approved with the package.
+        var pendingScripts = new Dictionary<Guid, IReadOnlySet<string>>();
+        var pkgScripts = package.Scripts ?? [];
+        if (pkgScripts.Count > MaxScripts)
+        {
+            problems.Add(new("scripts", "too-large", $"A package holds at most {MaxScripts} scripts."));
+        }
+
+        var scriptKeys = new HashSet<string>(StringComparer.Ordinal);
+        var existingScripts = await db.Scripts.AsNoTracking().Select(x => new { x.Key, x.Name }).ToDictionaryAsync(x => x.Key, x => x.Name, StringComparer.Ordinal, cancellationToken);
+        for (var i = 0; i < pkgScripts.Count; i++)
+        {
+            var script = pkgScripts[i];
+            var at = $"scripts.{i}";
+            CheckScript(script, at, packageRoleKeys, target.Roles, problems);
+            if (script.Key is { } key && !scriptKeys.Add(key))
+            {
+                problems.Add(new($"{at}.key", "key-duplicate", "Two scripts of the package have this key."));
+            }
+
+            if (script.Id is { } sourceId)
+            {
+                pendingScripts[sourceId] = (script.Inputs ?? []).Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
+            }
+
+            var exists = script.Key is not null && existingScripts.ContainsKey(script.Key);
+            if (exists)
+            {
+                conflicts.Add(new($"script:{script.Key}", "script", script.Key!, LocalizedTextDto.From(existingScripts[script.Key!]),
+                    "The package's code and access become its approved version (the earlier one is kept as history)."));
+            }
+
+            items.Add(new("script", script.Key ?? "", LocalizedTextDto.From(script.Name?.ToValue() ?? new LocalizedText(null, null)), exists));
+        }
+
         // Rules: checked like the builder checks them, with this installation's ids.
         var roleForCheck = new Func<string, string>(k => packageRoleKeys.Contains(k) ? BuiltInRoles.TenantAdmin : k);
         for (var i = 0; i < rules.Count; i++)
@@ -742,14 +844,14 @@ internal static partial class AppPackages
                 continue;
             }
 
-            var input = RuleInput(rule, Map, roleForCheck, out var shapeProblem);
+            var input = RuleInput(rule, (kind, id) => kind == ReferenceKinds.Script ? (pendingScripts.ContainsKey(id) ? id : null) : Map(kind, id), roleForCheck, out var shapeProblem);
             if (shapeProblem is not null || input is null)
             {
                 problems.Add(new(at, "rule-invalid", shapeProblem ?? "The rule is not in the builder's shape."));
                 continue;
             }
 
-            var (_, found) = await WorkflowRuleEndpoints.CheckAsync(input, db, cancellationToken);
+            var (_, found) = await WorkflowRuleEndpoints.CheckAsync(input, db, cancellationToken, pendingScripts);
             problems.AddRange(found.Select(p => new PackageProblem($"{at}{(p.Field is null ? "" : "." + p.Field)}", p.Code, p.Message)));
         }
 
@@ -1130,10 +1232,34 @@ internal static partial class AppPackages
             old.UpdatedAt = now;
         }
 
+        // Task X1: scripts, before the rules that run them; their versions approved with the package.
+        await db.SaveChangesAsync(cancellationToken);
+        var scriptIds = new Dictionary<Guid, Guid>();
+        foreach (var pkgScript in package.Scripts ?? [])
+        {
+            var existing = await db.Scripts.SingleOrDefaultAsync(x => x.Key == pkgScript.Key, cancellationToken);
+            if (existing is not null && Choice("script", existing.Key) == Keep)
+            {
+                kept.Add($"script:{existing.Key}");
+            }
+            else
+            {
+                var installed = await Scripts.ScriptPackages.InstallAsync(db, pkgScript, app.Id, actorId, now, cancellationToken);
+                (existing is null ? added : replaced).Add($"script:{installed.Key}");
+                existing = installed;
+            }
+
+            if (pkgScript.Id is { } sourceId)
+            {
+                scriptIds[sourceId] = existing.Id;
+            }
+        }
+
+        Guid? RuleMap(string kind, Guid id) => kind == ReferenceKinds.Script ? scriptIds.GetValueOrDefault(id) is var mapped && mapped != Guid.Empty ? mapped : null : Map(kind, id);
         var position = (await db.WorkflowRules.MaxAsync(r => (int?)r.Position, cancellationToken) ?? -1) + 1;
         foreach (var pkgRule in (package.Rules ?? []).Where(r => installedTypes.Contains(r.RecordType!)))
         {
-            var input = RuleInput(pkgRule, Map, k => k, out _)!;
+            var input = RuleInput(pkgRule, RuleMap, k => k, out _)!;
             var (parsed, problems) = await WorkflowRuleEndpoints.CheckAsync(input, db, cancellationToken);
             if (parsed is null)
             {

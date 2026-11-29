@@ -109,6 +109,11 @@ x-updates-volume: &updates-volume
   source: updates
   target: /var/lib/zelvo/updates
 
+# Task X1: the script runner, reached by the API and the worker on the internal scripts network.
+x-scripts-env: &scripts-env
+  Scripts__RunnerUrl: http://script-runner:8080/
+  Scripts__RunnerToken: ${ZELVO_SCRIPT_RUNNER_TOKEN:?set in .env}
+
 x-dotnet-healthcheck: &dotnet-healthcheck
   test:
     - CMD
@@ -433,9 +438,10 @@ services:
       # Only the proxy in front of the web app forwards client addresses.
       Network__TrustedProxies__0: ${ZELVO_DOCKER_NETWORK:-172.16.0.0/12}
       AttachmentScanning__Enabled: "true"
-      <<: [*identity-env, *secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *branding-env, *licensing-env]
+      <<: [*identity-env, *secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *branding-env, *licensing-env, *scripts-env]
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id, *updates-volume, *release]
+    networks: [default, scripts]
     deploy:
       resources:
         limits: { cpus: "4", memory: 3g, pids: 1024 }
@@ -467,9 +473,10 @@ services:
       AttachmentScanning__Enabled: "true"
       AttachmentScanning__Host: clamav
       AttachmentScanning__Port: "3310"
-      <<: [*secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *licensing-env]
+      <<: [*secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *licensing-env, *scripts-env]
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id, *release]
+    networks: [default, scripts]
     deploy:
       resources:
         limits: { cpus: "2", memory: 3g, pids: 1024 }
@@ -484,6 +491,36 @@ services:
       timeout: 5s
       retries: 12
       start_period: 30s
+
+  # Task X1 (decision 1): scripts run here, in Jint, with per-run limits. The container reaches only
+  # the API on the internal scripts network (no internet, no database, no Docker socket), with a
+  # read-only file system, no capabilities and its own CPU, memory and process limits.
+  script-runner:
+    <<: [*hardened, *zelvo-image]
+    image: zelvo/script-runner:${ZELVO_VERSION}
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ZELVO_ENVIRONMENT:-Production}
+      ScriptRunner__Token: ${ZELVO_SCRIPT_RUNNER_TOKEN:?set in .env}
+      ScriptRunner__ApiUrl: http://api:8080/
+      ScriptRunner__MaxConcurrentRuns: "4"
+      Release__ManifestPath: /etc/zelvo/release/release-manifest.json
+    volumes: [*release]
+    networks: [scripts]
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 512m, pids: 128 }
+    healthcheck:
+      <<: *dotnet-healthcheck
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
 
   clamav:
     <<: *hardened
@@ -711,6 +748,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+
+networks:
+  default: {}
+  # Task X1: the script runner's only network; internal, so it has no route out.
+  scripts:
+    internal: true
 
 volumes:
   postgres-data:

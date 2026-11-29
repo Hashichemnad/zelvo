@@ -31,6 +31,7 @@ export interface SettingsSection {
     | "recordTypes"
     | "apps"
     | "dataLists"
+    | "scripts"
     | "customerVoice"
     | "wellbeing"
     | "knowledge"
@@ -102,6 +103,8 @@ export const settingsSections: readonly SettingsSection[] = [
   // Task K3: the low-code app builder and data lists (module 20).
   { key: "apps", href: "/settings/apps", permission: "apps.manage" },
   { key: "dataLists", href: "/settings/data-lists", permission: "apps.manage" },
+  // Task X1: sandboxed server-side scripts (module 28).
+  { key: "scripts", href: "/settings/scripts", permission: "scripts.manage" },
   { key: "customerVoice", href: "/settings/customer-voice", permission: "voice.manage" },
   // Task C3: the no-code builder for assignment, approval and notification rules.
   { key: "workflows", href: "/settings/workflows", permission: "workflows.manage" },

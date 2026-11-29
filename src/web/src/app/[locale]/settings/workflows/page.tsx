@@ -4,7 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import type { ServiceSummary } from "@/lib/catalog";
 import type { Department, GroupSummary, Role, TreeNode } from "@/lib/directory";
 import { requireSignedIn } from "@/lib/signed-in";
-import type { PlainLanguageAvailability, RestConnectorOperations, WorkflowRule } from "@/lib/workflows";
+import type { PlainLanguageAvailability, RestConnectorOperations, ScriptChoice, WorkflowRule } from "@/lib/workflows";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/settings/workflows">) {
   const { locale } = await params;
@@ -50,6 +50,7 @@ export default async function WorkflowsPage({ params }: PageProps<"/[locale]/set
           <p className="max-w-2xl">{t("intro")}</p>
           <WorkflowRulesPanel initialRules={rules} csrfToken={session.data.csrfToken} plainLanguage={plainLanguage ?? { available: false, reason: "ai-off" }}
             choices={{ services: services ?? [], categories: categories ?? [], locations: locations ?? [], groups: groups ?? [], departments: departments ?? [], roles: roles ?? [], connectors: connectors ?? [], customerGroups: customerGroups ?? [],
+              scripts: (await getJsonAs<ScriptChoice[]>("/api/v1/script-choices", session.data.accessToken, tenant)) ?? [],
               customTypes: (await getJsonAs<{ id: string; name: { en: string | null; ar: string | null } }[]>("/api/v1/record-types", session.data.accessToken, tenant)) ?? [] }} />
         </>
       )}
