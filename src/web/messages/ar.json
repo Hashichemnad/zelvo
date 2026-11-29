@@ -2716,6 +2716,8 @@
       "problem_queued": "وصول مشكلة جديدة إلى قائمة فريقكم",
       "problem_known_error": "تسجيل حل مؤقت لمشكلة مرتبطة ببلاغكم",
       "problem_resolved": "حل مشكلة مرتبطة ببلاغكم",
+      "problem_suggestions_found": "رصد اكتشاف المشكلات اقتراحات جديدة",
+      "wellbeing_alert_opened": "تنبيه جديد بشأن عبء العمل لكم أو لأحد موظفي فريقكم",
       "record_received": "استلام طلبكم",
       "record_replied": "رد على طلبكم",
       "record_resolved": "إنجاز طلبكم",

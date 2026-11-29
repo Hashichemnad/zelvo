@@ -244,6 +244,18 @@ public static class NotificationEvents
     public const string DemoResetFailed = "demo.reset-failed";
 
     /// <summary>
+    /// Task M3 (decision 24): problem detection (task H2) put new suggestions in the queue; to the
+    /// problem managers (<c>problems.manage</c>), once per run that made any.
+    /// </summary>
+    public const string ProblemSuggestionsFound = "problem.suggestions-found";
+
+    /// <summary>
+    /// Task M3 (decision 24): a wellbeing alert opened (task K4); to the agent and the team leads of
+    /// the group, never to anyone else.
+    /// </summary>
+    public const string WellbeingAlertOpened = "wellbeing.alert-opened";
+
+    /// <summary>
     /// A notify action of a workflow rule (task C3). Its wording is the rule's own, carried in the
     /// notification's values; it is not listed in Settings → Notifications or Account → Notifications.
     /// </summary>
@@ -348,6 +360,10 @@ public static class NotificationEvents
         // Demo mode: the background reset of the demo ended.
         new(DemoResetFinished, NotificationAudience.Staff, true, []),
         new(DemoResetFailed, NotificationAudience.Staff, true, []),
+        // Task M3: new problem suggestions and wellbeing alerts.
+        new(ProblemSuggestionsFound, NotificationAudience.Staff, true, [Placeholders.SuggestionsCount]),
+        new(WellbeingAlertOpened, NotificationAudience.Staff, true,
+            [Placeholders.WellbeingAgent, Placeholders.WellbeingKind, Placeholders.WellbeingGroup, Placeholders.WellbeingValue, Placeholders.WellbeingThreshold]),
     ];
 
     /// <summary>Events that are not set up in Settings (their wording comes from elsewhere).</summary>
@@ -462,6 +478,24 @@ public static class Placeholders
 
     /// <summary>What kind of contract it is, in words.</summary>
     public const string ContractKind = "contract.kind";
+
+    /// <summary>Task M3: how many new problem suggestions a detection run made.</summary>
+    public const string SuggestionsCount = "suggestions.count";
+
+    /// <summary>Task M3: the agent a wellbeing alert is about.</summary>
+    public const string WellbeingAgent = "wellbeing.agent";
+
+    /// <summary>Task M3: what the wellbeing alert is about, in words (workload, new assignments, after-hours work, difficult tickets).</summary>
+    public const string WellbeingKind = "wellbeing.kind";
+
+    /// <summary>Task M3: the group whose threshold was passed.</summary>
+    public const string WellbeingGroup = "wellbeing.group";
+
+    /// <summary>Task M3: the figure that passed the threshold.</summary>
+    public const string WellbeingValue = "wellbeing.value";
+
+    /// <summary>Task M3: the group's threshold.</summary>
+    public const string WellbeingThreshold = "wellbeing.threshold";
 
     /// <summary>The contract's supplier.</summary>
     public const string ContractSupplier = "contract.supplier";

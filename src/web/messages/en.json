@@ -2716,6 +2716,8 @@
       "problem_queued": "A new problem arrives in your group's queue",
       "problem_known_error": "A workaround is recorded for a problem your incident is linked to",
       "problem_resolved": "A problem your incident is linked to is resolved",
+      "problem_suggestions_found": "Problem detection found new suggestions",
+      "wellbeing_alert_opened": "A workload alert opened for you or an agent of your team",
       "record_received": "Your request is received",
       "record_replied": "A reply on your request",
       "record_resolved": "Your request is done",

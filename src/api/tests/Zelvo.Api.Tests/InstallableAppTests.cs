@@ -91,6 +91,15 @@ public sealed class InstallableAppTests(DatabaseFixture database) : IAsyncDispos
     }
 
     [Fact]
+    public void New_tenants_accept_camera_photos_and_videos_by_default()
+    {
+        // Task M3 (decision 24): heic, mp4, mov and webm in the default allowlist; existing tenants keep theirs (migration AttachmentDefaultsKept).
+        var policy = Zelvo.Tickets.AttachmentPolicy.Default;
+        Assert.True(policy.IsValid());
+        Assert.All(new[] { "heic", "mp4", "mov", "webm" }, e => Assert.Contains(e, policy.AllowedExtensions));
+    }
+
+    [Fact]
     public void Png_round_trips_and_reads_palettes_with_transparency()
     {
         var disc = Disc(64);
