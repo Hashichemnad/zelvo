@@ -208,6 +208,15 @@ public sealed class BrandingApiTests(DatabaseFixture database) : IAsyncDisposabl
         using var otherKey = RSA.Create(2048);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Put, $"/api/v1/settings/branding/domains/{id}/certificate",
             new { certificatePem, privateKeyPem = otherKey.ExportPkcs8PrivateKeyPem() })).StatusCode);
+        // Task M3: keys under 2048 bits are refused with their own code.
+        using var weakKey = RSA.Create(1024);
+        var weakRequest = new CertificateRequest($"CN={host}", weakKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        weakRequest.CertificateExtensions.Add(names.Build());
+        using var weak = weakRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        var weakAnswer = await admin.SendAsync(HttpMethod.Put, $"/api/v1/settings/branding/domains/{id}/certificate",
+            new { certificatePem = weak.ExportCertificatePem(), privateKeyPem = weakKey.ExportPkcs8PrivateKeyPem() });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, weakAnswer.StatusCode);
+        Assert.Equal("certificate-weak-key", (await weakAnswer.ProblemAsync()).Code);
         var uploaded = await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/settings/branding/domains/{id}/certificate", new { certificatePem, privateKeyPem = keyPem });
         Assert.Equal("Uploaded", (string?)uploaded["certificateMode"]);
         Assert.DoesNotContain("PRIVATE KEY", uploaded.ToJsonString(), StringComparison.Ordinal);

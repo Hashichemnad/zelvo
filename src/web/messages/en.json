@@ -1479,7 +1479,9 @@
         "app-icon-not-square": "The app icon must be square (as wide as it is high).",
         "png-unreadable": "The file is not a PNG image Zelvo can read.",
         "png-interlaced": "Save the image without interlacing and upload it again.",
-        "png-too-large": "The image can be at most 4096 × 4096 pixels."
+        "png-too-large": "The image can be at most 4096 × 4096 pixels.",
+        "certificate-weak-key": "The certificate's key is too weak. Use an RSA key of at least 2048 bits or an elliptic curve key on P-256 or P-384.",
+        "certificate-weak-signature": "A certificate in the chain is signed with SHA-1 or MD5. Ask your certificate authority for one signed with SHA-256 or stronger."
       },
       "app": {
         "title": "Installable app",
