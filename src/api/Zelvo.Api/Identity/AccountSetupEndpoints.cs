@@ -55,7 +55,11 @@ internal static partial class AccountSetupEndpoints
         }
 
         var now = time.GetUtcNow();
-        var found = await FindAsync(db, request.Token, now, cancellationToken);
+        // Task M3 (ASVS V2.3.4): the link's row stays locked until the password is set and the link
+        // marked used, so two requests with one link at the same instant set the password once; the
+        // second waits, then finds the link used. A refused password rolls back and leaves it usable.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var found = await FindAsync(db, request.Token, now, cancellationToken, forUpdate: true);
         if (found is null)
         {
             return Invalid();
@@ -78,11 +82,12 @@ internal static partial class AccountSetupEndpoints
         link.UsedAt = now;
         audit.Add(AuditCategory.Security, "identity.account-setup.completed", "user", link.UserId.ToString());
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 
     private static async Task<(Data.Identity.AccountSetupLink Link, string Subject, string? Email)?> FindAsync(
-        ZelvoDbContext db, string? token, DateTimeOffset now, CancellationToken cancellationToken)
+        ZelvoDbContext db, string? token, DateTimeOffset now, CancellationToken cancellationToken, bool forUpdate = false)
     {
         if (string.IsNullOrEmpty(token) || token.Length > 100)
         {
@@ -90,7 +95,9 @@ internal static partial class AccountSetupEndpoints
         }
 
         var hash = FirstAdministrator.Hash(token);
-        var link = await db.AccountSetupLinks.SingleOrDefaultAsync(l => l.TokenHash == hash, cancellationToken);
+        var link = forUpdate
+            ? await db.AccountSetupLinks.FromSql($"SELECT * FROM account_setup_links WHERE token_hash = {hash} FOR UPDATE").SingleOrDefaultAsync(cancellationToken)
+            : await db.AccountSetupLinks.SingleOrDefaultAsync(l => l.TokenHash == hash, cancellationToken);
         if (link is null || !link.WorksAt(now))
         {
             return null;

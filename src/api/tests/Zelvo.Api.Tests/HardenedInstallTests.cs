@@ -90,6 +90,46 @@ public sealed class HardenedInstallTests(DatabaseFixture database) : IAsyncDispo
     }
 
     [Fact]
+    public async Task Two_requests_with_one_link_at_the_same_instant_set_the_password_once()
+    {
+        // Task M3 (ASVS V2.3.4): the link's row is locked while the password is set.
+        var tenant = await database.CreateTenantAsync("m3race");
+        await IdentityProvisioning.EnsureTenantIdentityAsync(database.OwnerConnectionString, tenant, Ct);
+        var subject = Guid.NewGuid().ToString();
+        var link = await FirstAdministrator.EnsureAsync(database.OwnerConnectionString, tenant, $"admin-{Guid.NewGuid():N}@entity.gov.ae",
+            KeycloakUser(subject), new FixedTime(DateTimeOffset.UtcNow), Ct);
+        Assert.NotNull(link.Token);
+
+        Factory.Keycloak.PasswordDelay = TimeSpan.FromMilliseconds(500);
+        using var first = Factory.ForTenant(tenant);
+        using var second = Factory.ForTenant(tenant);
+        var passwords = new[] { NewPassword(), NewPassword() };
+        var answers = await Task.WhenAll(
+            first.SendAsync(HttpMethod.Post, "/api/v1/identity/account-setup", new { token = link.Token, password = passwords[0] }),
+            second.SendAsync(HttpMethod.Post, "/api/v1/identity/account-setup", new { token = link.Token, password = passwords[1] }));
+        Factory.Keycloak.PasswordDelay = TimeSpan.Zero;
+
+        Assert.Single(answers, a => a.StatusCode == HttpStatusCode.NoContent);
+        Assert.Single(answers, a => a.StatusCode == HttpStatusCode.NotFound);
+        Assert.Single(Factory.Keycloak.PasswordCalls, c => c.Subject == subject);
+        Assert.Single(await database.AuditAsync(tenant), a => a.Action == "identity.account-setup.completed");
+    }
+
+    [Fact]
+    public async Task A_refused_password_leaves_the_link_usable()
+    {
+        var tenant = await database.CreateTenantAsync("m3refuse");
+        await IdentityProvisioning.EnsureTenantIdentityAsync(database.OwnerConnectionString, tenant, Ct);
+        var subject = Guid.NewGuid().ToString();
+        var link = await FirstAdministrator.EnsureAsync(database.OwnerConnectionString, tenant, $"admin-{Guid.NewGuid():N}@entity.gov.ae",
+            KeycloakUser(subject), new FixedTime(DateTimeOffset.UtcNow), Ct);
+
+        using var visitor = Factory.ForTenant(tenant);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await visitor.SendAsync(HttpMethod.Post, "/api/v1/identity/account-setup", new { token = link.Token, password = "short" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await visitor.SendAsync(HttpMethod.Post, "/api/v1/identity/account-setup", new { token = link.Token, password = NewPassword() })).StatusCode);
+    }
+
+    [Fact]
     public async Task Links_expire_and_tenants_with_an_administrator_get_none()
     {
         var tenant = await database.CreateTenantAsync("m2exp");

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Tenancy;
@@ -26,7 +27,7 @@ internal sealed partial class WellbeingJobs(IServiceScopeFactory scopes, IConfig
         {
             try
             {
-                foreach (var (id, slug) in await TenantsAsync(stoppingToken))
+                foreach (var (id, slug) in (scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Wellbeing) ? await TenantsAsync(stoppingToken) : []))
                 {
                     await RunTenantAsync(id, slug, time.GetUtcNow(), stoppingToken);
                 }

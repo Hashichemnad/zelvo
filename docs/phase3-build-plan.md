@@ -77,7 +77,7 @@ Phase 3 delivers modules 22–28 of [requirements.md](requirements.md): event ma
 
 ## Decisions needed from the product owner
 
-Each has a recommendation; "as recommended" approves it.
+Each has a recommendation; "as recommended" approves it. **Decisions 22, 23 and 24 were approved as recommended on 2026-11-29** (for task M3); the others are still open.
 
 1. **Script engine (module 28).** Options: (a) **Jint** (BSD-2-Clause, JavaScript interpreter in pure .NET, built-in limits on time, memory, statements and recursion, no native code); (b) Microsoft **ClearScript with V8** (MIT, fast, but native V8 binaries per platform, larger attack surface and update load); (c) **WebAssembly** through Wasmtime (Apache-2.0) with QuickJS compiled to WebAssembly (strongest memory isolation and fuel metering, but native runtime, a JavaScript-to-WebAssembly toolchain and harder debugging); (d) a container per run (Deno or Node with permissions; strong isolation but seconds per start and heavy on Small servers). **Recommendation: (a) Jint, run in its own locked-down `script-runner` container** so a bug in the interpreter still meets the container's limits and can only reach the API with the script's own narrowed identity; JavaScript only, with TypeScript definitions for authors; (c) is the fallback if the penetration test asks for stronger isolation, behind the same runner interface.
 2. **Where scripts run and what they reach.** **Recommendation:** workflow rule action, schedules, virtual agent actions and app or connector packages only (no scripts inside the save, no scripted public endpoints, no form scripts in the browser); they reach Zelvo only through the REST API as their own identity and outside systems only through hosts approved per script.

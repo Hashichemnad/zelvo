@@ -4,6 +4,7 @@ using Zelvo.Api.Conventions;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Settings;
 using Zelvo.Api.Tenancy;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Branding;
@@ -45,7 +46,8 @@ internal static class AppEndpoints
             .WithSummary("A size of the published app icon: any-192, any-512 (as uploaded, transparency kept), maskable-192, maskable-512 (inside the safe zone on a full background) or apple-180 (iOS, on a full background). Made by the server from the square PNG. Anyone; 404 while there is no published app icon.")
             .AllowAnonymousAccess();
 
-        var settings = group.MapGroup("/settings/app").WithTags("Installable app").RequireTenant();
+        // Task M3: the offline data setting belongs to module 19; without it /app answers offline data off.
+        var settings = group.ForModule(Zelvo.Licensing.LicensedModules.InstallableApp).MapGroup("/settings/app").WithTags("Installable app").RequireTenant();
         settings.MapGet("/", SettingsAsync)
             .WithName("GetAppSettings")
             .WithSummary("Settings → Branding → Installable app: whether the app keeps data on the device for offline use. Needs branding.manage.")
@@ -59,14 +61,15 @@ internal static class AppEndpoints
         return group;
     }
 
-    internal static async Task<IResult> AppAsync(ZelvoDbContext db, TenantSettingsStore store, CancellationToken cancellationToken)
+    internal static async Task<IResult> AppAsync(ZelvoDbContext db, TenantSettingsStore store, Zelvo.Licensing.ILicenseService license, CancellationToken cancellationToken)
     {
         var branding = await BrandingReader.PublishedAsync(db, cancellationToken);
         var icon = await BrandingReader.ImageAsync(db, branding, BrandingSlot.AppIcon, cancellationToken);
         var icons = icon is null
             ? null
             : AppIcons.Renditions.ToDictionary(r => r.Name, r => $"/api/v1/branding/app-icons/{r.Name}?v={icon.Sha256[..12]}", StringComparer.Ordinal);
-        return TypedResults.Ok(new AppResponse(await store.GetAsync(AppSettings.OfflineData, cancellationToken), icons));
+        var offline = license.IsModuleLicensed(Zelvo.Licensing.LicensedModules.InstallableApp) && await store.GetAsync(AppSettings.OfflineData, cancellationToken);
+        return TypedResults.Ok(new AppResponse(offline, icons));
     }
 
     internal static async Task<IResult> IconAsync(string name, HttpContext http, ZelvoDbContext db, IMemoryCache cache, CancellationToken cancellationToken)

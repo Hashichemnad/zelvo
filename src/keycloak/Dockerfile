@@ -3,6 +3,8 @@
 
 FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /src
+# Maven Central answers busy CI runners with 429 at times: retry those and 503s with a pause.
+ENV MAVEN_ARGS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
 COPY pom.xml ./
 # Full plugin coordinates: the short "dependency:" prefix makes Maven look the plugin up in Maven
 # Central's plugin group metadata, and when that lookup fails the build stops with "No plugin found
@@ -28,6 +30,9 @@ RUN dnf upgrade --installroot /mnt/rootfs --releasever 9 --setopt install_weak_d
 FROM scratch
 COPY --from=os-updates /mnt/rootfs /
 COPY --from=build --chown=1000:0 /src/target/zelvo-keycloak-extensions-*.jar /opt/keycloak/providers/zelvo-keycloak-extensions.jar
+# Task M3 (ASVS V6.2.4): the common-password blocklist for the realms' passwordBlacklist policy
+# (100,000 passwords of 12 to 128 characters; see password-blacklists/README.md).
+COPY --chown=1000:0 password-blacklists/zelvo-common-passwords.txt /opt/keycloak/data/password-blacklists/zelvo-common-passwords.txt
 ENV LANG=en_US.UTF-8 \
     KC_RUN_IN_CONTAINER=true
 USER 1000

@@ -62,11 +62,13 @@ Every request and import, accepted or refused, is in the audit log (`license.act
 
 ### Module gating
 
-- **Permissions:** `PermissionCatalog.ModuleOf` gives each module's permissions (incidents, catalog and requests, customer voice, workspace, channels, knowledge, SLA, AI, reports, branding, integrations, payments). `LicenseGate` leaves out the permissions of modules the license does not include, so they never apply, `/me` does not list them and the web app hides what needs them.
+- **Permissions:** `PermissionCatalog.ModuleOf` gives each module's permissions (incidents, catalog and requests, customer voice, workspace, channels, knowledge, SLA, AI, reports, branding, integrations, payments; since task M3 also problems, changes, CMDB and assets, record types, per-type record permissions and apps, and wellbeing). `LicenseGate` leaves out the permissions of modules the license does not include, so they never apply, `/me` does not list them and the web app hides what needs them.
 - **Endpoints:** in `Program.cs` each module's endpoints are mapped through `v1.ForModule(LicensedModules.X)`; they answer 403 `module-not-licensed` without the module. API keys and OAuth clients need module 14.
 - **Screens:** `GET /api/v1/system/info` lists the licensed modules; the header hides the portal links of modules the license does not include (help, catalog, contact us, my tickets).
 
 The shared platform (users, roles, settings, directory, forms, notifications, workflow rules, the setup wizard, license and updates) belongs to no module and is always available.
+
+**Phase 2 modules (task M3, decision 22 of the Phase 3 plan):** `LicensedModules.Phase2` adds `m16-problems` (problems, known errors, problem detection), `m17-changes` (changes, the advisory board, the what-if simulation), `m18-cmdb-assets` (CMDB, discovery, assets, contracts, licences), `m19-installable-app` (web push devices and delivery, the offline data setting; without it `GET /app` answers offline data off, while the manifest and app icons stay), `m20-workflow-automation` (custom record types with their per-type permissions, the app builder and data lists, plain-language rules; the rule builder itself stays shared) and `m21-wellbeing`. `LicensedModules.All` (21) is what licenses may name; the development, demo and test licenses and the signing tool's default include all of them. Background jobs of these modules (problem detection, wellbeing, asset expiry alerts, CMDB discovery) do nothing without their module (`IServiceScopeFactory.ModuleLicensed`). Passkeys (J3) and the Teams tab (J4) are sign-in and channel features and are not gated. Licenses issued before M3 list only the Phase 1 modules, so an installation that should keep Phase 2 features needs a new license or an upgrade license that names them.
 
 ### Who manages the license
 

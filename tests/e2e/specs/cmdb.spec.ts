@@ -51,9 +51,12 @@ test.describe("CMDB", () => {
     await page.keyboard.press("Home");
     await expect(page.getByTestId("ci-map-announcement")).toContainText("Selected: CI-");
     const before = await page.getByTestId("ci-map-announcement").textContent();
+    // The announcement follows the selection after a render: wait briefly after each key, or a
+    // later key can move the selection back to where it started (found in task M3's Compose run).
     for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) {
       await page.keyboard.press(key);
-      if ((await page.getByTestId("ci-map-announcement").textContent()) !== before) break;
+      const moved = await expect(page.getByTestId("ci-map-announcement")).not.toHaveText(before ?? "", { timeout: 1500 }).then(() => true, () => false);
+      if (moved) break;
     }
     await expect(page.getByTestId("ci-map-announcement")).not.toHaveText(before ?? "");
     await expectAccessible(page);

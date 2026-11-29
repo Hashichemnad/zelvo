@@ -5,6 +5,7 @@ using Zelvo.Ai.Features;
 using Zelvo.Api.Cmdb;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Settings;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Cmdb;
@@ -59,7 +60,8 @@ public sealed record ProblemDetectionRun(int Similar, int Trends, int Updated, s
 /// </list>
 /// </summary>
 internal sealed class ProblemDetector(
-    ZelvoDbContext db, TenantSettingsStore settings, IAiGateway gateway, ProblemGroupJudge judge, IAuditLog audit)
+    ZelvoDbContext db, TenantSettingsStore settings, IAiGateway gateway, ProblemGroupJudge judge, IAuditLog audit,
+    Zelvo.Notifications.PendingNotifications? notifications = null)
 {
     private readonly ProblemTrendDetector _trends = new(db, audit);
 
@@ -96,7 +98,30 @@ internal sealed class ProblemDetector(
             updated += refreshed;
         }
 
+        await NotifyAsync(similar + trends, cancellationToken).ConfigureAwait(false);
         return new ProblemDetectionRun(similar, trends, updated, skipped);
+    }
+
+    /// <summary>Task M3 (decision 24): the problem managers are told once per run that made new suggestions.</summary>
+    private async Task NotifyAsync(int made, CancellationToken cancellationToken)
+    {
+        if (notifications is null || made == 0)
+        {
+            return;
+        }
+
+        var managers = await db.Users.AsNoTracking()
+            .Where(u => u.Status == Data.Identity.UserStatus.Active && u.ErasedAt == null && u.Roles.Any(r => r.Role!.Permissions.Any(p => p.Permission == Permissions.ProblemsManage)))
+            .Select(u => u.Id).Take(50).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (managers.Count == 0)
+        {
+            return;
+        }
+
+        notifications.Add(new Zelvo.Notifications.NotificationRequest(Zelvo.Notifications.NotificationEvents.ProblemSuggestionsFound, managers,
+            new Dictionary<string, Zelvo.Notifications.PlaceholderValue>(StringComparer.Ordinal) { [Zelvo.Notifications.Placeholders.SuggestionsCount] = new() { Number = made } },
+            "/problems/suggestions"));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<(int Made, int Updated)> SimilarAsync(ProblemDetectionSettingsValue value, DateTimeOffset now, CancellationToken cancellationToken)
@@ -443,7 +468,7 @@ internal sealed partial class ProblemDetectionJobs(IServiceScopeFactory scopes, 
         {
             try
             {
-                foreach (var (id, slug) in await TenantsAsync(stoppingToken))
+                foreach (var (id, slug) in (scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Problems) ? await TenantsAsync(stoppingToken) : []))
                 {
                     await RunTenantAsync(id, slug, time.GetUtcNow(), stoppingToken);
                 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Settings;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Identity;
@@ -97,7 +98,7 @@ internal sealed partial class AssetJobs(IServiceScopeFactory scopes, IConfigurat
         {
             try
             {
-                foreach (var (id, slug) in await TenantsAsync(stoppingToken))
+                foreach (var (id, slug) in (scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.CmdbAssets) ? await TenantsAsync(stoppingToken) : []))
                 {
                     await RunTenantAsync(id, slug, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime), stoppingToken);
                 }

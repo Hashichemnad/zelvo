@@ -140,6 +140,8 @@ The letterhead follows the tenant's published branding: brand colour for the hea
 
 ## Web push (task J2)
 
+Task M3 (decision 22): push needs the license's module 19 (`m19-installable-app`); without it `/me/push` answers 403 `module-not-licensed` and the worker queues no push messages.
+
 Covers module 19's "web push notifications to the installed app and the browser, chosen per event like email" and module 10's channels. Product owner decisions of 2026-11-26: web push **needs outgoing internet** to the browsers' push services, so offline installations get email, in-app and Teams notifications only, and Settings says so (decision 14); Zelvo **implements the push protocols itself** (no library).
 
 Code: `src/api/Zelvo.Notifications/WebPush` (`WebPushCrypto`: RFC 8291 and RFC 8292; `PushNotifications.cs`: key store, queueing, sender, worker processor), `src/api/Zelvo.Api/Notifications/PushEndpoints.cs`, the entities `WebPushKey`, `PushSubscription`, `PushDelivery` (migration `WebPush`), `src/web/src/lib/pwa/push.ts`, `src/components/notifications/PushDevicesPanel.tsx`, the service worker's `push` and `notificationclick` handlers (`lib/pwa/service-worker.ts`) and `SignOutForm.tsx`.

@@ -19,6 +19,12 @@ public sealed class WellbeingApiTests(DatabaseFixture database) : IAsyncDisposab
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
+    private async Task<int> CountAlertNotificationsAsync(Tenant tenant)
+    {
+        await using var db = TestData.AppContext(database, tenant);
+        return await db.Notifications.CountAsync(n => n.EventType == "wellbeing.alert-opened", Ct);
+    }
+
     private Task<int> RunAsync(Tenant tenant) =>
         _factory.Services.GetRequiredService<WellbeingJobs>().RunTenantAsync(tenant.Id, tenant.Slug, DateTimeOffset.UtcNow, Ct);
 
@@ -98,6 +104,21 @@ public sealed class WellbeingApiTests(DatabaseFixture database) : IAsyncDisposab
         await busy.SendOkAsync(HttpMethod.Post, $"/api/v1/incidents/{tickets[0]}/comments", new { body = "Looking into it now.", visibility = "Public" }, HttpStatusCode.Created);
 
         Assert.True(await RunAsync(tenant) >= 3);
+
+        // Task M3 (decision 24): an opened alert is told to the agent and the group's team lead only.
+        await using (var db = TestData.AppContext(database, tenant))
+        {
+            var told = await db.Notifications.AsNoTracking().Where(n => n.EventType == "wellbeing.alert-opened")
+                .Select(n => new { n.RecipientId, n.LinkPath }).ToListAsync(Ct);
+            Assert.Contains(told, n => n.RecipientId == busyUser.Id && n.LinkPath == "/account/workload");
+            Assert.Contains(told, n => n.RecipientId == leadUser.Id && n.LinkPath == "/wellbeing");
+            Assert.DoesNotContain(told, n => n.RecipientId != busyUser.Id && n.RecipientId != leadUser.Id);
+        }
+
+        // The same open alert is not told again on the next run.
+        var before = await CountAlertNotificationsAsync(tenant);
+        await RunAsync(tenant);
+        Assert.Equal(before, await CountAlertNotificationsAsync(tenant));
 
         // The team lead sees each agent, by name only (alphabetical, never by their figures).
         var detail = await lead.SendOkAsync(HttpMethod.Get, $"/api/v1/wellbeing/groups/{desk}?days=7");

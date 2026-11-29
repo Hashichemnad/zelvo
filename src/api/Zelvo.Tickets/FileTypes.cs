@@ -61,8 +61,8 @@ public static class FileTypes
         new("m4a", "audio/mp4", c => c.Length >= 12 && c.Span[4..8].SequenceEqual(Ftyp)),
         new("wav", "audio/wav", c => StartsWith(c, Riff) && c.Length >= 12 && c.Span[8..12].SequenceEqual(Wave)),
         // Camera attachments (task J1): phones record MP4 (Android, iOS), QuickTime (iOS) or WebM
-        // (browsers), and iPhones may keep photos as HEIC. Known, so administrators can allow them in
-        // Settings → Attachments; not in the default allowlist.
+        // (browsers), and iPhones may keep photos as HEIC. In the default allowlist of new tenants since
+        // task M3 (decision 24); older tenants allow them in Settings → Attachments.
         new("mp4", "video/mp4", c => Brand(c, "isom", "iso2", "mp41", "mp42", "avc1", "dash", "M4V ", "3gp4", "3gp5", "3gp6")),
         new("mov", "video/quicktime", c => Brand(c, "qt  ")),
         new("webm", "video/webm", c => StartsWith(c, Ebml)),

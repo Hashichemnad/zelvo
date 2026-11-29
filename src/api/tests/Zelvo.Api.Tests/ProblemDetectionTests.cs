@@ -72,6 +72,15 @@ public sealed class ProblemDetectionTests(DatabaseFixture database) : IAsyncDisp
         Assert.Equal(1, run!.Similar);
         Assert.Null(run.SimilarSkipped);
 
+        // Task M3 (decision 24): the problem managers are told, agents are not.
+        await using (var told = TestData.AppContext(database, tenant))
+        {
+            var recipients = await told.Notifications.AsNoTracking().Where(n => n.EventType == "problem.suggestions-found").Select(n => n.RecipientId).ToListAsync(Ct);
+            Assert.NotEmpty(recipients);
+            var agentId = Guid.Parse((string)(await agent.SendOkAsync(HttpMethod.Get, "/api/v1/me"))["id"]!);
+            Assert.DoesNotContain(agentId, recipients);
+        }
+
         // Only Zelvo's shortlist went to the AI, by reference, and never the incident outside the 60 days.
         var prompt = fake.Received.Single().Body;
         Assert.Contains("i1 (", prompt, StringComparison.Ordinal);

@@ -24,7 +24,7 @@ namespace Zelvo.Api.Wellbeing;
 /// </list>
 /// Only daily figures are stored, kept <see cref="WellbeingDay.KeepDays"/> days.
 /// </summary>
-internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore settings)
+internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore settings, Zelvo.Notifications.PendingNotifications? notifications = null)
 {
     /// <summary>Days looked at for alerts on new assignments, after-hours work and difficult tickets.</summary>
     public const int AlertWindowDays = 7;
@@ -207,6 +207,7 @@ internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore
         var thresholds = await ThresholdsAsync(cancellationToken);
         var windows = await DaysAsync([.. memberships.Select(m => m.UserId).Distinct()], today, AlertWindowDays, cancellationToken);
         var open = await db.WellbeingAlerts.Where(a => a.EndedAt == null).ToListAsync(cancellationToken);
+        var opened = new List<WellbeingAlert>();
         foreach (var (user, group) in memberships)
         {
             var limit = thresholds(group);
@@ -224,7 +225,9 @@ internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore
                 var current = open.FirstOrDefault(a => a.UserId == user && a.GroupId == group && a.Kind == kind);
                 if (over && current is null)
                 {
-                    db.WellbeingAlerts.Add(new WellbeingAlert { UserId = user, GroupId = group, Kind = kind, Value = value, Threshold = threshold, RaisedAt = now, UpdatedAt = now });
+                    var alert = new WellbeingAlert { UserId = user, GroupId = group, Kind = kind, Value = value, Threshold = threshold, RaisedAt = now, UpdatedAt = now };
+                    db.WellbeingAlerts.Add(alert);
+                    opened.Add(alert);
                 }
                 else if (over)
                 {
@@ -241,6 +244,8 @@ internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore
             }
         }
 
+        await NotifyOpenedAsync(opened, cancellationToken);
+
         // Alerts of people who left the group, or groups that were removed, end too.
         foreach (var stale in open.Where(a => !memberships.Contains((a.UserId, a.GroupId))))
         {
@@ -249,6 +254,44 @@ internal sealed class WellbeingCalculator(ZelvoDbContext db, TenantSettingsStore
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Task M3 (decision 24): each newly opened alert is told to the agent (Account → My workload)
+    /// and to the group's team leads (the wellbeing dashboard), never to anyone else.
+    /// </summary>
+    private async Task NotifyOpenedAsync(List<WellbeingAlert> opened, CancellationToken cancellationToken)
+    {
+        if (notifications is null || opened.Count == 0)
+        {
+            return;
+        }
+
+        var groupIds = opened.Select(a => a.GroupId).Distinct().ToList();
+        var userIds = opened.Select(a => a.UserId).Distinct().ToList();
+        var groups = await db.SupportGroups.AsNoTracking().Where(g => groupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
+        var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        var leads = (await db.SupportGroupMembers.AsNoTracking()
+                .Where(m => groupIds.Contains(m.GroupId) && m.IsLead && m.User!.Status == UserStatus.Active && m.User.ErasedAt == null)
+                .Select(m => new { m.GroupId, m.UserId }).ToListAsync(cancellationToken))
+            .ToLookup(m => m.GroupId, m => m.UserId);
+        foreach (var alert in opened)
+        {
+            var values = new Dictionary<string, Zelvo.Notifications.PlaceholderValue>(StringComparer.Ordinal)
+            {
+                [Zelvo.Notifications.Placeholders.WellbeingAgent] = Zelvo.Notifications.PlaceholderValue.OfText(names.GetValueOrDefault(alert.UserId)),
+                [Zelvo.Notifications.Placeholders.WellbeingKind] = Zelvo.Notifications.PlaceholderValue.OfTerm($"wellbeing.kind.{alert.Kind}"),
+                [Zelvo.Notifications.Placeholders.WellbeingGroup] = Zelvo.Notifications.PlaceholderValue.OfText(groups.GetValueOrDefault(alert.GroupId)),
+                [Zelvo.Notifications.Placeholders.WellbeingValue] = new() { Number = alert.Value },
+                [Zelvo.Notifications.Placeholders.WellbeingThreshold] = new() { Number = alert.Threshold },
+            };
+            notifications.Add(new Zelvo.Notifications.NotificationRequest(Zelvo.Notifications.NotificationEvents.WellbeingAlertOpened, [alert.UserId], values, "/account/workload"));
+            var teamLeads = leads[alert.GroupId].Where(l => l != alert.UserId).Distinct().ToList();
+            if (teamLeads.Count > 0)
+            {
+                notifications.Add(new Zelvo.Notifications.NotificationRequest(Zelvo.Notifications.NotificationEvents.WellbeingAlertOpened, teamLeads, values, "/wellbeing"));
+            }
+        }
     }
 
     private sealed record AssigneeCount(string Assignee, int Count);

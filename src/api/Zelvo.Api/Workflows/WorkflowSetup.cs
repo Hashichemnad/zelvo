@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Localization;
 using Zelvo.Workflows.Approvals;
@@ -17,7 +18,14 @@ internal static class WorkflowSetup
     }
 
     public static RouteGroupBuilder MapZelvoWorkflowEndpoints(this RouteGroupBuilder group) =>
-        group.MapPlainLanguageRuleEndpoints().MapWorkflowRuleEndpoints().MapApprovalEndpoints();
+        group.MapWorkflowRuleEndpoints().MapApprovalEndpoints().WithPlainLanguageRules();
+
+    // Task M3: plain-language rules (task K1) are module 20, the rule builder itself is the shared platform.
+    private static RouteGroupBuilder WithPlainLanguageRules(this RouteGroupBuilder group)
+    {
+        group.ForModule(Zelvo.Licensing.LicensedModules.WorkflowAutomation).MapPlainLanguageRuleEndpoints();
+        return group;
+    }
 }
 
 /// <summary>

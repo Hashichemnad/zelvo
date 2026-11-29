@@ -120,6 +120,19 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
         }
         else
         {
+            // Keycloak replaces a realm's attributes as a whole: keep the ones Zelvo does not set here
+            // (task M3 found it: the hosts written with the branding were lost on every run).
+            if (existing["attributes"] is JsonObject current && representation["attributes"] is JsonObject wanted)
+            {
+                foreach (var (key, value) in current)
+                {
+                    if (!wanted.ContainsKey(key))
+                    {
+                        wanted[key] = value?.DeepClone();
+                    }
+                }
+            }
+
             using var _ = await admin.SendAsync(HttpMethod.Put, $"realms/{E(realm)}", representation, cancellationToken).ConfigureAwait(false);
         }
 
@@ -137,6 +150,10 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
 
         await EnsureBrowserFlowAsync(realm, settings, cancellationToken).ConfigureAwait(false);
         await EnsureUaePassFlowsAsync(realm, cancellationToken).ConfigureAwait(false);
+        // Task M3 (ASVS V7.1.2): at most MaxSessionsPerPerson sessions, after password, email code,
+        // passkey and UAE PASS sign-ins alike; the oldest ends.
+        await EnsureSessionLimitAsync(realm, "zelvo forms", cancellationToken).ConfigureAwait(false);
+        await EnsureSessionLimitAsync(realm, UaePassProvider.AfterLoginFlow, cancellationToken).ConfigureAwait(false);
         await EnsureEmiratesIdAttributeAsync(realm, cancellationToken).ConfigureAwait(false);
         await GrantProvisionerAsync(realm, cancellationToken).ConfigureAwait(false);
     }
@@ -258,6 +275,21 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
         return id;
     }
 
+    /// <summary>Prefix of the realm attributes the <c>zelvoContextWords</c> policy reads (one word or name per line).</summary>
+    internal const string ContextWordsAttribute = "zelvo.passwordContextWords";
+
+    /// <summary>File of the common-password blocklist in the Keycloak image (<c>src/keycloak/password-blacklists</c>).</summary>
+    internal const string BlocklistFile = "zelvo-common-passwords.txt";
+
+    /// <summary>Task M3: the realm's password policy.</summary>
+    internal static string PasswordPolicy(IdentityOptions identity) =>
+        $"length(12) and maxLength(128) and notUsername and notEmail and passwordHistory(3) and passwordBlacklist({BlocklistFile}) and zelvoContextWords"
+        + (identity.BreachedPasswords.Enabled ? " and zelvoBreachedPassword" : string.Empty);
+
+    /// <summary>Task M3: the tenant's own words for <c>zelvoContextWords</c>: its slug and names.</summary>
+    internal static string ContextWords(Tenant tenant) =>
+        string.Join('\n', new[] { tenant.Slug, tenant.Name.En, tenant.Name.Ar }.Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w!.Trim()).Distinct(StringComparer.Ordinal));
+
     private JsonObject RealmRepresentation(string realm, Tenant tenant)
     {
         var smtp = options.Smtp;
@@ -281,7 +313,9 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
             ["waitIncrementSeconds"] = 60,
             ["maxFailureWaitSeconds"] = 900,
             // Task F7 (ASVS V6.2.9): long passphrases allowed, but bounded so hashing stays cheap.
-            ["passwordPolicy"] = "length(12) and maxLength(128) and notUsername and notEmail and passwordHistory(3)",
+            // Task M3 (decision 23): the common-password blocklist, the organisation's own words and,
+            // when the operator turned it on, the breached-password check.
+            ["passwordPolicy"] = PasswordPolicy(identity),
             // Task F7: Keycloak's defaults written down, so an upgrade cannot change them unseen.
             ["quickLoginCheckMilliSeconds"] = 1000,
             ["minimumQuickLoginWaitSeconds"] = 60,
@@ -319,7 +353,11 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
                 "REVOKE_GRANT", "PERMISSION_TOKEN_ERROR", "INVALID_SIGNATURE_ERROR"),
             ["adminEventsEnabled"] = true,
             ["adminEventsDetailsEnabled"] = false,
-            ["attributes"] = new JsonObject { ["acr.loa.map"] = AcrLoaMap },
+            ["attributes"] = new JsonObject
+            {
+                ["acr.loa.map"] = AcrLoaMap,
+                [ContextWordsAttribute + ".tenant"] = ContextWords(tenant),
+            },
         };
 
         if (!string.IsNullOrEmpty(smtp.Host))
@@ -652,6 +690,40 @@ internal sealed class KeycloakRealmProvisioner(KeycloakAdminClient admin, Identi
 
         attributes.Add(declared);
         using var _ = await admin.SendAsync(HttpMethod.Put, path, profile, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Keycloak's user session count limiter.</summary>
+    internal const string SessionLimitStep = "user-session-limits";
+
+    /// <summary>
+    /// Task M3: Keycloak's user session count limiter as the last step of <paramref name="flow"/>,
+    /// set to <see cref="IdentityOptions.MaxSessionsPerPerson"/> sessions per person in the realm,
+    /// ending the oldest; disabled when the limit is 0. Added once, its settings kept up to date.
+    /// </summary>
+    private async Task EnsureSessionLimitAsync(string realm, string flow, CancellationToken cancellationToken)
+    {
+        var config = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["userRealmLimit"] = Math.Max(0, identity.MaxSessionsPerPerson).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["userClientLimit"] = "0",
+            ["behavior"] = "Terminate oldest session",
+            ["errorMessage"] = "",
+        };
+        var requirement = identity.MaxSessionsPerPerson > 0 ? "REQUIRED" : "DISABLED";
+        var executions = await admin.GetArrayAsync($"realms/{E(realm)}/authentication/flows/{E(flow)}/executions", cancellationToken).ConfigureAwait(false);
+        var existing = executions.FirstOrDefault(e => e is not null && (int?)e["level"] == 0 && (string?)e["providerId"] == SessionLimitStep);
+        if (existing is null)
+        {
+            await AddExecutionAsync(realm, flow, SessionLimitStep, requirement, cancellationToken, config).ConfigureAwait(false);
+            return;
+        }
+
+        if ((string?)existing["requirement"] != requirement)
+        {
+            existing = await SetRequirementAsync(realm, flow, e => (string?)e["providerId"] == SessionLimitStep, requirement, cancellationToken).ConfigureAwait(false);
+        }
+
+        await admin.SetExecutionConfigAsync(realm, existing, SessionLimitStep, config, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task AddTopLevelFlowAsync(string realm, string alias, string description, CancellationToken cancellationToken)

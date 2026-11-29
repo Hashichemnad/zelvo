@@ -1479,7 +1479,9 @@
         "app-icon-not-square": "The app icon must be square (as wide as it is high).",
         "png-unreadable": "The file is not a PNG image Zelvo can read.",
         "png-interlaced": "Save the image without interlacing and upload it again.",
-        "png-too-large": "The image can be at most 4096 × 4096 pixels."
+        "png-too-large": "The image can be at most 4096 × 4096 pixels.",
+        "certificate-weak-key": "The certificate's key is too weak. Use an RSA key of at least 2048 bits or an elliptic curve key on P-256 or P-384.",
+        "certificate-weak-signature": "A certificate in the chain is signed with SHA-1 or MD5. Ask your certificate authority for one signed with SHA-256 or stronger."
       },
       "app": {
         "title": "Installable app",
@@ -2714,6 +2716,8 @@
       "problem_queued": "A new problem arrives in your group's queue",
       "problem_known_error": "A workaround is recorded for a problem your incident is linked to",
       "problem_resolved": "A problem your incident is linked to is resolved",
+      "problem_suggestions_found": "Problem detection found new suggestions",
+      "wellbeing_alert_opened": "A workload alert opened for you or an agent of your team",
       "record_received": "Your request is received",
       "record_replied": "A reply on your request",
       "record_resolved": "Your request is done",
@@ -6592,7 +6596,13 @@
       "m12-licensing": "Licensing",
       "m13-updates": "Offline update packages",
       "m14-integrations": "Integrations and developer tools",
-      "m15-payments": "Online payments"
+      "m15-payments": "Online payments",
+      "m16-problems": "Problem management",
+      "m17-changes": "Change management",
+      "m18-cmdb-assets": "CMDB and asset management",
+      "m19-installable-app": "Installable web app",
+      "m20-workflow-automation": "Workflow automation and the app builder",
+      "m21-wellbeing": "Agent wellbeing"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -7592,7 +7602,9 @@
       "invalidPasswordMinDigitsMessage": "The password needs more digits.",
       "invalidPasswordMinUpperCaseCharsMessage": "The password needs more capital letters.",
       "invalidPasswordMinLowerCaseCharsMessage": "The password needs more small letters.",
-      "invalidPasswordMinSpecialCharsMessage": "The password needs more special characters."
+      "invalidPasswordMinSpecialCharsMessage": "The password needs more special characters.",
+      "invalidPasswordContextWordsMessage": "The password cannot contain the name of this organisation, its web address or the product name.",
+      "invalidPasswordBreachedMessage": "This password appears in lists of passwords leaked from other websites. Choose another one."
     }
   },
   "assets": {

@@ -77,6 +77,9 @@ x-identity-env: &identity-env
   Identity__PublicUrl: https://${ZELVO_PUBLIC_HOST}/auth
   Identity__InternalUrl: http://keycloak:8080/auth
   Identity__ProvisionerClientSecret: ${KEYCLOAK_PROVISIONER_SECRET:?set in .env}
+  # Task M3: the optional breached-password check (Have I Been Pwned's range API, needs internet).
+  Identity__BreachedPasswords__Enabled: ${ZELVO_BREACHED_PASSWORD_CHECK:-false}
+  Identity__BreachedPasswords__Token: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
 
 x-licensing-env: &licensing-env
   Licensing__Domain: ${ZELVO_PUBLIC_HOST}
@@ -343,6 +346,8 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
+      ZELVO_PASSWORD_CHECK_URL: http://api:8080/internal/passwords/pwned-range/
+      ZELVO_PASSWORD_CHECK_TOKEN: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
       KC_HTTP_PORT: "8080"
       KC_HTTP_RELATIVE_PATH: /auth
       # Health and metrics stay at the management port's root (9000, inside the network only).

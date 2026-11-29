@@ -185,7 +185,13 @@
     "push.title.change.rejected": "Change rejected",
     "push.title.change.implemented": "Change implemented: review due",
     "push.title.cab.invited": "Change advisory board meeting",
-    "push.title.cab.cancelled": "Board meeting called off"
+    "push.title.cab.cancelled": "Board meeting called off",
+    "push.title.problem.suggestions-found": "New problem suggestions",
+    "push.title.wellbeing.alert-opened": "A workload alert opened",
+    "wellbeing.kind.Workload": "open workload",
+    "wellbeing.kind.NewAssignments": "new assignments per day",
+    "wellbeing.kind.AfterHours": "hours of after-hours work in the last 7 days",
+    "wellbeing.kind.Difficult": "share of angry or escalated tickets (%)"
   },
   "templates": {
     "incident.received": {
@@ -577,6 +583,18 @@
       "inApp": "New {{ticket.type}} for {{ticket.group}}: “{{ticket.title}}”.",
       "body": "Hello {{recipient.name}},\n\nThe {{ticket.type}} {{ticket.number}}, “{{ticket.title}}”, is waiting in the queue of {{ticket.group}}.\n\nFrom: {{requester.name}}\n\n{{tenant.name}}",
       "action": "Open it"
+    },
+    "problem.suggestions-found": {
+      "subject": "{{suggestions.count}} new problem suggestions",
+      "inApp": "Problem detection found {{suggestions.count}} new problem suggestions. Review them and raise a problem or dismiss each one.",
+      "body": "Dear {{recipient.name}},\n\nProblem detection found {{suggestions.count}} new problem suggestions: groups of similar incidents or a rise in incidents about one subject. Zelvo never raises a problem by itself.\n\nPlease review the suggestions, then raise a problem or dismiss each one with a reason.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Review suggestions"
+    },
+    "wellbeing.alert-opened": {
+      "subject": "Workload alert for {{wellbeing.agent}} in {{wellbeing.group}}",
+      "inApp": "The {{wellbeing.kind}} of {{wellbeing.agent}} in {{wellbeing.group}} is {{wellbeing.value}}, above the threshold of {{wellbeing.threshold}}.",
+      "body": "Dear {{recipient.name}},\n\nThe {{wellbeing.kind}} of {{wellbeing.agent}} in {{wellbeing.group}} is {{wellbeing.value}}, above the group's threshold of {{wellbeing.threshold}}.\n\nThis alert is meant to help balance work before anyone is overloaded; it is not a rating. The team lead can see suggested reassignments on the wellbeing dashboard, and the agent can see their own figures under Account → My workload.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open workload"
     }
   },
   "samples": {
@@ -596,6 +614,8 @@
     "approval.reason": "The budget for this quarter has been used.",
     "task.name": "Prepare the laptop",
     "privacyRequest.resolution": "Your data was sent to you as a file you can download under Account → Privacy.",
-    "knownError.title": "Users cannot sign in to the HR portal after the password change"
+    "knownError.title": "Users cannot sign in to the HR portal after the password change",
+    "wellbeing.agent": "Omar Al Hashimi",
+    "wellbeing.group": "IT service desk"
   }
 }

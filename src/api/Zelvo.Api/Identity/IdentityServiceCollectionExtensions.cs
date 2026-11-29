@@ -9,7 +9,11 @@ internal static class IdentityServiceCollectionExtensions
 {
     public static IServiceCollection AddZelvoIdentity(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<IdentityOptions>().Bind(configuration.GetSection(IdentityOptions.Section));
+        services.AddOptions<IdentityOptions>().Bind(configuration.GetSection(IdentityOptions.Section))
+            .PostConfigure(o => Zelvo.Integrations.OutboundNetworkOptions.Read(
+                configuration.GetSection($"{IdentityOptions.Section}:BreachedPasswords:Network"), o.BreachedPasswords.Network));
+        // Task M3: the breached-password range address Keycloak asks.
+        services.AddSingleton<PwnedRangeClient>();
         services.AddOptions<UaePassOptions>().Bind(configuration.GetSection(UaePassOptions.Section));
         services.AddHttpClient(OidcRealmSigningKeys.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddHttpClient(KeycloakAdminClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));

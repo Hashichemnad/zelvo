@@ -111,7 +111,7 @@ internal static class LicenseEndpoints
             status.LicenseId, status.IsValid ? new LicenseNameResponse(status.LicensedTo, status.LicensedToAr) : null, status.CustomerId,
             status.LicensedVersion?.ToString(2), [.. status.Upgrades.Select(u => u.ToString(2))], status.IssuedAt,
             LicenseService.ProductVersion(), VendorKeys.IsReleaseBuild,
-            [.. LicensedModules.Phase1.Select(m => new LicensedModuleResponse(m, license.IsModuleLicensed(m)))],
+            [.. LicensedModules.All.Select(m => new LicensedModuleResponse(m, license.IsModuleLicensed(m)))],
             [.. fingerprint.Parts.Select(p => new FingerprintPartResponse(p.Key, p.Value, p.Matches))],
             files);
     }

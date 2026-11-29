@@ -59,9 +59,8 @@ public sealed class WebPushKeys(ZelvoDbContext db, ISecretProtector secrets, IAu
 /// recipient, while the installation offers push, the event's push is on and the person has not
 /// turned it off. The text is the event in the recipient's language and the reference number
 /// only, never names, titles or descriptions (product owner decision 2026-11-26), because the
-/// push services and the lock screen see it.
-/// </summary>
-internal sealed class PushNotifications(ZelvoDbContext db, NotificationOptions options)
+/// push services and the lock screen see it. Task M3: only while the license includes the installable web app (module 19).
+internal sealed class PushNotifications(ZelvoDbContext db, NotificationOptions options, Zelvo.Licensing.ILicenseService? license = null)
 {
     /// <summary>The placeholders that name the thing a notification is about, first found wins.</summary>
     internal static readonly string[] ReferencePlaceholders = [Placeholders.TicketNumber, Placeholders.ArticleNumber, Placeholders.PrivacyRequestNumber];
@@ -70,7 +69,8 @@ internal sealed class PushNotifications(ZelvoDbContext db, NotificationOptions o
         Notification notification, UserAccount recipient, NotificationEventDefinition definition, EventSetting setting,
         IReadOnlyDictionary<string, PlaceholderValue> values, string language, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (!options.Push.Enabled || !setting.Enabled || !setting.Push)
+        if (!options.Push.Enabled || !setting.Enabled || !setting.Push
+            || license?.IsModuleLicensed(Zelvo.Licensing.LicensedModules.InstallableApp) == false)
         {
             return;
         }

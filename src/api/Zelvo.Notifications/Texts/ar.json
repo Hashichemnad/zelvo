@@ -185,7 +185,13 @@
     "push.title.change.rejected": "تم رفض التغيير",
     "push.title.change.implemented": "تم تنفيذ التغيير وتجب مراجعته",
     "push.title.cab.invited": "اجتماع مجلس استشارات التغيير",
-    "push.title.cab.cancelled": "تم إلغاء اجتماع المجلس"
+    "push.title.cab.cancelled": "تم إلغاء اجتماع المجلس",
+    "push.title.problem.suggestions-found": "اقتراحات مشكلات جديدة",
+    "push.title.wellbeing.alert-opened": "تنبيه جديد بشأن عبء العمل",
+    "wellbeing.kind.Workload": "عبء العمل المفتوح",
+    "wellbeing.kind.NewAssignments": "عدد الإسنادات الجديدة يوميًا",
+    "wellbeing.kind.AfterHours": "ساعات العمل خارج أوقات الدوام خلال الأيام السبعة الماضية",
+    "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)"
   },
   "templates": {
     "incident.received": {
@@ -577,6 +583,18 @@
       "inApp": "{{ticket.type}} جديد لدى {{ticket.group}}: «{{ticket.title}}».",
       "body": "تحية طيبة، {{recipient.name}}\n\nيوجد {{ticket.type}} جديد رقم {{ticket.number}} بعنوان «{{ticket.title}}» بانتظار المعالجة لدى {{ticket.group}}.\n\nمن: {{requester.name}}\n\nمع خالص التحية،\n{{tenant.name}}",
       "action": "فتح التفاصيل"
+    },
+    "problem.suggestions-found": {
+      "subject": "{{suggestions.count}} من اقتراحات المشكلات الجديدة",
+      "inApp": "رصد اكتشاف المشكلات {{suggestions.count}} من الاقتراحات الجديدة. يُرجى مراجعتها ورفع مشكلة أو رفض كل اقتراح.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن اكتشاف المشكلات رصد {{suggestions.count}} من الاقتراحات الجديدة: مجموعات من البلاغات المتشابهة أو ارتفاعًا في البلاغات المتعلقة بموضوع واحد. ولا يرفع زيلفو أي مشكلة من تلقاء نفسه.\n\nيُرجى مراجعة الاقتراحات، ثم رفع مشكلة أو رفض كل اقتراح مع ذكر السبب.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "مراجعة الاقتراحات"
+    },
+    "wellbeing.alert-opened": {
+      "subject": "تنبيه بشأن عبء العمل للموظف {{wellbeing.agent}} في {{wellbeing.group}}",
+      "inApp": "بلغ مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد وهو {{wellbeing.threshold}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} بلغ القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد للمجموعة وهو {{wellbeing.threshold}}.\n\nيهدف هذا التنبيه إلى المساعدة في موازنة العمل قبل أن يتحمّل أي موظف عبئًا زائدًا، وليس تقييمًا للأداء. ويمكن لقائد الفريق الاطلاع على اقتراحات إعادة الإسناد في لوحة رفاهية الموظفين، كما يمكن للموظف الاطلاع على مؤشراته في الحساب ← عبء عملي.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح عبء العمل"
     }
   },
   "samples": {
@@ -596,6 +614,8 @@
     "approval.reason": "تم استنفاد ميزانية هذا الربع.",
     "task.name": "تجهيز الحاسوب",
     "privacyRequest.resolution": "أُتيحت لكم نسخة من بياناتكم يمكنكم تنزيلها من صفحة الحساب ← الخصوصية.",
-    "knownError.title": "تعذر الدخول إلى بوابة الموارد البشرية بعد تغيير كلمة المرور"
+    "knownError.title": "تعذر الدخول إلى بوابة الموارد البشرية بعد تغيير كلمة المرور",
+    "wellbeing.agent": "عمر الهاشمي",
+    "wellbeing.group": "مكتب خدمات تقنية المعلومات"
   }
 }

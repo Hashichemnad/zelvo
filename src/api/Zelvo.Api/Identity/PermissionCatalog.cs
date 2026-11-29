@@ -556,9 +556,17 @@ internal static class PermissionCatalog
     /// The licensed module a permission belongs to (task F3): without the module in the license the
     /// permission does not apply. Permissions of the shared platform (users, roles, settings,
     /// directory, forms, notifications, workflow rules, setup, privacy (GOV-5), license and updates) belong to none.
+    /// Task M3: the Phase 2 modules (16–21) too; per-type record permissions (task K2) belong to module 20.
     /// </summary>
     public static string? ModuleOf(string permission) => permission switch
     {
+        Permissions.ProblemsRead or Permissions.ProblemsEdit or Permissions.ProblemsManage => Zelvo.Licensing.LicensedModules.Problems,
+        Permissions.ChangesRead or Permissions.ChangesEdit or Permissions.ChangesManage or Permissions.ChangesApprove => Zelvo.Licensing.LicensedModules.Changes,
+        Permissions.CmdbRead or Permissions.CmdbManage or Permissions.CmdbDiscoveryManage or Permissions.AssetsRead or Permissions.AssetsManage
+            => Zelvo.Licensing.LicensedModules.CmdbAssets,
+        Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
+        Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
+        _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,
         Permissions.CatalogManage or Permissions.CatalogPublish or Permissions.RequestsRead or Permissions.RequestsEdit or Permissions.RequestsAssign

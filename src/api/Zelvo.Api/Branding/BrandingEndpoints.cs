@@ -127,10 +127,11 @@ internal static partial class BrandingEndpoints
             .Produces<DomainResponse>();
         settings.MapPut("/domains/{id:guid}/certificate", SetCertificateAsync)
             .WithName("SetCustomDomainCertificate")
-            .WithSummary("Uploads the customer's own certificate for the domain (offline networks): PEM certificate chain and unencrypted PEM private key that belong together, valid now and for the host. The key is stored encrypted and never returned. Needs branding.manage; audited without the key.")
+            .WithSummary("Uploads the customer's own certificate for the domain (offline networks): PEM certificate chain and unencrypted PEM private key that belong together, valid now and for the host. Keys must be RSA of at least 2048 bits or EC on P-256 or P-384 (422 certificate-weak-key), and no certificate in the chain may be signed with MD5 or SHA-1 (422 certificate-weak-signature). The key is stored encrypted and never returned. Needs branding.manage; audited without the key.")
             .RequirePermission(Permissions.BrandingManage)
             .Produces<DomainResponse>()
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         settings.MapDelete("/domains/{id:guid}/certificate", RemoveCertificateAsync)
             .WithName("RemoveCustomDomainCertificate")
             .WithSummary("Goes back to an automatic certificate (ACME) for the domain. Needs branding.manage; audited.")
@@ -609,6 +610,16 @@ internal static partial class BrandingEndpoints
             if (!certificate.MatchesHostname(domain.Host))
             {
                 return UserEndpoints.Validation("certificatePem", $"The certificate is not for {domain.Host}.");
+            }
+
+            switch (CertificateStrength.Check(certificate, request.CertificatePem))
+            {
+                case "certificate-weak-key":
+                    return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "certificate-weak-key",
+                        $"The certificate's key is too weak: use RSA with at least {CertificateStrength.MinimumRsaBits} bits or an elliptic curve key on P-256 or P-384.");
+                case "certificate-weak-signature":
+                    return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "certificate-weak-signature",
+                        "A certificate in the chain is signed with SHA-1 or MD5. Ask the certificate authority for one signed with SHA-256 or stronger.");
             }
 
             domain.CertificatePem = request.CertificatePem.Trim();

@@ -286,7 +286,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
         }
 
         return new LicenseStatus(true, payload.ParsedKind()!.Value, payload.Customer!.Name.En ?? payload.Customer.Name.Ar ?? payload.Customer.Id,
-            payload.LicenseId, payload.Modules.Where(LicensedModules.Phase1.Contains).ToHashSet(StringComparer.Ordinal))
+            payload.LicenseId, payload.Modules.Where(LicensedModules.All.Contains).ToHashSet(StringComparer.Ordinal))
         {
             LicensedToAr = payload.Customer.Name.Ar,
             CustomerId = payload.Customer.Id,
@@ -397,7 +397,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
             Kind: demo ? LicenseKind.Demo : test ? LicenseKind.Test : LicenseKind.Development,
             LicensedTo: demo ? DemoName : test ? TestName : DevelopmentName,
             LicenseId: demo ? "dev-demo" : test ? "dev-test" : "dev",
-            Modules: LicensedModules.Phase1.ToHashSet(StringComparer.Ordinal));
+            Modules: LicensedModules.All.ToHashSet(StringComparer.Ordinal));
     }
 
     private static LicenseStatus DevelopmentInProduction() => LicenseStatus.Invalid(LicenseProblems.DevelopmentInProduction,

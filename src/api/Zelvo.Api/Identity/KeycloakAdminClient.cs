@@ -690,10 +690,16 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
     public async Task ApplyBrandingAsync(string realm, RealmBranding branding, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(branding);
+        // Task M3: the product name (display name) and the hosts are words passwords must not
+        // contain. Keycloak replaces a realm's attributes as a whole, so the others are sent too.
+        var realmAttributes = (await GetAsync($"realms/{E(realm)}", cancellationToken).ConfigureAwait(false))?["attributes"]?.DeepClone() as JsonObject ?? [];
+        realmAttributes[KeycloakRealmProvisioner.ContextWordsAttribute + ".hosts"] = string.Join('\n',
+            branding.WebUrls.Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.Host : u).Distinct(StringComparer.OrdinalIgnoreCase));
         using (await SendAsync(HttpMethod.Put, $"realms/{E(realm)}", new JsonObject
         {
             ["displayName"] = branding.DisplayName,
             ["displayNameHtml"] = branding.DisplayNameHtml,
+            ["attributes"] = realmAttributes,
         }, cancellationToken).ConfigureAwait(false))
         {
         }

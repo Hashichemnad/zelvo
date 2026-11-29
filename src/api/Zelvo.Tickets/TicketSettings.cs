@@ -174,9 +174,12 @@ public sealed record AttachmentPolicy(int MaxSizeMb, IReadOnlyList<string> Allow
     /// <summary>Largest file any tenant can allow. The API's request size limit follows it.</summary>
     public const int InstallationMaxSizeMb = 100;
 
-    /// <summary>25 MB; documents, images, text and email files.</summary>
+    /// <summary>
+    /// 25 MB; documents, images, text and email files, and since task M3 (decision 24) the camera's
+    /// photos and videos (heic, mp4, mov, webm) for new tenants; tenants that existed before kept their list.
+    /// </summary>
     public static AttachmentPolicy Default { get; } = new(25,
-        ["pdf", "png", "jpg", "jpeg", "gif", "webp", "txt", "csv", "log", "docx", "xlsx", "pptx", "odt", "ods", "eml", "msg", "zip"]);
+        ["pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "txt", "csv", "log", "docx", "xlsx", "pptx", "odt", "ods", "eml", "msg", "zip", "mp4", "mov", "webm"]);
 
     /// <summary>Largest file in bytes.</summary>
     public long MaxBytes => MaxSizeMb * 1024L * 1024L;

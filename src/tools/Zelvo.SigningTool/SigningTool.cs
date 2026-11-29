@@ -122,7 +122,7 @@ internal static class SigningTool
 
             var modules = options.Get("modules") is { } list && list != "all"
                 ? list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                : LicensedModules.Phase1;
+                : LicensedModules.All;
             var watermark = options.Get("watermark") ?? Watermark.Create();
             if (!Watermark.IsValid(watermark))
             {
