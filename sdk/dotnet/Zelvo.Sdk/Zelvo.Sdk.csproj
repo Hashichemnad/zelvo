@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- .NET 8 LTS and later, so integrations need not move to .NET 10 first. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Zelvo.Sdk</RootNamespace>
+    <PackageId>Zelvo.Sdk</PackageId>
+    <Description>The .NET SDK of Zelvo's REST API (module 28, task X2): a client generated from the OpenAPI document with Kiota, with sign-in by API key or OAuth client credentials (token refresh), the X-Zelvo-Tenant header, problem details as typed errors, ETags and If-Match, paging, rate-limit back-off, Standard Webhooks verification and a client for the MCP server's tools.</Description>
+    <PackageTags>zelvo;itsm;sdk;kiota</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <!-- The generated client has many members without documentation of their own. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../../LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelvo.Sdk.Tests" />
+  </ItemGroup>
+  <Target Name="ZelvoSdkRequiresGeneratedClient" BeforeTargets="CoreCompile" Condition="!Exists('Generated/ZelvoApiClient.cs')">
+    <Error Text="The generated client is missing: run sdk/generate.sh first (task X2)." />
+  </Target>
+</Project>

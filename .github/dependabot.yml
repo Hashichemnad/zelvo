@@ -21,6 +21,26 @@ updates:
       # OpenTelemetry majors change the telemetry pipeline (A5); upgrade by hand.
       - dependency-name: "OpenTelemetry*"
         update-types: ["version-update:semver-major"]
+      # Task X2: the Kiota libraries follow the generator (sdk/.config/dotnet-tools.json), whose
+      # code they run; upgrade the generator and the libraries of all three SDKs together by hand.
+      - dependency-name: "Microsoft.Kiota.*"
+  # Task X2: the TypeScript and Python SDKs' own dependencies (Kiota's held as above).
+  - package-ecosystem: npm
+    directory: /sdk/typescript
+    schedule: { interval: weekly }
+    groups:
+      sdk-npm: { patterns: ["*"] }
+    ignore:
+      - dependency-name: "@microsoft/kiota-*"
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    directory: /sdk/python
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "microsoft-kiota-*"
   - package-ecosystem: npm
     directories: [/src/web, /tests/e2e]
     schedule: { interval: weekly }

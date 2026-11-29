@@ -1,0 +1,12 @@
+<Project>
+  <!-- Task X2: the SDK builds outside Zelvo.slnx (its client is generated from the OpenAPI document
+       by sdk/generate.sh). The repository's settings apply, with the SDK's own version. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <Version Condition="'$(ZelvoSdkVersion)' != ''">$(ZelvoSdkVersion)</Version>
+    <Authors>Zelvo</Authors>
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>

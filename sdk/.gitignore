@@ -1,0 +1,20 @@
+# Task X2: made by export-openapi.sh, generate.sh and build.sh, never committed.
+build/
+dotnet/Zelvo.Sdk/Generated/
+dotnet/**/bin/
+dotnet/**/obj/
+typescript/src/generated/
+typescript/node_modules/
+typescript/dist/
+typescript/*.tgz
+python/src/zelvo_sdk/generated/
+python/dist/
+python/**/__pycache__/
+python/.venv/
+python/*.egg-info/
+python/src/*.egg-info/
+typescript/LICENSE
+python/LICENSE
+typescript/dist-test/
+typescript/README.md
+python/README.md

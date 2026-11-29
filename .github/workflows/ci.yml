@@ -183,6 +183,43 @@ jobs:
         if: always()
         run: make demo-wipe
 
+  sdks:
+    # Task X2 (decision 4): the .NET, TypeScript and Python SDKs generated with Kiota from the API's
+    # OpenAPI document, each with its own tests, a contract test against a running API on
+    # PostgreSQL, licence and vulnerability checks and its reference documentation.
+    name: SDKs (.NET, TypeScript, Python)
+    runs-on: ubuntu-latest
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: The contract installation (PostgreSQL, migrate, the API, an API key and an incident)
+        run: sdk/contract-installation.sh start > /tmp/contract.env
+      - name: Build, test (contract tests included) and check the SDKs
+        run: |
+          eval "$(cat /tmp/contract.env)"
+          sdk/build.sh "0.0.0-ci.${GITHUB_RUN_NUMBER}"
+      - name: Stop the contract installation
+        if: always()
+        run: sdk/contract-installation.sh stop
+      - name: Software bill of materials of the SDK packages (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: sdk/build/dist
+          format: cyclonedx-json
+          output-file: sdk/build/dist/sbom.cdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdks
+          path: sdk/build/dist
+          retention-days: 7
+
   release-build:
     name: Release build checks (obfuscation, Compose, Helm, scripts)
     runs-on: ubuntu-latest
@@ -213,7 +250,7 @@ jobs:
           deploy/helm/zelvo/ci/check-rendered.sh /tmp/zelvo-chart.yaml
       - name: Shell scripts
         # SC1090/SC1091: the scripts source the installation's own .env on purpose.
-        run: shellcheck --severity=warning --exclude=SC1090,SC1091 scripts/*.sh scripts/*/*.sh build/obfuscar/*.sh deploy/postgres/*.sh deploy/compose/backup/*.sh deploy/helm/zelvo/ci/*.sh deploy/helm/zelvo/examples/*.sh
+        run: shellcheck --severity=warning --exclude=SC1090,SC1091 scripts/*.sh scripts/*/*.sh build/obfuscar/*.sh deploy/postgres/*.sh deploy/compose/backup/*.sh deploy/helm/zelvo/ci/*.sh deploy/helm/zelvo/examples/*.sh sdk/*.sh
 
   production-install:
     name: Hardened install from a bundle, backup and restore drill
