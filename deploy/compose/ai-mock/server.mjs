@@ -1,7 +1,7 @@
 // Development AI provider mock (Compose only). Speaks the OpenAI Chat Completions API, so
 // Settings → AI can be tried and the end-to-end tests can run without a real provider or key:
 // add an "OpenAI-compatible" provider with the endpoint http://ai-mock:8097/v1. It answers
-// connection tests with "OK", the AI features of task E5, the K1 rule builder, H2 problem detection and the H5 what-if explanation (recognised by the "Task: …" line of
+// connection tests with "OK", the AI features of task E5, the K1 rule builder, H2 problem detection, the H5 what-if explanation and the P2 customer voice themes (recognised by the "Task: …" line of
 // their instructions) with fixed answers of the shape each one needs, and anything else with a
 // fixed sentence; counts tokens roughly, and records what it received (GET /received) so tests can
 // check that personal data was masked. Never part of an installation.
@@ -121,6 +121,15 @@ function featureAnswer(system, prompt) {
         exclude: [],
       });
     }
+    case "voiceThemes":
+      // Task P2: the records share a subject; a bilingual title and description.
+      return JSON.stringify({
+        shared: true,
+        confidence: 80,
+        title: { en: "A shared subject customers raise (development mock)", ar: "موضوع مشترك يطرحه المتعاملون (خدمة تجريبية)" },
+        description: { en: "Development mock: the records describe the same experience.", ar: "خدمة تجريبية: تصف السجلات التجربة نفسها." },
+        exclude: [],
+      });
     case "articleDraft":
       return JSON.stringify({
         title: { en: "How to fix the reported problem", ar: "طريقة حل المشكلة المبلّغ عنها" },

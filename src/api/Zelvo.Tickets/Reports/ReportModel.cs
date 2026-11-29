@@ -24,6 +24,9 @@ public enum ReportKind
 
     /// <summary>Happiness meter ratings (GOV-2, GOV-3).</summary>
     Happiness,
+
+    /// <summary>Customer voice themes and the continual improvement register (module 25, task P2; GOV-3).</summary>
+    Improvement,
 }
 
 /// <summary>How the period is split for trends.</summary>
@@ -293,3 +296,22 @@ public sealed record HappinessReport(
     DateOnly From, DateOnly To, ReportInterval Interval, int Ratings, double? HappinessPercent, IReadOnlyList<ScoreCount> Scores,
     IReadOnlyList<HappinessGroup> ByType, IReadOnlyList<HappinessGroup> ByChannel, IReadOnlyList<HappinessGroup> ByGroup,
     IReadOnlyList<HappinessGroup> ByService, IReadOnlyList<HappinessPoint> Trend, double TargetPercent);
+
+/// <summary>Records of a customer voice theme in the period (task P2).</summary>
+public sealed record ThemeRow(Guid Id, ReportName Name, int Records, int Complaints, int Suggestions);
+
+/// <summary>Records of open themes in a bucket.</summary>
+public sealed record ThemePoint(DateOnly Bucket, int Records);
+
+/// <summary>
+/// Customer voice themes and the continual improvement register (module 25, task P2; GOV-3):
+/// complaints and suggestions of open themes sent in the period, per theme, bucket, channel, service
+/// and the requester's department; and, for people who see the whole tenant, the register's items
+/// per status, done in the period and overdue (<see cref="Register"/> is null otherwise).
+/// </summary>
+public sealed record ImprovementReport(
+    DateOnly From, DateOnly To, ReportInterval Interval, int Records, IReadOnlyList<ThemeRow> Themes, IReadOnlyList<ThemePoint> Trend,
+    IReadOnlyList<KeyCount> ByChannel, IReadOnlyList<NamedCount> ByService, IReadOnlyList<NamedCount> ByDepartment, RegisterFigures? Register);
+
+/// <summary>The register's figures (task P2).</summary>
+public sealed record RegisterFigures(int Total, IReadOnlyList<KeyCount> ByStatus, int Created, int Done, int Overdue);

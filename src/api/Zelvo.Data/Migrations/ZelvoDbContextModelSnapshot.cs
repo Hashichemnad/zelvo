@@ -1301,13 +1301,13 @@ namespace Zelvo.Data.Migrations
 
                     b.ToTable("document_exports", null, t =>
                         {
-                            t.HasCheckConstraint("ck_document_exports_kind", "kind IN ('Incident', 'ServiceRequest', 'Report', 'AssetLabels')");
+                            t.HasCheckConstraint("ck_document_exports_kind", "kind IN ('Incident', 'ServiceRequest', 'Report', 'AssetLabels', 'ImprovementRegister')");
 
                             t.HasCheckConstraint("ck_document_exports_language", "language IN ('en', 'ar')");
 
                             t.HasCheckConstraint("ck_document_exports_status", "status IN ('Pending', 'Ready', 'Failed')");
 
-                            t.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels')) = (entity_id IS NULL AND parameters IS NOT NULL)");
+                            t.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels', 'ImprovementRegister')) = (entity_id IS NULL AND parameters IS NOT NULL)");
                         });
                 });
 
@@ -7208,6 +7208,399 @@ namespace Zelvo.Data.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid?>("OwnerGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_group_id");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly?>("TargetDate")
+                        .HasColumnType("date")
+                        .HasColumnName("target_date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("ThemeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("theme_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BenefitAchieved", "Zelvo.Data.Improvement.ImprovementItem.BenefitAchieved#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("benefit_achieved_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("benefit_achieved_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BenefitExpected", "Zelvo.Data.Improvement.ImprovementItem.BenefitExpected#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("benefit_expected_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("benefit_expected_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Zelvo.Data.Improvement.ImprovementItem.Description#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("description_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("description_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "Zelvo.Data.Improvement.ImprovementItem.Title#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("title_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("title_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_improvement_items");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_improvement_items_created_by_id");
+
+                    b.HasIndex("OwnerGroupId")
+                        .HasDatabaseName("ix_improvement_items_owner_group_id");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_improvement_items_owner_id");
+
+                    b.HasIndex("ThemeId")
+                        .HasDatabaseName("ix_improvement_items_theme_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_improvement_items_tenant_id_number");
+
+                    b.HasIndex("TenantId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_improvement_items_tenant_id_sequence");
+
+                    b.HasIndex("TenantId", "Status", "TargetDate")
+                        .HasDatabaseName("ix_improvement_items_tenant_id_status_target_date");
+
+                    b.ToTable("improvement_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_improvement_items_done", "(status = 'Done') = (completed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_improvement_items_rejected", "status <> 'Rejected' OR length(btrim(rejection_reason)) > 0");
+
+                            t.HasCheckConstraint("ck_improvement_items_sequence", "sequence >= 1");
+
+                            t.HasCheckConstraint("ck_improvement_items_source", "source IN ('Theme', 'Suggestion', 'Complaint', 'Problem', 'Review', 'Survey', 'Manual')");
+
+                            t.HasCheckConstraint("ck_improvement_items_status", "status IN ('Proposed', 'Approved', 'InProgress', 'Done', 'Rejected')");
+
+                            t.HasCheckConstraint("ck_improvement_items_title", "coalesce(length(btrim(title_en)), 0) + coalesce(length(btrim(title_ar)), 0) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItemTicket", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTimeOffset>("LinkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("linked_at");
+
+                    b.Property<Guid?>("LinkedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_by_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ItemId", "TicketId")
+                        .HasName("pk_improvement_item_tickets");
+
+                    b.HasIndex("LinkedById")
+                        .HasDatabaseName("ix_improvement_item_tickets_linked_by_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_improvement_item_tickets_ticket_id");
+
+                    b.HasIndex("TenantId", "TicketId")
+                        .HasDatabaseName("ix_improvement_item_tickets_tenant_id_ticket_id");
+
+                    b.ToTable("improvement_item_tickets", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementNumberSequence", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("LastValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_value");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_improvement_number_sequences");
+
+                    b.ToTable("improvement_number_sequences", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.VoiceTheme", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long?>("AiCallId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ai_call_id");
+
+                    b.Property<int?>("Confidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("confidence");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_id");
+
+                    b.Property<string>("DismissReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("dismiss_reason");
+
+                    b.Property<Guid?>("EditedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edited_by_id");
+
+                    b.Property<Guid?>("MergedIntoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("merged_into_id");
+
+                    b.Property<int>("RecordCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("record_count");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTimeOffset>("WindowEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_end");
+
+                    b.Property<DateTimeOffset>("WindowStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_start");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Zelvo.Data.Improvement.VoiceTheme.Description#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("description_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("description_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "Zelvo.Data.Improvement.VoiceTheme.Title#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("title_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("title_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_voice_themes");
+
+                    b.HasIndex("DecidedById")
+                        .HasDatabaseName("ix_voice_themes_decided_by_id");
+
+                    b.HasIndex("EditedById")
+                        .HasDatabaseName("ix_voice_themes_edited_by_id");
+
+                    b.HasIndex("MergedIntoId")
+                        .HasDatabaseName("ix_voice_themes_merged_into_id");
+
+                    b.HasIndex("TenantId", "Status", "RecordCount")
+                        .HasDatabaseName("ix_voice_themes_tenant_id_status_record_count");
+
+                    b.ToTable("voice_themes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_voice_themes_confidence", "confidence IS NULL OR confidence BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_voice_themes_count", "record_count >= 0");
+
+                            t.HasCheckConstraint("ck_voice_themes_dismissed", "status <> 'Dismissed' OR length(btrim(dismiss_reason)) > 0");
+
+                            t.HasCheckConstraint("ck_voice_themes_merged", "(status = 'Merged') = (merged_into_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_voice_themes_status", "status IN ('Open', 'Dismissed', 'Merged', 'NotConfirmed')");
+
+                            t.HasCheckConstraint("ck_voice_themes_title", "coalesce(length(btrim(title_en)), 0) + coalesce(length(btrim(title_ar)), 0) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.VoiceThemeRecord", b =>
+                {
+                    b.Property<Guid>("ThemeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("theme_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ThemeId", "TicketId")
+                        .HasName("pk_voice_theme_records");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_voice_theme_records_ticket_id");
+
+                    b.HasIndex("TenantId", "TicketId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_voice_theme_records_tenant_id_ticket_id");
+
+                    b.ToTable("voice_theme_records", (string)null);
+                });
+
             modelBuilder.Entity("Zelvo.Data.Installation.UpdateInstall", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10639,7 +11032,7 @@ namespace Zelvo.Data.Migrations
 
                             t.HasCheckConstraint("ck_report_schedules_frequency", "frequency IN ('Daily', 'Weekly', 'Monthly')");
 
-                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness')");
+                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement')");
 
                             t.HasCheckConstraint("ck_report_schedules_time_of_day", "time_of_day BETWEEN 0 AND 1439");
                         });
@@ -15077,6 +15470,132 @@ namespace Zelvo.Data.Migrations
                         .HasConstraintName("fk_user_roles_users_user_id");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItem", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_improvement_items_users_created_by_id");
+
+                    b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerGroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_improvement_items_support_groups_owner_group_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_improvement_items_users_owner_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_improvement_items_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.VoiceTheme", null)
+                        .WithMany()
+                        .HasForeignKey("ThemeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_improvement_items_voice_themes_theme_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItemTicket", b =>
+                {
+                    b.HasOne("Zelvo.Data.Improvement.ImprovementItem", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_improvement_item_tickets_improvement_items_item_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_improvement_item_tickets_users_linked_by_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_improvement_item_tickets_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_improvement_item_tickets_tickets_ticket_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementNumberSequence", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_improvement_number_sequences_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.VoiceTheme", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_voice_themes_users_decided_by_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("EditedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_voice_themes_users_edited_by_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.VoiceTheme", null)
+                        .WithMany()
+                        .HasForeignKey("MergedIntoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_voice_themes_voice_themes_merged_into_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_themes_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.VoiceThemeRecord", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_theme_records_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.VoiceTheme", null)
+                        .WithMany()
+                        .HasForeignKey("ThemeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_theme_records_voice_themes_theme_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_theme_records_tickets_ticket_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Installation.UpdateInstall", b =>

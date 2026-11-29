@@ -293,6 +293,19 @@ internal static class Permissions
 
     /// <summary>Settings → Wellbeing (task K4): turn wellbeing on or off and set the default thresholds.</summary>
     public const string WellbeingManage = "wellbeing.manage";
+
+    /// <summary>
+    /// Task P2 (module 25): see the customer voice themes, their trends and the continual
+    /// improvement register (staff roles).
+    /// </summary>
+    public const string ImprovementRead = "improvement.read";
+
+    /// <summary>
+    /// Task P2 (module 25; product owner decision 18): keep the register (add, change, decide and
+    /// export items), rename, merge, split and dismiss themes, look for themes now and Settings →
+    /// Improvement (team leads and administrators).
+    /// </summary>
+    public const string ImprovementManage = "improvement.manage";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -399,6 +412,8 @@ internal static class PermissionCatalog
         Permissions.ChangesEdit,
         Permissions.ChangesManage,
         Permissions.ChangesApprove,
+        Permissions.ImprovementRead,
+        Permissions.ImprovementManage,
     ];
 
     /// <summary>
@@ -516,14 +531,15 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.KnowledgePublish, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove,
+                Permissions.ImprovementRead, Permissions.ImprovementManage],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -533,7 +549,7 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead],
+                Permissions.ChangesRead, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
     ];
 
@@ -566,6 +582,7 @@ internal static class PermissionCatalog
             => Zelvo.Licensing.LicensedModules.CmdbAssets,
         Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
+        Permissions.ImprovementRead or Permissions.ImprovementManage => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

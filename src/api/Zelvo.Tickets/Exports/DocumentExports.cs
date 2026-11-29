@@ -482,6 +482,16 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
             return (AssetLabelDocument.Html(labelBranding, organisation, sheet, export.Language, options.FontsDirectory), $"asset-labels-{export.Language}.pdf");
         }
 
+        // Task P2: the continual improvement register, its rows written by the API in the export's language.
+        if (export.Kind == ExportKind.ImprovementRegister)
+        {
+            var sheet = Reports.RegisterSheet.Read(export.Parameters) ?? throw new PdfRenderException("The register export has no rows.");
+            var registerBranding = await BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false);
+            var registerLogo = await BrandingReader.ImageAsync(db, registerBranding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
+            var owner = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => t.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
+            return (Reports.RegisterDocument.Html(registerBranding, owner, registerLogo, sheet, export.Language, options.FontsDirectory), $"improvement-register-{export.Language}.pdf");
+        }
+
         var ticket = await db.Tickets.AsNoTracking().Include(t => t.Incident).Include(t => t.Requester).Include(t => t.Assignee)
             .Include(t => t.Category).Include(t => t.Group).SingleAsync(t => t.Id == export.EntityId, cancellationToken).ConfigureAwait(false);
         var person = await db.Users.AsNoTracking().SingleAsync(u => u.Id == export.RequestedById, cancellationToken).ConfigureAwait(false);

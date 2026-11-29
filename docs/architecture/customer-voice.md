@@ -165,3 +165,7 @@ Seeder `c6-customer-voice` (order 160) creates, for each sample organisation:
 - **Customer voice in the agent workspace (B4).** Staff work on these records on their own pages; the workspace is for incidents.
 - **AI.** Duplicate and sentiment detection and suggested replies come with E5.
 - **More in the report.** Dashboards, scheduled reports and regulator formats come with F2; field-level rules for these records, as for service requests.
+
+## Themes and the improvement register (task P2)
+
+Module 25 builds on these records: complaints and suggestions are grouped into **customer voice themes** (Zelvo's own grouping by English and Arabic word forms, named by the AI feature `voiceThemes`) with trends per service, channel and the requester's department, and the **continual improvement register** links suggestions to improvement items. When an item is done, or a change linked to it closes as successful, its suggestions move to Implemented with the benefit achieved as feedback and their submitters are told through `suggestion.reviewed`. See `continual-improvement.md`.

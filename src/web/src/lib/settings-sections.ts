@@ -33,6 +33,7 @@ export interface SettingsSection {
     | "dataLists"
     | "customerVoice"
     | "wellbeing"
+    | "improvement"
     | "knowledge"
     | "notifications"
     | "cannedResponses"
@@ -111,6 +112,8 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "privacy", href: "/settings/privacy", permission: "privacy.manage" },
   // Task K4: agent wellbeing, off by default (UAE PDPL).
   { key: "wellbeing", href: "/settings/wellbeing", permission: "wellbeing.manage" },
+  // Task P2: customer voice themes and the improvement register (module 25).
+  { key: "improvement", href: "/settings/improvement", permission: "improvement.manage" },
   { key: "knowledge", href: "/settings/knowledge", permission: "settings.manage" },
   { key: "notifications", href: "/settings/notifications", permission: "notifications.manage" },
   // Task B4: everyone who works on incidents keeps their own; leads and administrators share them.

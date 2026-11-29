@@ -202,6 +202,9 @@ public static class ReportDocument
             case HappinessReport h:
                 Happiness(html, h, format);
                 break;
+            case ImprovementReport i:
+                Improvement(html, i, format);
+                break;
             default:
                 throw new ArgumentException("Unknown report.", nameof(report));
         }
@@ -349,6 +352,43 @@ public static class ReportDocument
         }
     }
 
+    // Task P2: customer voice themes and, for the whole tenant, the improvement register.
+    private static void Improvement(StringBuilder html, ImprovementReport report, ReportFormat format)
+    {
+        var tiles = new List<(string, string, string?)>
+        {
+            (T(format, "themeRecords"), format.Number(report.Records), null),
+            (T(format, "themeCount"), format.Number(report.Themes.Count), null),
+        };
+        if (report.Register is { } register)
+        {
+            tiles.Add((T(format, "registerTotal"), format.Number(register.Total), null));
+            tiles.Add((T(format, "registerDone"), format.Number(register.Done), null));
+            tiles.Add((T(format, "registerOverdue"), format.Number(register.Overdue), null));
+        }
+
+        Tiles(html, [.. tiles]);
+        Series(html, format, T(format, "trend"), report.Interval, [T(format, "themeRecords")], [.. report.Trend.Select(p => (p.Bucket, new double?[] { p.Records }))], percent: false);
+        if (report.Themes.Count > 0)
+        {
+            var max = Math.Max(1, report.Themes.Max(t => t.Records));
+            html.Append(CultureInfo.InvariantCulture, $"<h2>{E(T(format, "byTheme"))}</h2><table><thead><tr><th></th><th class=\"n\">{E(T(format, "complaints"))}</th><th class=\"n\">{E(T(format, "suggestions"))}</th><th class=\"n\">{E(T(format, "count"))}</th><th style=\"width:30%\"></th></tr></thead><tbody>\n");
+            foreach (var theme in report.Themes)
+            {
+                html.Append(CultureInfo.InvariantCulture, $"<tr><td><bdi>{E(theme.Name.In(format.Language))}</bdi></td><td class=\"n\">{E(format.Number(theme.Complaints))}</td><td class=\"n\">{E(format.Number(theme.Suggestions))}</td><td class=\"n\">{E(format.Number(theme.Records))}</td><td>{Bar(theme.Records, max)}</td></tr>\n");
+            }
+
+            html.Append("</tbody></table>\n");
+        }
+
+        Columns(html, () => Keys(html, format, T(format, "byChannel"), report.ByChannel, "channels"), () => Named(html, format, T(format, "byService"), report.ByService));
+        Named(html, format, T(format, "byDepartment"), report.ByDepartment);
+        if (report.Register is { } figures)
+        {
+            Keys(html, format, T(format, "register"), figures.ByStatus, "improvementStatuses");
+        }
+    }
+
     private static void Tiles(StringBuilder html, params (string Label, string Value, string? Note)[] tiles)
     {
         html.Append("<div class=\"tiles\">");
@@ -444,6 +484,7 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
             ReportKind.Sla => await builder.SlaAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Agents => await builder.AgentsAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Happiness => await builder.HappinessAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
+            ReportKind.Improvement => await builder.ImprovementAsync(request.Filter, scope, time.GetUtcNow(), cancellationToken).ConfigureAwait(false),
             _ => await builder.OverviewAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
         };
     }

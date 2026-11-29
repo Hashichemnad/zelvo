@@ -160,8 +160,17 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("b4-workspace", ran);
         Assert.Contains("c1-forms", ran);
         Assert.Contains("h2-problem-detection", ran);
+        Assert.Contains("p2-improvement", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
+
+        // Task P2: two themes, and an item a successful change delivered with its suggestions implemented.
+        Assert.Equal(2, await db.VoiceThemes.CountAsync(t => t.Status == Data.Improvement.VoiceThemeStatus.Open, Ct));
+        var done = await db.ImprovementItems.SingleAsync(i => i.Status == Data.Improvement.ImprovementStatus.Done, Ct);
+        Assert.Equal("CSI-000001", done.Number);
+        Assert.True(await db.ImprovementItemTickets.AnyAsync(l => l.ItemId == done.Id && db.Tickets.Any(t => t.Id == l.TicketId && t.Type == Data.Tickets.TicketType.Change), Ct));
+        Assert.True(await db.CustomerVoiceRecords.AnyAsync(v => v.Review == Data.Voice.SuggestionReview.Implemented
+            && db.ImprovementItemTickets.Any(l => l.ItemId == done.Id && l.TicketId == v.TicketId), Ct));
 
         // Task H2: a group of similar incidents and the trend Zelvo's own detection finds in their category.
         var suggestions = await db.ProblemSuggestions.Where(s => s.Status == Data.Problems.ProblemSuggestionStatus.Open).ToListAsync(Ct);

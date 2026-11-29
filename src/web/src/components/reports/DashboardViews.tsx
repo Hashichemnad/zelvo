@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import {
-  bucketLabel, dashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type KeyCount,
+  bucketLabel, dashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
   type NamedCount, type OverviewReport, type ReportDisplay, type SlaReport, type SlaRow, type VolumesReport,
 } from "@/lib/reports";
 import { BarList, KpiTile, TrendChart, type BarRow } from "./ReportCharts";
@@ -254,6 +254,42 @@ export async function HappinessView({ report, display }: { report: HappinessRepo
         <Bars t={t} caption={t("headings.byGroup")} percent rows={rows(report.byGroup, (g) => named(g.name, g.id))} />
         <Bars t={t} caption={t("headings.byService")} percent rows={rows(report.byService, (g) => named(g.name, g.id))} />
       </div>
+    </div>
+  );
+}
+
+/** Task P2: complaints and suggestions in customer voice themes, and the register for the whole tenant. */
+export async function ImprovementView({ report, display }: { report: ImprovementReport; display: ReportDisplay }) {
+  const t = await getTranslations({ locale: display.locale, namespace: "reports" });
+  const tRegister = await getTranslations({ locale: display.locale, namespace: "improvement.register" });
+  const { n, countRows, namedRows } = helpers(t, display);
+  return (
+    <div className="space-y-8">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label={t("improvement.records")} value={n(report.records)} testId="kpi-theme-records" />
+        <KpiTile label={t("improvement.themes")} value={n(report.themes.length)} />
+        {report.register && (
+          <>
+            <KpiTile label={t("improvement.registerTotal")} value={n(report.register.total)} testId="kpi-register-total" />
+            <KpiTile label={t("improvement.registerDone")} value={n(report.register.done)} note={`${t("improvement.registerCreated")}: ${n(report.register.created)}`} />
+            <KpiTile label={t("improvement.registerOverdue")} value={n(report.register.overdue)} state={report.register.overdue > 0 ? "bad" : undefined} />
+          </>
+        )}
+      </dl>
+      <TrendChart caption={t("improvement.trend")} bucketHeading={t("labels.bucket")} empty={t("labels.empty")} testId="report-trend"
+        buckets={report.trend.map((p) => bucketLabel(p.bucket, report.interval, display))}
+        series={[{ key: "records", name: t("improvement.records"), colour: "bg-brand", values: report.trend.map((p) => ({ value: p.records, text: n(p.records) })) }]} />
+      <div className="grid gap-8 md:grid-cols-2">
+        <Bars t={t} caption={t("improvement.byTheme")} rows={report.themes.map((th) => ({ key: th.id, label: nameIn(th.name, display.locale), value: { value: th.records, text: n(th.records) } }))} />
+        <Bars t={t} caption={t("headings.byChannel")} rows={countRows(report.byChannel, "channels")} />
+        <Bars t={t} caption={t("headings.byService")} rows={namedRows(report.byService)} />
+        <Bars t={t} caption={t("improvement.byDepartment")} rows={namedRows(report.byDepartment)} />
+        {report.register && (
+          <Bars t={t} caption={t("improvement.byStatus")}
+            rows={report.register.byStatus.map((r) => ({ key: r.key, label: tRegister.has(`statuses.${r.key}`) ? tRegister(`statuses.${r.key}`) : r.key, value: { value: r.count, text: n(r.count) } }))} />
+        )}
+      </div>
+      <p><Link href="/improvement/themes" className="font-semibold text-brand underline-offset-4 hover:underline">{t("improvement.openThemes")}</Link></p>
     </div>
   );
 }

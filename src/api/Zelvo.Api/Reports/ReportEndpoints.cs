@@ -55,6 +55,9 @@ internal static class ReportEndpoints
         reports.MapGet("/happiness", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Happiness, q, new(db, user, audit, time), ct))
             .WithName("GetHappinessReport").WithSummary("Happiness meter ratings given in the period: average as a percentage of the scale (worst 0 %, best 100 %), scores, per record type, channel, group and service, and over time, with the tenant's target. General portal ratings only for reports.all. Audited." + FilterHelp)
             .Produces<HappinessReport>().ProducesValidationProblem();
+        reports.MapGet("/improvement", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Improvement, q, new(db, user, audit, time), ct))
+            .WithName("GetImprovementReport").WithSummary("Continual improvement (module 25, task P2; GOV-3): complaints and suggestions of open customer voice themes sent in the period, per theme, over time, per channel, service and the requester's department; and for readers who see the whole tenant the improvement register's items per status, added and done in the period and past their target date. Audited." + FilterHelp)
+            .Produces<ImprovementReport>().ProducesValidationProblem();
         reports.MapGet("/{kind}/table", TableAsync).WithName("ExportReportTable")
             .WithSummary("The dashboard's main table as CSV (UTF-8 with BOM) or Excel (format=csv|xlsx; csv by default); cells that look like formulas are neutralised. Audited." + FilterHelp)
             .Produces<string>(contentType: "text/csv");
@@ -320,6 +323,9 @@ internal static class ReportTables
             ["agent", "assigned", "resolved", "openNow", "medianResponseMinutes", "medianResolutionHours", "slaPercent", "reopenPercent", "ratings", "happinessPercent"],
             a.Agents.Select(r => (IReadOnlyList<string?>)[r.Name, N(r.Assigned), N(r.Resolved), N(r.OpenNow), P(r.MedianResponseMinutes), P(r.MedianResolutionHours), P(r.SlaPercent), P(r.ReopenPercent), N(r.Ratings), P(r.HappinessPercent)])),
         HappinessReport h => (["period", "ratings", "happinessPercent"], h.Trend.Select(p => (IReadOnlyList<string?>)[D(p.Bucket), N(p.Ratings), P(p.HappinessPercent)])),
+        // Task P2: the themes of the period (the trend is in the dashboard and the PDF).
+        ImprovementReport i => (["theme", "themeAr", "complaints", "suggestions", "records"],
+            i.Themes.Select(t => (IReadOnlyList<string?>)[t.Name.En, t.Name.Ar, N(t.Complaints), N(t.Suggestions), N(t.Records)])),
         _ => throw new ArgumentException("Unknown report.", nameof(report)),
     };
 

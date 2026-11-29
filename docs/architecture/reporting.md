@@ -117,3 +117,7 @@ The `f2-reporting` seeder adds about six months of weekday incidents and service
 - Approval rules in templates and the license activation step: with tasks C3 and F3.
 - Read replicas for reporting (non-functional requirement "Scalability"): reports run on the primary with the existing indexes. Directing them to a replica is part of the medium and large installs (F6).
 - A dashboard builder, and reporting formats that government customers submit to their regulator (open point under GOV-3).
+
+## Continual improvement dashboard (task P2)
+
+`ReportKind.Improvement` (`/reports/improvement`): complaints and suggestions of open customer voice themes sent in the period, over time and per theme, channel, catalog service and the requester's department, within the reader's scope (only Complaint and Suggestion of the record types they may read); for readers who see the whole tenant also the improvement register's items per status, added and done in the period and past their target date. CSV and Excel give the themes of the period; the PDF and scheduled reports work as for the other dashboards (`report_schedules.report` accepts `Improvement`). The report texts gained the channels SMS, Microsoft Teams, Monitoring and Proactive that were missing. See `continual-improvement.md`.

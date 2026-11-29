@@ -465,6 +465,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureChanges(modelBuilder);
         ConfigureRecords(modelBuilder);
         ConfigureApps(modelBuilder);
+        ConfigureImprovement(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -1994,7 +1995,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_document_exports_language", "language IN ('en', 'ar')");
                 // Task F2: report exports have their dashboard and filter instead of a ticket.
                 // Reports and asset label sheets (task G3) are described by their parameters; tickets by their id.
-                table.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels')) = (entity_id IS NULL AND parameters IS NOT NULL)");
+                table.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels', 'ImprovementRegister')) = (entity_id IS NULL AND parameters IS NOT NULL)");
             });
             export.HasKey(e => e.Id);
             export.Property(e => e.Id).ValueGeneratedNever();
@@ -2066,7 +2067,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         {
             schedule.ToTable("report_schedules", table =>
             {
-                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness')");
+                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement')");
                 table.HasCheckConstraint("ck_report_schedules_frequency", EnumCheck("frequency", Enum.GetNames<Reports.ReportFrequency>()));
                 table.HasCheckConstraint("ck_report_schedules_day_of_week", "(frequency = 'Weekly') = (day_of_week IS NOT NULL) AND (day_of_week IS NULL OR day_of_week BETWEEN 1 AND 7)");
                 table.HasCheckConstraint("ck_report_schedules_day_of_month", "(frequency = 'Monthly') = (day_of_month IS NOT NULL) AND (day_of_month IS NULL OR day_of_month BETWEEN 1 AND 28)");

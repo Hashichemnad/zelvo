@@ -398,6 +398,10 @@
       "changes": {
         "title": "Changes",
         "description": "The risk questionnaire, approval paths, blackout periods and standard changes."
+      },
+      "improvement": {
+        "title": "Improvement",
+        "description": "Customer voice themes and the improvement register's number prefix."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -669,7 +673,9 @@
         "changes_edit": "Raise and plan changes, assess their risk, submit, implement and cancel them",
         "changes_manage": "Change manager: assign changes, record post-implementation reviews and close them; change Settings → Changes",
         "changes_approve": "Change advisory board member: approve changes on the board's path",
-        "apps_manage": "Build apps and data lists, and import and approve app packages"
+        "apps_manage": "Build apps and data lists, and import and approve app packages",
+        "improvement_read": "See customer voice themes and the improvement register",
+        "improvement_manage": "Keep the improvement register and edit customer voice themes"
       },
       "events": {
         "user_created": "A user was created",
@@ -928,7 +934,8 @@
         "transcription": "Voice-note transcription",
         "ruleBuilder": "Rule builder",
         "changeWhatIf": "Change what-if explanation",
-        "problemDetection": "Problem detection"
+        "problemDetection": "Problem detection",
+        "voiceThemes": "Customer voice themes"
       },
       "errors": {
         "provider-auth-failed": "The provider refused the API key. Check the key and the account.",
@@ -1035,7 +1042,8 @@
           "transcription": "Turns WhatsApp voice notes into text. The recording is sent to the provider without masking, because audio cannot be masked; the text is masked like any other for later AI use. Not available with Anthropic.",
           "ruleBuilder": "Turns a rule described in plain English or Arabic into a draft workflow rule from your own lists. The administrator checks and approves the draft before it runs.",
           "changeWhatIf": "Explains a change's what-if simulation (blast radius, similar past changes, predicted risk) in plain English or Arabic for requesters, approvers and the board. It only explains: the prediction is Zelvo's and the decision stays with people.",
-          "problemDetection": "Judges whether a group of similar incidents, found by Zelvo, shares one cause, so the problem managers get a suggested problem. Zelvo never raises a problem by itself."
+          "problemDetection": "Judges whether a group of similar incidents, found by Zelvo, shares one cause, so the problem managers get a suggested problem. Zelvo never raises a problem by itself.",
+          "voiceThemes": "Names and describes, in English and Arabic, groups of complaints and suggestions that Zelvo found by their words. People rename, merge, split or dismiss the themes."
         },
         "provider": "Provider",
         "noProvider": "None",
@@ -1850,7 +1858,12 @@
       "forbidden": "You do not have permission to do this.",
       "status-404": "It no longer exists. Reload the page.",
       "version-mismatch": "Someone else changed this in the meantime. Reload the page and repeat your change.",
-      "prefix-taken": "Another record type already uses this prefix."
+      "prefix-taken": "Another record type already uses this prefix.",
+      "theme-not-open": "This theme was dismissed or merged.",
+      "status-not-allowed": "The item cannot move to that status.",
+      "already-linked": "That record is already linked.",
+      "themes-running": "Zelvo is already looking for themes. Try again in a minute.",
+      "module-not-licensed": "The license does not include this module."
     },
     "languages": {
       "en": "English",
@@ -2065,7 +2078,8 @@
         "recordtypes": "Record types",
         "records": "Custom records",
         "changes": "Changes",
-        "apps": "App builder"
+        "apps": "App builder",
+        "improvement": "Continual improvement"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2140,7 +2154,9 @@
       "changes_edit": "Raise and plan changes, assess their risk, submit, implement and cancel them",
       "changes_manage": "Change manager: assign changes, record post-implementation reviews and close them; change Settings → Changes",
       "changes_approve": "Change advisory board member: approve changes on the board's path",
-      "apps_manage": "Build apps, data lists and app packages, and approve imported packages in Settings → Apps"
+      "apps_manage": "Build apps, data lists and app packages, and approve imported packages in Settings → Apps",
+      "improvement_read": "See customer voice themes and the improvement register",
+      "improvement_manage": "Keep the improvement register and edit customer voice themes"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -5552,6 +5568,10 @@
       "Happiness": {
         "title": "Customer happiness",
         "description": "Happiness meter ratings by record type, channel, group and service, over time."
+      },
+      "Improvement": {
+        "title": "Continual improvement",
+        "description": "Complaints and suggestions in customer voice themes over time, by channel, service and department, and the improvement register."
       }
     },
     "filters": {
@@ -5589,7 +5609,11 @@
       "WhatsApp": "WhatsApp",
       "Phone": "Phone",
       "Api": "API",
-      "AiAgent": "AI agent"
+      "AiAgent": "AI agent",
+      "Sms": "SMS",
+      "Teams": "Microsoft Teams",
+      "Monitoring": "Monitoring",
+      "Proactive": "Proactive"
     },
     "states": {
       "New": "New",
@@ -5757,6 +5781,19 @@
       "happinessHint": "4 out of 5 is 75 % of the scale.",
       "invalid": "Each target is between 1 and 100.",
       "save": "Save the targets"
+    },
+    "improvement": {
+      "records": "Complaints and suggestions in themes",
+      "themes": "Themes",
+      "registerTotal": "Items in the register",
+      "registerDone": "Done in the period",
+      "registerOverdue": "Past their target date",
+      "registerCreated": "Added in the period",
+      "trend": "Records in themes over time",
+      "byTheme": "By theme",
+      "byDepartment": "By the requester's department",
+      "byStatus": "Register items by status",
+      "openThemes": "Open the themes"
     }
   },
   "setup": {
@@ -6602,7 +6639,8 @@
       "m18-cmdb-assets": "CMDB and asset management",
       "m19-installable-app": "Installable web app",
       "m20-workflow-automation": "Workflow automation and the app builder",
-      "m21-wellbeing": "Agent wellbeing"
+      "m21-wellbeing": "Agent wellbeing",
+      "m25-continual-improvement": "Continual improvement and customer voice insights"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -9019,6 +9057,156 @@
       "portal": "Start a request",
       "start": "Start",
       "menu": "Work in this app"
+    }
+  },
+  "improvement": {
+    "nav": "Improvement",
+    "register": {
+      "title": "Continual improvement register",
+      "noAccess": "You do not have access to the improvement register.",
+      "unavailable": "The improvement register is not available right now. Try again in a moment.",
+      "themesLink": "Customer voice themes",
+      "new": "Add an item",
+      "intro": "Improvements the organisation decided to make, where they came from, who owns them and when they are due. When an item is done, or a change linked to it closes as successful, the people whose suggestions it answers are told.",
+      "statusFilter": "Filter by status",
+      "all": "All",
+      "statuses": {
+        "Proposed": "Proposed",
+        "Approved": "Approved",
+        "InProgress": "In progress",
+        "Done": "Done",
+        "Rejected": "Rejected"
+      },
+      "sources": {
+        "Theme": "Customer voice theme",
+        "Suggestion": "Suggestion",
+        "Complaint": "Complaint",
+        "Problem": "Problem",
+        "Review": "Post-incident review",
+        "Survey": "Survey",
+        "Manual": "Entered by hand"
+      },
+      "exports": "Export the register",
+      "exportCsv": "Download CSV",
+      "exportExcel": "Download Excel",
+      "empty": "There are no items with this status.",
+      "count": "{count, plural, =0 {No items} one {# item} other {# items}}",
+      "number": "Number",
+      "itemTitle": "Item",
+      "status": "Status",
+      "source": "Source",
+      "owner": "Owner",
+      "targetDate": "Target date",
+      "overdue": "Overdue",
+      "newTitle": "New improvement item",
+      "back": "Back to the register",
+      "fromTheme": "From the theme",
+      "description": "Description",
+      "benefitExpected": "Benefit expected",
+      "benefitAchieved": "Benefit achieved",
+      "ownerGroup": "Owner group",
+      "noGroup": "No group",
+      "ownerHelp": "You can take ownership on the item's page; the target date can be changed later.",
+      "create": "Add to the register",
+      "completedAt": "Done on",
+      "rejectReason": "Reason for rejecting",
+      "links": "{count, plural, =0 {Linked records} one {# linked record} other {# linked records}}",
+      "noLinks": "No records are linked yet.",
+      "reviews": {
+        "UnderReview": "Under review",
+        "Accepted": "Accepted",
+        "Implemented": "Implemented",
+        "Declined": "Declined"
+      },
+      "outcomes": {
+        "Successful": "Successful",
+        "SuccessfulWithProblems": "Successful with problems",
+        "Failed": "Failed",
+        "BackedOut": "Backed out"
+      },
+      "unlink": "Remove {number}",
+      "toldExplained": "Linked suggestions are marked as implemented and their submitters told when the item is done or a linked change closes as successful.",
+      "changeStatus": "Change the status",
+      "doneHelp": "When the item is done, the benefit achieved is what the submitters of linked suggestions are told, in their language when it is given.",
+      "moveTo": {
+        "Proposed": "Propose again",
+        "Approved": "Approve",
+        "InProgress": "Start work",
+        "Done": "Mark as done",
+        "Rejected": "Reject"
+      },
+      "ownerAndTarget": "Owner and target date",
+      "saveTarget": "Save the target date",
+      "takeOwnership": "Take ownership",
+      "linkRecord": "Link a record",
+      "recordNumber": "Record number",
+      "linkHelp": "A suggestion or complaint the item answers, a problem, or a change that delivers it, for example SUG-000123 or CHG-000045.",
+      "link": "Link"
+    },
+    "themes": {
+      "title": "Customer voice themes",
+      "noAccess": "You do not have access to the customer voice themes.",
+      "unavailable": "The themes are not available right now. Try again in a moment.",
+      "register": "Improvement register",
+      "intro": "Complaints and suggestions that share a subject. Zelvo groups them by their words in English and Arabic; the AI names and describes each theme; people rename, split, merge or dismiss them.",
+      "aiNote": "Names and descriptions come from the AI and can be wrong. Check the records before acting on a theme.",
+      "statuses": "Theme status",
+      "status": {
+        "Open": "Open",
+        "Dismissed": "Dismissed",
+        "Merged": "Merged"
+      },
+      "empty": "There are no themes with this status.",
+      "count": "{count, plural, =0 {No themes} one {# theme} other {# themes}}",
+      "counts": "{complaints} complaints, {suggestions} suggestions",
+      "dismissedBecause": "Dismissed:",
+      "lastMonths": "Records in the last 12 months",
+      "back": "Back to the themes",
+      "confidence": "AI confidence {value} %",
+      "trend": "In the last 12 months",
+      "byDepartment": "By the requester's department",
+      "items": "Improvement items from this theme",
+      "records": "{count, plural, =0 {Records} one {# record} other {# records}}",
+      "detectNow": "Look now",
+      "aiOff": "The AI feature for themes is not set up. An administrator sets it up in Settings → AI.",
+      "themesOff": "Themes are turned off in Settings → Improvement.",
+      "limitReached": "The monthly AI spending limit is reached.",
+      "detected": "{made, plural, =0 {No new themes} one {# new theme} other {# new themes}}; {joined, plural, =0 {no records joined open themes} one {# record joined an open theme} other {# records joined open themes}}.",
+      "rename": "Rename the theme",
+      "themeTitle": "Theme title",
+      "themeDescription": "What customers say",
+      "renameHelp": "Once a person renames a theme, the AI never renames it again.",
+      "save": "Save",
+      "toRegister": "Add to the register",
+      "split": "Split records off",
+      "splitHelp": "The records you choose move to a new theme with the title you give.",
+      "splitRecords": "Records to move",
+      "newThemeTitle": "Title of the new theme",
+      "splitSubmit": "Make the new theme",
+      "merge": "Merge into another theme",
+      "mergeInto": "Theme that keeps the records",
+      "chooseTheme": "Choose a theme",
+      "mergeHelp": "All records move there and this theme is kept as merged.",
+      "mergeSubmit": "Merge",
+      "dismiss": "Dismiss the theme",
+      "dismissReason": "Reason",
+      "dismissHelp": "The reason is kept and these records are not grouped into a theme again.",
+      "dismissSubmit": "Dismiss"
+    },
+    "settings": {
+      "noAccess": "You do not have access to these settings.",
+      "intro": "Customer voice themes group complaints and suggestions every week; the register numbers improvement items.",
+      "themesHeading": "Customer voice themes",
+      "aiOff": "The AI feature for themes is not set up yet. Set it up in <link>Settings → AI</link>.",
+      "enabled": "Look for themes every week",
+      "windowDays": "Days compared",
+      "windowDaysHelp": "Complaints and suggestions sent in the last 30 to 180 days.",
+      "minimumRecords": "Fewest records for a theme",
+      "minimumRecordsHelp": "Between 3 and 100.",
+      "registerHeading": "Improvement register",
+      "numberPrefix": "Number prefix",
+      "numberPrefixHelp": "2 to 10 capital letters, for example CSI. Numbers already given stay.",
+      "save": "Save"
     }
   }
 }
