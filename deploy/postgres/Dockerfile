@@ -7,8 +7,9 @@
 FROM pgvector/pgvector:pg17
 
 # pgBackRest from the PostgreSQL project's apt repository, which the image already uses.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends pgbackrest \
+# Mirrors drop connections at times: retry each download.
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends pgbackrest \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest /etc/pgbackrest/conf.d \
     && chown -R postgres:postgres /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest \

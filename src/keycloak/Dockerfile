@@ -3,6 +3,8 @@
 
 FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /src
+# Maven Central answers busy CI runners with 429 at times: retry those and 503s with a pause.
+ENV MAVEN_ARGS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
 COPY pom.xml ./
 # Full plugin coordinates: the short "dependency:" prefix makes Maven look the plugin up in Maven
 # Central's plugin group metadata, and when that lookup fails the build stops with "No plugin found
