@@ -134,6 +134,7 @@ New events with English and formal Arabic templates (switchable and reworded in 
 | `problem.queued` | Members of the group, when a problem arrives there without an assignee |
 | `problem.known-error` | Assignees of the problem's open incidents (one notification per incident) |
 | `problem.resolved` | Assignees of the problem's incidents and the person who raised it |
+| `problem.suggestions-found` (task M3, decision 24) | The problem managers (holders of `problems.manage`, at most 50), once per detection run that made new suggestions, with their number; opens the suggestion queue |
 
 Arabic uses مشكلة for problem, بلاغ for incident and خطأ معروف / حل مؤقت for known error and workaround.
 
@@ -172,7 +173,7 @@ Seeder `h1-problems`: in each sample organisation a problem raised from the outa
 
 ## Not in H1 and H2
 
-- AI suggestions of problems from similar incidents and proactive problems from trends came with H2 (above). No notification tells problem managers about new suggestions; the count shows on `/problems` (for the product owner, if one is wanted).
+- AI suggestions of problems from similar incidents and proactive problems from trends came with H2 (above). Task M3 added the notification `problem.suggestions-found` for the problem managers (decision 24).
 - Embeddings (pgvector) for similar incidents: E5's word forms and the AI's judgement were enough, as for duplicates.
 - Changes on the timeline and links from problems to changes: H3.
 - A drawn fishbone diagram: the list grouped by category shows the same and is accessible; a drawing can follow if the product owner wants one.

@@ -49,7 +49,7 @@ Thresholds per group (`wellbeing_thresholds`, set by the group's team leads; emp
 | `AfterHours` | After-hours hours in the last 7 days above the threshold |
 | `Difficult` | The share of angry or escalated tickets over the last 7 days above the threshold, with at least 5 tickets handled |
 
-The job raises one open alert per agent, group and kind (`wellbeing_alerts`, unique while open), keeps its value up to date, and ends it when the agent is back under the threshold or leaves the group. Alerts are shown on the dashboard to the group's team leads and to the agent under My workload; there is no separate notification event for them (only `wellbeing.enabled`, as the plan names; for the product owner).
+The job raises one open alert per agent, group and kind (`wellbeing_alerts`, unique while open), keeps its value up to date, and ends it when the agent is back under the threshold or leaves the group. Alerts are shown on the dashboard to the group's team leads and to the agent under My workload. Task M3 (decision 24): when an alert **opens**, the notification `wellbeing.alert-opened` tells the agent (link to Account → My workload) and the group's team leads (link to the wellbeing dashboard), never anyone else, with the alert's kind, figure and threshold; English and formal Arabic, switchable per event and per person like the others. The same open alert is not told again.
 
 **Suggested reassignment** (`GET /wellbeing/groups/{id}/agents/{userId}/suggestions`, team leads of the group): up to 10 of the agent's open tickets in the group that nobody started yet (New, Assigned, Reopened; not held, not waiting for approval), each with up to three members who could take it: active, **available for assignment** (B2), not the agent, under the group's workload threshold, and handling the requester's language when they list languages (B2), lightest weighted work first. **Nothing moves until the team lead chooses** (`POST /wellbeing/reassign`): the ticket must still be open in the group and the member still a candidate; the assignment goes through `TicketWorkflow.Assign` (so the usual notifications, SLA and webhooks follow) and is audited `wellbeing.reassigned`.
 
@@ -102,5 +102,4 @@ Seeder `k4-wellbeing` (order 280) turns wellbeing on in each sample organisation
 
 ## Not in K4
 
-- Notifications to team leads when an alert is raised (alerts are on the dashboard and My workload).
 - Licensing module 21 (no Phase 2 module is licensed yet).

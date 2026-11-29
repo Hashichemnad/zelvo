@@ -11,7 +11,7 @@ Decision 13 (2026-11-26), **offline-friendly**: the app opens without a connecti
 | App icon slot `AppIcon` in the branding images (migration `InstallableAppIcon`: the `branding_slot` check) | `src/api/Zelvo.Data/Branding/BrandingValue.cs` |
 | PNG reader, resizer and writer (no image library), icon sizes | `src/api/Zelvo.Tickets/Branding/PngImage.cs`, `AppIcons.cs` |
 | REST API: `GET /app`, `GET /branding/app-icons/{name}`, `GET/PUT /settings/app`; tenant setting `app.offlineData` | `src/api/Zelvo.Api/Branding/AppEndpoints.cs` |
-| Video and HEIC file types for camera attachments (`mp4`, `mov`, `webm`, `heic`; known, not allowed by default) | `src/api/Zelvo.Tickets/FileTypes.cs` |
+| Video and HEIC file types for camera attachments (`mp4`, `mov`, `webm`, `heic`; in the default allowlist of tenants made since task M3, decision 24; older tenants keep their list, written as their own setting by the migration `AttachmentDefaultsKept`, and allow them in Settings → Attachments) | `src/api/Zelvo.Tickets/FileTypes.cs` |
 | Manifest per host and language, app icon route, service worker | `src/web/src/app/manifest.webmanifest`, `src/web/src/app/app-icons/[tenant]/[name]`, `src/web/src/app/sw.js`, `src/web/src/lib/pwa/manifest.ts`, `service-worker.ts` |
 | Offline store (IndexedDB), offline page | `src/web/src/lib/pwa/offline-store.ts`, `src/web/src/app/[locale]/offline`, `src/web/src/components/pwa/OfflineView.tsx` |
 | On every page: service worker registration, owner check, sending unsent work, offline banner, install offer | `src/web/src/components/pwa/AppRuntime.tsx` |

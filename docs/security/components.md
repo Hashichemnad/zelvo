@@ -6,7 +6,7 @@ Versions as pinned on 2026-11-26 in `Directory.Packages.props`, `src/web/package
 
 ## Remediation time frames
 
-**Proposed, for the product owner's approval.** Counted from the day an advisory affecting a shipped component is published (or reaches us through the tools below).
+**Approved by the product owner on 2026-11-29 (decision 23 of the Phase 3 plan).** Counted from the day an advisory affecting a shipped component is published (or reaches us through the tools below).
 
 | Severity (CVSS or the advisory's rating) | Fixed in | Delivered as |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ Gaps against the time frames (ASVS V15.2.1): `ci.yml` has no schedule, so a new 
 | Novell.Directory.Ldap.NETStandard | 4.1.0 | Syncs AD/LDAP directories (E7) | Network protocol client to customer servers; community project with few maintainers | LDAPS or required StartTLS, hosts checked by the outgoing-request policy, read-only service account, paged search |
 | ModelContextProtocol (C# SDK) | 2.4.0 | MCP server for AI agents (E6) and client for customers' MCP servers | Tool calls from AI agents; answers from external servers | Server only for integrations made AI agents, off by default, approval for changes; client through the AI outgoing-request policy, answers masked and treated as data |
 | Keycloak and the Zelvo extension | 26.8.2 (image 26.8.2-3), extension 0.1.0 | Sign-in, tokens, MFA, UAE PASS and Entra brokering, LDAP federation | Identity provider for every tenant; the extension runs inside sign-in flows | One realm per tenant, brute-force protection, extension tested (`src/keycloak`), image and libraries pinned to the same version (`scripts/check-keycloak-version.sh`) |
+| Common-password blocklist (task M3) | 100,000 entries, 2026-11-29 | Keycloak `passwordBlacklist` (ASVS V6.2.4) | Data only, read by Keycloak | From the public-domain xato dataset through SecLists (MIT, copyright 2018 Daniel Miessler); how it was made in `src/keycloak/password-blacklists/README.md`; scanned with gitleaks (no findings) |
 | Caddy | 2.10.2 | Public TLS, on-demand ACME, routing to the web app and hooks (F1) | Internet-facing; on-demand certificates could be abused | Certificates only for hosts `/internal/tls/ask` approves (shared secret), TRACE/TRACK refused |
 | DnsClient | 1.8.0 | DNS checks for domains, SPF, DKIM, DMARC (F1) | Parses DNS answers; community project with few maintainers | 5-second timeout, one retry, no cache, results only shown as checks |
 
