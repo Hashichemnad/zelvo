@@ -6594,7 +6594,13 @@
       "m12-licensing": "Licensing",
       "m13-updates": "Offline update packages",
       "m14-integrations": "Integrations and developer tools",
-      "m15-payments": "Online payments"
+      "m15-payments": "Online payments",
+      "m16-problems": "Problem management",
+      "m17-changes": "Change management",
+      "m18-cmdb-assets": "CMDB and asset management",
+      "m19-installable-app": "Installable web app",
+      "m20-workflow-automation": "Workflow automation and the app builder",
+      "m21-wellbeing": "Agent wellbeing"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",

@@ -28,7 +28,7 @@ public sealed class LicensingTests : IDisposable
 
         Assert.True(status.IsValid);
         Assert.Equal(LicenseKind.Development, status.Kind);
-        Assert.All(LicensedModules.Phase1, module => Assert.True(service.IsModuleLicensed(module)));
+        Assert.All(LicensedModules.All, module => Assert.True(service.IsModuleLicensed(module)));
         Assert.True(service.IsVersionLicensed(new Version(99, 0)));
     }
 
@@ -85,6 +85,10 @@ public sealed class LicensingTests : IDisposable
     public void Phase1_lists_fifteen_unique_modules()
     {
         Assert.Equal(15, LicensedModules.Phase1.Distinct(StringComparer.Ordinal).Count());
+        // Task M3: modules 16-21 too.
+        Assert.Equal(6, LicensedModules.Phase2.Count);
+        Assert.Equal(21, LicensedModules.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(LicensedModules.All, m => Assert.Matches("^m[0-9]{2}-[a-z-]+$", m));
     }
 
     [Fact]

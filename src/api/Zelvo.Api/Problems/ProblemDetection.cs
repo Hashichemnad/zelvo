@@ -5,6 +5,7 @@ using Zelvo.Ai.Features;
 using Zelvo.Api.Cmdb;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Settings;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Cmdb;
@@ -443,7 +444,7 @@ internal sealed partial class ProblemDetectionJobs(IServiceScopeFactory scopes, 
         {
             try
             {
-                foreach (var (id, slug) in await TenantsAsync(stoppingToken))
+                foreach (var (id, slug) in (scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Problems) ? await TenantsAsync(stoppingToken) : []))
                 {
                     await RunTenantAsync(id, slug, time.GetUtcNow(), stoppingToken);
                 }

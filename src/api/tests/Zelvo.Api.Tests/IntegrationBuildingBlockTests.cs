@@ -226,7 +226,7 @@ public sealed class IntegrationBuildingBlockTests
         Assert.Equal(kind, status.Kind);
         Assert.Equal(kind == LicenseKind.Test, service.IsTestInstallation());
         Assert.Equal(environment, service.EnvironmentName());
-        Assert.All(LicensedModules.Phase1, module => Assert.True(service.IsModuleLicensed(module)));
+        Assert.All(LicensedModules.All, module => Assert.True(service.IsModuleLicensed(module)));
     }
 
     [Fact]

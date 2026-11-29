@@ -19,10 +19,24 @@ public static class LicensedModules
     public const string Integrations = "m14-integrations";
     public const string Payments = "m15-payments";
 
+    // Task M3 (decision 22 of the Phase 3 plan): the Phase 2 modules are licensed separately too.
+    public const string Problems = "m16-problems";
+    public const string Changes = "m17-changes";
+    public const string CmdbAssets = "m18-cmdb-assets";
+    public const string InstallableApp = "m19-installable-app";
+    public const string WorkflowAutomation = "m20-workflow-automation";
+    public const string Wellbeing = "m21-wellbeing";
+
     /// <summary>All Phase 1 modules.</summary>
     public static IReadOnlyList<string> Phase1 { get; } =
     [
         Incidents, ServiceCatalog, CustomerVoice, Portal, AgentWorkspace, Omnichannel, KnowledgeBase,
         Sla, Ai, NotificationsReporting, Branding, Licensing, UpdatePackages, Integrations, Payments,
     ];
+
+    /// <summary>All Phase 2 modules (task M3).</summary>
+    public static IReadOnlyList<string> Phase2 { get; } = [Problems, Changes, CmdbAssets, InstallableApp, WorkflowAutomation, Wellbeing];
+
+    /// <summary>Every module a license can name: the development, demo and test licenses include all of them.</summary>
+    public static IReadOnlyList<string> All { get; } = [.. Phase1, .. Phase2];
 }

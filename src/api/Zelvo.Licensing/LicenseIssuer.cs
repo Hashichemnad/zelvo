@@ -39,7 +39,7 @@ internal static class LicenseIssuer
             throw new ArgumentException("The watermark is not valid.", nameof(terms));
         }
 
-        var unknown = terms.Modules.Where(m => !LicensedModules.Phase1.Contains(m)).ToList();
+        var unknown = terms.Modules.Where(m => !LicensedModules.All.Contains(m)).ToList();
         if (unknown.Count > 0)
         {
             throw new ArgumentException($"Unknown modules: {string.Join(", ", unknown)}.", nameof(terms));

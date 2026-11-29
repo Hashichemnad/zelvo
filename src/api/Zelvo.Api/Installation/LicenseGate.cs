@@ -41,12 +41,22 @@ internal sealed record LicensedModuleMetadata(string Module);
 internal static class LicensedModuleExtensions
 {
     /// <summary>
+    /// Task M3: whether the license includes <paramref name="module"/>, for background jobs of a
+    /// module (they do nothing without it). Without a license service (some tests) everything is.
+    /// </summary>
+    public static bool ModuleLicensed(this IServiceScopeFactory scopes, string module)
+    {
+        using var scope = scopes.CreateScope();
+        return scope.ServiceProvider.GetService<ILicenseService>()?.IsModuleLicensed(module) ?? true;
+    }
+
+    /// <summary>
     /// A group of the module's endpoints: they answer 403 <c>module-not-licensed</c> when the license
     /// does not include it. Use it as <c>v1.ForModule(LicensedModules.Payments).MapPaymentEndpoints()</c>.
     /// </summary>
     public static RouteGroupBuilder ForModule(this IEndpointRouteBuilder builder, string module)
     {
-        if (!LicensedModules.Phase1.Contains(module))
+        if (!LicensedModules.All.Contains(module))
         {
             throw new ArgumentException($"Unknown module '{module}'.", nameof(module));
         }

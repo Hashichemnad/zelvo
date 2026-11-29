@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Zelvo.Connectors;
+using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Cmdb;
@@ -125,7 +126,7 @@ internal sealed partial class CmdbDiscoveryJobs(IServiceScopeFactory scopes, ICo
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
         var ran = 0;
-        foreach (var (id, slug) in await TenantsAsync(cancellationToken))
+        foreach (var (id, slug) in (scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.CmdbAssets) ? await TenantsAsync(cancellationToken) : []))
         {
             ran += await RunTenantAsync(id, slug, cancellationToken);
         }

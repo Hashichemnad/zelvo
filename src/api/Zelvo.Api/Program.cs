@@ -199,12 +199,12 @@ v1.MapFormUploadEndpoints();
 // Task F5: UAE privacy law (GOV-5) applies whatever the license includes.
 v1.MapPrivacyEndpoints();
 v1.MapDataSubjectRequestEndpoints();
-// Task K4: agent wellbeing (module 21; not a licensed module yet, like the other Phase 2 modules).
-v1.MapWellbeingEndpoints();
+// Task K4: agent wellbeing (module 21; licensed separately since task M3, like the other Phase 2 modules).
+v1.ForModule(LicensedModules.Wellbeing).MapWellbeingEndpoints();
 v1.MapZelvoWorkflowEndpoints();
 v1.MapNotificationEndpoints();
-// Task J2: web push devices and test notifications.
-v1.MapPushEndpoints();
+// Task J2: web push devices and test notifications (module 19).
+v1.ForModule(LicensedModules.InstallableApp).MapPushEndpoints();
 v1.MapSetupEndpoints();
 // Task F3: the license screens; the rest of each module answers only when the license includes it.
 v1.MapLicenseEndpoints();
@@ -212,14 +212,13 @@ v1.MapLicenseEndpoints();
 v1.MapUpdateEndpoints();
 // Task M1: Settings → Updates → Malware definitions, and the private mirror ClamAV reads.
 v1.MapMalwareDefinitionEndpoints();
-// Task G1 (module 18). Phase 2 modules are not licensed separately yet (for the product owner).
-v1.MapZelvoCmdbEndpoints();
-v1.MapZelvoAssetEndpoints();
-v1.MapZelvoProblemEndpoints();
-// Task H3 (module 17).
-v1.MapZelvoChangeEndpoints();
-v1.MapZelvoRecordEndpoints();
-v1.MapAppBuilderEndpoints();
+// Task G1 (module 18), H1 (16), H3 (17), K2 and K3 (20); licensed separately since task M3.
+v1.ForModule(LicensedModules.CmdbAssets).MapZelvoCmdbEndpoints();
+v1.ForModule(LicensedModules.CmdbAssets).MapZelvoAssetEndpoints();
+v1.ForModule(LicensedModules.Problems).MapZelvoProblemEndpoints();
+v1.ForModule(LicensedModules.Changes).MapZelvoChangeEndpoints();
+v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
+v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 app.MapMalwareDefinitionMirror();
 v1.ForModule(LicensedModules.Incidents).MapIncidentEndpoints();
 v1.ForModule(LicensedModules.Incidents).MapIncidentSettingsEndpoints();

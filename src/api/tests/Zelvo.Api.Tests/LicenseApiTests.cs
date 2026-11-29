@@ -104,6 +104,19 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
         var after = (await admin.SendOkAsync(HttpMethod.Get, "/api/v1/me"))["permissions"]!.AsArray().Select(p => (string)p!).ToList();
         Assert.Contains("incidents.read", after);
         Assert.DoesNotContain("payments.read", after);
+
+        // Task M3: the Phase 2 modules (16-21) were left out of this license too.
+        foreach (var path in new[] { "/api/v1/problems", "/api/v1/changes", "/api/v1/cmdb/items", "/api/v1/assets", "/api/v1/record-types", "/api/v1/apps", "/api/v1/wellbeing/settings", "/api/v1/me/push", "/api/v1/settings/app", "/api/v1/workflow-rules/plain-language" })
+        {
+            var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
+            Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");
+            Assert.Equal("urn:zelvo:problem:module-not-licensed", (string?)(await refused.JsonAsync())["type"]);
+        }
+
+        Assert.DoesNotContain(after, p => p.StartsWith("problems.", StringComparison.Ordinal) || p.StartsWith("changes.", StringComparison.Ordinal)
+            || p.StartsWith("cmdb.", StringComparison.Ordinal) || p.StartsWith("assets.", StringComparison.Ordinal) || p.StartsWith("wellbeing.", StringComparison.Ordinal)
+            || p is "recordtypes.manage" or "apps.manage");
+        Assert.False((bool)(await admin.SendOkAsync(HttpMethod.Get, "/api/v1/app"))["offlineData"]!);
         Assert.DoesNotContain(LicensedModules.Payments, (await admin.GetFromJsonAsync<JsonObject>("/api/v1/system/info", Ct))!["modules"]!.AsArray().Select(m => (string?)m));
 
         var audit = await database.AuditAsync(tenant);

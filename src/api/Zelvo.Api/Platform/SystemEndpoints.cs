@@ -30,7 +30,7 @@ internal static class SystemEndpoints
 
         var current = licenseService.Current;
         return new SystemInfo("Zelvo", version, SupportedLanguages, current.Kind.ToString(), licenseService.EnvironmentName(),
-            current.IsValid, current.ActivationRequired, [.. LicensedModules.Phase1.Where(licenseService.IsModuleLicensed)]);
+            current.IsValid, current.ActivationRequired, [.. LicensedModules.All.Where(licenseService.IsModuleLicensed)]);
     }
 }
 
