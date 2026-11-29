@@ -34,6 +34,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["Problems:Detection:Jobs:Enabled"] = "false",
         // Task P2: tests run the customer voice theme job themselves.
         ["Improvement:Themes:Jobs:Enabled"] = "false",
+        // Task P3: tests send surveys themselves.
+        ["Improvement:Surveys:Jobs:Enabled"] = "false",
         // Task G2: tests run the CMDB discovery jobs themselves.
         ["Cmdb:Discovery:Jobs:Enabled"] = "false",
         // Task G3: tests run the asset jobs themselves.

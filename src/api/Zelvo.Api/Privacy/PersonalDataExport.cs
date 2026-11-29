@@ -53,6 +53,9 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
         // Task K4: the person's daily wellbeing figures and alerts (while wellbeing is on, 90 days).
         var wellbeingDays = await db.WellbeingDays.AsNoTracking().Where(d => d.UserId == personId).OrderBy(d => d.Day).ToListAsync(cancellationToken);
         var wellbeingAlerts = await db.WellbeingAlerts.AsNoTracking().Where(a => a.UserId == personId).OrderBy(a => a.RaisedAt).ToListAsync(cancellationToken);
+        // Task P3: the person's named survey answers (anonymous answers are not linked to anyone).
+        var surveyAnswers = await db.SurveyResponses.AsNoTracking().Where(r => r.UserId == personId).OrderBy(r => r.SubmittedAt)
+            .Join(db.Surveys.AsNoTracking(), r => r.SurveyId, s => s.Id, (r, s) => new { r.SubmittedAt, r.Answers, s.Name }).ToListAsync(cancellationToken);
         var groups = await db.SupportGroupMembers.AsNoTracking().Where(m => m.UserId == personId)
             .Join(db.SupportGroups.AsNoTracking(), m => m.GroupId, g => g.Id, (m, g) => new { g.Name, m.IsLead }).ToListAsync(cancellationToken);
 
@@ -154,6 +157,12 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
                 ["deviceName"] = d.DeviceName,
                 ["addedAt"] = d.CreatedAt,
                 ["lastNotifiedAt"] = d.LastSuccessAt,
+            })]),
+            ["surveyAnswers"] = new JsonArray([.. surveyAnswers.Select(a => (JsonNode)new JsonObject
+            {
+                ["survey"] = a.Name.En ?? a.Name.Ar,
+                ["submittedAt"] = a.SubmittedAt,
+                ["answers"] = JsonNode.Parse(a.Answers),
             })]),
             ["wellbeing"] = new JsonObject
             {

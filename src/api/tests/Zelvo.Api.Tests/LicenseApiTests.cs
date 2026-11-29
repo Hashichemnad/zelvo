@@ -108,7 +108,9 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
         // Task M3: the Phase 2 modules (16-21) were left out of this license too.
         foreach (var path in new[] { "/api/v1/problems", "/api/v1/changes", "/api/v1/cmdb/items", "/api/v1/assets", "/api/v1/record-types", "/api/v1/apps", "/api/v1/wellbeing/settings", "/api/v1/me/push", "/api/v1/settings/app", "/api/v1/workflow-rules/plain-language",
             // Task P2: module 25.
-            "/api/v1/improvement-items", "/api/v1/voice-themes" })
+            "/api/v1/improvement-items", "/api/v1/voice-themes",
+            // Task P3: module 25 too.
+            "/api/v1/surveys", "/api/v1/experience-targets", "/api/v1/me/surveys" })
         {
             var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
             Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");
@@ -117,7 +119,7 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
 
         Assert.DoesNotContain(after, p => p.StartsWith("problems.", StringComparison.Ordinal) || p.StartsWith("changes.", StringComparison.Ordinal)
             || p.StartsWith("cmdb.", StringComparison.Ordinal) || p.StartsWith("assets.", StringComparison.Ordinal) || p.StartsWith("wellbeing.", StringComparison.Ordinal)
-            || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal));
+            || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal) || p is "surveys.manage" or "xla.manage");
         Assert.False((bool)(await admin.SendOkAsync(HttpMethod.Get, "/api/v1/app"))["offlineData"]!);
         Assert.DoesNotContain(LicensedModules.Payments, (await admin.GetFromJsonAsync<JsonObject>("/api/v1/system/info", Ct))!["modules"]!.AsArray().Select(m => (string?)m));
 

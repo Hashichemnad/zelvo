@@ -232,9 +232,9 @@ internal static class ServiceCardCheck
         if (card.FormId is { } formId)
         {
             var form = await db.Forms.AsNoTracking().SingleOrDefaultAsync(f => f.Id == formId, cancellationToken).ConfigureAwait(false);
-            if (form is null || form.State == FormState.Retired)
+            if (form is null || form.State == FormState.Retired || form.Kind == FormKind.Survey)
             {
-                Add("formId", "form-unknown", "Choose a form that is not retired.");
+                Add("formId", "form-unknown", "Choose a ticket form that is not retired.");
             }
             else if (forPublishing && form.State != FormState.Published)
             {

@@ -24,7 +24,7 @@ namespace Zelvo.Tickets.Reports;
 /// are not counted in the percentage); agent figures use the ticket's current assignee; a ticket was
 /// <b>open</b> at a moment when it had been created and was not yet resolved or closed then.
 /// </remarks>
-public sealed class ReportBuilder(ZelvoDbContext db)
+public sealed partial class ReportBuilder(ZelvoDbContext db)
 {
     private static readonly string[] AgeBands = ["lt1d", "1to3d", "3to7d", "7to30d", "gt30d"];
 
@@ -146,7 +146,9 @@ public sealed class ReportBuilder(ZelvoDbContext db)
             [.. byPriority.OrderBy(r => r.Key, StringComparer.Ordinal)], byType,
             [.. byGroup.Select(r => r with { Id = Guid.TryParse(r.Key, out var id) ? id : null, Name = Guid.TryParse(r.Key, out var g) ? groupNames.GetValueOrDefault(g) : null })],
             [.. byPolicy.Select(r => r with { Id = Guid.TryParse(r.Key, out var id) ? id : null, Name = Guid.TryParse(r.Key, out var p) ? policyNames.GetValueOrDefault(p) : null })],
-            points, (await TargetsAsync(cancellationToken).ConfigureAwait(false)).SlaTargetPercent);
+            points, (await TargetsAsync(cancellationToken).ConfigureAwait(false)).SlaTargetPercent,
+            // Task P3: the experience targets (XLAs) beside the SLAs.
+            await ExperienceTargetsAsync(filter, scope, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>

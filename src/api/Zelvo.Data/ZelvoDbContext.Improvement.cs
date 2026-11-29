@@ -26,6 +26,17 @@ public sealed partial class ZelvoDbContext
     /// <summary>Last improvement item number per tenant.</summary>
     public DbSet<ImprovementNumberSequence> ImprovementNumberSequences => Set<ImprovementNumberSequence>();
 
+    /// <summary>Experience surveys (task P3).</summary>
+    public DbSet<Survey> Surveys => Set<Survey>();
+
+    /// <summary>Invitations to answer surveys.</summary>
+    public DbSet<SurveyInvitation> SurveyInvitations => Set<SurveyInvitation>();
+
+    /// <summary>Answers to surveys.</summary>
+    public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
+
+    /// <summary>Experience targets (XLAs).</summary>
+    public DbSet<ExperienceTarget> ExperienceTargets => Set<ExperienceTarget>();
 
     private static void ConfigureImprovement(ModelBuilder modelBuilder)
     {
@@ -108,6 +119,107 @@ public sealed partial class ZelvoDbContext
             link.HasOne<Ticket>().WithMany().HasForeignKey(l => l.TicketId).OnDelete(DeleteBehavior.Cascade);
             link.HasOne<UserAccount>().WithMany().HasForeignKey(l => l.LinkedById).OnDelete(DeleteBehavior.SetNull);
             link.HasIndex(l => new { l.TenantId, l.TicketId });
+        });
+
+        // Task P3: surveys and experience targets.
+        modelBuilder.Entity<Survey>(survey =>
+        {
+            survey.ToTable("surveys", table =>
+            {
+                table.HasCheckConstraint("ck_surveys_trigger", EnumCheck("trigger", Enum.GetNames<SurveyTrigger>()));
+                table.HasCheckConstraint("ck_surveys_frequency", EnumCheck("frequency", Enum.GetNames<SurveyFrequency>()));
+                table.HasCheckConstraint("ck_surveys_name", "coalesce(length(btrim(name_en)), 0) + coalesce(length(btrim(name_ar)), 0) > 0");
+                table.HasCheckConstraint("ck_surveys_sample", "sample_percent BETWEEN 1 AND 100");
+                table.HasCheckConstraint("ck_surveys_interval", "interval BETWEEN 1 AND 12");
+                table.HasCheckConstraint("ck_surveys_expiry", "expiry_days BETWEEN 1 AND 60");
+                table.HasCheckConstraint("ck_surveys_follow_up", "follow_up_below IS NULL OR follow_up_below BETWEEN 0 AND 10");
+                table.HasCheckConstraint("ck_surveys_filters", "jsonb_typeof(filters) = 'object' AND jsonb_typeof(audience) = 'object'");
+            });
+            survey.HasKey(x => x.Id);
+            survey.Property(x => x.Id).ValueGeneratedNever();
+            survey.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            survey.HasOne<Forms.Form>().WithMany().HasForeignKey(x => x.FormId).OnDelete(DeleteBehavior.Restrict);
+            survey.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            survey.ConfigureLocalizedText(x => x.Name, "name", Survey.NameMaxLength);
+            survey.ConfigureLocalizedText(x => x.Intro, "intro", Survey.IntroMaxLength);
+            survey.Property(x => x.Trigger).HasConversion<string>().HasMaxLength(20);
+            survey.Property(x => x.Frequency).HasConversion<string>().HasMaxLength(10);
+            survey.Property(x => x.Filters).HasColumnType("jsonb");
+            survey.Property(x => x.Audience).HasColumnType("jsonb");
+            survey.Property(x => x.ScoreField).HasMaxLength(60);
+            survey.Property(x => x.EffortField).HasMaxLength(60);
+            survey.Property(x => x.Version).IsRowVersion();
+            survey.HasIndex(x => new { x.TenantId, x.Active, x.Trigger });
+            survey.HasIndex(x => x.FormId);
+        });
+
+        modelBuilder.Entity<SurveyInvitation>(invitation =>
+        {
+            invitation.ToTable("survey_invitations");
+            invitation.HasKey(x => x.Id);
+            invitation.Property(x => x.Id).ValueGeneratedNever();
+            invitation.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            invitation.HasOne<Survey>().WithMany().HasForeignKey(x => x.SurveyId).OnDelete(DeleteBehavior.Cascade);
+            invitation.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            invitation.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.SetNull);
+            invitation.Property(x => x.Occurrence).HasMaxLength(SurveyInvitation.OccurrenceMaxLength);
+            invitation.HasIndex(x => new { x.SurveyId, x.UserId, x.Occurrence }).IsUnique();
+            invitation.HasIndex(x => new { x.TenantId, x.UserId, x.SentAt });
+            invitation.HasIndex(x => x.TicketId);
+        });
+
+        modelBuilder.Entity<SurveyResponse>(response =>
+        {
+            response.ToTable("survey_responses", table =>
+            {
+                table.HasCheckConstraint("ck_survey_responses_score", "score IS NULL OR score BETWEEN 0 AND 10");
+                table.HasCheckConstraint("ck_survey_responses_effort", "effort IS NULL OR effort BETWEEN 1 AND 5");
+                table.HasCheckConstraint("ck_survey_responses_answers", "jsonb_typeof(answers) = 'object'");
+                // Anonymous answers keep neither a person, nor an invitation, nor a ticket.
+                table.HasCheckConstraint("ck_survey_responses_person", "(user_id IS NULL) = (invitation_id IS NULL)");
+            });
+            response.HasKey(x => x.Id);
+            response.Property(x => x.Id).ValueGeneratedNever();
+            response.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            response.HasOne<Survey>().WithMany().HasForeignKey(x => x.SurveyId).OnDelete(DeleteBehavior.Cascade);
+            response.HasOne<Forms.FormVersion>().WithMany().HasForeignKey(x => x.FormVersionId).OnDelete(DeleteBehavior.Restrict);
+            response.HasOne<SurveyInvitation>().WithMany().HasForeignKey(x => x.InvitationId).OnDelete(DeleteBehavior.SetNull);
+            response.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+            response.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.SetNull);
+            response.HasOne<Ticket>().WithMany().HasForeignKey(x => x.FollowUpTicketId).OnDelete(DeleteBehavior.SetNull);
+            response.HasOne<SupportGroup>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.SetNull);
+            response.Property(x => x.RecordType).HasConversion<string>().HasMaxLength(30);
+            response.Property(x => x.Answers).HasColumnType("jsonb");
+            response.HasIndex(x => new { x.TenantId, x.SurveyId, x.SubmittedAt });
+            response.HasIndex(x => x.InvitationId).IsUnique();
+            response.HasIndex(x => x.UserId);
+            response.HasIndex(x => x.TicketId);
+        });
+
+        modelBuilder.Entity<ExperienceTarget>(target =>
+        {
+            target.ToTable("experience_targets", table =>
+            {
+                table.HasCheckConstraint("ck_experience_targets_metric", EnumCheck("metric", Enum.GetNames<ExperienceMetric>()));
+                table.HasCheckConstraint("ck_experience_targets_period", EnumCheck("period", Enum.GetNames<ExperiencePeriod>()));
+                table.HasCheckConstraint("ck_experience_targets_name", "coalesce(length(btrim(name_en)), 0) + coalesce(length(btrim(name_ar)), 0) > 0");
+                table.HasCheckConstraint("ck_experience_targets_survey", "(metric IN ('SurveyScore', 'Effort')) = (survey_id IS NOT NULL)");
+                table.HasCheckConstraint("ck_experience_targets_target", "target >= 0 AND target <= 100");
+            });
+            target.HasKey(x => x.Id);
+            target.Property(x => x.Id).ValueGeneratedNever();
+            target.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            target.HasOne<Survey>().WithMany().HasForeignKey(x => x.SurveyId).OnDelete(DeleteBehavior.Restrict);
+            target.HasOne<Catalog.CatalogService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
+            target.ConfigureLocalizedText(x => x.Name, "name", Survey.NameMaxLength);
+            target.Property(x => x.Metric).HasConversion<string>().HasMaxLength(20);
+            target.Property(x => x.Period).HasConversion<string>().HasMaxLength(10);
+            target.Property(x => x.RecordType).HasConversion<string>().HasMaxLength(30);
+            target.Property(x => x.Target).HasPrecision(6, 2);
+            target.Property(x => x.Version).IsRowVersion();
+            target.HasIndex(x => new { x.TenantId, x.Active });
+            target.HasIndex(x => x.SurveyId);
+            target.HasIndex(x => x.ServiceId);
         });
 
         modelBuilder.Entity<ImprovementNumberSequence>(sequence =>

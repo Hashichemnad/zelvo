@@ -88,6 +88,11 @@ function Answer({ field, value, view, attachmentBase }: { field: FormField; valu
     }
     case "RichText":
       return <MarkdownView markdown={String(value)} articleId={null} />;
+    // Task P3: survey scales show the number chosen and the scale.
+    case "Score":
+      return <>{t("scaleAnswer", { value: Number(value), high: 10 })}</>;
+    case "Effort":
+      return <>{t("scaleAnswer", { value: Number(value), high: 5 })}</>;
     case "Table": {
       const rows = Array.isArray(value) ? (value as Record<string, JsonValue>[]) : [];
       return (

@@ -9,7 +9,7 @@ using Zelvo.Data.Localization;
 
 namespace Zelvo.Api.Improvement;
 
-/// <summary>Registers continual improvement (module 25, task P2) in the API.</summary>
+/// <summary>Registers continual improvement (module 25, tasks P2 and P3) in the API.</summary>
 internal static class ImprovementSetup
 {
     public static IServiceCollection AddZelvoImprovement(this IServiceCollection services)
@@ -18,12 +18,17 @@ internal static class ImprovementSetup
         services.AddScoped<VoiceThemeDetector>();
         services.AddSingleton<VoiceThemeJobs>();
         services.AddHostedService(sp => sp.GetRequiredService<VoiceThemeJobs>());
+
+        // Task P3: experience surveys, sent in the background.
+        services.AddScoped<SurveySender>();
+        services.AddSingleton<SurveyJobs>();
+        services.AddHostedService(sp => sp.GetRequiredService<SurveyJobs>());
         return services;
     }
 
     public static RouteGroupBuilder MapZelvoImprovementEndpoints(this RouteGroupBuilder group)
     {
-        group.MapVoiceThemeEndpoints().MapImprovementEndpoints();
+        group.MapVoiceThemeEndpoints().MapImprovementEndpoints().MapSurveyEndpoints().MapExperienceTargetEndpoints();
         var settings = group.MapGroup("/settings/improvement").WithTags("Settings").RequireTenant();
         settings.MapGet("/", async (TenantSettingsStore store, CancellationToken ct) => TypedResults.Ok(await store.GetAsync(ImprovementSettings.Register, ct)))
             .WithName("GetImprovementSettings").WithSummary("The improvement register's number prefix (CSI by default). Needs improvement.manage.")

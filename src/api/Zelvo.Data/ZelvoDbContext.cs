@@ -569,7 +569,9 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_forms_state", EnumCheck("state", Enum.GetNames<FormState>()));
                 table.HasCheckConstraint("ck_forms_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,58}[a-z0-9])?$'");
                 table.HasCheckConstraint("ck_forms_published", "state = 'Draft' OR published_version_id IS NOT NULL");
+                table.HasCheckConstraint("ck_forms_kind", EnumCheck("kind", Enum.GetNames<FormKind>()));
             });
+            form.Property(f => f.Kind).HasConversion<string>().HasMaxLength(10).HasDefaultValue(FormKind.Ticket).HasSentinel(FormKind.Ticket);
             form.HasKey(f => f.Id);
             form.Property(f => f.Id).ValueGeneratedNever();
             form.HasOne<Tenant>().WithMany().HasForeignKey(f => f.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -2067,7 +2069,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         {
             schedule.ToTable("report_schedules", table =>
             {
-                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement')");
+                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience')");
                 table.HasCheckConstraint("ck_report_schedules_frequency", EnumCheck("frequency", Enum.GetNames<Reports.ReportFrequency>()));
                 table.HasCheckConstraint("ck_report_schedules_day_of_week", "(frequency = 'Weekly') = (day_of_week IS NOT NULL) AND (day_of_week IS NULL OR day_of_week BETWEEN 1 AND 7)");
                 table.HasCheckConstraint("ck_report_schedules_day_of_month", "(frequency = 'Monthly') = (day_of_month IS NOT NULL) AND (day_of_month IS NULL OR day_of_month BETWEEN 1 AND 28)");

@@ -402,6 +402,14 @@
       "improvement": {
         "title": "Improvement",
         "description": "Customer voice themes and the improvement register's number prefix."
+      },
+      "surveys": {
+        "title": "Surveys",
+        "description": "Experience surveys after resolution or to an audience, and how often people are asked."
+      },
+      "experienceTargets": {
+        "title": "Experience targets",
+        "description": "XLAs on happiness, survey scores, effort and reopen and first-contact rates."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -675,7 +683,9 @@
         "changes_approve": "Change advisory board member: approve changes on the board's path",
         "apps_manage": "Build apps and data lists, and import and approve app packages",
         "improvement_read": "See customer voice themes and the improvement register",
-        "improvement_manage": "Keep the improvement register and edit customer voice themes"
+        "improvement_manage": "Keep the improvement register and edit customer voice themes",
+        "surveys_manage": "Build and send experience surveys and see their results",
+        "xla_manage": "Set the experience targets (XLAs)"
       },
       "events": {
         "user_created": "A user was created",
@@ -1863,7 +1873,10 @@
       "status-not-allowed": "The item cannot move to that status.",
       "already-linked": "That record is already linked.",
       "themes-running": "Zelvo is already looking for themes. Try again in a minute.",
-      "module-not-licensed": "The license does not include this module."
+      "module-not-licensed": "The license does not include this module.",
+      "survey-answered": "You already answered this survey.",
+      "survey-closed": "This survey can no longer be answered.",
+      "form-changed": "The survey was changed. Load it again."
     },
     "languages": {
       "en": "English",
@@ -2079,7 +2092,9 @@
         "records": "Custom records",
         "changes": "Changes",
         "apps": "App builder",
-        "improvement": "Continual improvement"
+        "improvement": "Continual improvement",
+        "surveys": "Experience surveys",
+        "xla": "Experience targets"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2156,7 +2171,9 @@
       "changes_approve": "Change advisory board member: approve changes on the board's path",
       "apps_manage": "Build apps, data lists and app packages, and approve imported packages in Settings → Apps",
       "improvement_read": "See customer voice themes and the improvement register",
-      "improvement_manage": "Keep the improvement register and edit customer voice themes"
+      "improvement_manage": "Keep the improvement register and edit customer voice themes",
+      "surveys_manage": "Build and send experience surveys and see their results",
+      "xla_manage": "Set the experience targets (XLAs)"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -2746,7 +2763,8 @@
       "change_rejected": "A change you raised or work on is rejected",
       "change_implemented": "A change is implemented and its review is due",
       "cab_invited": "You are invited to a change advisory board meeting",
-      "cab_cancelled": "A change advisory board meeting is called off"
+      "cab_cancelled": "A change advisory board meeting is called off",
+      "survey_invited": "A survey you are asked to answer"
     },
     "audiences": {
       "Requester": "Your incidents",
@@ -2781,7 +2799,9 @@
       "Signature": "Signature",
       "Table": "Table rows",
       "RichText": "Rich text",
-      "ConfigurationItem": "Configuration item"
+      "ConfigurationItem": "Configuration item",
+      "Score": "Scale 0–10",
+      "Effort": "Effort 1–5"
     },
     "renderer": {
       "required": "required",
@@ -2853,7 +2873,8 @@
         "attachment-content-mismatch": "The file's content does not match its type.",
         "too-many-uploads": "You have too many files waiting to be sent. Send the form or remove some files first.",
         "too-many": "Choose at most 20 items.",
-        "configuration-item-unknown": "Choose an item from the list."
+        "configuration-item-unknown": "Choose an item from the list.",
+        "scale": "Choose one of the numbers."
       },
       "ciUnknown": "Item no longer available",
       "ciChosen": "Chosen items",
@@ -2861,7 +2882,11 @@
       "ciFind": "Find an item by number or name",
       "ciFindOther": "Choose another item instead",
       "ciFindMore": "Add an item by number or name",
-      "ciPreview": "In the preview, nothing is looked up."
+      "ciPreview": "In the preview, nothing is looked up.",
+      "scoreLow": "{value}: not at all likely",
+      "scoreHigh": "{value}: extremely likely",
+      "effortLow": "{value}: very easy",
+      "effortHigh": "{value}: very hard"
     },
     "builder": {
       "pageTitle": "Form builder",
@@ -3129,7 +3154,11 @@
       "createForm": "Create a form",
       "createFieldSet": "Create a field set",
       "key": "Key",
-      "keyHint": "Small letters, digits and dashes, for example laptop-problem."
+      "keyHint": "Small letters, digits and dashes, for example laptop-problem.",
+      "surveyForm": "Survey form",
+      "surveyFormHint": "A survey form is answered in experience surveys; it is never used for tickets or services. It may have scales of 0–10 and 1–5.",
+      "surveyBadge": "Survey",
+      "usedBySurveys": "Experience surveys"
     },
     "bindings": {
       "intro": "A form on a category is also used for the categories below it, unless they have their own. The default is used when no category has a form.",
@@ -3186,7 +3215,8 @@
         "Clean": "checked",
         "NotScanned": "not checked"
       },
-      "itemGone": "Item no longer available"
+      "itemGone": "Item no longer available",
+      "scaleAnswer": "{value} out of {high}"
     }
   },
   "workspace": {
@@ -5572,6 +5602,10 @@
       "Improvement": {
         "title": "Continual improvement",
         "description": "Complaints and suggestions in customer voice themes over time, by channel, service and department, and the improvement register."
+      },
+      "Experience": {
+        "title": "Customer experience",
+        "description": "Experience targets (XLAs) met or missed, per month or quarter, and the surveys' answers."
       }
     },
     "filters": {
@@ -5794,6 +5828,30 @@
       "byDepartment": "By the requester's department",
       "byStatus": "Register items by status",
       "openThemes": "Open the themes"
+    },
+    "experience": {
+      "targets": "Experience targets",
+      "value": "Result",
+      "target": "Target",
+      "result": "Met",
+      "metrics": {
+        "Happiness": "happiness",
+        "SurveyScore": "survey score",
+        "Effort": "effort",
+        "ReopenRate": "reopened",
+        "FirstContactRate": "first contact"
+      },
+      "atLeast": "at least {value}",
+      "atMost": "at most {value}",
+      "met": "Met",
+      "missed": "Missed",
+      "none": "There are no experience targets yet. Add them in <link>Settings → Experience targets</link>.",
+      "surveys": "Surveys",
+      "responses": "Answers",
+      "averageScore": "Average score",
+      "netScore": "Net score",
+      "averageEffort": "Average effort",
+      "explained": "Scores are averages of 0–10, effort of 1–5 (lower is better); the net score is the share of 9–10 minus the share of 0–6."
     }
   },
   "setup": {
@@ -9207,6 +9265,145 @@
       "numberPrefix": "Number prefix",
       "numberPrefixHelp": "2 to 10 capital letters, for example CSI. Numbers already given stay.",
       "save": "Save"
+    }
+  },
+  "surveys": {
+    "mine": {
+      "title": "My surveys",
+      "intro": "Short surveys about your experience. Each takes a minute or two.",
+      "unavailable": "Your surveys are not available right now. Try again in a moment.",
+      "empty": "There are no surveys waiting for you.",
+      "about": "About",
+      "until": "Answer by {date}",
+      "anonymous": "Anonymous"
+    },
+    "answer": {
+      "title": "Survey",
+      "thanks": "Thank you. Your answers were sent.",
+      "back": "Back to my tickets",
+      "send": "Send my answers",
+      "closed": "This survey can no longer be answered, or you already answered it. Thank you.",
+      "unavailable": "The survey is not available right now. Try again in a moment.",
+      "about": "About",
+      "privacyHeading": "How your answers are used",
+      "anonymousNotice": "Your answers are anonymous: they are kept without your name, account or ticket, and only the service and team concerned are recorded.",
+      "namedNotice": "Your answers are kept with your name and the ticket they are about, so the team can follow up a low score.",
+      "privacyLink": "Read the <link>privacy notice</link> for how your personal data is processed."
+    },
+    "list": {
+      "noAccess": "You do not have access to surveys.",
+      "intro": "Experience surveys use survey forms made in Settings → Forms. They are sent after tickets are resolved, as a share of them, or to an audience once or on a schedule. Each person is asked at most once in the period below.",
+      "unavailable": "Surveys are not available right now. Try again in a moment.",
+      "empty": "There are no surveys yet.",
+      "triggers": {
+        "AfterResolution": "After resolution",
+        "Audience": "To an audience"
+      },
+      "active": "Being sent",
+      "inactive": "Not being sent",
+      "counts": "{sent} sent, {answers} answered",
+      "anonymous": "Anonymous"
+    },
+    "editor": {
+      "editTitle": "Survey settings",
+      "newTitle": "New survey",
+      "noForms": "Publish a survey form in <link>Settings → Forms</link> first.",
+      "name": "Survey name",
+      "intro": "Introduction",
+      "form": "Survey form",
+      "trigger": "When it is sent",
+      "triggers": {
+        "AfterResolution": "After a ticket is resolved, to its requester",
+        "Audience": "To an audience, once or on a schedule"
+      },
+      "sample": "Share of resolved tickets (%)",
+      "recordTypes": "Record types",
+      "allIfNone": "None chosen: every record type.",
+      "roles": "Roles",
+      "frequency": "How often",
+      "frequencies": {
+        "Once": "Once",
+        "Days": "Every few days",
+        "Weeks": "Every few weeks",
+        "Months": "Every few months"
+      },
+      "interval": "Every how many",
+      "audienceGroups": "Groups",
+      "groups": "Only tickets of these groups",
+      "scoreField": "Score question (0–10)",
+      "effortField": "Effort question (1–5)",
+      "none": "None",
+      "expiry": "Days to answer",
+      "followUp": "Raise a complaint at a score of",
+      "followUpHelp": "For named surveys sent after resolution: a score at or below this value raises a complaint for the ticket's team with the person's comments. Leave empty for no follow-up.",
+      "anonymous": "Anonymous answers",
+      "anonymousHelp": "Anonymous answers are never linked to the person or the ticket.",
+      "save": "Save",
+      "stop": "Stop sending",
+      "start": "Start sending"
+    },
+    "settings": {
+      "heading": "How often people are asked",
+      "frequencyDays": "At most one survey per person in (days)",
+      "frequencyDaysHelp": "1 to 365 days; 30 by default.",
+      "save": "Save"
+    },
+    "results": {
+      "back": "Back to the surveys",
+      "heading": "Results of the last 6 months",
+      "unavailable": "The results are not available right now.",
+      "responses": "Answers",
+      "averageScore": "Average score",
+      "netScore": "Net score",
+      "averageEffort": "Average effort",
+      "netExplained": "Net score: the share of scores of 9 or 10 minus the share of scores of 6 or less, in percentage points.",
+      "answered": "{count, plural, =0 {No answers} one {# answer} other {# answers}}",
+      "average": "average {value}",
+      "answer": "Answer",
+      "count": "Count",
+      "yes": "Yes",
+      "no": "No",
+      "byService": "By service",
+      "service": "Service",
+      "none": "None",
+      "noData": "No data"
+    },
+    "targets": {
+      "noAccess": "You do not have access to experience targets.",
+      "unavailable": "Experience targets are not available right now.",
+      "intro": "Experience targets (XLAs) are shown beside the SLAs in the SLA compliance dashboard and in the <link>experience dashboard</link>.",
+      "empty": "There are no experience targets yet.",
+      "metrics": {
+        "Happiness": "Happiness",
+        "SurveyScore": "Survey score",
+        "Effort": "Customer effort",
+        "ReopenRate": "Reopened tickets",
+        "FirstContactRate": "Resolved at first contact"
+      },
+      "atLeast": "at least {value}",
+      "atMost": "at most {value}",
+      "periods": {
+        "Month": "Each month",
+        "Quarter": "Each quarter"
+      },
+      "inactive": "Not shown",
+      "remove": "Remove {name}",
+      "removeShort": "Remove",
+      "add": "Add an experience target",
+      "name": "Name",
+      "metric": "What it measures",
+      "survey": "Survey",
+      "targetAtLeast": "Target (at least)",
+      "targetAtMost": "Target (at most)",
+      "period": "Judged",
+      "help": {
+        "Happiness": "The happiness meter's average as a percentage of the scale (worst 0 %, best 100 %).",
+        "SurveyScore": "The survey's average 0–10 score.",
+        "Effort": "The survey's average 1–5 effort (1 very easy, 5 very hard); lower is better.",
+        "ReopenRate": "The share of resolved tickets that were reopened; lower is better.",
+        "FirstContactRate": "The share of resolved tickets resolved with at most one staff reply and never reopened."
+      },
+      "addSubmit": "Add"
     }
   }
 }

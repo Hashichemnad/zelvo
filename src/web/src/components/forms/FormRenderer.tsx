@@ -10,7 +10,7 @@ import { CiLookup, lookupPath } from "@/components/cmdb/CiLookup";
 import type { CiPick } from "@/lib/cmdb";
 import { effectiveAnswers, errorsFor, maxConfigurationItems } from "@/lib/forms/check";
 import { evaluate, type FieldState } from "@/lib/forms/rules";
-import { isFallback, textIn, type AnswerError, type Answers, type FormField, type FormReferences, type FormUpload, type JsonValue, type ResolvedField, type Text } from "@/lib/forms/types";
+import { isFallback, scaleOf, textIn, type AnswerError, type Answers, type FormField, type FormReferences, type FormUpload, type JsonValue, type ResolvedField, type Text } from "@/lib/forms/types";
 import { SignaturePad } from "./SignaturePad";
 import { fieldButton, fieldInput } from "./ui";
 
@@ -103,7 +103,7 @@ function FieldView(props: FieldViewProps) {
   const describedBy = [help, errorId].filter(Boolean).join(" ") || undefined;
   const control = { id, describedBy, invalid: own.length > 0 };
   const grouped = field.type === "Radio" || (field.type === "Dropdown" && field.multiple) || field.type === "Signature" || field.type === "Table" || field.type === "File"
-    || field.type === "ConfigurationItem";
+    || field.type === "ConfigurationItem" || field.type === "Score" || field.type === "Effort";
 
   const body = <Control {...props} control={control} />;
   const footer = (
@@ -260,9 +260,39 @@ function Control(props: ControlProps) {
       return <SignatureControl {...props} />;
     case "Table":
       return <TableControl {...props} />;
+    case "Score":
+    case "Effort":
+      return <ScaleControl {...props} />;
     default:
       return null;
   }
+}
+
+/**
+ * Task P3: a survey scale as a row of radio buttons, 0–10 or 1–5, with the meaning of both ends
+ * written out (never colour alone); arrow keys move along it like any radio group.
+ */
+function ScaleControl({ field, value, set, state, control }: ControlProps) {
+  // The field's fieldset and legend name the group; each number is its own radio button.
+  const t = useTranslations("forms.renderer");
+  const [low, high] = scaleOf(field.type as "Score" | "Effort");
+  const values = Array.from({ length: high - low + 1 }, (_, i) => low + i);
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap gap-1" dir="ltr">
+        {values.map((n) => (
+          <label key={n} className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-md border font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${value === n ? "border-brand bg-brand text-surface" : "border-line"}`}>
+            <input type="radio" name={control.id} value={n} checked={value === n} disabled={state.readOnly} onChange={() => set(n)} className="sr-only" />
+            {n}
+          </label>
+        ))}
+      </div>
+      <p className="flex justify-between gap-4 text-sm text-ink-muted">
+        <span>{t(field.type === "Effort" ? "effortLow" : "scoreLow", { value: low })}</span>
+        <span>{t(field.type === "Effort" ? "effortHigh" : "scoreHigh", { value: high })}</span>
+      </p>
+    </div>
+  );
 }
 
 function RichTextControl({ value, set, state, control }: ControlProps) {

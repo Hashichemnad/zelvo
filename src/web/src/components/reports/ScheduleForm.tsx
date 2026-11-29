@@ -12,7 +12,7 @@ import {
 } from "@/lib/reports";
 import type { ScheduleFormInitial } from "./schedule-defaults";
 
-const kinds: ReportKind[] = ["Overview", "Volumes", "Backlog", "Sla", "Agents", "Happiness", "Improvement"];
+const kinds: ReportKind[] = ["Overview", "Volumes", "Backlog", "Sla", "Agents", "Happiness", "Improvement", "Experience"];
 const days = [1, 2, 3, 4, 5, 6, 7];
 
 /**

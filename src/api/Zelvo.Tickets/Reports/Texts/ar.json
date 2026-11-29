@@ -6,7 +6,8 @@
     "Sla": "الالتزام باتفاقيات مستوى الخدمة",
     "Agents": "أداء موظفي الدعم",
     "Happiness": "سعادة المتعاملين",
-    "Improvement": "التحسين المستمر"
+    "Improvement": "التحسين المستمر",
+    "Experience": "تجربة المتعاملين"
   },
   "period": "الفترة: من {from} إلى {to}",
   "filters": "عوامل التصفية",
@@ -141,5 +142,24 @@
     "links": "السجلات المرتبطة",
     "none": "لا يوجد",
     "evidence": "دليل على التحسين المستمر (المواصفة ISO/IEC 20000-1، البند 10)."
-  }
+  },
+  "experienceTargets": "مستهدفات التجربة",
+  "xlaValue": "النتيجة",
+  "xlaTarget": "المستهدف",
+  "xlaMetrics": {
+    "Happiness": "السعادة",
+    "SurveyScore": "درجة الاستبيان (0–10)",
+    "Effort": "الجهد (1–5)",
+    "ReopenRate": "المعاد فتحها",
+    "FirstContactRate": "المحلولة من التواصل الأول"
+  },
+  "xlaAtLeast": "لا يقل عن {value}",
+  "xlaAtMost": "لا يزيد على {value}",
+  "xlaMet": "متحقق",
+  "xlaMissed": "غير متحقق",
+  "surveys": "الاستبيانات",
+  "responses": "الإجابات",
+  "averageScore": "متوسط الدرجة",
+  "netScore": "صافي الدرجة",
+  "averageEffort": "متوسط الجهد"
 }

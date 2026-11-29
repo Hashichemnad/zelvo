@@ -27,6 +27,9 @@ public enum ReportKind
 
     /// <summary>Customer voice themes and the continual improvement register (module 25, task P2; GOV-3).</summary>
     Improvement,
+
+    /// <summary>Experience targets (XLAs) and surveys (module 25, task P3).</summary>
+    Experience,
 }
 
 /// <summary>How the period is split for trends.</summary>
@@ -270,9 +273,11 @@ public sealed record SlaRow(string Key, Guid? Id, ReportName? Name, SlaFigures R
 public sealed record SlaPoint(DateOnly Bucket, double? ResponsePercent, double? ResolutionPercent);
 
 /// <summary>SLA compliance of tickets created in the period.</summary>
+/// <remarks>Task P3: <see cref="Experience"/> holds the experience targets (XLAs) of the period, shown beside the SLAs.</remarks>
 public sealed record SlaReport(
     DateOnly From, DateOnly To, ReportInterval Interval, SlaFigures Response, SlaFigures Resolution, IReadOnlyList<SlaRow> ByPriority,
-    IReadOnlyList<SlaRow> ByType, IReadOnlyList<SlaRow> ByGroup, IReadOnlyList<SlaRow> ByPolicy, IReadOnlyList<SlaPoint> Trend, double TargetPercent);
+    IReadOnlyList<SlaRow> ByType, IReadOnlyList<SlaRow> ByGroup, IReadOnlyList<SlaRow> ByPolicy, IReadOnlyList<SlaPoint> Trend, double TargetPercent,
+    IReadOnlyList<XlaResult>? Experience = null);
 
 /// <summary>Figures of one agent in the period.</summary>
 public sealed record AgentRow(

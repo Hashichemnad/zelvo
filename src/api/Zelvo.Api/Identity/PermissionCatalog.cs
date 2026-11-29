@@ -306,6 +306,15 @@ internal static class Permissions
     /// Improvement (team leads and administrators).
     /// </summary>
     public const string ImprovementManage = "improvement.manage";
+
+    /// <summary>
+    /// Task P3 (module 25; decision 19): build and send experience surveys, see their results and
+    /// Settings → Surveys (tenant administrators). Results are also seen with <c>reports.all</c>.
+    /// </summary>
+    public const string SurveysManage = "surveys.manage";
+
+    /// <summary>Task P3 (module 25): Settings → Experience targets, the XLAs shown beside SLAs (tenant administrators).</summary>
+    public const string XlaManage = "xla.manage";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -414,6 +423,8 @@ internal static class PermissionCatalog
         Permissions.ChangesApprove,
         Permissions.ImprovementRead,
         Permissions.ImprovementManage,
+        Permissions.SurveysManage,
+        Permissions.XlaManage,
     ];
 
     /// <summary>
@@ -469,6 +480,9 @@ internal static class PermissionCatalog
         // Task H3, for the product owner's approval: the change manager sets who approves changes
         // (the approval paths) and closes reviews; like workflows.manage it stays with people.
         Permissions.ChangesManage,
+        // Task P3, for the product owner's approval: a survey's wording and audience reach people's
+        // mailboxes and phones, like notification templates.
+        Permissions.SurveysManage,
     };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
@@ -582,7 +596,8 @@ internal static class PermissionCatalog
             => Zelvo.Licensing.LicensedModules.CmdbAssets,
         Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
-        Permissions.ImprovementRead or Permissions.ImprovementManage => Zelvo.Licensing.LicensedModules.ContinualImprovement,
+        Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
+            => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

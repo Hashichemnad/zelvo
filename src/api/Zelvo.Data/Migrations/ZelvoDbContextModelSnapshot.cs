@@ -6520,6 +6520,14 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("key");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Ticket")
+                        .HasColumnName("kind");
+
                     b.Property<Guid?>("PublishedVersionId")
                         .HasColumnType("uuid")
                         .HasColumnName("published_version_id");
@@ -6590,6 +6598,8 @@ namespace Zelvo.Data.Migrations
                     b.ToTable("forms", null, t =>
                         {
                             t.HasCheckConstraint("ck_forms_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,58}[a-z0-9])?$'");
+
+                            t.HasCheckConstraint("ck_forms_kind", "kind IN ('Ticket', 'Survey')");
 
                             t.HasCheckConstraint("ck_forms_published", "state = 'Draft' OR published_version_id IS NOT NULL");
 
@@ -7208,6 +7218,105 @@ namespace Zelvo.Data.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Improvement.ExperienceTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Metric")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("metric");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("period");
+
+                    b.Property<string>("RecordType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("record_type");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_id");
+
+                    b.Property<Guid?>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<decimal>("Target")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("target");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Zelvo.Data.Improvement.ExperienceTarget.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("name_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("name_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_experience_targets");
+
+                    b.HasIndex("ServiceId")
+                        .HasDatabaseName("ix_experience_targets_service_id");
+
+                    b.HasIndex("SurveyId")
+                        .HasDatabaseName("ix_experience_targets_survey_id");
+
+                    b.HasIndex("TenantId", "Active")
+                        .HasDatabaseName("ix_experience_targets_tenant_id_active");
+
+                    b.ToTable("experience_targets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_experience_targets_metric", "metric IN ('Happiness', 'SurveyScore', 'Effort', 'ReopenRate', 'FirstContactRate')");
+
+                            t.HasCheckConstraint("ck_experience_targets_name", "coalesce(length(btrim(name_en)), 0) + coalesce(length(btrim(name_ar)), 0) > 0");
+
+                            t.HasCheckConstraint("ck_experience_targets_period", "period IN ('Month', 'Quarter')");
+
+                            t.HasCheckConstraint("ck_experience_targets_survey", "(metric IN ('SurveyScore', 'Effort')) = (survey_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_experience_targets_target", "target >= 0 AND target <= 100");
+                        });
+                });
+
             modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7436,6 +7545,327 @@ namespace Zelvo.Data.Migrations
                         .HasName("pk_improvement_number_sequences");
 
                     b.ToTable("improvement_number_sequences", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.Survey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<bool>("Anonymous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("anonymous");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("audience");
+
+                    b.Property<DateTimeOffset?>("CheckedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_until");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<string>("EffortField")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("effort_field");
+
+                    b.Property<int>("ExpiryDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("expiry_days");
+
+                    b.Property<string>("Filters")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("filters");
+
+                    b.Property<int?>("FollowUpBelow")
+                        .HasColumnType("integer")
+                        .HasColumnName("follow_up_below");
+
+                    b.Property<Guid>("FormId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("form_id");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("frequency");
+
+                    b.Property<int>("Interval")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval");
+
+                    b.Property<DateTimeOffset?>("NextRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<int>("SamplePercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("sample_percent");
+
+                    b.Property<string>("ScoreField")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("score_field");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trigger");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Intro", "Zelvo.Data.Improvement.Survey.Intro#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("intro_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("intro_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Zelvo.Data.Improvement.Survey.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("name_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("name_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_surveys");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_surveys_created_by_id");
+
+                    b.HasIndex("FormId")
+                        .HasDatabaseName("ix_surveys_form_id");
+
+                    b.HasIndex("TenantId", "Active", "Trigger")
+                        .HasDatabaseName("ix_surveys_tenant_id_active_trigger");
+
+                    b.ToTable("surveys", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_surveys_expiry", "expiry_days BETWEEN 1 AND 60");
+
+                            t.HasCheckConstraint("ck_surveys_filters", "jsonb_typeof(filters) = 'object' AND jsonb_typeof(audience) = 'object'");
+
+                            t.HasCheckConstraint("ck_surveys_follow_up", "follow_up_below IS NULL OR follow_up_below BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_surveys_frequency", "frequency IN ('Once', 'Days', 'Weeks', 'Months')");
+
+                            t.HasCheckConstraint("ck_surveys_interval", "interval BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("ck_surveys_name", "coalesce(length(btrim(name_en)), 0) + coalesce(length(btrim(name_ar)), 0) > 0");
+
+                            t.HasCheckConstraint("ck_surveys_sample", "sample_percent BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_surveys_trigger", "trigger IN ('AfterResolution', 'Audience')");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.SurveyInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Occurrence")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("occurrence");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_invitations");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_survey_invitations_ticket_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_survey_invitations_user_id");
+
+                    b.HasIndex("SurveyId", "UserId", "Occurrence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_invitations_survey_id_user_id_occurrence");
+
+                    b.HasIndex("TenantId", "UserId", "SentAt")
+                        .HasDatabaseName("ix_survey_invitations_tenant_id_user_id_sent_at");
+
+                    b.ToTable("survey_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.SurveyResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answers");
+
+                    b.Property<int?>("Effort")
+                        .HasColumnType("integer")
+                        .HasColumnName("effort");
+
+                    b.Property<Guid?>("FollowUpTicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("follow_up_ticket_id");
+
+                    b.Property<Guid>("FormVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("form_version_id");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid?>("InvitationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invitation_id");
+
+                    b.Property<string>("RecordType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("record_type");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_id");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_responses");
+
+                    b.HasIndex("FollowUpTicketId")
+                        .HasDatabaseName("ix_survey_responses_follow_up_ticket_id");
+
+                    b.HasIndex("FormVersionId")
+                        .HasDatabaseName("ix_survey_responses_form_version_id");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_survey_responses_group_id");
+
+                    b.HasIndex("InvitationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_responses_invitation_id");
+
+                    b.HasIndex("SurveyId")
+                        .HasDatabaseName("ix_survey_responses_survey_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_survey_responses_ticket_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_survey_responses_user_id");
+
+                    b.HasIndex("TenantId", "SurveyId", "SubmittedAt")
+                        .HasDatabaseName("ix_survey_responses_tenant_id_survey_id_submitted_at");
+
+                    b.ToTable("survey_responses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_survey_responses_answers", "jsonb_typeof(answers) = 'object'");
+
+                            t.HasCheckConstraint("ck_survey_responses_effort", "effort IS NULL OR effort BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_survey_responses_person", "(user_id IS NULL) = (invitation_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_survey_responses_score", "score IS NULL OR score BETWEEN 0 AND 10");
+                        });
                 });
 
             modelBuilder.Entity("Zelvo.Data.Improvement.VoiceTheme", b =>
@@ -11032,7 +11462,7 @@ namespace Zelvo.Data.Migrations
 
                             t.HasCheckConstraint("ck_report_schedules_frequency", "frequency IN ('Daily', 'Weekly', 'Monthly')");
 
-                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement')");
+                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience')");
 
                             t.HasCheckConstraint("ck_report_schedules_time_of_day", "time_of_day BETWEEN 0 AND 1439");
                         });
@@ -15472,6 +15902,28 @@ namespace Zelvo.Data.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Improvement.ExperienceTarget", b =>
+                {
+                    b.HasOne("Zelvo.Data.Catalog.CatalogService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_experience_targets_catalog_services_service_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_experience_targets_surveys_survey_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_experience_targets_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItem", b =>
                 {
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
@@ -15544,6 +15996,113 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_improvement_number_sequences_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.Survey", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_surveys_users_created_by_id");
+
+                    b.HasOne("Zelvo.Data.Forms.Form", null)
+                        .WithMany()
+                        .HasForeignKey("FormId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_surveys_forms_form_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_surveys_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.SurveyInvitation", b =>
+                {
+                    b.HasOne("Zelvo.Data.Improvement.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_invitations_surveys_survey_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_invitations_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_invitations_tickets_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_invitations_users_user_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Improvement.SurveyResponse", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("FollowUpTicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_responses_tickets_follow_up_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Forms.FormVersion", null)
+                        .WithMany()
+                        .HasForeignKey("FormVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_responses_form_versions_form_version_id");
+
+                    b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_responses_support_groups_group_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.SurveyInvitation", null)
+                        .WithMany()
+                        .HasForeignKey("InvitationId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_responses_survey_invitations_invitation_id");
+
+                    b.HasOne("Zelvo.Data.Improvement.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_responses_surveys_survey_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_responses_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_responses_tickets_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_survey_responses_users_user_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Improvement.VoiceTheme", b =>

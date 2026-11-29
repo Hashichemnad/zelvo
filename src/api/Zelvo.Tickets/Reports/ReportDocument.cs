@@ -205,6 +205,9 @@ public static class ReportDocument
             case ImprovementReport i:
                 Improvement(html, i, format);
                 break;
+            case ExperienceReport x:
+                Experience(html, x, format);
+                break;
             default:
                 throw new ArgumentException("Unknown report.", nameof(report));
         }
@@ -295,6 +298,8 @@ public static class ReportDocument
 
             html.Append("</tbody></table>\n");
         }
+
+        XlaTable(html, format, s.Experience ?? []);
     }
 
     private static void Agents(StringBuilder html, AgentsReport a, ReportFormat format)
@@ -346,6 +351,54 @@ public static class ReportDocument
                 html.Append(CultureInfo.InvariantCulture, $"""
                     <tr><td><bdi>{E(name)}</bdi></td><td class="n">{E(format.Number(row.Ratings))}</td><td class="n">{E(format.Percent(row.HappinessPercent))}</td><td>{Bar(row.HappinessPercent ?? 0, 100)}</td></tr>
                     """);
+            }
+
+            html.Append("</tbody></table>\n");
+        }
+    }
+
+    // Task P3: experience targets (XLAs) beside the SLAs, and the experience dashboard.
+    private static void XlaTable(StringBuilder html, ReportFormat format, IReadOnlyList<XlaResult> results)
+    {
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        html.Append(CultureInfo.InvariantCulture, $"<h2>{E(T(format, "experienceTargets"))}</h2><table><thead><tr><th></th><th class=\"n\">{E(T(format, "xlaValue"))}</th><th class=\"n\">{E(T(format, "xlaTarget"))}</th><th class=\"n\">{E(T(format, "count"))}</th><th></th></tr></thead><tbody>\n");
+        foreach (var r in results)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<tr><td><bdi>{E(r.Name.In(format.Language))}</bdi> <span class=\"note\">{E(T(format, $"xlaMetrics.{r.Metric}"))}</span></td><td class=\"n\">{E(XlaFigure(format, r.Metric, r.Value))}</td><td class=\"n\">{E(T(format, r.HigherIsBetter ? "xlaAtLeast" : "xlaAtMost", ("value", XlaFigure(format, r.Metric, r.Target))))}</td><td class=\"n\">{E(format.Number(r.Count))}</td><td>{E(r.Met is null ? T(format, "noData") : T(format, r.Met.Value ? "xlaMet" : "xlaMissed"))}</td></tr>\n");
+        }
+
+        html.Append("</tbody></table>\n");
+    }
+
+    private static string XlaFigure(ReportFormat format, Zelvo.Data.Improvement.ExperienceMetric metric, double? value) =>
+        value is not { } v ? T(format, "noData")
+        : metric is Zelvo.Data.Improvement.ExperienceMetric.SurveyScore or Zelvo.Data.Improvement.ExperienceMetric.Effort ? format.Number(v, 1) : format.Percent(v);
+
+    private static void Experience(StringBuilder html, ExperienceReport report, ReportFormat format)
+    {
+        Tiles(html, (T(format, "xlaMet"), format.Number(report.Met), null), (T(format, "xlaMissed"), format.Number(report.Missed), null));
+        XlaTable(html, format, [.. report.Targets.Select(t => t.Total)]);
+        foreach (var series in report.Targets.Where(t => t.Periods.Count > 1))
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<h2>{E(series.Total.Name.In(format.Language))}</h2><table><thead><tr><th>{E(T(format, "bucket"))}</th><th class=\"n\">{E(T(format, "xlaValue"))}</th><th class=\"n\">{E(T(format, "count"))}</th><th></th></tr></thead><tbody>\n");
+            foreach (var point in series.Periods)
+            {
+                html.Append(CultureInfo.InvariantCulture, $"<tr><td>{E(format.Bucket(point.Period, ReportInterval.Month))}</td><td class=\"n\">{E(XlaFigure(format, series.Total.Metric, point.Value))}</td><td class=\"n\">{E(format.Number(point.Count))}</td><td>{E(point.Met is null ? T(format, "noData") : T(format, point.Met.Value ? "xlaMet" : "xlaMissed"))}</td></tr>\n");
+            }
+
+            html.Append("</tbody></table>\n");
+        }
+
+        if (report.Surveys.Count > 0)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<h2>{E(T(format, "surveys"))}</h2><table><thead><tr><th></th><th class=\"n\">{E(T(format, "responses"))}</th><th class=\"n\">{E(T(format, "averageScore"))}</th><th class=\"n\">{E(T(format, "netScore"))}</th><th class=\"n\">{E(T(format, "averageEffort"))}</th></tr></thead><tbody>\n");
+            foreach (var s in report.Surveys)
+            {
+                html.Append(CultureInfo.InvariantCulture, $"<tr><td><bdi>{E(s.Name.In(format.Language))}</bdi></td><td class=\"n\">{E(format.Number(s.Responses))}</td><td class=\"n\">{E(s.AverageScore is { } a ? format.Number(a, 1) : T(format, "noData"))}</td><td class=\"n\">{E(s.NetScore is { } n ? format.Number(n, 1) : T(format, "noData"))}</td><td class=\"n\">{E(s.AverageEffort is { } e ? format.Number(e, 1) : T(format, "noData"))}</td></tr>\n");
             }
 
             html.Append("</tbody></table>\n");
@@ -485,6 +538,7 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
             ReportKind.Agents => await builder.AgentsAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Happiness => await builder.HappinessAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Improvement => await builder.ImprovementAsync(request.Filter, scope, time.GetUtcNow(), cancellationToken).ConfigureAwait(false),
+            ReportKind.Experience => await builder.ExperienceAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             _ => await builder.OverviewAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
         };
     }

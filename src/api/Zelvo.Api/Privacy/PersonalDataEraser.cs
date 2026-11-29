@@ -158,6 +158,10 @@ internal sealed class PersonalDataEraser(
         // Task K4: the person's wellbeing figures and alerts.
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM wellbeing_days WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM wellbeing_alerts WHERE user_id = {id}", cancellationToken);
+        // Task P3: named survey answers lose the person, the ticket and the answers (the scores stay for the figures); invitations go.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE survey_responses SET user_id = NULL, invitation_id = NULL, ticket_id = NULL, answers = '{{}}'::jsonb WHERE user_id = {id}", cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM survey_invitations WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE users SET manager_id = NULL WHERE manager_id = {id}", cancellationToken);
         var erasedSubject = $"erased:{id}";
         var noLanguages = Array.Empty<string>();

@@ -121,3 +121,7 @@ The `f2-reporting` seeder adds about six months of weekday incidents and service
 ## Continual improvement dashboard (task P2)
 
 `ReportKind.Improvement` (`/reports/improvement`): complaints and suggestions of open customer voice themes sent in the period, over time and per theme, channel, catalog service and the requester's department, within the reader's scope (only Complaint and Suggestion of the record types they may read); for readers who see the whole tenant also the improvement register's items per status, added and done in the period and past their target date. CSV and Excel give the themes of the period; the PDF and scheduled reports work as for the other dashboards (`report_schedules.report` accepts `Improvement`). The report texts gained the channels SMS, Microsoft Teams, Monitoring and Proactive that were missing. See `continual-improvement.md`.
+
+## Experience targets and the experience dashboard (task P3)
+
+`SlaReport.Experience` carries every active experience target (XLA) for the period, shown beside the SLAs in the SLA compliance dashboard and its PDF. `ReportKind.Experience` (`/reports/experience`) shows each target over the period and per month or quarter, how many were met and missed, and each survey's answers (count, average score, net score, average effort), within the reader's scope. `report_schedules.report` accepts `Experience`. See `continual-improvement.md`.

@@ -227,3 +227,7 @@ Seeder `c1-forms` (order 140, after B5) adds three departments with the demo use
 - Anonymous forms: visitors who are not signed in come with C6.
 - Sections and page breaks within a form.
 - Keyboard dragging from the palette into a chosen place. Palette items are added at the end with their button and then moved up or down.
+
+## Survey forms and scales (task P3)
+
+A form has a **kind**: Ticket (the default) or **Survey** (module 25). Survey forms are made in Settings → Forms like any other, are never bound to record types or used by services (both refused), and are what experience surveys ask. Two field types were added for them, usable in any form: **Score**, a whole number from 0 to 10, and **Effort**, a whole number from 1 to 5 (1 very easy, 5 very hard), checked the same way on the server and in the browser (code `scale`), compared with greater than and less than in rules, and shown as a row of radio buttons with both ends written out. See `continual-improvement.md`.

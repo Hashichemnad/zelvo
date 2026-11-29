@@ -4,6 +4,7 @@ import {
   bucketLabel, dashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
   type NamedCount, type OverviewReport, type ReportDisplay, type SlaReport, type SlaRow, type VolumesReport,
 } from "@/lib/reports";
+import { isAverage, type ExperienceReport, type XlaResult } from "@/lib/surveys";
 import { BarList, KpiTile, TrendChart, type BarRow } from "./ReportCharts";
 
 /**
@@ -178,6 +179,91 @@ export async function SlaView({ report, display }: { report: SlaReport; display:
       {table(t("headings.byType"), report.byType, (r) => keyLabel("types", r.key))}
       {table(t("headings.byGroup"), report.byGroup, (r) => named(r.name, r.id))}
       {table(t("headings.byPolicy"), report.byPolicy, (r) => named(r.name, r.id))}
+      {report.experience && report.experience.length > 0 && <XlaTable t={t} display={display} results={report.experience} />}
+    </div>
+  );
+}
+
+/** Task P3: experience targets (XLAs) met or missed, beside the SLAs and in the experience dashboard. */
+function XlaTable({ t, display, results }: { t: T; display: ReportDisplay; results: XlaResult[] }) {
+  const { n, pct } = helpers(t, display);
+  const value = (r: XlaResult, v: number | null) => (v === null ? t("labels.noData") : isAverage(r.metric) ? n(v) : pct(v));
+  const cell = "border-b border-line px-2 py-1 text-start";
+  return (
+    <div className="overflow-x-auto" tabIndex={0} data-testid="xla-table">
+      <table className="w-full border-collapse text-sm">
+        <caption className="pb-1 text-start font-semibold">{t("experience.targets")}</caption>
+        <thead><tr>
+          <th scope="col" className={cell}>{t("labels.name")}</th>
+          <th scope="col" className={`${cell} text-end`}>{t("experience.value")}</th>
+          <th scope="col" className={`${cell} text-end`}>{t("experience.target")}</th>
+          <th scope="col" className={`${cell} text-end`}>{t("labels.count")}</th>
+          <th scope="col" className={cell}>{t("experience.result")}</th>
+        </tr></thead>
+        <tbody>
+          {results.map((r) => (
+            <tr key={r.id}>
+              <th scope="row" className={`${cell} font-normal`}><bdi>{nameIn(r.name, display.locale)}</bdi> <span className="text-ink-muted">({t(`experience.metrics.${r.metric}`)})</span></th>
+              <td className={`${cell} text-end tabular-nums`}>{value(r, r.value)}</td>
+              <td className={`${cell} text-end tabular-nums`}>{t(r.higherIsBetter ? "experience.atLeast" : "experience.atMost", { value: value(r, r.target) })}</td>
+              <td className={`${cell} text-end tabular-nums`}>{n(r.count)}</td>
+              <td className={`${cell} font-semibold ${r.met === null ? "" : r.met ? "text-ok" : "text-bad"}`}>{r.met === null ? t("labels.noData") : r.met ? t("experience.met") : t("experience.missed")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Task P3: the experience dashboard: experience targets over the period and per month or quarter, and the surveys' answers. */
+export async function ExperienceView({ report, display }: { report: ExperienceReport; display: ReportDisplay }) {
+  const t = await getTranslations({ locale: display.locale, namespace: "reports" });
+  const { n } = helpers(t, display);
+  const cell = "border-b border-line px-2 py-1 text-start";
+  const figure = (v: number | null) => (v === null ? t("labels.noData") : n(v));
+  return (
+    <div className="space-y-8">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <KpiTile label={t("experience.met")} value={n(report.met)} state={report.met > 0 ? "ok" : undefined} testId="kpi-xla-met" />
+        <KpiTile label={t("experience.missed")} value={n(report.missed)} state={report.missed > 0 ? "bad" : undefined} testId="kpi-xla-missed" />
+      </dl>
+      {report.targets.length === 0
+        ? <p>{t.rich("experience.none", { link: (chunks) => <Link href="/settings/experience-targets" className="font-semibold text-brand underline">{chunks}</Link> })}</p>
+        : <XlaTable t={t} display={display} results={report.targets.map((x) => x.total)} />}
+      {report.targets.filter((x) => x.periods.length > 1).map((x) => (
+        <TrendChart key={x.total.id} caption={nameIn(x.total.name, display.locale)} bucketHeading={t("labels.bucket")} empty={t("labels.empty")}
+          max={isAverage(x.total.metric) ? (x.total.metric === "Effort" ? 5 : 10) : 100}
+          target={{ value: x.total.target, text: t(x.total.higherIsBetter ? "experience.atLeast" : "experience.atMost", { value: n(x.total.target) }) }}
+          buckets={x.periods.map((p) => bucketLabel(p.period, "Month", display))}
+          series={[{ key: "value", name: t("experience.value"), colour: "bg-brand", values: x.periods.map((p) => ({ value: p.value, text: figure(p.value) })) }]} />
+      ))}
+      {report.surveys.length > 0 && (
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-1 text-start font-semibold">{t("experience.surveys")}</caption>
+            <thead><tr>
+              <th scope="col" className={cell}>{t("labels.name")}</th>
+              <th scope="col" className={`${cell} text-end`}>{t("experience.responses")}</th>
+              <th scope="col" className={`${cell} text-end`}>{t("experience.averageScore")}</th>
+              <th scope="col" className={`${cell} text-end`}>{t("experience.netScore")}</th>
+              <th scope="col" className={`${cell} text-end`}>{t("experience.averageEffort")}</th>
+            </tr></thead>
+            <tbody>
+              {report.surveys.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row" className={`${cell} font-normal`}><bdi>{nameIn(s.name, display.locale)}</bdi></th>
+                  <td className={`${cell} text-end tabular-nums`}>{n(s.responses)}</td>
+                  <td className={`${cell} text-end tabular-nums`}>{figure(s.averageScore)}</td>
+                  <td className={`${cell} text-end tabular-nums`}>{figure(s.netScore)}</td>
+                  <td className={`${cell} text-end tabular-nums`}>{figure(s.averageEffort)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-sm text-ink-muted">{t("experience.explained")}</p>
     </div>
   );
 }

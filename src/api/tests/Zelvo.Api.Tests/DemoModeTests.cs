@@ -161,8 +161,14 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("c1-forms", ran);
         Assert.Contains("h2-problem-detection", ran);
         Assert.Contains("p2-improvement", ran);
+        Assert.Contains("p3-surveys", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
+
+        // Task P3: a resolution survey with months of answers and two experience targets.
+        Assert.True(await db.SurveyResponses.AnyAsync(Ct));
+        Assert.Equal(2, await db.ExperienceTargets.CountAsync(Ct));
+        Assert.True(await db.Forms.AnyAsync(f => f.Kind == Data.Forms.FormKind.Survey && f.State == Data.Forms.FormState.Published, Ct));
 
         // Task P2: two themes, and an item a successful change delivered with its suggestions implemented.
         Assert.Equal(2, await db.VoiceThemes.CountAsync(t => t.Status == Data.Improvement.VoiceThemeStatus.Open, Ct));
@@ -182,8 +188,8 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
             await db.Notifications.CountAsync(n => n.EventType == Zelvo.Notifications.NotificationEvents.IncidentReceived, Ct));
 
         // Task C1: published forms with a field set, bound to the default and to Laptops, and profile fields
-        // (task C2 adds the laptop request form of the catalog; task K3 the HR app's leave request form).
-        Assert.Equal(4, await db.Forms.CountAsync(f => f.State == Data.Forms.FormState.Published, Ct));
+        // (task C2 adds the laptop request form of the catalog; task K3 the HR app's leave request form; task P3 a survey form).
+        Assert.Equal(4, await db.Forms.CountAsync(f => f.State == Data.Forms.FormState.Published && f.Kind == Data.Forms.FormKind.Ticket, Ct));
         Assert.Equal(3, await db.FormBindings.CountAsync(Ct));
 
         // Task K3: the HR app with its data list, record type, role and rule, installed like an approved package.

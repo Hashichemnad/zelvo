@@ -6,7 +6,8 @@
     "Sla": "SLA compliance",
     "Agents": "Agent performance",
     "Happiness": "Customer happiness",
-    "Improvement": "Continual improvement"
+    "Improvement": "Continual improvement",
+    "Experience": "Customer experience"
   },
   "period": "Period: {from} to {to}",
   "filters": "Filters",
@@ -141,5 +142,24 @@
     "links": "Linked records",
     "none": "None",
     "evidence": "Evidence of continual improvement (ISO/IEC 20000-1, clause 10)."
-  }
+  },
+  "experienceTargets": "Experience targets",
+  "xlaValue": "Result",
+  "xlaTarget": "Target",
+  "xlaMetrics": {
+    "Happiness": "happiness",
+    "SurveyScore": "survey score (0–10)",
+    "Effort": "effort (1–5)",
+    "ReopenRate": "reopened",
+    "FirstContactRate": "resolved at first contact"
+  },
+  "xlaAtLeast": "at least {value}",
+  "xlaAtMost": "at most {value}",
+  "xlaMet": "Met",
+  "xlaMissed": "Missed",
+  "surveys": "Surveys",
+  "responses": "Answers",
+  "averageScore": "Average score",
+  "netScore": "Net score",
+  "averageEffort": "Average effort"
 }

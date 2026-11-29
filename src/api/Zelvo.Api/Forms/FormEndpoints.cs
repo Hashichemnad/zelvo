@@ -32,7 +32,7 @@ internal static class FormEndpoints
             .WithSummary("Forms by English name, with their state and where they are used. Needs forms.manage.")
             .RequirePermission(Permissions.FormsManage).Produces<IReadOnlyList<FormSummaryResponse>>();
         forms.MapPost("/", CreateAsync).WithName("CreateForm")
-            .WithSummary("Add a form as a draft. Needs forms.manage; audited.")
+            .WithSummary("Add a form as a draft: a ticket form (kind Ticket, the default) or a survey form (kind Survey, task P3: never bound to tickets or services). Needs forms.manage; audited.")
             .RequirePermission(Permissions.FormsManage).Produces<FormResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
         forms.MapGet("/resolve", ResolveAsync).WithName("ResolveForm")
             .WithSummary("The published form a new ticket of the record type and category uses (the category's, the nearest category's above it, or the record type's default), with its fields and the requester's defaults. Every signed-in user; staff who log incidents for others may name the requester. Answers null when no form applies.")
@@ -87,7 +87,7 @@ internal static class FormEndpoints
             var version = f.PublishedVersionId is { } v ? versions.GetValueOrDefault(v) : null;
             var count = FormJson.ReadForm(f.DraftSchema)?.Elements.Count ?? 0;
             return new FormSummaryResponse(f.Id, f.Key, LocalizedTextDto.From(f.Name), LocalizedTextDto.From(f.Description), f.State,
-                f.HasUnpublishedChanges, version?.Number, version?.PublishedAt, count, bindings[f.Id].ToList(), f.UpdatedAt);
+                f.HasUnpublishedChanges, version?.Number, version?.PublishedAt, count, bindings[f.Id].ToList(), f.UpdatedAt, f.Kind);
         }).ToList());
     }
 
@@ -124,7 +124,8 @@ internal static class FormEndpoints
             return FormsCommon.KeyTaken();
         }
 
-        var form = new Form { Key = key, Name = name, Description = description, DraftSchema = schema, CreatedById = user.Account?.Id };
+        // Task P3: a survey form is never bound to tickets.
+        var form = new Form { Key = key, Name = name, Description = description, DraftSchema = schema, CreatedById = user.Account?.Id, Kind = request.Kind ?? FormKind.Ticket };
         db.Forms.Add(form);
         await db.SaveChangesAsync(cancellationToken);
         var saved = await db.Forms.AsNoTracking().SingleAsync(f => f.Id == form.Id, cancellationToken);
@@ -445,7 +446,7 @@ internal static class FormEndpoints
         FormsCommon.SetETag(http, form.Version);
         return new FormResponse(form.Id, form.Key, LocalizedTextDto.From(form.Name), LocalizedTextDto.From(form.Description), form.State,
             form.HasUnpublishedChanges, version?.Number, version?.PublishedAt, FormsCommon.Node(form.DraftSchema),
-            [.. fields.Select(f => JsonSerializer.SerializeToNode(f, FormJson.Options)!)], problems, [.. bindings[form.Id]], form.UpdatedAt, form.Version);
+            [.. fields.Select(f => JsonSerializer.SerializeToNode(f, FormJson.Options)!)], problems, [.. bindings[form.Id]], form.UpdatedAt, form.Version, form.Kind);
     }
 
     /// <summary>Where each form is used, by form.</summary>
@@ -501,7 +502,7 @@ internal sealed record FormBindingRef(Guid Id, TicketType RecordType, NodeRef? C
 /// <summary>A form in the list.</summary>
 internal sealed record FormSummaryResponse(
     Guid Id, string Key, LocalizedTextDto Name, LocalizedTextDto Description, FormState State, bool HasUnpublishedChanges,
-    int? PublishedVersion, DateTimeOffset? PublishedAt, int ElementCount, IReadOnlyList<FormBindingRef> UsedBy, DateTimeOffset UpdatedAt);
+    int? PublishedVersion, DateTimeOffset? PublishedAt, int ElementCount, IReadOnlyList<FormBindingRef> UsedBy, DateTimeOffset UpdatedAt, FormKind Kind = FormKind.Ticket);
 
 /// <summary>A form with its draft.</summary>
 /// <param name="Draft">The draft's elements (<c>{"elements": [...]}</c>).</param>
@@ -511,7 +512,7 @@ internal sealed record FormSummaryResponse(
 internal sealed record FormResponse(
     Guid Id, string Key, LocalizedTextDto Name, LocalizedTextDto Description, FormState State, bool HasUnpublishedChanges,
     int? PublishedVersion, DateTimeOffset? PublishedAt, JsonNode? Draft, IReadOnlyList<JsonNode> DraftFields, IReadOnlyList<FormProblem> Problems,
-    IReadOnlyList<FormBindingRef> UsedBy, DateTimeOffset UpdatedAt, uint Etag);
+    IReadOnlyList<FormBindingRef> UsedBy, DateTimeOffset UpdatedAt, uint Etag, FormKind Kind = FormKind.Ticket);
 
 /// <summary>A published version's elements.</summary>
 internal sealed record FormVersionResponse(int Number, DateTimeOffset PublishedAt, JsonNode? Schema);

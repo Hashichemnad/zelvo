@@ -230,6 +230,23 @@ public static class FormAnswers
                 return JsonValue.Create(number);
             }
 
+            // Task P3: whole numbers on a survey scale, 0–10 or 1–5.
+            case FieldType.Score:
+            case FieldType.Effort:
+            {
+                var (low, high) = FormDefinitionCheck.ScaleOf(field.Type);
+                var whole = FormDefinitionCheck.Kind(value) == JsonValueKind.Number && value is JsonValue scaled && scaled.TryGetValue<int>(out var n) ? n
+                    : FormDefinitionCheck.Kind(value) == JsonValueKind.String && int.TryParse(value.GetValue<string>(), NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p
+                    : (int?)null;
+                if (whole is not { } chosen || chosen < low || chosen > high)
+                {
+                    Error("scale", $"Choose a whole number from {low} to {high}.");
+                    return null;
+                }
+
+                return JsonValue.Create(chosen);
+            }
+
             case FieldType.Date:
             {
                 if (FormDefinitionCheck.Kind(value) != JsonValueKind.String || !FormDefinitionCheck.IsDate(value.GetValue<string>()))

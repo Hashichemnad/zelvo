@@ -1,6 +1,6 @@
 import { normalizeFormat } from "./formats";
 import { evaluate, isEmpty, type FieldState } from "./rules";
-import type { AnswerError, Answers, FormField, JsonValue } from "./types";
+import { scaleOf, type AnswerError, type Answers, type FormField, type JsonValue } from "./types";
 
 /**
  * Checks answers in the browser before they are sent, so people see problems at once. The server
@@ -56,6 +56,12 @@ function checkValue(field: FormField, value: JsonValue, path: string, errors: An
       if (Number.isNaN(n)) return add("type");
       if (v.min != null && n < v.min) return add("min");
       if (v.max != null && n > v.max) return add("max");
+      return;
+    }
+    case "Score":
+    case "Effort": {
+      const [low, high] = scaleOf(field.type);
+      if (typeof value !== "number" || !Number.isInteger(value) || value < low || value > high) return add("scale");
       return;
     }
     case "Date": {

@@ -18,13 +18,15 @@ function CreateForm({ kind, csrfToken }: { kind: "forms" | "fieldSets"; csrfToke
   const id = useId();
   const [key, setKey] = useState("");
   const [name, setName] = useState({ en: "", ar: "" });
+  const [survey, setSurvey] = useState(false);
   const { status, run, busy } = useSaver();
   return (
     <form className="space-y-2 rounded-lg border border-line p-3" aria-label={kind === "forms" ? t("createForm") : t("createFieldSet")}
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          const created = await postJson<{ id: string }>(kind === "forms" ? "/v1/forms" : "/v1/field-sets", { key: key.trim(), name: toInput(name.en, name.ar) }, csrfToken);
+          const body = { key: key.trim(), name: toInput(name.en, name.ar), ...(kind === "forms" && survey ? { kind: "Survey" } : {}) };
+          const created = await postJson<{ id: string }>(kind === "forms" ? "/v1/forms" : "/v1/field-sets", body, csrfToken);
           router.push(kind === "forms" ? `/settings/forms/${created.id}` : `/settings/field-sets/${created.id}`);
         });
       }}>
@@ -35,6 +37,15 @@ function CreateForm({ kind, csrfToken }: { kind: "forms" | "fieldSets"; csrfToke
         <p id={`${id}-key-hint`} className="text-sm text-ink-muted">{t("keyHint")}</p>
       </div>
       <BilingualInputs id={`${id}-name`} label={t("name")} en={name.en} ar={name.ar} maxLength={150} onChange={setName} />
+      {kind === "forms" && (
+        <div className="space-y-1">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={survey} onChange={(e) => setSurvey(e.target.checked)} aria-describedby={`${id}-survey-hint`} />
+            <span className="font-semibold">{t("surveyForm")}</span>
+          </label>
+          <p id={`${id}-survey-hint`} className="text-sm text-ink-muted">{t("surveyFormHint")}</p>
+        </div>
+      )}
       <button type="submit" className={primaryAction} disabled={busy || !key.trim() || (!name.en.trim() && !name.ar.trim())}>
         {kind === "forms" ? t("createForm") : t("createFieldSet")}
       </button>
@@ -70,6 +81,7 @@ export function FormsPanel({ initial, csrfToken }: { initial: FormSummary[]; csr
                       <Localized text={form.name} locale={locale} />
                     </Link>
                     <span className="block text-sm text-ink-muted" dir="ltr">{form.key}</span>
+                    {form.kind === "Survey" && <span className="mt-1 inline-block rounded-full border border-brand px-2 text-xs font-semibold text-brand">{t("surveyBadge")}</span>}
                   </td>
                   <td className={cellClass}>
                     {t(`states.${form.state}`)}
@@ -77,7 +89,7 @@ export function FormsPanel({ initial, csrfToken }: { initial: FormSummary[]; csr
                     {form.hasUnpublishedChanges && form.state !== "Draft" && <span className="block text-sm text-ink-muted">{t("unpublishedChanges")}</span>}
                   </td>
                   <td className={cellClass}>
-                    {form.usedBy.length === 0
+                    {form.kind === "Survey" ? t("usedBySurveys") : form.usedBy.length === 0
                       ? t("notUsed")
                       : form.usedBy.map((b) => (b.category ? textOf(b.category.path, locale) : t("defaultFor", { type: t(`recordTypes.${b.recordType}`) }))).join("; ")}
                   </td>
@@ -118,7 +130,7 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
   const typeName = (type: string, customId?: string | null) =>
     type === "Custom" ? textOf(customTypes.find((c) => c.id === customId)?.name, locale) || type : tList(`recordTypes.${type}`);
   const { status, run, busy } = useSaver();
-  const usable = forms.filter((f) => f.state !== "Retired");
+  const usable = forms.filter((f) => f.state !== "Retired" && f.kind !== "Survey");
   const nodes = selectableNodes(categories);
   const reload = async () => setBindings(await getJson<FormBinding[]>("/v1/form-bindings"));
   return (

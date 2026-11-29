@@ -237,7 +237,7 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
         <Section title={t("form")}>
           {choices.forms ? (
             <Select id={`${id}-form`} label={t("formLabel")} value={card.formId ?? ""} onChange={(v) => update({ formId: v || null })}
-              options={choices.forms.filter((f) => f.state !== "Retired").map((f) => ({ value: f.id, label: `${textOf(f.name, locale)}${f.state === "Draft" ? ` (${t("formDraft")})` : ""}` }))} none={t("noForm")} />
+              options={choices.forms.filter((f) => f.state !== "Retired" && f.kind !== "Survey").map((f) => ({ value: f.id, label: `${textOf(f.name, locale)}${f.state === "Draft" ? ` (${t("formDraft")})` : ""}` }))} none={t("noForm")} />
           ) : (
             <p className="text-ink-muted">{card.formId ? t("formChosen") : t("noForm")}</p>
           )}

@@ -191,7 +191,8 @@
     "wellbeing.kind.Workload": "عبء العمل المفتوح",
     "wellbeing.kind.NewAssignments": "عدد الإسنادات الجديدة يوميًا",
     "wellbeing.kind.AfterHours": "ساعات العمل خارج أوقات الدوام خلال الأيام السبعة الماضية",
-    "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)"
+    "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)",
+    "push.title.survey.invited": "استبيان قصير لكم"
   },
   "templates": {
     "incident.received": {
@@ -595,6 +596,12 @@
       "inApp": "بلغ مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد وهو {{wellbeing.threshold}}.",
       "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} بلغ القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد للمجموعة وهو {{wellbeing.threshold}}.\n\nيهدف هذا التنبيه إلى المساعدة في موازنة العمل قبل أن يتحمّل أي موظف عبئًا زائدًا، وليس تقييمًا للأداء. ويمكن لقائد الفريق الاطلاع على اقتراحات إعادة الإسناد في لوحة رفاهية الموظفين، كما يمكن للموظف الاطلاع على مؤشراته في الحساب ← عبء عملي.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
       "action": "فتح عبء العمل"
+    },
+    "survey.invited": {
+      "subject": "استبيان قصير: {{survey.name}}",
+      "inApp": "يُرجى إطلاعنا على تجربتكم: {{survey.name}}.",
+      "body": "حضرة {{recipient.name}}،\n\nنقدّر تخصيصكم بضع دقائق للإجابة عن استبيان «{{survey.name}}»، إذ تسهم إجاباتكم في تحسين خدماتنا.\n\nتوضح صفحة الاستبيان ما إذا كانت إجاباتكم مجهولة الهوية وكيفية استخدامها.\n\nوتفضلوا بقبول فائق الاحترام،\n{{tenant.name}}",
+      "action": "الإجابة عن الاستبيان"
     }
   },
   "samples": {
@@ -616,6 +623,7 @@
     "privacyRequest.resolution": "أُتيحت لكم نسخة من بياناتكم يمكنكم تنزيلها من صفحة الحساب ← الخصوصية.",
     "knownError.title": "تعذر الدخول إلى بوابة الموارد البشرية بعد تغيير كلمة المرور",
     "wellbeing.agent": "عمر الهاشمي",
-    "wellbeing.group": "مكتب خدمات تقنية المعلومات"
+    "wellbeing.group": "مكتب خدمات تقنية المعلومات",
+    "survey.name": "كيف كانت خدمتنا؟"
   }
 }
