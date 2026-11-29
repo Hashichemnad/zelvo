@@ -5785,6 +5785,14 @@ namespace Zelvo.Data.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("summary");
 
+                    b.Property<Guid?>("SuppressedByChangeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("suppressed_by_change_id");
+
+                    b.Property<Guid?>("SuppressedByWindowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("suppressed_by_window_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -5807,6 +5815,12 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_monitoring_alerts_group_id");
+
+                    b.HasIndex("SuppressedByChangeId")
+                        .HasDatabaseName("ix_monitoring_alerts_suppressed_by_change_id");
+
+                    b.HasIndex("SuppressedByWindowId")
+                        .HasDatabaseName("ix_monitoring_alerts_suppressed_by_window_id");
 
                     b.HasIndex("TicketId")
                         .HasDatabaseName("ix_monitoring_alerts_ticket_id");
@@ -6711,6 +6725,91 @@ namespace Zelvo.Data.Migrations
                             t.HasCheckConstraint("ck_event_rules_priority", "priority IS NULL OR priority BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("ck_event_rules_recipients", "jsonb_typeof(recipients) = 'array'");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Events.MaintenanceWindow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ClassIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("class_ids");
+
+                    b.Property<string>("ConfigurationItemIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("configuration_item_ids");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "Zelvo.Data.Events.MaintenanceWindow.Title#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("title_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("title_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_windows");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_maintenance_windows_created_by_id");
+
+                    b.HasIndex("TenantId", "EndsAt")
+                        .HasDatabaseName("ix_maintenance_windows_tenant_id_ends_at");
+
+                    b.ToTable("maintenance_windows", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_maintenance_windows_classes", "jsonb_typeof(class_ids) = 'array'");
+
+                            t.HasCheckConstraint("ck_maintenance_windows_items", "jsonb_typeof(configuration_item_ids) = 'array'");
+
+                            t.HasCheckConstraint("ck_maintenance_windows_period", "ends_at > starts_at");
                         });
                 });
 
@@ -14993,6 +15092,18 @@ namespace Zelvo.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_monitoring_alerts_monitoring_sources_source_id");
 
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("SuppressedByChangeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_monitoring_alerts_tickets_suppressed_by_change_id");
+
+                    b.HasOne("Zelvo.Data.Events.MaintenanceWindow", null)
+                        .WithMany()
+                        .HasForeignKey("SuppressedByWindowId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_monitoring_alerts_maintenance_windows_suppressed_by_window_");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -15258,6 +15369,22 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_event_rules_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Events.MaintenanceWindow", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_maintenance_windows_users_created_by_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_windows_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Forms.FieldSet", b =>

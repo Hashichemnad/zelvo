@@ -288,3 +288,57 @@ public sealed record IncomingAlert(
         _ => AlertSeverity.Info,
     };
 }
+
+/// <summary>
+/// A manual maintenance window (module 22, task N2; decision 12 of the Phase 3 plan): alerts on its
+/// configuration items (and what runs on them), on items of its classes or on what its business
+/// services run on, from its start to its end, are kept as Suppressed: no incident, no
+/// notification. H3 changes in Scheduled or Implementation open windows of their own without a row.
+/// </summary>
+public sealed class MaintenanceWindow : ITenantOwned, IAuditedEntity
+{
+    /// <summary>Maximum length of <see cref="Reason"/>.</summary>
+    public const int ReasonMaxLength = 1000;
+
+    /// <summary>Maximum length of each language of <see cref="Title"/>.</summary>
+    public const int TitleMaxLength = 150;
+
+    /// <summary>Most items and classes per window.</summary>
+    public const int MaxTargets = 50;
+
+    /// <summary>Unique id.</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>Title in English and Arabic.</summary>
+    public required LocalizedText Title { get; set; }
+
+    /// <summary>Why.</summary>
+    public string? Reason { get; set; }
+
+    /// <summary>When it starts.</summary>
+    public DateTimeOffset StartsAt { get; set; }
+
+    /// <summary>When it ends.</summary>
+    public DateTimeOffset EndsAt { get; set; }
+
+    /// <summary>Configuration items (business services among them) as a JSON list of ids.</summary>
+    public string ConfigurationItemIds { get; set; } = "[]";
+
+    /// <summary>Configuration item classes as a JSON list of ids (each with the classes below it).</summary>
+    public string ClassIds { get; set; } = "[]";
+
+    /// <summary>Who added it.</summary>
+    public Guid? CreatedById { get; set; }
+
+    /// <summary>When it was added.</summary>
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>When it was last changed.</summary>
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Concurrency token (PostgreSQL <c>xmin</c>).</summary>
+    public uint Version { get; init; }
+}

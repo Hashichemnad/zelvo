@@ -58,13 +58,16 @@ internal sealed record EventAcknowledgement(DateTimeOffset At, string? By, strin
 internal sealed record AlertResponse(
     long Id, Guid SourceId, string SourceName, string Key, AlertState State, AlertSeverity Severity, string? SeverityText, string Summary, string? Description,
     string? Host, string? IpAddress, string? ResourceId, JsonNode Labels, EventItem? Item, CiMatch CiMatch, int Count, int FlapCount,
-    DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt, DateTimeOffset? ClearedAt, Guid? GroupId, Guid? TicketId);
+    DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt, DateTimeOffset? ClearedAt, Guid? GroupId, Guid? TicketId, MaintenanceWindowRef? SuppressedBy = null);
+
+/// <summary>Task N2: the maintenance window an alert was suppressed in: a change or a manual window.</summary>
+internal sealed record MaintenanceWindowRef(Guid? Id, Guid? ChangeId, string? ChangeNumber, string Title);
 
 /// <summary>A group of related alerts.</summary>
 internal sealed record AlertGroupResponse(
     Guid Id, string Title, AlertSeverity Severity, AlertGroupState State, AlertGroupOutcome Outcome, EventItem? Root, string? Host, EventRuleRef? Rule, EventTicket? Ticket,
     bool CloseOnClear, int AlertCount, int OpenCount, IReadOnlyList<string> Sources, IReadOnlyList<EventItem> Items, EventAcknowledgement? Acknowledged,
-    DateTimeOffset OpenedAt, DateTimeOffset LastAlertAt, DateTimeOffset? ClearedAt, string Etag);
+    DateTimeOffset OpenedAt, DateTimeOffset LastAlertAt, DateTimeOffset? ClearedAt, string Etag, IReadOnlyList<MaintenanceWindowRef> Windows);
 
 /// <summary>A group with its alerts.</summary>
 internal sealed record AlertGroupDetail(AlertGroupResponse Group, IReadOnlyList<AlertResponse> Alerts);
@@ -204,7 +207,7 @@ internal static class EventEndpoints
         settings.MapPut("/", PutSettingsAsync).WithName("PutEventSettings")
             .WithSummary("Changes the grouping window (1–240 minutes, default 10) and the flapping period (0–240, default 15; 0 off). Needs events.manage; audited.")
             .RequirePermission(Permissions.EventsManage).Produces<EventSettingsDto>().ProducesValidationProblem();
-        return group;
+        return group.MapMaintenanceWindowEndpoints();
     }
 
     internal static async Task<IResult> ReceiveAsync(EventAlertsRequest request, ZelvoDbContext db, EventEngine engine, CancellationToken cancellationToken)
@@ -507,7 +510,8 @@ internal static class EventEndpoints
         var sources = await SourceNamesAsync(db, alerts.Select(a => a.SourceId), cancellationToken);
         var items = await ItemsAsync(db, alerts.Select(a => a.ConfigurationItemId).Append(group.RootConfigurationItemId), cancellationToken);
         var response = (await ResponsesAsync(db, [group], cancellationToken))[0];
-        return new AlertGroupDetail(response, [.. alerts.Select(a => Alert(a, sources, items))]);
+        var windows = await WindowRefsAsync(db, alerts, cancellationToken);
+        return new AlertGroupDetail(response, [.. alerts.Select(a => Alert(a, sources, items) with { SuppressedBy = RefOf(a, windows) })]);
     }
 
     internal static AlertResponse Alert(MonitoringAlert a, IReadOnlyDictionary<Guid, string> sources, IReadOnlyDictionary<Guid, EventItem> items) => new(
@@ -519,7 +523,9 @@ internal static class EventEndpoints
     {
         var ids = groups.Select(g => g.Id).ToList();
         var stats = await db.MonitoringAlerts.AsNoTracking().Where(a => a.GroupId != null && ids.Contains(a.GroupId.Value))
-            .Select(a => new { Group = a.GroupId!.Value, a.SourceId, a.ConfigurationItemId, Open = a.State != AlertState.Cleared }).ToListAsync(cancellationToken);
+            .Select(a => new { Group = a.GroupId!.Value, a.SourceId, a.ConfigurationItemId, Open = a.State != AlertState.Cleared, a.SuppressedByChangeId, a.SuppressedByWindowId })
+            .ToListAsync(cancellationToken);
+        var refs = await WindowRefsAsync(db, stats.Select(s => (s.SuppressedByChangeId, s.SuppressedByWindowId)), cancellationToken);
         var sources = await SourceNamesAsync(db, stats.Select(s => s.SourceId), cancellationToken);
         var items = await ItemsAsync(db, stats.Select(s => s.ConfigurationItemId).Concat(groups.Select(g => g.RootConfigurationItemId)), cancellationToken);
         var ruleIds = groups.Select(g => g.RuleId).OfType<Guid>().Distinct().ToList();
@@ -539,9 +545,40 @@ internal static class EventEndpoints
                 [.. mine.Select(s => sources.GetValueOrDefault(s.SourceId) ?? string.Empty).Distinct(StringComparer.Ordinal)],
                 [.. mine.Select(s => s.ConfigurationItemId).OfType<Guid>().Distinct().Select(i => items.GetValueOrDefault(i)).OfType<EventItem>()],
                 g.AcknowledgedAt is { } at ? new EventAcknowledgement(at, g.AcknowledgedById is { } by ? names.GetValueOrDefault(by) : null, g.AcknowledgeNote) : null,
-                g.OpenedAt, g.LastAlertAt, g.ClearedAt, $"\"{g.Version}\"");
+                g.OpenedAt, g.LastAlertAt, g.ClearedAt, $"\"{g.Version}\"",
+                [.. mine.Select(s => RefOf(s.SuppressedByChangeId, s.SuppressedByWindowId, refs)).OfType<MaintenanceWindowRef>().Distinct()]);
         })];
     }
+
+    private static Task<Dictionary<Guid, MaintenanceWindowRef>> WindowRefsAsync(ZelvoDbContext db, IEnumerable<MonitoringAlert> alerts, CancellationToken cancellationToken) =>
+        WindowRefsAsync(db, alerts.Select(a => (a.SuppressedByChangeId, a.SuppressedByWindowId)), cancellationToken);
+
+    /// <summary>The changes and manual windows named by suppressed alerts, by id.</summary>
+    private static async Task<Dictionary<Guid, MaintenanceWindowRef>> WindowRefsAsync(
+        ZelvoDbContext db, IEnumerable<(Guid? Change, Guid? Window)> ids, CancellationToken cancellationToken)
+    {
+        var list = ids.ToList();
+        var changes = list.Select(x => x.Change).OfType<Guid>().Distinct().ToList();
+        var windows = list.Select(x => x.Window).OfType<Guid>().Distinct().ToList();
+        var result = new Dictionary<Guid, MaintenanceWindowRef>();
+        foreach (var c in await db.Tickets.AsNoTracking().Where(t => changes.Contains(t.Id)).Select(t => new { t.Id, t.Number, t.Title }).ToListAsync(cancellationToken))
+        {
+            result[c.Id] = new MaintenanceWindowRef(null, c.Id, c.Number, c.Title);
+        }
+
+        foreach (var w in await db.MaintenanceWindows.AsNoTracking().Where(w => windows.Contains(w.Id)).ToListAsync(cancellationToken))
+        {
+            result[w.Id] = new MaintenanceWindowRef(w.Id, null, null, w.Title.En ?? w.Title.Ar ?? string.Empty);
+        }
+
+        return result;
+    }
+
+    private static MaintenanceWindowRef? RefOf(MonitoringAlert a, IReadOnlyDictionary<Guid, MaintenanceWindowRef> refs) =>
+        a.State == AlertState.Suppressed ? RefOf(a.SuppressedByChangeId, a.SuppressedByWindowId, refs) : null;
+
+    private static MaintenanceWindowRef? RefOf(Guid? change, Guid? window, IReadOnlyDictionary<Guid, MaintenanceWindowRef> refs) =>
+        change is { } c && refs.TryGetValue(c, out var byChange) ? byChange : window is { } w && refs.TryGetValue(w, out var byWindow) ? byWindow : null;
 
     private static async Task<Dictionary<Guid, string>> SourceNamesAsync(ZelvoDbContext db, IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {

@@ -62,6 +62,27 @@ Cleared alerts are kept 90 days, then removed by the hourly part of the event jo
 - Module 22 (`m22-event-management`) gates the events API, the console and the rules (`ForModule`), and the email inbox processing. E7's webhooks belong to module 14 and keep working through the engine with the migrated rules.
 - Audited: `events.alerts.received` (per call, with counts), `events.group-opened`, `events.group-cleared`, `events.group-acknowledged`, `events.rules-ordered` and every rule change (field-level, `IAuditedEntity`).
 
-## Not built in N1
+## Maintenance windows (task N2)
 
-No AI grouping (decision 10). Alert load testing (decision 13) is L2's. The monitoring source of an email alert names one mailbox; several sources per mailbox are not supported.
+Decision 12: alerts on items under planned change are **suppressed**, kept and shown, never deleted.
+
+| Piece | Where |
+| --- | --- |
+| `maintenance_windows` (manual windows; row-level security), `monitoring_alerts.suppressed_by_change_id` and `suppressed_by_window_id` (migration `MaintenanceWindows`) | `src/api/Zelvo.Data/Events/EventEntities.cs`, `ZelvoDbContext.Connectors.cs` |
+| Which windows are in force and what they cover (`MaintenanceCoverage`) | `src/api/Zelvo.Api/Events/MaintenanceWindows.cs` |
+| Suppression and release in the engine (`SuppressAsync`, `ReleaseEndedAsync`) | `src/api/Zelvo.Api/Events/EventEngine.cs` |
+| API `/maintenance-windows`, `/cmdb/items/{id}/maintenance-windows` | `src/api/Zelvo.Api/Events/MaintenanceWindowEndpoints.cs` |
+| Demo seeder `n2-maintenance` | `src/api/Zelvo.Api/Demo/DemoMaintenanceSeeder.cs` |
+| `/maintenance-windows`; windows on the change calendar, on configuration item pages and in the console | `src/web/src/app/[locale]/maintenance-windows`, `src/web/src/components/events/MaintenanceWindows.tsx` |
+
+**Windows of changes.** An H3 change opens a window without a row of its own: while it is **Scheduled**, from its planned start to its planned end; while it is **being implemented**, from its planned (or actual, if earlier) start until it is implemented, however long that takes; once **implemented**, until the planned end or the actual end, whichever is later. The window covers the change's configuration items and what runs on them (G1's impact traversal, three steps, as for blackout conflicts). A review that ends **Failed** or **Backed out** lifts the suppression at once (the review endpoint releases the alerts in the same request); cancelled and rejected changes have no window.
+
+**Manual windows** (`/maintenance-windows`, `events.manage` or `changes.manage`; audited field by field): a bilingual title, a reason, a start and an end (at most 400 days), and up to 50 configuration items and classes. An item covers itself and what runs on it; a **business service** also covers what it runs on (an alert's item whose impact reaches the service); a class covers its items and those of the classes below.
+
+**Suppression.** A new alert on a covered item is kept as **Suppressed** with the change or window that covers it: no rule is applied, no incident, no notification. Suppressed alerts group only with each other (an alert group of outcome *In a maintenance window*), deduplicate and clear like other alerts, and show in the console with the change or window. Every 10 seconds the event job looks at the suppressed alerts: one whose window ended, was removed or was lifted, and that still fires, is handed to the event rules as if it had just come (grouped with other firing alerts, an incident raised when a rule says so; audited `events.alert-released`); its suppressed group clears when none of its alerts is left. Alerts that cleared during the window never reach the rules. Audited: `events.alert-suppressed`.
+
+**Where windows show.** `/maintenance-windows` (holders of `events.read` or `changes.read`; now to 31 days on), the change calendar (the month's windows under the blackout periods), each configuration item's page (windows in force or planned that cover it, `cmdb.read`) and the event console (the windows of a group's suppressed alerts).
+
+## Not built in N1 and N2
+
+No AI grouping (decision 10). Maintenance windows are not recurring (each has one start and end). Alert load testing (decision 13) is L2's. The monitoring source of an email alert names one mailbox; several sources per mailbox are not supported.

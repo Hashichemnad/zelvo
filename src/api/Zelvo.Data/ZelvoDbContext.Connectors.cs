@@ -33,6 +33,9 @@ public sealed partial class ZelvoDbContext
     /// <summary>Task N1: event rules.</summary>
     public DbSet<EventRule> EventRules => Set<EventRule>();
 
+    /// <summary>Task N2: manual maintenance windows.</summary>
+    public DbSet<MaintenanceWindow> MaintenanceWindows => Set<MaintenanceWindow>();
+
     /// <summary>Task N1: alerts read from emails, waiting for the event job.</summary>
     public DbSet<AlertInboxEntry> AlertInbox => Set<AlertInboxEntry>();
 
@@ -150,6 +153,11 @@ public sealed partial class ZelvoDbContext
             alert.HasIndex(a => a.GroupId);
             alert.HasIndex(a => a.ConfigurationItemId);
             alert.HasIndex(a => new { a.SourceId, a.Key, a.ClearedAt });
+            // Task N2: maintenance windows.
+            alert.HasOne<Ticket>().WithMany().HasForeignKey(a => a.SuppressedByChangeId).OnDelete(DeleteBehavior.SetNull);
+            alert.HasOne<MaintenanceWindow>().WithMany().HasForeignKey(a => a.SuppressedByWindowId).OnDelete(DeleteBehavior.SetNull);
+            alert.HasIndex(a => a.SuppressedByChangeId);
+            alert.HasIndex(a => a.SuppressedByWindowId);
         });
 
         // Task N1: event management (module 22).
@@ -208,6 +216,27 @@ public sealed partial class ZelvoDbContext
             rule.HasIndex(r => r.GroupId);
             rule.HasIndex(r => r.CategoryId);
             rule.HasIndex(r => r.LocationId);
+        });
+
+        modelBuilder.Entity<MaintenanceWindow>(window =>
+        {
+            window.ToTable("maintenance_windows", table =>
+            {
+                table.HasCheckConstraint("ck_maintenance_windows_period", "ends_at > starts_at");
+                table.HasCheckConstraint("ck_maintenance_windows_items", "jsonb_typeof(configuration_item_ids) = 'array'");
+                table.HasCheckConstraint("ck_maintenance_windows_classes", "jsonb_typeof(class_ids) = 'array'");
+            });
+            window.HasKey(w => w.Id);
+            window.Property(w => w.Id).ValueGeneratedNever();
+            window.HasOne<Tenant>().WithMany().HasForeignKey(w => w.TenantId).OnDelete(DeleteBehavior.Restrict);
+            window.HasOne<UserAccount>().WithMany().HasForeignKey(w => w.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            window.ConfigureLocalizedText(w => w.Title, "title", MaintenanceWindow.TitleMaxLength);
+            window.Property(w => w.Reason).HasMaxLength(MaintenanceWindow.ReasonMaxLength);
+            window.Property(w => w.ConfigurationItemIds).HasColumnType("jsonb");
+            window.Property(w => w.ClassIds).HasColumnType("jsonb");
+            window.Property(w => w.Version).IsRowVersion();
+            window.HasIndex(w => new { w.TenantId, w.EndsAt });
+            window.HasIndex(w => w.CreatedById);
         });
 
         modelBuilder.Entity<AlertInboxEntry>(entry =>

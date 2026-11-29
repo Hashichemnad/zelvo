@@ -9253,6 +9253,38 @@
       "flapHint": "An alert that clears and fires again within this time counts as the same alert. 0 turns it off.",
       "invalid": "Give 1 to 240 minutes for the window and 0 to 240 for flapping.",
       "save": "Save"
+    },
+    "maintenance": {
+      "pageTitle": "Maintenance windows",
+      "intro": "While a change is scheduled or being implemented, alerts on its configuration items and on what runs on them are kept as suppressed: no incident and no notification. Add windows by hand for work that has no change. An alert still firing when its window ends is handled by the event rules then.",
+      "noAccess": "You do not have access to maintenance windows.",
+      "unavailable": "The maintenance windows cannot be loaded right now.",
+      "empty": "No maintenance windows now or in the next 31 days.",
+      "untilImplemented": "until it is implemented",
+      "inForce": "In force",
+      "edit": "Edit",
+      "remove": "Remove",
+      "add": "Add a maintenance window",
+      "name": "Title",
+      "reason": "Reason",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "items": "Configuration items",
+      "itemsHint": "A window covers its items and what runs on them; a business service also covers what it runs on.",
+      "removeItem": "Remove {name}",
+      "findItem": "Find a configuration item",
+      "search": "Search",
+      "results": "Configuration items found",
+      "addItem": "Add {name}",
+      "classes": "Classes (with the classes below them)",
+      "periodInvalid": "The window ends after it starts.",
+      "targetsRequired": "Choose at least one configuration item or class.",
+      "save": "Save the window",
+      "cancel": "Cancel",
+      "itemPanel": "Maintenance windows",
+      "calendarTitle": "Maintenance windows",
+      "noWindows": "No maintenance windows.",
+      "back": "Event console"
     }
   }
 }

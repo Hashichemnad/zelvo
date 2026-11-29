@@ -161,6 +161,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("c1-forms", ran);
         Assert.Contains("h2-problem-detection", ran);
         Assert.Contains("n1-events", ran);
+        Assert.Contains("n2-maintenance", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
 
@@ -169,6 +170,11 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         var correlated = groups.Single(g => g.Outcome == Data.Events.AlertGroupOutcome.Incident);
         Assert.Equal(2, await db.MonitoringAlerts.CountAsync(a => a.GroupId == correlated.Id && a.TicketId == correlated.TicketId, Ct));
         Assert.Contains(groups, g => g.Outcome == Data.Events.AlertGroupOutcome.Ignored);
+        // Task N2: the web server's alert during its scheduled change is kept as suppressed, and a manual window is planned.
+        var suppressedAlert = await db.MonitoringAlerts.SingleAsync(a => a.Key == "demo-maintenance-down", Ct);
+        Assert.Equal(Data.Connectors.AlertState.Suppressed, suppressedAlert.State);
+        Assert.NotNull(suppressedAlert.SuppressedByChangeId);
+        Assert.True(await db.MaintenanceWindows.AnyAsync(Ct));
 
         // Task H2: a group of similar incidents and the trend Zelvo's own detection finds in their category.
         var suggestions = await db.ProblemSuggestions.Where(s => s.Status == Data.Problems.ProblemSuggestionStatus.Open).ToListAsync(Ct);

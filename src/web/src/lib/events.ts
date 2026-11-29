@@ -54,6 +54,22 @@ export interface MaintenanceWindowRef {
   title: string;
 }
 
+/** Task N2: a maintenance window, manual (with an id) or opened by a change. */
+export interface MaintenanceWindow {
+  id: string | null;
+  changeId: string | null;
+  changeNumber: string | null;
+  title: { en: string | null; ar: string | null };
+  reason: string | null;
+  startsAt: string;
+  /** Null for a change being implemented: until it is implemented. */
+  endsAt: string | null;
+  active: boolean;
+  items: EventItem[];
+  classIds: string[];
+  etag: string | null;
+}
+
 export interface Alert {
   id: number;
   sourceId: string;

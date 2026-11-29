@@ -10,7 +10,7 @@ using Zelvo.Data.Tenancy;
 
 namespace Zelvo.Api.Events;
 
-/// <summary>What one tenant's event job run did.</summary>
+/// <summary>What one tenant's event job run did (task N2: maintenance windows are looked at every run).</summary>
 internal sealed record EventJobRun(int EmailsProcessed, int AlertsRemoved, int GroupsRemoved);
 
 /// <summary>
@@ -99,8 +99,16 @@ internal sealed partial class EventJobs(IServiceScopeFactory scopes, IConfigurat
         }
     }
 
-    /// <summary>Further work of each run (task N2: maintenance windows that ended).</summary>
-    private static Task AfterAsync(IServiceProvider services, DateTimeOffset now, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>Task N2: suppressed alerts whose maintenance window ended meet the event rules.</summary>
+    private static async Task AfterAsync(IServiceProvider services, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (services.GetService<Zelvo.Licensing.ILicenseService>()?.IsModuleLicensed(Zelvo.Licensing.LicensedModules.EventManagement) == false)
+        {
+            return;
+        }
+
+        await services.GetRequiredService<EventEngine>().ReleaseEndedAsync(cancellationToken);
+    }
 
     private static async Task<int> InboxAsync(IServiceProvider services, ZelvoDbContext db, CancellationToken cancellationToken)
     {

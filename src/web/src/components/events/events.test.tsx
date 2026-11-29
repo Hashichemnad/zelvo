@@ -105,3 +105,35 @@ describe("Settings → Event rules (task N1)", () => {
     expect(body).toMatchObject({ name: { en: "Critical", ar: "حرج" }, action: "CreateIncident", priority: 1, closeOnClear: true, conditions: [{ field: "severity", op: "gte", value: "High" }] });
   });
 });
+
+describe("Maintenance windows (task N2)", () => {
+  it("lists a change's window in force and adds a manual window on a found configuration item", async () => {
+    const { MaintenanceWindows } = await import("./MaintenanceWindows");
+    const changeWindow = {
+      id: null, changeId: "c1", changeNumber: "CHG-000004", title: { en: "Patch the servers", ar: "Patch the servers" }, reason: null, startsAt: "2026-11-29T08:00:00Z",
+      endsAt: null, active: true, items: [{ id: "ci1", number: "CI-000001", name: "srv-web-01" }], classIds: [], etag: null,
+    };
+    const saved = { ...changeWindow, id: "w1", changeId: null, changeNumber: null, title: { en: "Vendor work", ar: "أعمال المورد" }, active: false, etag: "\"3\"" };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(ok({ items: [{ id: "ci1", number: "CI-000001", name: "srv-web-01" }], page: 1, pageSize: 10, totalCount: 1 }))
+      .mockResolvedValueOnce(ok(saved, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    withIntl(<MaintenanceWindows initial={[changeWindow]} classes={[]} canManage csrfToken="csrf" display={display("en")} />);
+    expect(screen.getByText("CHG-000004")).toBeInTheDocument();
+    expect(screen.getByText("In force")).toBeInTheDocument();
+    expect(screen.getByText(/until it is implemented/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add a maintenance window" }));
+    fireEvent.change(screen.getByLabelText("In English"), { target: { value: "Vendor work" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the window" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The window ends after it starts.");
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2026-12-06T20:00" } });
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2026-12-06T23:00" } });
+    fireEvent.change(screen.getByLabelText("Find a configuration item"), { target: { value: "srv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add CI-000001 srv-web-01" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the window" }));
+    await waitFor(() => expect(screen.getAllByTestId("maintenance-window")).toHaveLength(2));
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body as string)).toMatchObject({ title: { en: "Vendor work" }, configurationItemIds: ["ci1"] });
+  });
+});

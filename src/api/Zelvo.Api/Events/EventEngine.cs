@@ -78,6 +78,11 @@ internal sealed class EventEngine(
 
         public CiClassIndex? Classes { get; set; }
 
+        /// <summary>Task N2: the maintenance windows in force.</summary>
+        public MaintenanceCoverage? Coverage { get; set; }
+
+        public int Suppressed { get; set; }
+
         public int Created { get; set; }
 
         public int Updated { get; set; }
@@ -98,19 +103,7 @@ internal sealed class EventEngine(
         // One call per tenant at a time: grouping looks at what the call before it made.
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext('zelvo.events'), hashtext({source.TenantId.ToString()}))", cancellationToken)
             .ConfigureAwait(false);
-        var language = await db.TenantSettings.AsNoTracking().Where(s => s.Key == "localization.defaultLanguage").Select(s => s.Value).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-            is "\"ar\"" ? LocalizedText.Arabic : LocalizedText.English;
-        var run = new Run
-        {
-            Source = source,
-            Now = time.GetUtcNow(),
-            WindowMinutes = await settings.GetAsync(EventSettings.GroupingWindowMinutes, cancellationToken).ConfigureAwait(false),
-            FlapMinutes = await settings.GetAsync(EventSettings.FlapMinutes, cancellationToken).ConfigureAwait(false),
-            Language = language,
-            Terms = NotificationTexts.For(language).Terms,
-            Matrix = await TicketSettingKeys.ReadAsync(db, TicketSettingKeys.PriorityMatrix, PriorityMatrix.Default, m => m.IsValid(), cancellationToken).ConfigureAwait(false),
-            Rules = await db.EventRules.AsNoTracking().Where(r => r.Active).OrderBy(r => r.Position).ThenBy(r => r.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false),
-        };
+        var run = await RunAsync(source, cancellationToken).ConfigureAwait(false);
 
         foreach (var alert in alerts)
         {
@@ -132,11 +125,88 @@ internal sealed class EventEngine(
         source.LastAlertAt = run.Now;
         audit.Add(AuditCategory.Change, "events.alerts.received", "monitoring_source", source.Id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            ["created"] = run.Created, ["updated"] = run.Updated, ["resolved"] = run.Resolved, ["ignored"] = run.Ignored, ["incidents"] = run.Incidents,
+            ["created"] = run.Created, ["updated"] = run.Updated, ["resolved"] = run.Resolved, ["ignored"] = run.Ignored, ["incidents"] = run.Incidents, ["suppressed"] = run.Suppressed,
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new AlertOutcome(run.Created, run.Updated, run.Resolved, run.Ignored, run.Incidents);
+        return new AlertOutcome(run.Created, run.Updated, run.Resolved, run.Ignored, run.Incidents, run.Suppressed);
+    }
+
+    /// <summary>
+    /// Task N2: suppressed alerts whose maintenance window ended (or was removed, or whose change
+    /// ended Failed or Backed out) while they still fire are handled by the event rules now, as if
+    /// they had just come. Alerts still covered by a window keep it (or the next one). Returns how
+    /// many were released.
+    /// </summary>
+    public async Task<int> ReleaseEndedAsync(CancellationToken cancellationToken)
+    {
+        var suppressed = await db.MonitoringAlerts.AsNoTracking().Where(a => a.State == AlertState.Suppressed).Select(a => a.TenantId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (suppressed == Guid.Empty)
+        {
+            return 0;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext('zelvo.events'), hashtext({suppressed.ToString()}))", cancellationToken).ConfigureAwait(false);
+        var now = time.GetUtcNow();
+        var coverage = await MaintenanceCoverage.AtAsync(db, now, cancellationToken).ConfigureAwait(false);
+        var alerts = await db.MonitoringAlerts.Where(a => a.State == AlertState.Suppressed).OrderBy(a => a.Id).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var runs = new Dictionary<Guid, Run>();
+        var released = 0;
+        foreach (var alert in alerts)
+        {
+            if (await coverage.CoveringAsync(alert.ConfigurationItemId, cancellationToken).ConfigureAwait(false) is { } still)
+            {
+                alert.SuppressedByChangeId = still.ChangeId;
+                alert.SuppressedByWindowId = still.WindowId;
+                continue;
+            }
+
+            if (!runs.TryGetValue(alert.SourceId, out var run))
+            {
+                var source = await db.MonitoringSources.SingleAsync(s => s.Id == alert.SourceId, cancellationToken).ConfigureAwait(false);
+                run = await RunAsync(source, cancellationToken).ConfigureAwait(false);
+                run.Coverage = coverage;
+                runs[alert.SourceId] = run;
+            }
+
+            var previous = alert.GroupId is { } g ? await db.AlertGroups.SingleOrDefaultAsync(x => x.Id == g, cancellationToken).ConfigureAwait(false) : null;
+            alert.State = AlertState.Firing;
+            alert.SuppressedByChangeId = null;
+            alert.SuppressedByWindowId = null;
+            alert.GroupId = null;
+            alert.TicketId = null;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            audit.Add(AuditCategory.Change, "events.alert-released", "monitoring_alert", alert.Id.ToString(CultureInfo.InvariantCulture));
+            await PlaceAsync(run, alert, cancellationToken).ConfigureAwait(false);
+            if (previous is not null)
+            {
+                await ClearGroupAsync(run, previous, null, cancellationToken).ConfigureAwait(false);
+            }
+
+            released++;
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return released;
+    }
+
+    private async Task<Run> RunAsync(MonitoringSource source, CancellationToken cancellationToken)
+    {
+        var language = await db.TenantSettings.AsNoTracking().Where(s => s.Key == "localization.defaultLanguage").Select(s => s.Value).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            is "\"ar\"" ? LocalizedText.Arabic : LocalizedText.English;
+        return new Run
+        {
+            Source = source,
+            Now = time.GetUtcNow(),
+            WindowMinutes = await settings.GetAsync(EventSettings.GroupingWindowMinutes, cancellationToken).ConfigureAwait(false),
+            FlapMinutes = await settings.GetAsync(EventSettings.FlapMinutes, cancellationToken).ConfigureAwait(false),
+            Language = language,
+            Terms = NotificationTexts.For(language).Terms,
+            Matrix = await TicketSettingKeys.ReadAsync(db, TicketSettingKeys.PriorityMatrix, PriorityMatrix.Default, m => m.IsValid(), cancellationToken).ConfigureAwait(false),
+            Rules = await db.EventRules.AsNoTracking().Where(r => r.Active).OrderBy(r => r.Position).ThenBy(r => r.CreatedAt).ToListAsync(cancellationToken).ConfigureAwait(false),
+        };
     }
 
     private async Task ProcessOneAsync(Run run, IncomingAlert incoming, string key, CancellationToken cancellationToken)
@@ -227,7 +297,7 @@ internal sealed class EventEngine(
     {
         var group = alert.GroupId is { } gid ? await db.AlertGroups.FirstOrDefaultAsync(g => g.Id == gid, cancellationToken).ConfigureAwait(false) : null;
         var ticket = await TicketOfAsync(group, cancellationToken).ConfigureAwait(false);
-        if (ticket is { State: TicketState.Closed })
+        if (ticket is { State: TicketState.Closed } || group?.Outcome == AlertGroupOutcome.Suppressed)
         {
             return false;
         }
@@ -285,7 +355,56 @@ internal sealed class EventEngine(
         db.MonitoringAlerts.Add(alert);
         run.Created++;
 
-        var group = await FindGroupAsync(run, alert, cancellationToken).ConfigureAwait(false);
+        // Task N2: an alert on an item under planned change is kept as suppressed: no incident, no notification.
+        run.Coverage ??= await MaintenanceCoverage.AtAsync(db, now, cancellationToken).ConfigureAwait(false);
+        if (await run.Coverage.CoveringAsync(alert.ConfigurationItemId, cancellationToken).ConfigureAwait(false) is { } window)
+        {
+            await SuppressAsync(run, alert, window, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await PlaceAsync(run, alert, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task SuppressAsync(Run run, MonitoringAlert alert, ActiveWindow window, CancellationToken cancellationToken)
+    {
+        alert.State = AlertState.Suppressed;
+        alert.SuppressedByChangeId = window.ChangeId;
+        alert.SuppressedByWindowId = window.WindowId;
+        run.Suppressed++;
+        var group = await FindGroupAsync(run, alert, suppressed: true, cancellationToken).ConfigureAwait(false);
+        if (group is null)
+        {
+            group = new AlertGroup
+            {
+                TenantId = run.Source.TenantId, Title = alert.Summary.Length <= AlertGroup.TitleMaxLength ? alert.Summary : alert.Summary[..AlertGroup.TitleMaxLength],
+                Severity = alert.Severity, State = AlertGroupState.Open, Outcome = AlertGroupOutcome.Suppressed, RootConfigurationItemId = alert.ConfigurationItemId, Host = alert.Host,
+                OpenedAt = run.Now, LastAlertAt = run.Now,
+            };
+            db.AlertGroups.Add(group);
+        }
+        else
+        {
+            group.LastAlertAt = run.Now;
+            if (alert.Severity < group.Severity)
+            {
+                group.Severity = alert.Severity;
+            }
+        }
+
+        alert.GroupId = group.Id;
+        audit.Add(AuditCategory.Change, "events.alert-suppressed", "alert_group", group.Id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["change"] = window.ChangeId, ["window"] = window.WindowId,
+        });
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Puts a firing alert into a group (an existing one, or a new one the event rules decide on).</summary>
+    private async Task PlaceAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken)
+    {
+        var now = run.Now;
+        var group = await FindGroupAsync(run, alert, suppressed: false, cancellationToken).ConfigureAwait(false);
         if (group is not null)
         {
             alert.GroupId = group.Id;
@@ -571,7 +690,7 @@ internal sealed class EventEngine(
     /// and on the same item, on an item within two relationship steps, or (alerts without an item)
     /// on the same host. The most recently active such group.
     /// </summary>
-    private async Task<AlertGroup?> FindGroupAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken)
+    private async Task<AlertGroup?> FindGroupAsync(Run run, MonitoringAlert alert, bool suppressed, CancellationToken cancellationToken)
     {
         var since = run.Now.AddMinutes(-run.WindowMinutes);
         if (alert.ConfigurationItemId is { } item)
@@ -581,7 +700,7 @@ internal sealed class EventEngine(
             var groupIds = await db.MonitoringAlerts.AsNoTracking()
                 .Where(a => a.GroupId != null && a.ConfigurationItemId != null && nearIds.Contains(a.ConfigurationItemId.Value) && a.LastSeenAt >= since)
                 .Select(a => a.GroupId!.Value).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-            return await OpenGroupAsync(groupIds, since, cancellationToken).ConfigureAwait(false);
+            return await OpenGroupAsync(groupIds, since, suppressed, cancellationToken).ConfigureAwait(false);
         }
 
         if (alert.Host is { Length: > 0 } host)
@@ -590,20 +709,22 @@ internal sealed class EventEngine(
             var groupIds = await db.MonitoringAlerts.AsNoTracking()
                 .Where(a => a.GroupId != null && a.ConfigurationItemId == null && a.Host != null && EF.Functions.ILike(a.Host, pattern) && a.LastSeenAt >= since)
                 .Select(a => a.GroupId!.Value).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-            return await OpenGroupAsync(groupIds, since, cancellationToken).ConfigureAwait(false);
+            return await OpenGroupAsync(groupIds, since, suppressed, cancellationToken).ConfigureAwait(false);
         }
 
         return null;
     }
 
-    private async Task<AlertGroup?> OpenGroupAsync(List<Guid> ids, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<AlertGroup?> OpenGroupAsync(List<Guid> ids, DateTimeOffset since, bool suppressed, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)
         {
             return null;
         }
 
-        var groups = await db.AlertGroups.Where(g => ids.Contains(g.Id) && g.State != AlertGroupState.Cleared && g.LastAlertAt >= since)
+        // Task N2: suppressed alerts group only with suppressed ones, and the others never with them.
+        var groups = await db.AlertGroups.Where(g => ids.Contains(g.Id) && g.State != AlertGroupState.Cleared && g.LastAlertAt >= since
+                && (g.Outcome == AlertGroupOutcome.Suppressed) == suppressed)
             .OrderByDescending(g => g.LastAlertAt).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var group in groups)
         {

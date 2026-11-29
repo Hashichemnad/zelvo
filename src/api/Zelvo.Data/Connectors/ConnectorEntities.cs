@@ -418,4 +418,10 @@ public sealed class MonitoringAlert : ITenantOwned
 
     /// <summary>When it cleared.</summary>
     public DateTimeOffset? ClearedAt { get; set; }
+
+    /// <summary>Task N2: the change whose maintenance window it fired in (while suppressed).</summary>
+    public Guid? SuppressedByChangeId { get; set; }
+
+    /// <summary>Task N2: the manual maintenance window it fired in (while suppressed).</summary>
+    public Guid? SuppressedByWindowId { get; set; }
 }
