@@ -14,6 +14,7 @@
 #   compose/add-tenant.sh       adds an organisation (tenant) with its host and first administrator
 #   cosign.pub                  Zelvo's image-signing public key, to check images and the manifest
 #   package-manifest.json       the input of zelvo-sign package for the update package (.zpkg)
+#   sdk/                        the .NET, TypeScript and Python SDKs of the release with their docs (task X2)
 #   SHA256SUMS
 set -euo pipefail
 
@@ -54,6 +55,10 @@ for image in $third_party; do
   docker save "$image" | gzip -1 > "$out/images/third-party/$(echo "$image" | tr '/:' '__').tar.gz"
 done
 cp "$repo/scripts/release/install.sh" "$out/install.sh"
+# Task X2: the SDKs of the release (the pipeline's sdks artifact), for integrations' developers.
+if [[ -d "$parts/sdks" ]]; then
+  mkdir -p "$out/sdk" && cp -r "$parts/sdks/." "$out/sdk/"
+fi
 # Task M2: further organisations (tenants) on their own hosts, run in the installation folder.
 cp "$repo/scripts/release/add-tenant.sh" "$out/compose/add-tenant.sh"
 # Zelvo's image-signing public key; tests give a throwaway one in ZELVO_BUNDLE_PUBLIC_KEY.

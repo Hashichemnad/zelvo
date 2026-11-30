@@ -14,6 +14,13 @@ public enum ApiClientKind
     /// issues the access tokens; Zelvo keeps the role, scopes and limits.
     /// </summary>
     OAuthClient,
+
+    /// <summary>
+    /// Task X1: the identity of a script (module 28). It never has a key or secret of its own:
+    /// each run gets a short-lived token (<c>zvs_…</c>, kept on the run). Not listed in Settings →
+    /// Integrations; its role and scopes are those of the script's approved version.
+    /// </summary>
+    Script,
 }
 
 /// <summary>Whether an integration may call the API.</summary>

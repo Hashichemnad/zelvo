@@ -1,0 +1,45 @@
+{
+  "name": "@zelvo/sdk",
+  "version": "0.0.0-dev",
+  "description": "The TypeScript and JavaScript SDK of Zelvo's REST API (task X2): a Kiota client with sign-in by API key or OAuth client credentials, the tenant header, problem details as typed errors, ETags and If-Match, paging, rate-limit back-off, Standard Webhooks verification and an MCP client.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./generated": {
+      "types": "./dist/generated/zelvoApiClient.d.ts",
+      "import": "./dist/generated/zelvoApiClient.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\"",
+    "docs": "typedoc --out ../build/docs/typescript src/index.ts"
+  },
+  "dependencies": {
+    "@microsoft/kiota-abstractions": "1.0.0-preview.113",
+    "@microsoft/kiota-http-fetchlibrary": "1.0.0-preview.113",
+    "@microsoft/kiota-serialization-form": "1.0.0-preview.113",
+    "@microsoft/kiota-serialization-json": "1.0.0-preview.113",
+    "@microsoft/kiota-serialization-multipart": "1.0.0-preview.113",
+    "@microsoft/kiota-serialization-text": "1.0.0-preview.113"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typedoc": "0.28.20",
+    "typescript": "5.9.3"
+  }
+}

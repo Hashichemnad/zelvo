@@ -11,7 +11,7 @@ services. Backups: `backup-restore.md`.
 
 | Part | Where it comes from |
 | --- | --- |
-| Images `zelvo/api`, `worker`, `updater`, `web`, `keycloak`, `opensearch`, `postgres` | `release.yml`, release builds (below) |
+| Images `zelvo/api`, `worker`, `updater`, `script-runner` (X1), `web`, `keycloak`, `opensearch`, `postgres` | `release.yml`, release builds (below) |
 | Their cosign signatures and CycloneDX SBOM attestations | `release.yml`, job "sign" (environment `release`) |
 | The release manifest `release-manifest.json` and its signature `.sig` | `release.yml`, job "sign" |
 | The install bundle `zelvo-<tag>.tar` | `release.yml`, job "bundle" (`scripts/release/bundle.sh`) |
@@ -69,7 +69,7 @@ running such as `.next/cache`; `scripts/release/component.sh`), and is signed wi
 Installs keep the manifest next to their configuration (`release/`, or the chart's ConfigMap).
 At startup:
 
-- **api, worker, updater** (`ReleaseIntegrityCheck`) and **web** (`src/web/src/lib/release-integrity.ts`,
+- **api, worker, updater, script-runner** (`ReleaseIntegrityCheck`) and **web** (`src/web/src/lib/release-integrity.ts`,
   in `instrumentation.ts`) check the manifest's signature with the compiled-in public key and hash
   their own files. A release build with no manifest, a foreign one or changed files **refuses to
   start** with a critical log entry; development builds log a warning.

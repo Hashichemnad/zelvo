@@ -106,7 +106,29 @@ export interface ConnectorAction {
   operation: string | null;
 }
 
-export type WorkflowAction = AssignAction | NotifyAction | ApprovalAction | ConnectorAction;
+/** Task X1: run an approved script for the ticket; its outputs become an internal note and answers on the ticket's form. */
+export interface ScriptAction {
+  type: "script";
+  scriptId: string | null;
+  /** Input key → text with placeholders such as {{ticket.number}}. */
+  inputs: Record<string, string>;
+  note: boolean;
+  /** Output key → key of a field of the ticket's form. */
+  fields: Record<string, string>;
+}
+
+/** A script a rule can run (task X1), with the inputs and outputs of its approved version. */
+export interface ScriptChoice {
+  id: string;
+  key: string;
+  name: Bilingual;
+  active: boolean;
+  approved: boolean;
+  inputs: { key: string; label: { en: string | null; ar: string | null }; type: string; required: boolean }[];
+  outputs: { key: string; label: { en: string | null; ar: string | null }; type: string }[];
+}
+
+export type WorkflowAction = AssignAction | NotifyAction | ApprovalAction | ConnectorAction | ScriptAction;
 
 /** A REST connector and its operations, for the rule builder (task E7). */
 export interface RestConnectorOperations {
@@ -292,6 +314,8 @@ export function emptyAction(type: WorkflowAction["type"]): WorkflowAction {
       return { type, recipients: ["requester"], subject: { en: null, ar: null }, body: { en: null, ar: null }, email: true, channels: [] };
     case "connector":
       return { type, connectorId: null, operation: null };
+    case "script":
+      return { type, scriptId: null, inputs: {}, note: true, fields: {} };
     default:
       return { type: "approval", stage: "BeforeAssignment", levels: [emptyLevel()] };
   }

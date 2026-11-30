@@ -89,6 +89,10 @@ function useNamer(choices: WorkflowChoices) {
         const operation = connector?.operations.find((o) => o.key === a.operation);
         return t("diagram.connector", { connector: connector?.name ?? unknown, operation: operation ? textOf(operation.name, locale) : (a.operation ?? unknown) });
       }
+      case "script": {
+        const script = choices.scripts?.find((x) => x.id === a.scriptId);
+        return t("diagram.script", { script: script ? textOf(script.name, locale) : unknown });
+      }
     }
   };
 

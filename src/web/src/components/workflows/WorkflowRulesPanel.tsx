@@ -101,6 +101,7 @@ function ActionEditor({ action, index, rule, choices, onChange, onRemove }: {
             <option value="notify">{t("actionTypes.notify")}</option>
             {(approvalAllowed(rule.trigger, rule.recordType) || action.type === "approval") && <option value="approval">{t("actionTypes.approval")}</option>}
             {((choices.connectors?.length ?? 0) > 0 || action.type === "connector") && <option value="connector">{t("actionTypes.connector")}</option>}
+            {((choices.scripts?.length ?? 0) > 0 || action.type === "script") && <option value="script">{t("actionTypes.script")}</option>}
           </select>
         </div>
         <button type="button" className={smallButton} onClick={onRemove} aria-label={t("removeAction", { number: index + 1 })}>{t("remove")}</button>
@@ -147,6 +148,58 @@ function ActionEditor({ action, index, rule, choices, onChange, onRemove }: {
           <p className="text-sm text-ink-muted">{t("connectorHint")}</p>
         </div>
       )}
+      {action.type === "script" && (() => {
+        const script = (choices.scripts ?? []).find((x) => x.id === action.scriptId);
+        return (
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <label htmlFor={`${id}-script`} className="block text-sm">{t("script")}</label>
+              <select id={`${id}-script`} required className={inputClass} value={action.scriptId ?? ""}
+                onChange={(e) => onChange({ ...action, scriptId: e.target.value || null, inputs: {}, fields: {} })}>
+                <option value="">{t("chooseScript")}</option>
+                {(choices.scripts ?? []).filter((x) => x.active || x.id === action.scriptId).map((x) => (
+                  <option key={x.id} value={x.id}>{textOf(x.name, locale)}{x.approved ? "" : ` (${t("scriptNotApproved")})`}</option>
+                ))}
+              </select>
+            </div>
+            {script && script.inputs.length > 0 && (
+              <fieldset className="space-y-2" aria-describedby={`${id}-script-placeholders`}>
+                <legend className="text-sm font-semibold">{t("scriptInputs")}</legend>
+                <p id={`${id}-script-placeholders`} className="text-sm text-ink-muted">{t("scriptInputsHint", { examples: "{{ticket.number}}, {{ticket.title}}, {{requester.email}}" })}</p>
+                {script.inputs.map((input) => (
+                  <div key={input.key} className="space-y-1">
+                    <label htmlFor={`${id}-in-${input.key}`} className="block text-sm">{textOf(input.label, locale) || input.key}{input.required ? ` (${t("requiredInput")})` : ""}</label>
+                    <input id={`${id}-in-${input.key}`} dir="ltr" className={inputClass} value={action.inputs[input.key] ?? ""} maxLength={2000}
+                      onChange={(e) => onChange({ ...action, inputs: { ...action.inputs, [input.key]: e.target.value } })} />
+                  </div>
+                ))}
+              </fieldset>
+            )}
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={action.note} onChange={(e) => onChange({ ...action, note: e.target.checked })} />
+              {t("scriptNote")}
+            </label>
+            {script && script.outputs.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">{t("scriptFields")}</legend>
+                <p className="text-sm text-ink-muted">{t("scriptFieldsHint")}</p>
+                {script.outputs.map((output) => (
+                  <div key={output.key} className="space-y-1">
+                    <label htmlFor={`${id}-out-${output.key}`} className="block text-sm">{textOf(output.label, locale) || output.key}</label>
+                    <input id={`${id}-out-${output.key}`} dir="ltr" lang="en" className={inputClass} value={action.fields[output.key] ?? ""} maxLength={40}
+                      onChange={(e) => {
+                        const fields = { ...action.fields, [output.key]: e.target.value.trim() };
+                        if (!fields[output.key]) delete fields[output.key];
+                        onChange({ ...action, fields });
+                      }} />
+                  </div>
+                ))}
+              </fieldset>
+            )}
+            <p className="text-sm text-ink-muted">{t("scriptHint")}</p>
+          </div>
+        );
+      })()}
       {action.type === "notify" && (
         <div className="space-y-3">
           <RecipientsEditor recipients={action.recipients} choices={choices} onChange={(recipients) => onChange({ ...action, recipients })} />

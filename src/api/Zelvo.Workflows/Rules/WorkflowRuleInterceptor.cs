@@ -118,6 +118,15 @@ public sealed class WorkflowRuleInterceptor(ITenantContext tenantContext, Pendin
                                 });
                                 applied.Add("connector");
                                 break;
+                            case ScriptAction { ScriptId: { } scriptId } script:
+                                // Task X1: the script runs in the worker after the save, never inside it.
+                                db.ScriptRuns.Add(new Data.Scripts.ScriptRun
+                                {
+                                    TenantId = ticket.TenantId, ScriptId = scriptId, Trigger = Data.Scripts.ScriptRunTrigger.Workflow, TicketId = ticket.Id, RuleId = rule.Id,
+                                    Action = System.Text.Json.JsonSerializer.Serialize(script, RuleDocuments.Json), CreatedAt = now, NextAttemptAt = now,
+                                });
+                                applied.Add("script");
+                                break;
                         }
                     }
 

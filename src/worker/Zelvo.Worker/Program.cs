@@ -9,6 +9,7 @@ using Zelvo.Observability;
 using Zelvo.Search;
 using Zelvo.Secrets;
 using Zelvo.Connectors;
+using Zelvo.Scripts;
 using Zelvo.Tickets;
 using Zelvo.Worker;
 
@@ -47,6 +48,8 @@ builder.Services.AddZelvoNotificationJobs(builder.Configuration);
 // Email and chat (E2): reads mailboxes into tickets, sends replies from them, ends idle chats.
 builder.Services.AddZelvoChannelJobs(builder.Configuration);
 builder.Services.AddZelvoConnectorJobs(builder.Configuration);
+// Scripts (X1): runs queued workflow and scheduled runs in the script-runner service.
+builder.Services.AddZelvoScriptJobs(builder.Configuration);
 
 builder.Build().Run();
 

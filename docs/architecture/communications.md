@@ -15,6 +15,7 @@ Every address a tenant administrator gives Zelvo goes through `OutboundAddressPo
 | Mailboxes and mail providers (E2), messaging providers and SMS gateways (E3) | `Channels:Network:AllowedPrivateNetworks`, `Channels:Network:AllowInsecureHttp`; Teams answers only to `Channels:TeamsServiceHosts` | No |
 | Payment gateways (E8) | `Payments:AllowedPrivateNetworks`, `Payments:AllowInsecureHttp` | No |
 | Connectors: directories, CRMs, REST (E7) | `Connectors:Network:AllowedPrivateNetworks`, `Connectors:Network:AllowInsecureHttp`; LDAP hosts checked before connecting; REST calls kept on the base address's host and path | No |
+| Server-side scripts' `zelvo.http` (X1), made by the API | Only the hosts approved for the running script version, then `Scripts:Network:AllowedPrivateNetworks`, `Scripts:Network:AllowInsecureHttp`; no redirects | No |
 
 Development Compose allows plain HTTP and the private ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` for its local test services (mocks, GreenMail); installations leave both off and list only their own internal networks.
 
@@ -57,6 +58,8 @@ Development Compose allows plain HTTP and the private ranges `10.0.0.0/8`, `172.
 | Prometheus | Keycloak 9000, RabbitMQ 15692, Collector 8888 | HTTP scrape | **No** | None |
 | Grafana | Prometheus 9090, Tempo 3200, Loki 3100 | HTTP | **No** | None |
 | Updater | Docker Engine | Unix socket `/var/run/docker.sock` | n/a | File access (root on the host); listens on no port |
+| API, worker | Script runner (`script-runner`, X1) | HTTP 8080 on the internal `scripts` network | **No** | `ZELVO_SCRIPT_RUNNER_TOKEN` (Bearer, constant-time check) |
+| Script runner | API (`/api/v1/…` as the script, `/api/v1/script-runtime/…`) | HTTP 8080 on the internal `scripts` network (the runner's only network; Helm: egress policy to the API only) | **No** | A short-lived token per run (`zvs_…`, SHA-256 kept, valid only while the run runs) |
 | Updater | Compose services' health addresses | HTTP | **No** | None |
 | ClamAV (`freshclam`) | API private mirror `/_internal/clamav/…` (M1; not routed by the proxy) | HTTP 8080 | **No** (public definition files; ClamAV checks their Talos signature) | None |
 | API, worker | Vault or OpenBao Transit (when used) | HTTPS (`Secrets:Vault:Address`) | Yes, trusting `Secrets:Vault:CaFile` | Token file or AppRole |

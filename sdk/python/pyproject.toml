@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zelvo-sdk"
+version = "0.0.0.dev0"
+description = "The Python SDK of Zelvo's REST API (task X2): a Kiota client with sign-in by API key or OAuth client credentials, the tenant header, problem details as typed errors, ETags and If-Match, paging, rate-limit back-off, Standard Webhooks verification and an MCP client."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+  "microsoft-kiota-bundle==1.18.0",
+  "httpx>=0.28,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zelvo_sdk = ["py.typed"]

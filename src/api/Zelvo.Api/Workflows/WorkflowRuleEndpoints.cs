@@ -275,7 +275,8 @@ internal static class WorkflowRuleEndpoints
     /// The rule of <paramref name="request"/> checked as the builder checks it, or its problems.
     /// Task K3 checks the rules of imported app packages with it too.
     /// </summary>
-    internal static async Task<(ParsedRule? Rule, List<FormProblem> Problems)> CheckAsync(WorkflowRuleInput request, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<(ParsedRule? Rule, List<FormProblem> Problems)> CheckAsync(WorkflowRuleInput request, ZelvoDbContext db, CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>>? pendingScripts = null)
     {
         var problems = new List<FormProblem>();
         var name = DirectoryProblems.Clean(request.Name!);
@@ -356,6 +357,20 @@ internal static class WorkflowRuleEndpoints
                     }
 
                     break;
+                case ScriptAction script:
+                    if (script.ScriptId is null)
+                    {
+                        problems.Add(new($"{at}.scriptId", "script-required", "Choose the script to run."));
+                    }
+
+                    if (script.Inputs.Count > ScriptAction.MaxEntries || script.Fields.Count > ScriptAction.MaxEntries
+                        || script.Inputs.Any(i => i.Value is null || i.Value.Length > 2_000)
+                        || script.Fields.Any(f => !Zelvo.Scripts.ScriptDocuments.FieldKey().IsMatch(f.Key) || f.Value is null || !Zelvo.Scripts.ScriptDocuments.FieldKey().IsMatch(f.Value)))
+                    {
+                        problems.Add(new($"{at}.inputs", "script-action-invalid", $"Up to {ScriptAction.MaxEntries} inputs (text of at most 2,000 characters) and form fields (keys)."));
+                    }
+
+                    break;
                 case ApprovalAction approval:
                     if (request.RecordType is not (TicketType.ServiceRequest or TicketType.Custom) || trigger != WorkflowTrigger.TicketCreated)
                     {
@@ -378,7 +393,7 @@ internal static class WorkflowRuleEndpoints
         if (problems.Count == 0)
         {
             await WorkflowReferences.CheckConditionsAsync(db, conditions, "conditions", problems, cancellationToken);
-            await WorkflowReferences.CheckActionsAsync(db, actions, "actions", problems, cancellationToken);
+            await WorkflowReferences.CheckActionsAsync(db, actions, "actions", problems, cancellationToken, pendingScripts);
         }
 
         if (problems.Count > 0)
@@ -421,6 +436,7 @@ internal static class WorkflowRuleEndpoints
         AssignAction => "assign",
         NotifyAction => "notify",
         ConnectorAction => "connector",
+        ScriptAction => "script",
         _ => "approval",
     };
 

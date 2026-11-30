@@ -97,7 +97,7 @@ const pages: Record<Persona, Target[]> = {
   admin: ["/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
     "/settings/ai", "/settings/ai/features", "/settings/ai/log", "/settings/ai/mcp", "/settings/ai/mcp-servers", "/settings/ai/prices",
     "/settings/ai/usage", "/settings/assignment", "/settings/attachments", "/settings/branding", "/settings/business-calendars",
-    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
+    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
     "/settings/customer-voice", "/settings/departments", "/settings/field-sets", "/settings/forms", "/settings/groups",
     "/settings/import-export", "/settings/incidents", "/settings/integrations", "/settings/integrations/log",
     "/settings/integrations/webhooks", "/settings/knowledge", "/settings/language", "/settings/license", "/settings/locations",
@@ -119,6 +119,8 @@ const pages: Record<Persona, Target[]> = {
     { from: "/privacy-requests", link: /\/privacy-requests\/[0-9a-f-]{36}$/, name: "/privacy-requests/[id]" },
     // Task K3: an imported app package's review (the demo installs its HR app without an import, so only when one exists).
     { from: "/settings/apps", link: /\/settings\/apps\/imports\/[0-9a-f-]{36}$/, name: "/settings/apps/imports/[id]", optional: true },
+    // Task X1: the demo script's page.
+    { from: "/settings/scripts", link: /\/settings\/scripts\/[0-9a-f-]{36}$/, name: "/settings/scripts/[id]" },
     { from: "/payments", link: /\/payments\/[0-9a-f-]{36}\/receipt$/, name: "/payments/[id]/receipt", optional: true }],
   executive: ["/reports", "/reports/volumes", "/reports/backlog", "/reports/sla", "/reports/happiness", "/customer-voice/report"],
 };
@@ -338,7 +340,7 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
     { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
     { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
   admin: ["/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
-    "/settings/data-lists", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
+    "/settings/data-lists", "/settings/scripts", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
 };
 
 test.describe("on a phone", () => {

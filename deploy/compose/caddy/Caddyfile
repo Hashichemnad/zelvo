@@ -57,7 +57,8 @@
 	# default are named with the X-Zelvo-Tenant header. Provider webhooks stay under
 	# /hooks/<tenant>/..., where the proxy names the tenant, so /api/v1/hooks is not routed.
 	handle /api/v1/* {
-		@api_hooks path /api/v1/hooks /api/v1/hooks/*
+		# Task X1: the script runner's own endpoints are for the internal network only.
+		@api_hooks path /api/v1/hooks /api/v1/hooks/* /api/v1/script-runtime /api/v1/script-runtime/*
 		respond @api_hooks 404
 		reverse_proxy api:8080 {
 			# Streamable HTTP (MCP) and Server-Sent Events go out as they come.

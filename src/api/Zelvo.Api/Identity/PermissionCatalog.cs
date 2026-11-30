@@ -324,6 +324,15 @@ internal static class Permissions
 
     /// <summary>Task P3 (module 25): Settings → Experience targets, the XLAs shown beside SLAs (tenant administrators).</summary>
     public const string XlaManage = "xla.manage";
+
+    /// <summary>
+    /// Task X1 (module 28): Settings → Scripts: write scripts and their drafts, their access (role,
+    /// scopes, approved hosts) and secrets, schedules, test runs and "Run now", and see their runs.
+    /// </summary>
+    public const string ScriptsManage = "scripts.manage";
+
+    /// <summary>Task X1 (decision 3): approve a script version written by someone else (four-eyes rule).</summary>
+    public const string ScriptsApprove = "scripts.approve";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -437,6 +446,8 @@ internal static class PermissionCatalog
         Permissions.ImprovementManage,
         Permissions.SurveysManage,
         Permissions.XlaManage,
+        Permissions.ScriptsManage,
+        Permissions.ScriptsApprove,
     ];
 
     /// <summary>
@@ -498,6 +509,10 @@ internal static class PermissionCatalog
         // Task P3, for the product owner's approval: a survey's wording and audience reach people's
         // mailboxes and phones, like notification templates.
         Permissions.SurveysManage,
+        // Task X1, for the product owner's approval: scripts run code with identities of their own
+        // and reach outside hosts; writing and approving them stays with people.
+        Permissions.ScriptsManage,
+        Permissions.ScriptsApprove,
     };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
@@ -614,6 +629,7 @@ internal static class PermissionCatalog
         Permissions.EventsRead or Permissions.EventsWrite or Permissions.EventsManage => Zelvo.Licensing.LicensedModules.EventManagement,
         Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
             => Zelvo.Licensing.LicensedModules.ContinualImprovement,
+        Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

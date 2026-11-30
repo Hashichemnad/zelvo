@@ -96,7 +96,8 @@ internal static partial class ApiClientEndpoints
         [AsParameters] PageQuery page, [AsParameters] ApiClientListQuery filter, ZelvoDbContext db,
         ITenantContext tenant, IOptions<IdentityOptions> identity, CancellationToken cancellationToken)
     {
-        var query = db.ApiClients.AsNoTracking();
+        // Task X1: scripts' identities are managed with their scripts, not here.
+        var query = db.ApiClients.AsNoTracking().Where(c => c.Kind != ApiClientKind.Script);
         if (filter.Status is { } status)
         {
             query = query.Where(c => c.Status == status);
@@ -114,7 +115,7 @@ internal static partial class ApiClientEndpoints
     internal static async Task<IResult> GetAsync(
         Guid id, ZelvoDbContext db, ITenantContext tenant, IOptions<IdentityOptions> identity, CancellationToken cancellationToken)
     {
-        var client = await db.ApiClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var client = await db.ApiClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id && c.Kind != ApiClientKind.Script, cancellationToken);
         return client is null
             ? NotFound()
             : TypedResults.Ok(ApiClientResponse.From(client, await RoleKeysAsync(db, cancellationToken), TokenUrl(identity.Value, tenant.Slug!)));
@@ -186,7 +187,7 @@ internal static partial class ApiClientEndpoints
         Guid id, UpdateApiClientRequest request, ZelvoDbContext db, ITenantContext tenant, IOptions<IdentityOptions> identity,
         CancellationToken cancellationToken)
     {
-        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id && c.Kind != ApiClientKind.Script, cancellationToken);
         if (client is null)
         {
             return NotFound();
@@ -248,7 +249,7 @@ internal static partial class ApiClientEndpoints
         Guid id, ZelvoDbContext db, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> identity,
         IAuditLog audit, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id && c.Kind != ApiClientKind.Script, cancellationToken);
         if (client is null)
         {
             return NotFound();
@@ -283,7 +284,7 @@ internal static partial class ApiClientEndpoints
         Guid id, ZelvoDbContext db, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> identity,
         IAuditLog audit, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var client = await db.ApiClients.SingleOrDefaultAsync(c => c.Id == id && c.Kind != ApiClientKind.Script, cancellationToken);
         if (client is null)
         {
             return NotFound();

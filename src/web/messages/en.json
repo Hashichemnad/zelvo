@@ -414,6 +414,10 @@
       "eventRules": {
         "title": "Event rules",
         "description": "What alerts from monitoring tools raise, and how related alerts are grouped."
+      },
+      "scripts": {
+        "title": "Scripts",
+        "description": "Sandboxed server-side scripts: code, access, approval, test runs, secrets and schedules."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -692,7 +696,9 @@
         "xla_manage": "Set the experience targets (XLAs)",
         "events_read": "See the event console and the alerts of incidents",
         "events_write": "Send alerts through the events API",
-        "events_manage": "Set up event rules and the grouping of alerts"
+        "events_manage": "Set up event rules and the grouping of alerts",
+        "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
+        "scripts_approve": "Approve script versions written by others"
       },
       "events": {
         "user_created": "A user was created",
@@ -1883,7 +1889,15 @@
       "module-not-licensed": "The license does not include this module.",
       "survey-answered": "You already answered this survey.",
       "survey-closed": "This survey can no longer be answered.",
-      "form-changed": "The survey was changed. Load it again."
+      "form-changed": "The survey was changed. Load it again.",
+      "four-eyes": "Someone other than the version's author approves it.",
+      "script-invalid": "The draft has problems; fix them first.",
+      "script-rate-limited": "The organisation's scripts reached their runs a minute; try again shortly.",
+      "script-inactive": "The script is switched off.",
+      "no-approved-version": "The script has no approved version yet.",
+      "key-taken": "Another one already has this key.",
+      "too-many-scripts": "The organisation has the most scripts allowed.",
+      "too-many-secrets": "The script has the most secrets allowed."
     },
     "languages": {
       "en": "English",
@@ -2102,7 +2116,8 @@
         "improvement": "Continual improvement",
         "surveys": "Experience surveys",
         "xla": "Experience targets",
-        "events": "Event management"
+        "events": "Event management",
+        "scripts": "Scripts"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2184,7 +2199,9 @@
       "xla_manage": "Set the experience targets (XLAs)",
       "events_read": "See the event console, acknowledge alert groups and see the alerts of incidents",
       "events_write": "Send alerts through the events API (monitoring integrations)",
-      "events_manage": "Set up event rules and the grouping of alerts"
+      "events_manage": "Set up event rules and the grouping of alerts",
+      "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
+      "scripts_approve": "Approve script versions written by others"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -5347,7 +5364,8 @@
       "assign": "Assign",
       "notify": "Notify",
       "approval": "Ask for approval",
-      "connector": "Call a connector"
+      "connector": "Call a connector",
+      "script": "Run a script"
     },
     "removeAction": "Remove action {number}",
     "method": "How",
@@ -5487,7 +5505,8 @@
       "stops": "Later rules are not tried.",
       "answerField": "Form answer \"{key}\"",
       "namedPerson": "A named person",
-      "unknownItem": "(no longer exists)"
+      "unknownItem": "(no longer exists)",
+      "script": "run the script {script}"
     },
     "customRecordType": "Custom record type",
     "anyCustomRecordType": "Every custom record type",
@@ -5496,7 +5515,17 @@
     "approverPermissions": {
       "changes_manage": "Change managers",
       "changes_approve": "Change advisory board members"
-    }
+    },
+    "script": "Script",
+    "chooseScript": "Choose a script",
+    "scriptNotApproved": "not approved yet",
+    "scriptInputs": "Inputs",
+    "scriptInputsHint": "Text with placeholders such as {examples}.",
+    "requiredInput": "required",
+    "scriptNote": "Write the outputs as an internal note",
+    "scriptFields": "Fill answers on the ticket's form",
+    "scriptFieldsHint": "For each output, the key of the form field it fills (optional). Fields with personal data are never filled.",
+    "scriptHint": "The script runs in the background after the change is saved, with retries; its run is in Settings → Scripts."
   },
   "approvals": {
     "title": "My approvals",
@@ -6747,7 +6776,8 @@
       "m20-workflow-automation": "Workflow automation and the app builder",
       "m21-wellbeing": "Agent wellbeing",
       "m25-continual-improvement": "Continual improvement and customer voice insights",
-      "m22-event-management": "Event management"
+      "m22-event-management": "Event management",
+      "m28-developer-extensions": "Developer extensions (scripts)"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -9671,5 +9701,161 @@
       "noWindows": "No maintenance windows.",
       "back": "Event console"
     }
+  },
+  "scripts": {
+    "noAccess": "You need the permission to manage scripts to see this page.",
+    "intro": "Scripts are small JavaScript programs for logic the no-code builders cannot express. Each script acts as its own integration identity, reaches other systems only on the hosts you approve for it, and runs only once someone other than its author approves its version. Test runs change nothing.",
+    "back": "Back to scripts",
+    "listTitle": "Scripts",
+    "none": "No scripts yet.",
+    "name": "Name",
+    "description": "Description",
+    "state": "State",
+    "schedule": "Schedule",
+    "lastRun": "Last run",
+    "never": "Never",
+    "active": "On",
+    "inactive": "Off",
+    "approvedVersion": "Version {number} approved",
+    "notApproved": "No approved version yet",
+    "draftVersion": "Draft version {number}",
+    "scheduleKinds": {
+      "None": "Not scheduled",
+      "Minutes": "Every few minutes",
+      "Daily": "Daily",
+      "Weekly": "Weekly",
+      "Monthly": "Monthly"
+    },
+    "nextRun": "Next run {at}",
+    "newTitle": "New script",
+    "newIntro": "Give the script a key and a name and choose the role it acts with. You then write its code as a draft; nothing runs until a version is approved.",
+    "key": "Key",
+    "keyHelp": "Lower-case letters, digits and hyphens, starting with a letter. It never changes.",
+    "role": "Role it acts with",
+    "roleHelp": "The script calls Zelvo's API with this role, narrowed by the scopes you choose. It can never manage users, roles, sign-in, integrations or scripts.",
+    "problems": {
+      "key": "Give a key of lower-case letters, digits and hyphens.",
+      "name": "Give a name in English or Arabic.",
+      "role": "Choose a role.",
+      "hosts": "List exact host names only, one per line (no wildcards, addresses or paths).",
+      "fields": "Each input and output needs a different key: a letter, then letters and digits.",
+      "timeout": "Choose a time limit within the allowed range.",
+      "testInput": "The test input must be a JSON object.",
+      "runInput": "The input must be a JSON object.",
+      "scheduleInput": "The schedule's input must be a JSON object.",
+      "secret": "Give a secret name (a letter, then letters, digits and underscores) and a value."
+    },
+    "create": "Create script",
+    "settingsTitle": "Script settings",
+    "selfApproval": "Authors may approve their own versions",
+    "selfApprovalHelp": "Off by default: someone other than the author approves each version. Turn it on only when your organisation has a single administrator.",
+    "runsPerMinute": "Runs a minute (all scripts together)",
+    "saveSettings": "Save settings",
+    "settingsNeedApprove": "Only people who approve scripts can change these settings.",
+    "noFields": "None.",
+    "fieldKey": "Key",
+    "fieldType": "Type",
+    "fieldTypes": {
+      "Text": "Text",
+      "Number": "Number",
+      "Boolean": "Yes or no",
+      "Json": "JSON"
+    },
+    "labelEnglish": "Label in English",
+    "labelArabic": "Label in Arabic",
+    "required": "Required",
+    "removeField": "Remove {key}",
+    "addField": "Add",
+    "runStatus": {
+      "Queued": "Waiting",
+      "Running": "Running",
+      "Succeeded": "Succeeded",
+      "Failed": "Failed"
+    },
+    "runFacts": "{trigger}, {duration} ms, {calls} calls to Zelvo or other systems.",
+    "dryRunNote": "Test run: changes were refused.",
+    "triggers": {
+      "Test": "Test run",
+      "Manual": "Run now",
+      "Workflow": "Workflow rule",
+      "Schedule": "Schedule",
+      "Action": "Action"
+    },
+    "output": "Output",
+    "log": "Log",
+    "logEmpty": "The script wrote nothing to its log.",
+    "details": "Details",
+    "fromApp": "Installed with an app package",
+    "saveDetails": "Save details",
+    "deactivate": "Switch off",
+    "activate": "Switch on",
+    "currentTitle": "Approved version {number}",
+    "approvedBy": "Approved by {name} on {at}.",
+    "approvedWithPackage": "Approved with the app package that installed it.",
+    "actsAs": "Acts as",
+    "noScopes": "no scopes",
+    "hosts": "Approved hosts",
+    "noHosts": "none",
+    "runInput": "Input",
+    "runHelp": "Runs the approved version now; its changes are made. Give the input as a JSON object.",
+    "runNow": "Run now",
+    "draftTitle": "Draft version {number}",
+    "newDraftTitle": "New draft",
+    "draftBy": "Last changed by {name} on {at}.",
+    "newDraftIntro": "There is no draft. Saving this form makes a new draft version from the approved one.",
+    "code": "Code",
+    "codeHelp": "JavaScript: define function run(input) and return an object; the zelvo object reaches the API, approved hosts, secrets and the log.",
+    "typesLink": "Download the TypeScript definitions",
+    "inputs": "Inputs",
+    "outputs": "Outputs",
+    "hostsHelp": "Hosts zelvo.http may call, one per line, at most {max}, for example directory.example.ae.",
+    "timeout": "Time limit (seconds)",
+    "timeoutHelp": "1 to {max} seconds; the run stops when it is reached.",
+    "scopes": "Scopes",
+    "scopesHelp": "The role's permissions the script may use. Choose only what it needs.",
+    "roleHasNoScopes": "This role has no permissions a script may use.",
+    "saveDraft": "Save draft",
+    "discardDraft": "Discard draft",
+    "approvalTitle": "Approval",
+    "approve": "Approve this version",
+    "fourEyes": "Someone other than the author and last editor of this version approves it.",
+    "needsApprover": "A person who approves scripts approves this version before it runs.",
+    "testTitle": "Test run",
+    "testIntro": "Runs the draft (or the approved version when there is no draft) against sample input. The API refuses every change the script tries, and other systems can only be read.",
+    "testInput": "Sample input (JSON)",
+    "testRun": "Run test",
+    "scheduleKind": "Runs",
+    "every": "Every (minutes)",
+    "time": "At",
+    "weekday": "Day of the week",
+    "monthDay": "Day of the month",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "scheduleInput": "Input of scheduled runs (JSON)",
+    "saveSchedule": "Save schedule",
+    "secrets": "Secrets",
+    "secretsIntro": "Values such as API tokens the script reads with zelvo.secrets.get(name). They are encrypted and never shown again.",
+    "noSecrets": "No secrets.",
+    "setAt": "set {at}",
+    "removeSecret": "Remove {name}",
+    "secretName": "Name",
+    "secretValue": "Value",
+    "setSecret": "Set secret",
+    "runs": "Runs",
+    "runsIntro": "Kept 30 days, with personal data masked.",
+    "refreshRuns": "Refresh",
+    "showRuns": "Show runs",
+    "noRuns": "No runs yet.",
+    "when": "When",
+    "trigger": "Started by",
+    "show": "Details",
+    "showRun": "Show the run of {when}"
   }
 }
