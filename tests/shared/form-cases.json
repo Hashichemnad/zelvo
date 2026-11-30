@@ -129,6 +129,26 @@
         { "answers": { "service": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" }, "expected": { "details": [true, false, false] } },
         { "answers": { "servers": ["0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "6F1C2A8E-3B4D-4E5F-9A0B-1C2D3E4F5A6B"] }, "expected": { "details": [true, true, false] } }
       ]
+    },
+    {
+      "name": "survey scales (task P3): ask why when the score is below 7",
+      "fields": [
+        { "key": "score", "type": "Score", "label": { "en": "How likely are you to recommend us?" } },
+        { "key": "effort", "type": "Effort", "label": { "en": "How hard was it?" } },
+        {
+          "key": "why", "type": "Text", "label": { "en": "What could we do better?" },
+          "rules": [
+            { "action": "Show", "match": "Any", "conditions": [{ "field": "score", "operator": "LessThan", "value": "7" }, { "field": "effort", "operator": "GreaterThan", "value": "3" }] },
+            { "action": "Require", "match": "All", "conditions": [{ "field": "score", "operator": "LessThan", "value": "7" }] }
+          ]
+        }
+      ],
+      "cases": [
+        { "answers": {}, "expected": { "why": [false, false, false] } },
+        { "answers": { "score": 9 }, "expected": { "why": [false, false, false] } },
+        { "answers": { "score": 3 }, "expected": { "why": [true, true, false] } },
+        { "answers": { "score": 10, "effort": 5 }, "expected": { "why": [true, false, false] } }
+      ]
     }
   ]
 }

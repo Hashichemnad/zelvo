@@ -60,6 +60,20 @@ public sealed class FormEngineTests
     private static readonly FieldOption[] Sizes = [new("24", new("24 inch", "24 بوصة")), new("27", new("27 inch", "27 بوصة"))];
 
     [Fact]
+    public void Survey_scales_take_whole_numbers_of_their_range()
+    {
+        // Task P3: 0–10 scores and 1–5 effort.
+        IReadOnlyList<FormField> fields = [Field("score", FieldType.Score), Field("effort", FieldType.Effort)];
+        var ok = FormAnswers.Check(fields, new JsonObject { ["score"] = 0, ["effort"] = "5" }, []);
+        Assert.Empty(ok.Errors);
+        Assert.Equal((0, 5), (ok.Answers["score"]!.GetValue<int>(), ok.Answers["effort"]!.GetValue<int>()));
+        foreach (var wrong in new JsonObject[] { new() { ["score"] = 11 }, new() { ["score"] = 7.5 }, new() { ["effort"] = 0 }, new() { ["effort"] = "x" } })
+        {
+            Assert.Contains(FormAnswers.Check(fields, wrong, []).Errors, e => e.Code == "scale");
+        }
+    }
+
+    [Fact]
     public void Answers_are_checked_cleaned_and_personal_data_kept_apart()
     {
         IReadOnlyList<FormField> fields =

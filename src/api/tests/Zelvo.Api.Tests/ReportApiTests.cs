@@ -201,8 +201,9 @@ public sealed class ReportApiTests(DatabaseFixture database) : IAsyncDisposable
         var renderer = new RecordingRenderer();
         var job = new DocumentExportJob(Factory.Services.GetRequiredService<IServiceScopeFactory>(), renderer, new PdfOptions(),
             NullLogger<DocumentExportJob>.Instance, TimeProvider.System);
-        Assert.Equal(1, await job.RunOnceAsync(Ct));
-        var html = renderer.Html.Single();
+        Assert.True(await job.RunOnceAsync(Ct) >= 1);
+        // The job serves every tenant, so other tests' exports may be made in the same run.
+        var html = renderer.Html.Single(h => h.Contains("الالتزام باتفاقيات مستوى الخدمة", StringComparison.Ordinal));
         Assert.Contains("dir=\"rtl\"", html, StringComparison.Ordinal);
         Assert.Contains("الالتزام باتفاقيات مستوى الخدمة", html, StringComparison.Ordinal);
         Assert.Contains("بتقنية زيلفو", html, StringComparison.Ordinal);

@@ -16,7 +16,9 @@ export type FieldType =
   | "Signature"
   | "Table"
   | "RichText"
-  | "ConfigurationItem";
+  | "ConfigurationItem"
+  | "Score"
+  | "Effort";
 
 export const fieldTypes: readonly FieldType[] = [
   "Text",
@@ -33,7 +35,15 @@ export const fieldTypes: readonly FieldType[] = [
   "RichText",
   // Task G1: a configuration item of the CMDB (module 18), or several.
   "ConfigurationItem",
+  // Task P3: survey scales, 0–10 and 1–5 (module 25).
+  "Score",
+  "Effort",
 ];
+
+/** Task P3: the lowest and highest answer of a survey scale (the server's FormDefinitionCheck.ScaleOf). */
+export function scaleOf(type: "Score" | "Effort"): [number, number] {
+  return type === "Effort" ? [1, 5] : [0, 10];
+}
 
 /** Types a table column can have. */
 export const columnTypes: readonly FieldType[] = ["Text", "Number", "Date", "Dropdown", "Checkbox"];
@@ -193,6 +203,8 @@ export interface FormSummary {
   elementCount: number;
   usedBy: FormBindingRef[];
   updatedAt: string;
+  /** Task P3: a ticket form or a survey form (never bound to tickets). */
+  kind?: "Ticket" | "Survey";
 }
 
 export interface FormDetail extends Omit<FormSummary, "elementCount"> {

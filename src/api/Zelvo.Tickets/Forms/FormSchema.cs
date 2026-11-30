@@ -51,6 +51,12 @@ public enum FieldType
     /// the classes. Picked items are linked to the ticket.
     /// </summary>
     ConfigurationItem,
+
+    /// <summary>Task P3 (module 25): a whole number on a 0–10 scale (how likely, how satisfied), for surveys.</summary>
+    Score,
+
+    /// <summary>Task P3 (module 25): a whole number on a 1–5 effort scale (1 very easy, 5 very hard), for surveys.</summary>
+    Effort,
 }
 
 /// <summary>Formats a text field can be checked against.</summary>

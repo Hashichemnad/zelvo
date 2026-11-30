@@ -192,6 +192,7 @@
     "wellbeing.kind.NewAssignments": "new assignments per day",
     "wellbeing.kind.AfterHours": "hours of after-hours work in the last 7 days",
     "wellbeing.kind.Difficult": "share of angry or escalated tickets (%)",
+    "push.title.survey.invited": "A short survey for you",
     "monitoring.related": "A related alert joined this incident",
     "monitoring.flapping": "The alert fired again soon after clearing (flapping, {count} times)",
     "monitoring.group-cleared": "Every alert of the group cleared",
@@ -605,6 +606,12 @@
       "body": "Dear {{recipient.name}},\n\nThe {{wellbeing.kind}} of {{wellbeing.agent}} in {{wellbeing.group}} is {{wellbeing.value}}, above the group's threshold of {{wellbeing.threshold}}.\n\nThis alert is meant to help balance work before anyone is overloaded; it is not a rating. The team lead can see suggested reassignments on the wellbeing dashboard, and the agent can see their own figures under Account → My workload.\n\nKind regards,\n{{tenant.name}}",
       "action": "Open workload"
     },
+    "survey.invited": {
+      "subject": "A short survey: {{survey.name}}",
+      "inApp": "Please tell us about your experience: {{survey.name}}.",
+      "body": "Dear {{recipient.name}},\n\nWe would value a few minutes of your time to answer the survey “{{survey.name}}”. Your answers help us improve our services.\n\nThe survey page says whether your answers are anonymous and how they are used.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Answer the survey"
+    },
     "alert.group-opened": {
       "subject": "{{alert.severity}} alert: {{alert.title}}",
       "inApp": "A new {{alert.severity}} alert from {{alert.source}}: {{alert.title}} ({{alert.item}}).",
@@ -632,6 +639,7 @@
     "knownError.title": "Users cannot sign in to the HR portal after the password change",
     "wellbeing.agent": "Omar Al Hashimi",
     "wellbeing.group": "IT service desk",
+    "survey.name": "How was our service?",
     "alert.title": "Disk space low on web01",
     "alert.source": "Prometheus",
     "alert.item": "CI-000042 web01"

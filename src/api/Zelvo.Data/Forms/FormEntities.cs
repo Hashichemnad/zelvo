@@ -18,6 +18,16 @@ public enum FormState
     Retired,
 }
 
+/// <summary>What a form is for (task P3).</summary>
+public enum FormKind
+{
+    /// <summary>Tickets: bound to record types and categories, used by services.</summary>
+    Ticket,
+
+    /// <summary>An experience survey (module 25, task P3): answered without a ticket, never bound or used by services.</summary>
+    Survey,
+}
+
 /// <summary>
 /// A form built in Settings → Forms (module 2): fields, rules and field sets. Admins edit the
 /// <see cref="DraftSchema"/>; publishing freezes it as a <see cref="FormVersion"/>, which is what
@@ -54,6 +64,9 @@ public sealed class Form : ITenantOwned, IAuditedEntity
 
     /// <summary>Lifecycle state.</summary>
     public FormState State { get; set; } = FormState.Draft;
+
+    /// <summary>Task P3: a ticket form or a survey; never changes.</summary>
+    public FormKind Kind { get; init; } = FormKind.Ticket;
 
     /// <summary>The fields being edited, as JSON (see <c>Zelvo.Tickets.Forms.FormSchema</c>).</summary>
     [AuditLengthOnly]

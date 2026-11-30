@@ -53,7 +53,7 @@ const pages: Record<Persona, Target[]> = {
   visitor: ["", "/help", "/catalog", "/contact", "/track", "/status", "/privacy", "/sign-in-problem", "/no-such-page", "/offline", "/account-setup", "/teams/tab",
     { from: "/help", link: /\/help\/articles\/[0-9a-f-]{36}$/, name: "/help/articles/[id]" },
     { from: "/catalog", link: /\/catalog\/[0-9a-f-]{36}$/, name: "/catalog/[id]" }],
-  requester: ["", "/account", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/records/leave/new", "/account/privacy", "/account/security", "/my-tickets", "/my-assets", "/my-incidents", "/my-incidents/new", "/my-requests", "/my-voice",
+  requester: ["", "/account", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/records/leave/new", "/account/privacy", "/account/security", "/my-tickets", "/my-assets", "/my-incidents", "/my-incidents/new", "/my-requests", "/my-voice", "/surveys",
     "/notifications", "/catalog", "/contact",
     { from: "/my-incidents", link: /\/my-incidents\/[0-9a-f-]{36}$/, name: "/my-incidents/[id]" },
     { from: "/my-requests", link: /\/my-requests\/[0-9a-f-]{36}$/, name: "/my-requests/[id]" },
@@ -86,7 +86,11 @@ const pages: Record<Persona, Target[]> = {
   // Task K4: the team lead's wellbeing dashboard of the groups they lead.
   lead: ["/knowledge/review", "/reports", "/reports/agents", "/settings/canned-responses", "/problems/suggestions", "/wellbeing",
     // Task H4: the change advisory board and its planned meeting (the team lead chairs it).
-    "/changes/board", { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" }],
+    "/changes/board", { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
+    // Task P2: the improvement register, customer voice themes and the improvement dashboard (team leads keep the register).
+    "/improvement", "/improvement/new", "/improvement/themes", "/reports/improvement",
+    { from: "/improvement", link: /\/improvement\/[0-9a-f-]{36}$/, name: "/improvement/[id]" },
+    { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
   // Detail pages marked optional depend on sample data the demo may not have at that moment
   // (an approval waiting for this approver, a webhook, a paid receipt); they are listed as skipped.
   approver: ["/approvals", { from: "/approvals", link: /\/approvals\/[0-9a-f-]{36}$/, name: "/approvals/[id]", optional: true }],
@@ -100,7 +104,10 @@ const pages: Record<Persona, Target[]> = {
     "/settings/mailboxes", "/settings/messaging", "/settings/monitoring", "/settings/notifications",
     "/settings/notifications/deliveries", "/settings/payments", "/settings/privacy", "/settings/reports", "/settings/roles",
     "/settings/search", "/settings/sign-in", "/settings/sign-in/uae-pass", "/settings/sign-in/passkeys", "/settings/skills", "/settings/sla-policies",
-    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing",
+    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement",
+    // Task P3: surveys (with the demo's resolution survey and its results), experience targets and the experience dashboard.
+    "/settings/surveys", "/settings/experience-targets", "/reports/experience",
+    { from: "/settings/surveys", link: /\/settings\/surveys\/[0-9a-f-]{36}$/, name: "/settings/surveys/[id]" },
     { from: "/settings/users", link: /\/settings\/users\/[0-9a-f-]{36}$/, name: "/settings/users/[id]" },
     { from: "/settings/roles", link: /\/settings\/roles\/[a-z0-9-]+$/, name: "/settings/roles/[key]" },
     { from: "/settings/groups", link: /\/settings\/groups\/[0-9a-f-]{36}$/, name: "/settings/groups/[id]" },
@@ -327,9 +334,10 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
     { from: "/assets", link: /\/assets\/[0-9a-f-]{36}$/, name: "/assets/[id]" },
     { from: "/problems", link: /\/problems\/[0-9a-f-]{36}$/, name: "/problems/[id]" },
     { from: "/changes", link: /\/changes\/[0-9a-f-]{36}$/, name: "/changes/[id]" }],
-  lead: ["/wellbeing", "/problems/suggestions", "/changes/board",
-    { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" }],
-  admin: ["/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
+  lead: ["/wellbeing", "/problems/suggestions", "/changes/board", "/improvement", "/improvement/themes",
+    { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
+    { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
+  admin: ["/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
     "/settings/data-lists", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
 };
 

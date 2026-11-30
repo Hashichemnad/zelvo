@@ -81,3 +81,7 @@ Refused: erasing yourself (`erase-self`), the last active tenant administrator (
 ## Agent wellbeing (task K4)
 
 The wellbeing figures and alerts of a person (module 21) are part of their copy of their data (`personal-data.json`, `wellbeing`) and are removed when the person is erased. They are kept 90 days and removed when wellbeing is turned off, independently of the retention periods above. See `wellbeing.md` and `docs/security/wellbeing-dpia.md`.
+
+## Survey answers (task P3)
+
+Anonymous survey answers hold no person, invitation or ticket, only the record type, service, group and day. Erasure deletes a person's survey invitations and empties their named answers (person, ticket and written answers removed, scores kept); the copy of a person's data lists their named survey answers. See `continual-improvement.md`.

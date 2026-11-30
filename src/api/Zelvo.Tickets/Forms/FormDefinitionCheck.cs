@@ -40,6 +40,9 @@ public static partial class FormDefinitionCheck
     public const int MaxPatternLength = 500;
 
     /// <summary>Longest text answer (single line, several lines, rich text).</summary>
+    /// <summary>Task P3: the lowest and highest answer of a survey scale.</summary>
+    public static (int Low, int High) ScaleOf(FieldType type) => type == FieldType.Effort ? (1, 5) : (0, 10);
+
     public static int MaxTextLength(FormField field) => field.Type == FieldType.RichText ? 20_000 : field.Multiline ? 10_000 : 2_000;
 
     private static readonly FieldType[] ColumnTypes = [FieldType.Text, FieldType.Number, FieldType.Date, FieldType.Dropdown, FieldType.Checkbox];
@@ -375,6 +378,8 @@ public static partial class FormDefinitionCheck
             var fits = other.Type switch
             {
                 FieldType.Number => decimal.TryParse(condition.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
+                FieldType.Score or FieldType.Effort => int.TryParse(condition.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var scale)
+                    && scale >= ScaleOf(other.Type).Low && scale <= ScaleOf(other.Type).High,
                 FieldType.Date => IsDate(condition.Value ?? string.Empty),
                 _ => false,
             };
