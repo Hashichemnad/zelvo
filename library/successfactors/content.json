@@ -1,0 +1,31 @@
+{
+  "scripts": [
+    {
+      "key": "successfactors-joiners",
+      "name": { "en": "SuccessFactors joiners and leavers", "ar": "المنضمون والمغادرون من سكسس فاكتورز" },
+      "description": { "en": "Sends the day's joiners and leavers as proactive events.", "ar": "يرسل المنضمين والمغادرين في اليوم كأحداث استباقية." },
+      "file": "scripts/joiners.js",
+      "inputs": [
+        { "key": "apiHost", "type": "Text", "required": true },
+        { "key": "companyId", "type": "Text", "required": true },
+        { "key": "user", "type": "Text", "required": true },
+        { "key": "joinerService", "type": "Text", "required": true },
+        { "key": "leaverService", "type": "Text", "required": false }
+      ],
+      "outputs": [{ "key": "sent", "type": "Number" }],
+      "hosts": ["{{settings.apiHost}}"],
+      "role": "agent",
+      "scopes": ["proactive.trigger"],
+      "timeoutSeconds": 30,
+      "secrets": ["password"],
+      "schedule": {
+        "kind": "Daily",
+        "time": "06:00",
+        "input": {
+          "apiHost": "{{settings.apiHost}}", "companyId": "{{settings.companyId}}", "user": "{{settings.user}}",
+          "joinerService": "{{settings.joinerService}}", "leaverService": "{{settings.leaverService}}"
+        }
+      }
+    }
+  ]
+}

@@ -110,6 +110,36 @@ public sealed class DataList : ITenantOwned, IAuditedEntity
     /// <summary>The app it belongs to, if any.</summary>
     public Guid? AppId { get; set; }
 
+    /// <summary>
+    /// Task X3 (decision 21): a form-field lookup. The REST connector (E7) whose GET operation the
+    /// API calls to fill the list's items (never the browser); null for lists kept by hand.
+    /// </summary>
+    public Guid? LookupConnectorId { get; set; }
+
+    /// <summary>The operation's key.</summary>
+    public string? LookupOperation { get; set; }
+
+    /// <summary>Dotted path of the list in the answer (empty: the answer is the list).</summary>
+    public string? LookupItemsPath { get; set; }
+
+    /// <summary>Path of each item's value.</summary>
+    public string? LookupValuePath { get; set; }
+
+    /// <summary>Path of each item's English label.</summary>
+    public string? LookupLabelPath { get; set; }
+
+    /// <summary>Path of each item's Arabic label, if the other system has one.</summary>
+    public string? LookupLabelArPath { get; set; }
+
+    /// <summary>How long the items are kept before they are read again (5–1,440 minutes).</summary>
+    public int? LookupCacheMinutes { get; set; }
+
+    /// <summary>When the items were last read.</summary>
+    public DateTimeOffset? LookupRefreshedAt { get; set; }
+
+    /// <summary>Why the last read failed (the items read before stay).</summary>
+    public string? LookupError { get; set; }
+
     /// <summary>When it was made.</summary>
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 

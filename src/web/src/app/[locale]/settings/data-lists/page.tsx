@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { DataListLookup, type RestConnectorOperations } from "@/components/apps/DataListLookup";
 import { DataListsEditor } from "@/components/apps/DataListsEditor";
 import { getJsonAs } from "@/lib/api";
 import type { DataList } from "@/lib/apps";
@@ -21,6 +22,10 @@ export default async function DataListsSettingsPage({ params }: PageProps<"/[loc
   ]);
   const canManage = (user?.permissions ?? []).includes("apps.manage");
   const lists = canManage ? await getJsonAs<DataList[]>("/api/v1/data-lists", session.data.accessToken, tenant) : null;
+  // Task X3: lists filled from a REST connector (form-field lookups), where the integration library is licensed.
+  const lookups = canManage && (user?.permissions ?? []).includes("workflows.manage")
+    ? await getJsonAs<RestConnectorOperations[]>("/api/v1/connectors/rest/operations", session.data.accessToken, tenant)
+    : null;
 
   return (
     <section aria-labelledby="data-lists-heading" className="space-y-6">
@@ -29,6 +34,12 @@ export default async function DataListsSettingsPage({ params }: PageProps<"/[loc
         <>
           <p className="max-w-2xl">{t("intro")}</p>
           <DataListsEditor initial={lists} csrfToken={session.data.csrfToken} />
+          {lookups && lookups.length > 0 && lists.length > 0 && (
+            <section aria-labelledby="lookups-heading" className="space-y-3">
+              <h2 id="lookups-heading" className="text-xl font-bold">{t("lookupsHeading")}</h2>
+              {lists.map((list) => <DataListLookup key={list.id} list={list} connectors={lookups} csrfToken={session.data.csrfToken} />)}
+            </section>
+          )}
         </>
       )}
     </section>

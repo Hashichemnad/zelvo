@@ -123,4 +123,7 @@ internal static class SignedFileTypes
     public const string License = "license";
     public const string Upgrade = "upgrade";
     public const string PackageManifest = "package-manifest";
+
+    /// <summary>Task X3: the manifest of a connector package (module 27).</summary>
+    public const string ConnectorManifest = "connector-manifest";
 }

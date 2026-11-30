@@ -62,6 +62,15 @@ public sealed partial class ZelvoDbContext
             list.Property(l => l.Columns).HasColumnType("jsonb");
             list.Property(l => l.Version).IsRowVersion();
             list.HasIndex(l => new { l.TenantId, l.Key }).IsUnique();
+            // Task X3: lookups filled from a REST connector operation.
+            list.HasOne<Connectors.Connector>().WithMany().HasForeignKey(l => l.LookupConnectorId).OnDelete(DeleteBehavior.SetNull);
+            list.Property(l => l.LookupOperation).HasMaxLength(40);
+            list.Property(l => l.LookupItemsPath).HasMaxLength(200);
+            list.Property(l => l.LookupValuePath).HasMaxLength(200);
+            list.Property(l => l.LookupLabelPath).HasMaxLength(200);
+            list.Property(l => l.LookupLabelArPath).HasMaxLength(200);
+            list.Property(l => l.LookupError).HasMaxLength(500);
+            list.HasIndex(l => l.LookupConnectorId);
         });
 
         modelBuilder.Entity<DataListItem>(item =>

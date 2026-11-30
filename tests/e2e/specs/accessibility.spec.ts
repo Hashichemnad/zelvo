@@ -102,7 +102,7 @@ const pages: Record<Persona, Target[]> = {
     "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/status-page", "/system-status", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
     "/settings/customer-voice", "/settings/departments", "/settings/field-sets", "/settings/forms", "/settings/groups",
     "/settings/import-export", "/settings/incidents", "/settings/integrations", "/settings/integrations/log",
-    "/settings/integrations/webhooks", "/settings/knowledge", "/settings/language", "/settings/license", "/settings/locations",
+    "/settings/integrations/webhooks", "/settings/integrations/library", "/settings/knowledge", "/settings/language", "/settings/license", "/settings/locations",
     "/settings/mailboxes", "/settings/messaging", "/settings/monitoring", "/settings/notifications",
     "/settings/notifications/deliveries", "/settings/payments", "/settings/privacy", "/settings/reports", "/settings/roles",
     "/settings/search", "/settings/sign-in", "/settings/sign-in/uae-pass", "/settings/sign-in/passkeys", "/settings/skills", "/settings/sla-policies",
@@ -343,7 +343,7 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
     { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
     { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
   admin: ["/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
-    "/settings/data-lists", "/settings/scripts", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
+    "/settings/data-lists", "/settings/scripts", "/settings/integrations/library", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
 };
 
 test.describe("on a phone", () => {

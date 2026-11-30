@@ -1,0 +1,26 @@
+{
+  "key": "intune-actions",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "Microsoft Intune actions", "ar": "إجراءات مايكروسوفت إنتيون" },
+  "description": {
+    "en": "Sync, restart or wipe a managed device from a workflow rule, for example when a change task starts: find the device named in the change's title, then act on it. Managed devices as a form-field lookup.",
+    "ar": "مزامنة جهاز مُدار أو إعادة تشغيله أو مسحه من قاعدة سير عمل، مثلًا عند بدء مهمة تغيير: البحث عن الجهاز المذكور في عنوان التغيير ثم تنفيذ الإجراء عليه. والأجهزة المُدارة كقائمة اختيار في النماذج."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [{ "resource": "changes", "fields": ["number", "title"] }],
+    "writes": [{ "resource": "changes", "fields": ["externalReference", "internalNote"] }],
+    "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
+    "secrets": [
+      { "key": "clientSecret", "name": { "en": "App's client secret", "ar": "السر الخاص بالتطبيق" }, "description": { "en": "A client secret of the Entra app with DeviceManagementManagedDevices.PrivilegedOperations.All and DeviceManagementManagedDevices.Read.All.", "ar": "سر تطبيق Entra الحاصل على صلاحيات العمليات المميزة وقراءة الأجهزة المُدارة." } }
+    ],
+    "settings": [
+      { "key": "directoryId", "name": { "en": "Entra directory (tenant) id", "ar": "معرّف دليل Entra" }, "description": null, "kind": "text", "required": true },
+      { "key": "clientId", "name": { "en": "App's client id", "ar": "معرّف التطبيق" }, "description": null, "kind": "text", "required": true }
+    ],
+    "scripts": [],
+    "actions": ["intune/find-device", "intune/sync-device", "intune/restart-device", "intune/wipe-device"]
+  }
+}

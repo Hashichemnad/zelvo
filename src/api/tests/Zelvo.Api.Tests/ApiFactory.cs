@@ -48,6 +48,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["StatusPage:Jobs:Enabled"] = "false",
         // Task P1: tests run the review job themselves (it would otherwise start required reviews first).
         ["Reviews:Jobs:Enabled"] = "false",
+        // Task X3: tests read lookups themselves.
+        ["Library:Lookups:Enabled"] = "false",
     };
 
     private readonly List<Action<IServiceCollection>> _services = [];

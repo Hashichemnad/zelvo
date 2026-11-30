@@ -44,6 +44,9 @@ public static class LicensedModules
     /// <summary>Module 24: AI post-incident reviews (task P1).</summary>
     public const string PostIncidentReviews = "m24-post-incident-reviews";
 
+    /// <summary>Module 27: the integration library of signed connector packages (task X3).</summary>
+    public const string IntegrationLibrary = "m27-integration-library";
+
     /// <summary>All Phase 1 modules.</summary>
     public static IReadOnlyList<string> Phase1 { get; } =
     [
@@ -54,8 +57,8 @@ public static class LicensedModules
     /// <summary>All Phase 2 modules (task M3).</summary>
     public static IReadOnlyList<string> Phase2 { get; } = [Problems, Changes, CmdbAssets, InstallableApp, WorkflowAutomation, Wellbeing];
 
-    /// <summary>The Phase 3 modules built so far (task N1: event management; tasks V1 and V2: module 23; task P1: module 24; tasks P2 and P3: module 25; task N3: module 26; task X1: module 28).</summary>
-    public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, VirtualAgent, PostIncidentReviews, ContinualImprovement, StatusPage, DeveloperExtensions];
+    /// <summary>The Phase 3 modules built so far (task N1: event management; tasks V1 and V2: module 23; task P1: module 24; tasks P2 and P3: module 25; task N3: module 26; task X3: module 27; task X1: module 28).</summary>
+    public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, VirtualAgent, PostIncidentReviews, ContinualImprovement, StatusPage, IntegrationLibrary, DeveloperExtensions];
 
     /// <summary>Every module a license can name: the development, demo and test licenses include all of them.</summary>
     public static IReadOnlyList<string> All { get; } = [.. Phase1, .. Phase2, .. Phase3];

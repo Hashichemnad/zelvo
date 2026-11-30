@@ -610,7 +610,8 @@
         "label": "Integrations pages",
         "clients": "API keys and OAuth clients",
         "webhooks": "Webhooks",
-        "log": "Integration log"
+        "log": "Integration log",
+        "library": "Library"
       },
       "environment": "This installation: {environment}",
       "environments": {
@@ -6893,7 +6894,8 @@
       "m23-virtual-agent": "Virtual agent on every channel",
       "m28-developer-extensions": "Developer extensions (scripts)",
       "m26-status-page": "Public status page",
-      "m24-post-incident-reviews": "AI post-incident reviews"
+      "m24-post-incident-reviews": "AI post-incident reviews",
+      "m27-integration-library": "Integration library (connector packages)"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -9139,7 +9141,8 @@
         "columns": "Each column needs a different key (a letter, then letters and digits) and a name.",
         "itemKeys": "Each item needs a different value of 1 to 100 characters.",
         "itemLabels": "Each item needs a label in English or Arabic."
-      }
+      },
+      "lookupsHeading": "Lists filled from a connector"
     },
     "settings": {
       "noAccess": "Apps are managed by tenant administrators.",
@@ -10312,6 +10315,130 @@
       "numberPrefix": "Number prefix",
       "numberPrefixHelp": "2–10 capital letters, for example PIR for PIR-000123. Numbers already given stay.",
       "save": "Save"
+    }
+  },
+  "library": {
+    "title": "Integration library",
+    "previewTitle": "Connector package",
+    "intro": "Extra connectors delivered as signed packages, imported here the same way as update packages, so they work offline. Each package declares what it reads and writes; nothing of it is active until you approve it and enter its settings.",
+    "unavailable": "Only administrators of integrations see the library.",
+    "installedHeading": "Installed packages",
+    "noneInstalled": "No packages are installed yet.",
+    "package": "Package",
+    "version": "Version",
+    "status": "Status",
+    "updated": "Updated",
+    "pendingHeading": "Waiting for approval",
+    "importHeading": "Import a package",
+    "importHelp": "Choose a signed .connector file (at most 10 MB), or a file the operator copied into the updates inbox. Zelvo checks its signature, its files, the Zelvo version it needs and that it needs nothing it does not declare.",
+    "file": "Package file",
+    "upload": "Upload and check",
+    "inbox": "In the updates inbox",
+    "importFile": "Import {name}",
+    "problemsHeading": "The package cannot be installed:",
+    "refusals": {
+      "connector-format-invalid": "The file is not a Zelvo connector package.",
+      "connector-signature-invalid": "The package's signature is not valid: it was changed or was not issued by Zelvo.",
+      "connector-unknown-key": "The package is signed with a key this installation does not trust.",
+      "connector-file-mismatch": "A file in the package does not match its signed manifest.",
+      "connector-zelvo-too-old": "The package needs a newer version of Zelvo.",
+      "connector-too-large": "Connector packages are at most 10 MB.",
+      "package-invalid": "The package needs more than it declares, or its content is not valid.",
+      "package-not-newer": "This version or a newer one is installed already.",
+      "module-not-licensed": "The integration library is not in this installation's license.",
+      "other": "The package could not be imported. Please try again."
+    },
+    "back": "Back to the library",
+    "publishedBy": "Published by {publisher}",
+    "upgradeFrom": "Upgrade from version {version}",
+    "asksNothingMore": "It asks for nothing the installed version did not.",
+    "more": {
+      "permissions": "New permissions",
+      "hosts": "New hosts",
+      "secrets": "New secrets",
+      "settings": "New settings",
+      "scripts": "New scripts",
+      "writes": "New data it writes"
+    },
+    "declaration": {
+      "heading": "What it reads and writes",
+      "permissions": "Zelvo permissions",
+      "reads": "Reads",
+      "writes": "Writes",
+      "hosts": "Outside hosts it calls",
+      "secrets": "Secrets it asks for",
+      "settings": "Settings",
+      "scripts": "Scripts it runs",
+      "actions": "Workflow actions it offers",
+      "none": "None"
+    },
+    "connectorsHeading": "Connectors and their operations",
+    "scriptsHeading": "Scripts",
+    "scriptAccess": "acts as {role} with {scopes}; calls {hosts}",
+    "scriptSchedule": "runs {schedule}",
+    "itemsHeading": "What it makes",
+    "exists": "exists already",
+    "new": "new",
+    "kinds": {
+      "Connector": "Connector",
+      "MonitoringSource": "Monitoring source",
+      "Lookup": "Form-field lookup",
+      "Script": "Script",
+      "CrmMapping": "CRM mapping"
+    },
+    "decision": "Approve or discard",
+    "existingHeading": "For what exists already",
+    "choices": {
+      "replace": "Replace",
+      "keep": "Keep"
+    },
+    "approve": "Approve and install",
+    "discard": "Discard",
+    "approveHelp": "Nothing is switched on until you enter the package's settings and secrets.",
+    "packageStatuses": {
+      "Pending": "Waiting for approval",
+      "Installed": "Installed",
+      "Superseded": "Replaced by a newer version",
+      "Discarded": "Discarded",
+      "Removed": "Removed"
+    },
+    "installStatuses": {
+      "NeedsConfiguration": "Needs its settings",
+      "Active": "On",
+      "Removed": "Removed (switched off, data kept)"
+    },
+    "madeHeading": "What it made",
+    "on": "on",
+    "off": "off",
+    "lookupItems": "{count, plural, one {# item} other {# items}}",
+    "readAt": "read {at}",
+    "configureHeading": "Settings and secrets",
+    "configureHelp": "Addresses must be on the package's declared hosts ({hosts}). Secrets are encrypted and never shown again; leave a secret empty to keep it.",
+    "required": "(required)",
+    "secretSet": "Set. Enter a new value only to change it.",
+    "configure": "Save and switch on",
+    "tokensHeading": "Webhook tokens of new monitoring sources",
+    "tokensHelp": "Copy them into the monitoring tool now: they are shown only once.",
+    "versionsHeading": "Versions",
+    "removeConfirm": "Switch off everything this package made; its data is kept.",
+    "remove": "Remove the package",
+    "lookups": {
+      "heading": "Fill “{list}” from a connector",
+      "help": "Zelvo reads the items from a GET operation of a REST connector, never from the browser, keeps them for the minutes below and checks answers against them again when a form is sent.",
+      "state": "{items} items offered now.",
+      "connector": "REST connector",
+      "chooseConnector": "Choose a connector",
+      "off": "off",
+      "operation": "GET operation",
+      "chooseOperation": "Choose an operation",
+      "itemsPath": "Path of the list",
+      "valuePath": "Path of each value",
+      "labelPath": "Path of each English label",
+      "labelArPath": "Path of each Arabic label",
+      "cacheMinutes": "Minutes to keep the items",
+      "save": "Save and read now",
+      "refresh": "Read again now",
+      "clear": "Keep the list by hand"
     }
   }
 }

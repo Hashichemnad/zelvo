@@ -515,7 +515,12 @@ internal static class AppBuilderEndpoints
     private static DataListResponse DataListResponseOf(DataList list, IEnumerable<DataListItem> items, IReadOnlyDictionary<Guid, string> apps) => new(
         list.Id, list.Key, LocalizedTextDto.From(list.Name), LocalizedTextDto.From(list.Description), AppPackages.ReadColumns(list.Columns),
         [.. items.Select(i => new DataListItemResponse(i.Key, LocalizedTextDto.From(i.Label), AppPackages.ReadValues(i.Values), i.Active))],
-        list.AppId is { } appId ? apps.GetValueOrDefault(appId) : null, $"\"{list.Version}\"", list.UpdatedAt);
+        list.AppId is { } appId ? apps.GetValueOrDefault(appId) : null, $"\"{list.Version}\"", list.UpdatedAt,
+        // Task X3: a list filled from a REST connector operation (a form-field lookup).
+        list.LookupConnectorId is { } connectorId
+            ? new DataListLookupResponse(connectorId, list.LookupOperation, list.LookupItemsPath, list.LookupValuePath, list.LookupLabelPath, list.LookupLabelArPath,
+                list.LookupCacheMinutes, items.Count(i => i.Active), list.LookupRefreshedAt, list.LookupError)
+            : null);
 
     // ---------------------------------------------------------------- imports
 
@@ -717,7 +722,12 @@ internal sealed record DataListItemResponse(string Key, LocalizedTextDto Label, 
 /// <summary>A data list with its items.</summary>
 internal sealed record DataListResponse(
     Guid Id, string Key, LocalizedTextDto Name, LocalizedTextDto Description, IReadOnlyList<DataListColumn> Columns, IReadOnlyList<DataListItemResponse> Items,
-    string? App, string Etag, DateTimeOffset UpdatedAt);
+    string? App, string Etag, DateTimeOffset UpdatedAt, DataListLookupResponse? Lookup = null);
+
+/// <summary>Task X3: where a lookup list's items come from and when they were last read.</summary>
+internal sealed record DataListLookupResponse(
+    Guid ConnectorId, string? Operation, string? ItemsPath, string? ValuePath, string? LabelPath, string? LabelArPath, int? CacheMinutes, int Items,
+    DateTimeOffset? RefreshedAt, string? Error);
 
 /// <summary>An imported package in a list.</summary>
 internal sealed record AppImportSummary(Guid Id, string? FileName, string AppKey, LocalizedTextDto AppName, AppImportStatus Status, DateTimeOffset ImportedAt, DateTimeOffset? DecidedAt);

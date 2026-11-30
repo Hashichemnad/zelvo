@@ -1,0 +1,29 @@
+{
+  "monitoring": [
+    {
+      "key": "sentinel",
+      "name": { "en": "Microsoft Sentinel", "ar": "مايكروسوفت سنتينل" },
+      "format": "Generic",
+      "mapping": {
+        "keyPath": "object.name",
+        "statusPath": "object.properties.status",
+        "resolvedValues": ["Closed"],
+        "titlePath": "object.properties.title",
+        "descriptionPath": "object.properties.description",
+        "severityPath": "object.properties.severity",
+        "severities": {
+          "High": { "impact": 1, "urgency": 1 },
+          "Medium": { "impact": 2, "urgency": 2 },
+          "Low": { "impact": 3, "urgency": 2 },
+          "Informational": { "impact": 3, "urgency": 3 }
+        },
+        "defaultLevel": { "impact": 2, "urgency": 2 },
+        "hostPath": "object.properties.relatedAnalyticRuleIds.0",
+        "ipAddressPath": null,
+        "resourceIdPath": "object.id",
+        "labelsPath": "object.properties.labels",
+        "fingerprintFields": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "connectors": [
+    {
+      "key": "jira",
+      "name": { "en": "Jira", "ar": "جيرا" },
+      "credential": "apiToken",
+      "rest": {
+        "baseUrl": "{{settings.siteUrl}}",
+        "auth": "Basic",
+        "username": "{{settings.email}}",
+        "headers": { "Accept": "application/json" },
+        "operations": [
+          {
+            "key": "create-issue",
+            "name": { "en": "Raise a Jira issue", "ar": "إنشاء مسألة في جيرا" },
+            "method": "POST",
+            "path": "/rest/api/3/issue",
+            "body": "{\"fields\":{\"project\":{\"key\":\"{{settings.projectKey}}\"},\"issuetype\":{\"name\":\"Task\"},\"summary\":\"{{ticket.number}} {{ticket.title}}\",\"labels\":[\"zelvo\"],\"description\":{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"{{ticket.description}} {{ticket.url}}\"}]}]}}}",
+            "results": [{ "key": "issue", "name": { "en": "Jira issue", "ar": "مسألة جيرا" }, "path": "key" }],
+            "externalRefPath": "key"
+          },
+          {
+            "key": "add-comment",
+            "name": { "en": "Comment on the Jira issue", "ar": "التعليق على مسألة جيرا" },
+            "method": "POST",
+            "path": "/rest/api/3/issue/{{ticket.externalRef}}/comment",
+            "body": "{\"body\":{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Zelvo {{ticket.number}} is now {{ticket.state}}. {{ticket.resolutionNotes}}\"}]}]}}",
+            "results": []
+          },
+          {
+            "key": "get-issue",
+            "name": { "en": "Read the Jira issue's status", "ar": "قراءة حالة مسألة جيرا" },
+            "method": "GET",
+            "path": "/rest/api/3/issue/{{ticket.externalRef}}?fields=status,assignee",
+            "results": [
+              { "key": "status", "name": { "en": "Jira status", "ar": "حالة جيرا" }, "path": "fields.status.name" },
+              { "key": "assignee", "name": { "en": "Jira assignee", "ar": "المسؤول في جيرا" }, "path": "fields.assignee.displayName" }
+            ]
+          },
+          {
+            "key": "list-projects",
+            "name": { "en": "List Jira projects", "ar": "قائمة مشاريع جيرا" },
+            "method": "GET",
+            "path": "/rest/api/3/project/search?maxResults=100",
+            "results": []
+          }
+        ]
+      }
+    }
+  ],
+  "lookups": [
+    {
+      "key": "projects",
+      "name": { "en": "Jira projects", "ar": "مشاريع جيرا" },
+      "description": { "en": "The Jira projects Zelvo's account sees, read every hour.", "ar": "مشاريع جيرا التي يراها حساب زيلفو، تُقرأ كل ساعة." },
+      "connector": "jira",
+      "operation": "list-projects",
+      "itemsPath": "values",
+      "valuePath": "key",
+      "labelPath": "name",
+      "cacheMinutes": 60
+    }
+  ]
+}
