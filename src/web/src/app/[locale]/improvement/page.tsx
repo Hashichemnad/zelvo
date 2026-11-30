@@ -84,7 +84,7 @@ export default async function ImprovementRegisterPage({ params, searchParams }: 
       {!items ? <p role="alert">{t("unavailable")}</p> : items.items.length === 0 ? <p role="status">{t("empty")}</p> : (
         <>
           <p role="status">{t("count", { count: items.totalCount })}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("title")}>
             <table className="w-full min-w-[40rem] border-collapse" data-testid="improvement-table">
               <caption className="sr-only">{t("title")}</caption>
               <thead><tr>

@@ -89,7 +89,7 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
                   <p>{t("counts", { complaints: n(theme.complaints), suggestions: n(theme.suggestions) })}</p>
                   {theme.dismissReason && <p><span className="font-semibold">{t("dismissedBecause")}</span> <span dir="auto">{theme.dismissReason}</span></p>}
                   {trend && trend.months.some((m) => m.count > 0) && (
-                    <div className="overflow-x-auto"><table className="w-full max-w-xl text-sm">
+                    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${textIn(theme.title, lang)}: ${t("lastMonths")}`}><table className="w-full max-w-xl text-sm">
                       <caption className="text-start font-semibold">{t("lastMonths")}</caption>
                       <thead><tr>{trend.months.map((m) => <th key={m.month} scope="col" className="px-1 text-center font-normal">{monthLabel(m.month)}</th>)}</tr></thead>
                       <tbody><tr>{trend.months.map((m) => <td key={m.month} className="px-1 text-center tabular-nums">{n(m.count)}</td>)}</tr></tbody>
