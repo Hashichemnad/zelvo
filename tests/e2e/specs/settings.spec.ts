@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, csrfToken, devUser, signInWithPassword, signOut } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Settings and localization (task A3): the Settings shell, tenant defaults for language, calendar
@@ -13,9 +13,7 @@ import { completeSecondFactor, csrfToken, devUser, signInWithPassword, signOut }
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
-  // From the top of the page: links scrolled under the sticky top bar (UI-1) would count as covered.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

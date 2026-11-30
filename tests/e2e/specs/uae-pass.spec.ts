@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, csrfToken, deleteEmailsTo, devPassword, devUser, mailpitUrl, readEnv, signInWithPassword, signOut, startSignIn } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Sign-in with UAE PASS (task D3, GOV-1) against the UAE PASS mock in Docker Compose
@@ -12,7 +12,7 @@ const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const mockUrl = process.env.UAEPASS_MOCK_URL ?? "http://localhost:8095";
 
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

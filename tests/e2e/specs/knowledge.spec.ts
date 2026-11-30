@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Knowledge base (task D1, module 7), against `make up`: an agent writes a bilingual article and
@@ -13,7 +13,7 @@ import { completeSecondFactor, devUser, signInWithPassword } from "../support/id
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

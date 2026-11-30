@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { axeFromTop } from "../support/axe";
 
 /**
  * UI redesign task U1 (UI-1, UI-3), against the demo installation: the app shell (side navigation,
@@ -46,7 +46,7 @@ async function settle(page: Page) {
 }
 
 async function axe(page: Page, what: string) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations.map((v) => `${what}: ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 

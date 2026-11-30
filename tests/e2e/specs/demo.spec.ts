@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Demo mode (task D), against the demo installation (`make demo`, then `make e2e-demo`): the demo
@@ -35,13 +35,13 @@ test.describe("demo mode", () => {
     const panel = await openPanel(page);
     await expect(panel.getByRole("button", { name: /Agent\s*Hamad Al Ketbi/ })).toBeVisible();
     await expect(panel.getByRole("button")).toHaveCount(7); // six personas and the other organisation
-    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
 
     await page.goto("/ar");
     const arabic = await openPanel(page);
     await expect(arabic.getByRole("button", { name: /موظف الدعم/ })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   });
 
   // Task N3: the sample organisation's public status page, open to visitors, in both languages.

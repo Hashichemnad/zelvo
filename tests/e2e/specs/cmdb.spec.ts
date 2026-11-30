@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Task G1 (module 18): the CMDB against the demo installation (`make demo`, then `make e2e-demo`),
@@ -19,7 +19,7 @@ async function signInAs(page: Page, persona: "agent" | "admin", baseURL: string)
 
 async function expectAccessible(page: Page) {
   // The map's canvas is drawn by Cytoscape; its frame is labelled and keyboard-operable.
-  expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+  expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 }
 
 test.describe.configure({ mode: "serial" });

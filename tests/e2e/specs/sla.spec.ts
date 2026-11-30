@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * SLA management (task B3, module 8, GOV-7): an administrator adds an around-the-clock calendar
@@ -14,9 +14,7 @@ import { completeSecondFactor, devUser, signInWithPassword } from "../support/id
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
-  // From the top of the page: links scrolled under the sticky top bar (UI-1) would count as covered.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

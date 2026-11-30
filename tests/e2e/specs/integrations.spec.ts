@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Integrations (task E1, module 14), against `make up`: an administrator creates an API key and
@@ -15,9 +15,7 @@ const apiUrl = process.env.API_URL ?? "http://localhost:8080";
 const receiverUrl = process.env.WEBHOOK_RECEIVER_URL ?? "http://localhost:8096";
 
 async function expectAccessible(page: Page) {
-  // From the top of the page: links scrolled under the sticky top bar (UI-1) would count as covered.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

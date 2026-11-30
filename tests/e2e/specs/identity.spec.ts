@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
   completeSecondFactor,
@@ -10,6 +9,7 @@ import {
   signOut,
   startSignIn,
 } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Sign-in journeys (task A2): password, email one-time code, the second factor for staff,
@@ -27,7 +27,7 @@ test.describe("identity and access", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account");
     await expect(page.getByTestId("roles")).toHaveText("Requester");
     await expect(page.getByTestId("mfa-status")).toHaveText("Not used for this sign-in");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
 
     await signOut(page);
@@ -58,7 +58,7 @@ test.describe("identity and access", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("حسابك");
     await expect(page.getByTestId("roles")).toHaveText("المعتمِد");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
   });
 
@@ -112,7 +112,7 @@ test.describe("identity and access", () => {
 
     await expect(page).toHaveURL(/\/en\/sign-in-problem\?reason=expired$/);
     await expect(page.getByText(/started in another window. Please sign in again./)).toHaveAttribute("role", "alert");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
   });
 });
