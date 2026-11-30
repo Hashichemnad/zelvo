@@ -48,6 +48,8 @@ test.describe("portal home and system status", () => {
 
   // Task N3 (decision 6): the technical status moved to /system-status, for administrators; /status is the public status page.
   test("shows every service running to administrators", async ({ page }) => {
+    // The second factor waits for a fresh one-time code (up to 30 s), as in the other admin tests.
+    test.setTimeout(120_000);
     await signInWithPassword(page, devUser("admin"));
     await completeSecondFactor(page, devUser("admin"));
     await expect(page).toHaveURL(/\/(en|ar)\/account$/);
