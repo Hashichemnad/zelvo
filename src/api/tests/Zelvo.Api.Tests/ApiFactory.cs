@@ -42,6 +42,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["Assets:Jobs:Enabled"] = "false",
         // Task V1: tests answer WhatsApp, SMS and Teams conversations themselves.
         ["VirtualAgent:Jobs:Enabled"] = "false",
+        // Task N1: tests run the event job themselves (the background one could hold its lock or take the inbox first).
+        ["Events:Jobs:Enabled"] = "false",
     };
 
     private readonly List<Action<IServiceCollection>> _services = [];
