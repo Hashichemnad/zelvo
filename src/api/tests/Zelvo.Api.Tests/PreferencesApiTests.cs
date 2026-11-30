@@ -82,6 +82,24 @@ public sealed class PreferencesApiTests(DatabaseFixture database) : IAsyncDispos
     }
 
     [Fact]
+    public async Task Own_theme_and_mode_are_kept_and_unknown_themes_refused()
+    {
+        var tenant = await database.CreateTenantAsync();
+        using var user = await _factory.ForTenant(tenant).SignedInAsync(database, tenant, BuiltInRoles.Agent);
+
+        var saved = await user.SendOkAsync(HttpMethod.Put, "/api/v1/me/preferences", new { theme = "modern", colourScheme = "Dark" });
+        Assert.Equal(("modern", "Dark"), ((string?)saved["theme"], (string?)saved["colourScheme"]));
+        var me = await user.SendOkAsync(HttpMethod.Get, "/api/v1/me");
+        Assert.Equal("modern", (string?)me["preferences"]!["theme"]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PutAsJsonAsync(PreferencesUri, new { theme = "neon" }, Ct)).StatusCode);
+        // Leaving them out (as before UI-3) returns to the tenant's theme and the device's mode.
+        var cleared = await user.SendOkAsync(HttpMethod.Put, "/api/v1/me/preferences", new { language = "en" });
+        Assert.Null((string?)cleared["theme"]);
+        Assert.Null((string?)cleared["colourScheme"]);
+    }
+
+    [Fact]
     public async Task Preferences_need_sign_in()
     {
         var tenant = await database.CreateTenantAsync();

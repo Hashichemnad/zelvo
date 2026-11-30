@@ -99,6 +99,12 @@ public sealed class BrandingApiTests(DatabaseFixture database) : IAsyncDisposabl
         Assert.Equal("branding-not-ready", (await refused.ProblemAsync()).Code);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Put, "/api/v1/settings/branding", new { darkColour = "blue" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Put, "/api/v1/settings/branding", new { font = "comic-sans" })).StatusCode);
+        // UI-3: the tenant's default theme is part of the look; Zelvo Classic until one is chosen.
+        Assert.Equal("classic", (string?)before["theme"]);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Put, "/api/v1/settings/branding", new { theme = "neon" })).StatusCode);
+        var themed = await admin.SendOkAsync(HttpMethod.Put, "/api/v1/settings/branding", new { theme = "enterprise" });
+        Assert.Equal("enterprise", (string?)themed["draft"]!["theme"]);
+        Assert.Equal(new[] { "classic", "enterprise", "modern" }, themed["themes"]!.AsArray().Select(t => (string?)t!));
         // Nobody sees the draft yet.
         Assert.Equal(BrandingValue.DefaultLightColour, (string?)(await visitor.SendOkAsync(HttpMethod.Get, "/api/v1/branding"))["lightColour"]);
 
@@ -109,6 +115,7 @@ public sealed class BrandingApiTests(DatabaseFixture database) : IAsyncDisposabl
         Assert.Equal("مكتب خدمات البلدية", (string?)after["productName"]!["ar"]);
         Assert.Equal("#7a1f3d", (string?)after["lightColour"]);
         Assert.Equal("Cairo", (string?)after["fontFamily"]);
+        Assert.Equal("enterprise", (string?)after["theme"]);
         Assert.Contains(await database.AuditAsync(tenant), a => a.Action == "branding.published");
 
         // The sign-in pages follow: product name, encoded.

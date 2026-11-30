@@ -19,3 +19,13 @@ public enum DigitSystem
     /// <summary>Arabic-Indic digits: ٠١٢٣٤٥٦٧٨٩.</summary>
     ArabicIndic,
 }
+
+/// <summary>Light or dark mode of the web app's theme (UI-3); a person without a choice follows the device.</summary>
+public enum ColourScheme
+{
+    /// <summary>Light mode.</summary>
+    Light,
+
+    /// <summary>Dark mode.</summary>
+    Dark,
+}
