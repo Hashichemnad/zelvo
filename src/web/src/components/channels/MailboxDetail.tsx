@@ -9,6 +9,7 @@ import { errorCodeOf, type InboundEmail, type Mailbox, type OutboundEmail, type 
 import type { GroupSummary, TreeNode } from "@/lib/directory";
 import { cellClass, dangerButton, secondaryButton, tableClass } from "../settings/integrations/ui";
 import { MailboxForm } from "./MailboxForm";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** One mailbox: its settings, test and sign-in, and the logs of emails read and sent (task E2). */
 export function MailboxDetail({
@@ -31,6 +32,7 @@ export function MailboxDetail({
   /** Result of an administrator's sign-in just finished: "ok" or "failed". */
   signIn: string | null;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("channels.mailboxes");
   const router = useRouter();
   const [mailbox, setMailbox] = useState(initial);
@@ -87,7 +89,7 @@ export function MailboxDetail({
   }
 
   async function remove() {
-    if (!window.confirm(t("deleteConfirm", { name: mailbox.name }))) return;
+    if (!(await confirm({ description: t("deleteConfirm", { name: mailbox.name }) }))) return;
     const response = await fetch(`/bff/api/v1/mailboxes/${mailbox.id}`, { method: "DELETE", headers: { "X-CSRF-Token": csrfToken } });
     if (response.ok) router.push("/settings/mailboxes");
     else setMessage({ text: t("failed"), bad: true });

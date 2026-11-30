@@ -80,7 +80,7 @@ export function VoiceProgress({ record }: { record: VoiceRecord }) {
       <ol className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
         {journeySteps.map((step, i) => (
           <li key={step} aria-current={i === current ? "step" : undefined}
-            className={`rounded-md border p-2 text-sm ${i === current ? "border-brand font-semibold" : i < current ? "border-ok" : "border-line text-ink-muted"}`}>
+            className={`rounded-control border p-2 text-sm ${i === current ? "border-brand font-semibold" : i < current ? "border-ok" : "border-line text-ink-muted"}`}>
             <span className="sr-only">{i < current ? t("done") : i === current ? t("current") : t("upcoming")}: </span>
             {t(step)}
           </li>
@@ -150,7 +150,7 @@ export function VoiceConversation({ comments, display, staff, closed, send }: {
       {comments.length === 0 ? <p className="text-ink-muted">{t("empty")}</p> : (
         <ol className="space-y-2">
           {comments.map((c) => (
-            <li key={c.id} className={`rounded-lg border p-3 ${c.visibility === "Internal" ? "border-warn bg-surface-muted" : c.byStaff ? "border-brand" : "border-line"}`}>
+            <li key={c.id} className={`rounded-card border p-3 ${c.visibility === "Internal" ? "border-warn bg-surface-muted" : c.byStaff ? "border-brand" : "border-line"}`}>
               <p className="text-sm text-ink-muted">
                 <span className="font-semibold text-ink">{c.author?.displayName ?? t("you")}</span>
                 {c.visibility === "Internal" && <span className="ms-2 font-semibold">{t("internal")}</span>}
@@ -192,7 +192,7 @@ export function ConfirmResolution({ send }: { send: (accept: boolean, comment: s
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState("");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border-2 border-brand p-4" data-testid="confirm-resolution">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand p-4" data-testid="confirm-resolution">
       <h2 id={`${id}-heading`} className="text-xl font-semibold">{t("heading")}</h2>
       <p>{t("intro")}</p>
       {!rejecting ? (

@@ -24,6 +24,7 @@ import {
   type SlaRecordType,
 } from "@/lib/sla";
 import { BilingualInputs, Localized, SaveStatusLine, inputClass, primaryButton, secondaryButton, smallButton, useSaver } from "@/components/directory/common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 export interface SlaChoices {
   categories: TreeNode[];
@@ -92,7 +93,7 @@ function PolicyForm({ policy, choices, onSubmit, onCancel, busy }: {
 
   return (
     <form
-      className="space-y-4 rounded-lg border border-line p-4"
+      className="space-y-4 rounded-card border border-line p-4"
       aria-labelledby={`${id}-heading`}
       data-testid="policy-form"
       onSubmit={(e) => {
@@ -208,7 +209,7 @@ function PolicyForm({ policy, choices, onSubmit, onCancel, busy }: {
         <legend className="font-semibold">{t("escalations")}</legend>
         <p className="text-sm text-ink-muted">{t("escalationsHint")}</p>
         {escalations.map((escalation, index) => (
-          <div key={escalation.id ?? `new-${index}`} className="flex flex-wrap items-end gap-3 rounded-md border border-line p-2">
+          <div key={escalation.id ?? `new-${index}`} className="flex flex-wrap items-end gap-3 rounded-control border border-line p-2">
             <div className="space-y-1">
               <label htmlFor={`${id}-esc-${index}-percent`} className="block text-sm">{t("percent")}</label>
               <input id={`${id}-esc-${index}-percent`} type="number" min={1} max={300} value={escalation.percent} className={numberClass}
@@ -304,6 +305,7 @@ export function SlaPoliciesPanel({ initial, choices, csrfToken, canManage, displ
   canManage: boolean;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("sla.policies");
   const locale = useLocale() as Locale;
   const id = useId();
@@ -328,7 +330,7 @@ export function SlaPoliciesPanel({ initial, choices, csrfToken, canManage, displ
       <section aria-labelledby={`${id}-list`} className="space-y-3">
         <h3 id={`${id}-list`} className="text-xl font-bold">{t("list")}</h3>
         <p className="max-w-2xl">{t("listIntro")}</p>
-        {!catchAll && <p className="rounded-md border border-warn bg-surface px-3 py-2 text-warn" role="note">{t("noCatchAll")}</p>}
+        {!catchAll && <p className="rounded-control border border-warn bg-surface px-3 py-2 text-warn" role="note">{t("noCatchAll")}</p>}
         {policies.length === 0 ? (
           <p>{t("none")}</p>
         ) : (
@@ -336,7 +338,7 @@ export function SlaPoliciesPanel({ initial, choices, csrfToken, canManage, displ
             {policies.map((policy, index) => {
               const name = textOf(policy.name, locale);
               return (
-                <li key={policy.id} className="space-y-1 rounded-lg border border-line p-3">
+                <li key={policy.id} className="space-y-1 rounded-card border border-line p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-ink-muted">{index + 1}.</span>
                     <span className="font-semibold"><Localized text={policy.name} locale={locale} /></span>
@@ -347,10 +349,10 @@ export function SlaPoliciesPanel({ initial, choices, csrfToken, canManage, displ
                         <button type="button" className={smallButton} disabled={saver.busy || index === policies.length - 1} onClick={() => move(index, 1)}>{t("moveDown", { name })}</button>
                         <button type="button" className={smallButton} onClick={() => setEditing(policy)}>{t("edit", { name })}</button>
                         <button type="button" className={smallButton} disabled={saver.busy}
-                          onClick={() => void saver.run(async () => {
+                          onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void saver.run(async () => {
                             await deleteRequest(`/v1/sla/policies/${policy.id}`, csrfToken);
                             await reload();
-                          })}>
+                          }))(); }}>
                           {t("delete", { name })}
                         </button>
                       </span>

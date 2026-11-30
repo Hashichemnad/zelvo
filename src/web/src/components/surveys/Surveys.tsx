@@ -15,6 +15,7 @@ import {
   experienceMetrics, isAverage, maxTarget, surveyFrequencies, type ExperienceMetric, type ExperienceTarget, type MySurveyForm, type Survey,
   type SurveyFrequency, type SurveyTrigger,
 } from "@/lib/surveys";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const bilingual = (v: { en: string; ar: string }) => ({ en: v.en.trim() || null, ar: v.ar.trim() || null });
 const fromText = (v: { en: string | null; ar: string | null } | null | undefined) => ({ en: v?.en ?? "", ar: v?.ar ?? "" });
@@ -35,7 +36,7 @@ export function SurveyAnswerForm({ survey, csrfToken }: { survey: MySurveyForm; 
   const { status, run, busy } = useSaver();
   if (done) {
     return (
-      <div role="status" className="space-y-3 rounded-lg border border-ok p-4">
+      <div role="status" className="space-y-3 rounded-card border border-ok p-4">
         <p className="font-semibold">{t("thanks")}</p>
         <Link href="/my-tickets" className="font-semibold text-brand underline">{t("back")}</Link>
       </div>
@@ -127,7 +128,7 @@ export function SurveyEditor({ survey, forms, groups, roles, csrfToken }: {
       }
     }}>
       <h2 id={`${id}-heading`} className="text-xl font-bold">{survey ? t("editTitle") : t("newTitle")}</h2>
-      {forms.length === 0 && <p role="note" className="rounded-md border border-warn p-3">{t.rich("noForms", { link: (chunks) => <Link href="/settings/forms" className="font-semibold text-brand underline">{chunks}</Link> })}</p>}
+      {forms.length === 0 && <p role="note" className="rounded-control border border-warn p-3">{t.rich("noForms", { link: (chunks) => <Link href="/settings/forms" className="font-semibold text-brand underline">{chunks}</Link> })}</p>}
       <BilingualInputs id={`${id}-name`} label={t("name")} en={name.en} ar={name.ar} onChange={setName} maxLength={150} />
       <BilingualInputs id={`${id}-intro`} label={t("intro")} en={intro.en} ar={intro.ar} onChange={setIntro} maxLength={2000} />
       <label className="block space-y-1">
@@ -272,6 +273,7 @@ export function SurveySettingsForm({ frequencyDays, csrfToken }: { frequencyDays
 
 /** Settings → Experience targets (task P3, xla.manage): add, change and remove XLAs. */
 export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targets: ExperienceTarget[]; surveys: Choice[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("surveys.targets");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -288,7 +290,7 @@ export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targe
       {targets.length === 0 ? <p>{t("empty")}</p> : (
         <ul className="space-y-2" data-testid="xla-list">
           {targets.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
               <div>
                 <p className="font-semibold" dir="auto">{textIn(x.name, locale)}</p>
                 <p className="text-sm">
@@ -298,14 +300,14 @@ export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targe
                 </p>
               </div>
               <button type="button" className={smallButton} disabled={busy} aria-label={t("remove", { name: textIn(x.name, locale) })}
-                onClick={async () => { if (await run(async () => { await deleteRequest(`/v1/experience-targets/${x.id}`, csrfToken); return true; })) router.refresh(); }}>
+                onClick={async () => { if (await confirm({ title: t("removeShort") })) (async () => { if (await run(async () => { await deleteRequest(`/v1/experience-targets/${x.id}`, csrfToken); return true; })) router.refresh(); })(); }}>
                 {t("removeShort")}
               </button>
             </li>
           ))}
         </ul>
       )}
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
         e.preventDefault();
         const created = await run(() => postJson("/v1/experience-targets", {
           name: bilingual(name), metric, surveyId: needsSurvey ? surveyId : undefined, target: Number(target), period,

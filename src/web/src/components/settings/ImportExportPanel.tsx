@@ -72,7 +72,7 @@ export function ImportExportPanel({
     <div className="space-y-6" data-testid="import-export-panel">
       <p className="max-w-3xl">{t("intro")}</p>
 
-      <section aria-labelledby={`${id}-export`} className="max-w-3xl space-y-3 rounded-md border border-line p-4">
+      <section aria-labelledby={`${id}-export`} className="max-w-3xl space-y-3 rounded-control border border-line p-4">
         <h3 id={`${id}-export`} className="text-lg font-semibold">{t("exportTitle")}</h3>
         <p>{t("exportHelp")}</p>
         <div className="flex flex-wrap gap-3">
@@ -98,7 +98,7 @@ export function ImportExportPanel({
       </section>
 
       {canImport ? (
-        <form onSubmit={(e) => send(false, e)} className="max-w-3xl space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-import`}>
+        <form onSubmit={(e) => send(false, e)} className="max-w-3xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-import`}>
           <h3 id={`${id}-import`} className="text-lg font-semibold">{t("importTitle")}</h3>
           <p>{t("importHelp")}</p>
           <div>

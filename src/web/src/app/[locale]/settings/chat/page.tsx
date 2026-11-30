@@ -30,8 +30,7 @@ export default async function LiveChatSettingsPage({ params }: PageProps<"/[loca
     return <p role="alert">{t("unavailable")}</p>;
   }
   return (
-    <section aria-labelledby="widgets-heading" className="space-y-4">
-      <h2 id="widgets-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <ChatWidgetsPanel initial={widgets} csrfToken={session.data.csrfToken} appUrl={config.appUrl.toString()} categories={choices.categories} groups={choices.groups ?? []} />
     </section>
   );

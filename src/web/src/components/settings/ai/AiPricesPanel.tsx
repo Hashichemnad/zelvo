@@ -6,9 +6,11 @@ import { formatUsd, type AiPrice, type AiProvider } from "@/lib/ai";
 import { ApiError, deleteRequest, getJson, putJson } from "@/lib/client-api";
 import type { DateDisplayOptions } from "@/lib/format";
 import { cellClass, dangerButton, inputClass, primaryButton, tableClass } from "../integrations/ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Settings → AI → Prices: US dollars per million tokens for each provider's model, entered by the administrator. */
 export function AiPricesPanel({ initial, providers, csrfToken, display }: { initial: AiPrice[]; providers: AiProvider[]; csrfToken: string; display: DateDisplayOptions }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.ai.prices");
   const tAi = useTranslations("settings.ai");
   const id = useId();
@@ -50,6 +52,7 @@ export function AiPricesPanel({ initial, providers, csrfToken, display }: { init
   }
 
   async function remove(price: AiPrice) {
+    if (!(await confirm())) return;
     setError(null);
     try {
       await deleteRequest(`/v1/ai/prices?${new URLSearchParams({ providerId: price.providerId, model: price.model })}`, csrfToken);
@@ -99,7 +102,7 @@ export function AiPricesPanel({ initial, providers, csrfToken, display }: { init
       {providers.length === 0 ? (
         <p role="note">{t("noProviders")}</p>
       ) : (
-        <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
+        <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
           <h3 id={`${id}-title`} className="text-lg font-semibold">{t("setTitle")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

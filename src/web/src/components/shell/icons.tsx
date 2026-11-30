@@ -1,5 +1,5 @@
 import {
-  Activity, BadgeCheck, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileStack, GitPullRequestArrow, Headset,
+  Activity, BadgeCheck, Building2, Cable, Gauge, HardDrive, Inbox, LayoutDashboard, Smile, UsersRound, Wrench, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileStack, GitPullRequestArrow, Headset,
   HeartPulse, House, LayoutGrid, Laptop, LifeBuoy, ListChecks, Megaphone, MessageSquareText, MessagesSquare, Network, NotebookPen,
   Radio, SearchCode, Settings, ShieldCheck, Siren, Ticket, TrendingUp, type LucideIcon,
 } from "lucide-react";
@@ -37,6 +37,16 @@ export const navIcons: Record<NavIcon, LucideIcon> = {
   wellbeing: HeartPulse,
   settings: Settings,
   privacy: ShieldCheck,
+  adminHome: LayoutDashboard,
+  organisation: Building2,
+  peopleAccess: UsersRound,
+  serviceDesk: Wrench,
+  catalogForms: LayoutGrid,
+  channels: Inbox,
+  operations: Gauge,
+  experience: Smile,
+  platform: Cable,
+  installation: HardDrive,
 };
 
 export function NavIconOf({ icon, className = "size-5" }: { icon: NavIcon; className?: string }) {

@@ -21,6 +21,7 @@ import {
 } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { BilingualInputs, Localized, SaveStatusLine, inputClass, primaryButton, secondaryButton, smallButton, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 export interface DirectoryChoices {
   categories: TreeNode[];
@@ -75,7 +76,7 @@ export function RuleForm({
 
   return (
     <form
-      className="space-y-4 rounded-lg border border-line p-4"
+      className="space-y-4 rounded-card border border-line p-4"
       aria-labelledby={`${id}-heading`}
       data-testid="rule-form"
       onSubmit={(e) => {
@@ -204,6 +205,7 @@ export function AssignmentRulesPanel({
   csrfToken: string;
   canManage: boolean;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("directory.assignment");
   const tLanguages = useTranslations("directory.languages");
   const locale = useLocale() as Locale;
@@ -240,7 +242,7 @@ export function AssignmentRulesPanel({
             {rules.map((rule, index) => {
               const name = textOf(rule.name, locale);
               return (
-                <li key={rule.id} className="space-y-1 rounded-lg border border-line p-3">
+                <li key={rule.id} className="space-y-1 rounded-card border border-line p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-ink-muted">{index + 1}.</span>
                     <span className="font-semibold">
@@ -259,10 +261,10 @@ export function AssignmentRulesPanel({
                           {t("edit", { name })}
                         </button>
                         <button type="button" className={smallButton} disabled={rulesSaver.busy}
-                          onClick={() => void rulesSaver.run(async () => {
+                          onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void rulesSaver.run(async () => {
                             await deleteRequest(`/v1/assignment-rules/${rule.id}`, csrfToken);
                             await reload();
-                          })}>
+                          }))(); }}>
                           {t("delete", { name })}
                         </button>
                       </span>

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, putJson } from "@/lib/client-api";
 import type { ApiCalendar, ApiDigits } from "@/lib/format";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 export interface LocalizationValues {
   defaultLanguage: "en" | "ar";
@@ -16,7 +17,7 @@ const calendars: ApiCalendar[] = ["Gregorian", "Hijri"];
 const digitSystems: ApiDigits[] = ["Western", "ArabicIndic"];
 
 const selectClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /** Settings → Language and region: the tenant's default language (LANG-1), calendar and digits (LANG-8). */
 export function LocalizationSettingsForm({ initial, csrfToken }: { initial: LocalizationValues; csrfToken: string }) {
@@ -81,18 +82,13 @@ export function LocalizationSettingsForm({ initial, csrfToken }: { initial: Loca
           ))}
         </select>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={status === "saving"}
-          className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
-        >
-          {status === "saving" ? t("saving") : t("save")}
-        </button>
-        <p role="status" aria-live="polite" className={status === "failed" || status === "rateLimited" ? "text-bad" : "text-ok"}>
-          {status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "rateLimited" ? tCommon("rateLimited") : ""}
-        </p>
-      </div>
+      <SaveBar
+        busy={status === "saving"}
+        saveLabel={t("save")}
+        busyLabel={t("saving")}
+        statusTone={status === "failed" || status === "rateLimited" ? "bad" : "ok"}
+        status={status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "rateLimited" ? tCommon("rateLimited") : null}
+      />
     </form>
   );
 }

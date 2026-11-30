@@ -14,16 +14,14 @@ export default async function CustomerVoiceSettingsPage({ params }: PageProps<"/
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/customer-voice`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "voice.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.customerVoice" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("voice.manage") ?? false;
   const settings = allowed ? await loadVoiceSettings(session.data.accessToken, tenant) : null;
   return (
-    <section aria-labelledby="voice-settings-heading" className="space-y-4">
-      <h2 id="voice-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? (
         <p role="alert">{tSettings(allowed ? "unavailable" : "noAccess")}</p>
       ) : (

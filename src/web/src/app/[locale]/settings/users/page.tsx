@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/settings
 }
 
 const selectClass =
-  "block max-w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "block max-w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 // A text box without a width is as wide as 20 average characters of the font; with a wide brand
 // font (IBM Plex Sans Arabic) that is wider than a 320 px screen (WCAG 1.4.10 reflow).
 const textClass = `${selectClass} w-64`;
@@ -26,9 +26,8 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/users`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.users" }),
-    getTranslations({ locale, namespace: "settings.sections.users" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   if (!user?.permissions.includes("users.read")) {
@@ -52,10 +51,9 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
   const filters = Object.fromEntries(Object.entries(query).filter(([key]) => key !== "page"));
 
   return (
-    <section aria-labelledby="users-heading" className="space-y-6">
-      <h2 id="users-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       <p className="max-w-2xl">{t("intro")}</p>
-      <form method="get" role="search" aria-label={t("filters")} className="flex flex-wrap items-end gap-3 rounded-lg border border-line p-3">
+      <form method="get" role="search" aria-label={t("filters")} className="flex flex-wrap items-end gap-3 rounded-card border border-line p-3">
         <label className={labelClass}>
           <span className="block font-semibold">{t("search")}</span>
           <input type="search" name="q" defaultValue={query.q ?? ""} dir="auto" maxLength={100} className={textClass} />
@@ -81,7 +79,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
             <option value="Disabled">{t("statuses.Disabled")}</option>
           </select>
         </label>
-        <button type="submit" className="rounded-md border border-line px-3 py-2 text-sm font-semibold hover:bg-surface-muted">{t("show")}</button>
+        <button type="submit" className="rounded-control border border-line px-3 py-2 text-sm font-semibold hover:bg-surface-muted">{t("show")}</button>
       </form>
       {!page ? (
         <p role="alert">{tSettings("unavailable")}</p>

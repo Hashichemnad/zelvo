@@ -16,9 +16,8 @@ export default async function LanguageSettingsPage({ params }: PageProps<"/[loca
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/language`);
-  const [t, tSection, display] = await Promise.all([
+  const [t, display] = await Promise.all([
     getTranslations({ locale, namespace: "settings.language" }),
-    getTranslations({ locale, namespace: "settings.sections.language" }),
     getDisplayFormat(),
   ]);
   const settings = user?.permissions.includes("settings.manage")
@@ -27,10 +26,7 @@ export default async function LanguageSettingsPage({ params }: PageProps<"/[loca
   const tSettings = await getTranslations({ locale, namespace: "settings" });
 
   return (
-    <section aria-labelledby="language-settings-heading" className="space-y-4">
-      <h2 id="language-settings-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

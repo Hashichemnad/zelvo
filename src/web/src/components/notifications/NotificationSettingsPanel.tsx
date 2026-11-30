@@ -11,6 +11,7 @@ import {
   type NotificationTemplate,
 } from "@/lib/notifications";
 import { codeClass, inputClass, primaryButton, secondaryButton } from "../settings/integrations/ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 type Field = "subject" | "inApp" | "body" | "action";
 type Draft = Record<Field, { en: string; ar: string }>;
@@ -69,12 +70,12 @@ export function NotificationSettingsPanel({ initial, csrfToken }: { initial: Not
   return (
     <div className="space-y-4" data-testid="notification-settings">
       {!initial.mailServerConfigured && (
-        <p role="note" className="rounded-md border border-warn bg-surface-muted p-3" data-testid="no-mail-server">
+        <p role="note" className="rounded-control border border-warn bg-surface-muted p-3" data-testid="no-mail-server">
           {t("noMailServer")}
         </p>
       )}
       {/* Task J2: web push needs outgoing internet (product owner decision 2026-11-26). */}
-      <p role="note" className="rounded-md border border-line bg-surface-muted p-3 text-sm" data-testid="push-note">
+      <p role="note" className="rounded-control border border-line bg-surface-muted p-3 text-sm" data-testid="push-note">
         {initial.pushAvailable ? t("pushNote") : t("pushNotAvailable")}
       </p>
       <button type="button" className={secondaryButton} onClick={testEmail}>
@@ -126,7 +127,7 @@ function EventRow({
   const name = tEvents(eventKey(event.eventType));
 
   return (
-    <li className="rounded-lg border border-line bg-surface p-4" data-testid={`event-${event.eventType}`}>
+    <li className="rounded-card border border-line bg-surface p-4" data-testid={`event-${event.eventType}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold">{name}</h3>
@@ -173,6 +174,7 @@ function EventRow({
 }
 
 function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEventSettings; onSaved: (e: NotificationEventSettings) => void; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.notifications");
   const id = useId();
   const [draft, setDraft] = useState<Draft>(draftOf(event.template ?? event.default));
@@ -192,6 +194,7 @@ function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEven
   }
 
   async function reset() {
+    if (!(await confirm({ danger: false }))) return;
     try {
       await deleteRequest(`/v1/notifications/templates/${event.eventType}`, csrfToken);
       onSaved({ ...event, customised: false, template: null });
@@ -266,7 +269,7 @@ function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEven
             <dd>{preview.inApp}</dd>
           </dl>
           {/* The email's own HTML, isolated: no scripts, no access to this page. */}
-          <iframe title={t("previewFrame")} sandbox="" srcDoc={preview.html} className="h-[32rem] w-full rounded-md border border-line bg-surface" />
+          <iframe title={t("previewFrame")} sandbox="" srcDoc={preview.html} className="h-[32rem] w-full rounded-control border border-line bg-surface" />
           <pre className={codeClass} lang={preview.language} dir={preview.language === "ar" ? "rtl" : "ltr"}>{preview.text}</pre>
         </section>
       )}

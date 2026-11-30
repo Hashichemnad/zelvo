@@ -8,6 +8,7 @@ import { formatLongDate, type DateDisplayOptions } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { isTime, sortPeriods, weekdays, type BusinessCalendar, type CalendarTemplate, type Period, type Weekday } from "@/lib/sla";
 import { BilingualInputs, Localized, SaveStatusLine, inputClass, primaryButton, secondaryButton, smallButton, useSaver } from "@/components/directory/common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Dates of a holiday in the user's calendar and digits, read as a local date (no time zone shift). */
 function holidayDate(value: string, display: DateDisplayOptions): string {
@@ -88,7 +89,7 @@ function CalendarForm({ calendar, templates, onSubmit, onCancel, busy }: {
   const valid = periods.length > 0 && periods.every((p) => isTime(p.start) && isTime(p.end) && p.start < p.end) && (name.en.trim() || name.ar.trim());
   return (
     <form
-      className="space-y-4 rounded-lg border border-line p-4"
+      className="space-y-4 rounded-card border border-line p-4"
       aria-labelledby={`${id}-heading`}
       data-testid="calendar-form"
       onSubmit={(e) => {
@@ -136,6 +137,7 @@ function Holidays({ calendar, onChange, csrfToken, canManage, display }: {
   canManage: boolean;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("sla.calendars");
   const locale = useLocale() as Locale;
   const id = useId();
@@ -160,10 +162,10 @@ function Holidays({ calendar, onChange, csrfToken, canManage, display }: {
               </span>
               {canManage && (
                 <button type="button" className={smallButton} disabled={saver.busy}
-                  onClick={() => void saver.run(async () => {
+                  onClick={async () => { if (await confirm({ title: t("removeHoliday", { name: textOf(h.name, locale) }) })) (() => void saver.run(async () => {
                     await deleteRequest(`/v1/sla/calendars/${calendar.id}/holidays/${h.id}`, csrfToken);
                     onChange(await getJson<BusinessCalendar>(`/v1/sla/calendars/${calendar.id}`));
-                  })}>
+                  }))(); }}>
                   {t("removeHoliday", { name: textOf(h.name, locale) })}
                 </button>
               )}
@@ -173,7 +175,7 @@ function Holidays({ calendar, onChange, csrfToken, canManage, display }: {
       )}
       {canManage && (
         <form
-          className="space-y-2 rounded-md border border-line p-3"
+          className="space-y-2 rounded-control border border-line p-3"
           aria-label={t("addHoliday")}
           onSubmit={(e) => {
             e.preventDefault();
@@ -217,6 +219,7 @@ export function CalendarsPanel({ initial, templates, csrfToken, canManage, displ
   canManage: boolean;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("sla.calendars");
   const tDays = useTranslations("sla.days");
   const locale = useLocale() as Locale;
@@ -235,7 +238,7 @@ export function CalendarsPanel({ initial, templates, csrfToken, canManage, displ
           {calendars.map((calendar) => {
             const name = textOf(calendar.name, locale);
             return (
-              <li key={calendar.id} className="space-y-3 rounded-lg border border-line p-4">
+              <li key={calendar.id} className="space-y-3 rounded-card border border-line p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-bold"><Localized text={calendar.name} locale={locale} /></h3>
                   {calendar.isDefault && <span className="rounded-full border border-brand px-2 text-xs font-semibold text-brand">{t("default")}</span>}
@@ -245,10 +248,10 @@ export function CalendarsPanel({ initial, templates, csrfToken, canManage, displ
                       <button type="button" className={smallButton} onClick={() => setEditing(calendar)}>{t("edit", { name })}</button>
                       {!calendar.isDefault && (
                         <button type="button" className={smallButton} disabled={saver.busy}
-                          onClick={() => void saver.run(async () => {
+                          onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void saver.run(async () => {
                             await deleteRequest(`/v1/sla/calendars/${calendar.id}`, csrfToken);
                             await reload();
-                          })}>
+                          }))(); }}>
                           {t("delete", { name })}
                         </button>
                       )}

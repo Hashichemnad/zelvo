@@ -15,9 +15,8 @@ export default async function SearchSettingsPage({ params }: PageProps<"/[locale
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/search`);
-  const [t, tSection, tSettings, display] = await Promise.all([
+  const [t, tSettings, display] = await Promise.all([
     getTranslations({ locale, namespace: "settings.search" }),
-    getTranslations({ locale, namespace: "settings.sections.search" }),
     getTranslations({ locale, namespace: "settings" }),
     getDisplayFormat(),
   ]);
@@ -26,10 +25,7 @@ export default async function SearchSettingsPage({ params }: PageProps<"/[locale
     : null;
 
   return (
-    <section aria-labelledby="search-settings-heading" className="space-y-4">
-      <h2 id="search-settings-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!status ? (
         <p role="alert">{tSettings(user?.permissions.includes("search.manage") ? "unavailable" : "noAccess")}</p>
       ) : (

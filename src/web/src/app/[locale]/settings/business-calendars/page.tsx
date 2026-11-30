@@ -16,9 +16,8 @@ export default async function BusinessCalendarsPage({ params }: PageProps<"/[loc
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/business-calendars`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "sla.calendars" }),
-    getTranslations({ locale, namespace: "settings.sections.businessCalendars" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("directory.read") ?? false;
@@ -30,8 +29,7 @@ export default async function BusinessCalendarsPage({ params }: PageProps<"/[loc
   ]);
 
   return (
-    <section aria-labelledby="calendars-heading" className="space-y-4">
-      <h2 id="calendars-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!calendars || !templates ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

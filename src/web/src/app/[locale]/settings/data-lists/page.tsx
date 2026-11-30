@@ -16,10 +16,7 @@ export default async function DataListsSettingsPage({ params }: PageProps<"/[loc
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/data-lists`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "apps.dataLists" }),
-    getTranslations({ locale, namespace: "settings.sections.dataLists" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "apps.dataLists" });
   const canManage = (user?.permissions ?? []).includes("apps.manage");
   const lists = canManage ? await getJsonAs<DataList[]>("/api/v1/data-lists", session.data.accessToken, tenant) : null;
   // Task X3: lists filled from a REST connector (form-field lookups), where the integration library is licensed.
@@ -28,8 +25,7 @@ export default async function DataListsSettingsPage({ params }: PageProps<"/[loc
     : null;
 
   return (
-    <section aria-labelledby="data-lists-heading" className="space-y-6">
-      <h2 id="data-lists-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!lists ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

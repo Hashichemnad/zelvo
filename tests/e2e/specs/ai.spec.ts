@@ -28,7 +28,7 @@ test.describe("AI settings", () => {
     await expect(page).toHaveURL(/\/(en|ar)\/account$/);
 
     await page.goto("/en/settings");
-    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "AI", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "AI", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/settings\/ai$/);
     await expectAccessible(page);
 
@@ -94,7 +94,7 @@ test.describe("AI settings", () => {
     // Arabic, right to left.
     await page.goto("/ar/settings/ai/usage");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { name: "الذكاء الاصطناعي", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "الذكاء الاصطناعي", level: 1 })).toBeVisible();
     await expectAccessible(page);
   });
 });

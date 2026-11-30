@@ -16,10 +16,7 @@ export default async function StatusPageSettingsPage({ params }: PageProps<"/[lo
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/status-page`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "statusPage.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.statusPage" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "statusPage.settings" });
   const permissions = user?.permissions ?? [];
   const token = session.data.accessToken;
   const allowed = permissions.includes("statuspage.manage");
@@ -33,8 +30,7 @@ export default async function StatusPageSettingsPage({ params }: PageProps<"/[lo
     : [null, null, null, null];
   const items = [...(services?.items ?? []), ...(applications?.items ?? [])].map((i) => ({ id: i.id, number: i.number, name: i.name }));
   return (
-    <section aria-labelledby="status-settings-heading" className="space-y-6">
-      <h2 id="status-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!settings || !components ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

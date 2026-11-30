@@ -1500,7 +1500,12 @@
         "text": "Your service desk, in your colours.",
         "link": "Read the help articles",
         "button": "Report an incident",
-        "name": "Product name in {language}"
+        "name": "Product name in {language}",
+        "chosen": "the organisation's theme",
+        "themesHint": "How the look appears in each theme people may choose. Where the brand colour would be too faint on a theme, the nearest shade that passes the contrast checks is used.",
+        "themesLabel": "Themes",
+        "muted": "Secondary text, such as dates.",
+        "adjusted": "On this theme the brand colour is shown as {colour} to keep enough contrast."
       },
       "images": {
         "title": "Logos and images",
@@ -1628,6 +1633,54 @@
       "title": "Malware definitions are out of date",
       "text": "The malware scanner's definitions are older than {days} days.",
       "action": "Open malware definitions"
+    },
+    "categories": {
+      "organisation": {
+        "title": "Organisation",
+        "description": "Setup, language, branding, departments, locations, calendars, privacy and translations."
+      },
+      "peopleAccess": {
+        "title": "People and access",
+        "description": "Users, roles, groups, skills, customer groups, sign-in and bulk import."
+      },
+      "serviceDesk": {
+        "title": "Service desk",
+        "description": "Incidents, categories, assignment, SLAs, attachments, replies, knowledge, problems, changes and reviews."
+      },
+      "catalog": {
+        "title": "Catalog and forms",
+        "description": "The service catalog, forms, field sets, workflow rules and payments."
+      },
+      "channels": {
+        "title": "Channels and notifications",
+        "description": "Notifications, mailboxes, live chat, WhatsApp, SMS and Teams."
+      },
+      "operations": {
+        "title": "Operations",
+        "description": "CMDB, assets, event rules, monitoring and the status page."
+      },
+      "experience": {
+        "title": "Experience and insight",
+        "description": "Customer voice, improvement, surveys, experience targets, reports and wellbeing."
+      },
+      "platform": {
+        "title": "Platform and integrations",
+        "description": "Record types, apps, data lists, scripts, integrations, connectors, AI and search."
+      },
+      "installation": {
+        "title": "Installation",
+        "description": "The license and update packages of the whole installation."
+      }
+    },
+    "index": {
+      "heading": "Settings",
+      "intro": "Everything administrators set for this organisation, grouped by area. Search to find a setting.",
+      "search": "Find a setting",
+      "searchHint": "Searches the names and descriptions of the settings you may open, in English and Arabic.",
+      "results": "{count, plural, =0 {No settings match} one {# setting matches} other {# settings match}}",
+      "none": "No settings match your search.",
+      "clear": "Clear the search",
+      "open": "Open {name}"
     }
   },
   "demo": {
@@ -10539,7 +10592,8 @@
       "wellbeing": "Wellbeing",
       "settings": "Settings",
       "privacyRequests": "Privacy requests",
-      "knownErrors": "Known error database"
+      "knownErrors": "Known error database",
+      "adminHome": "Admin home"
     }
   },
   "themes": {
@@ -10562,6 +10616,92 @@
   "ui": {
     "close": "Close",
     "cancel": "Cancel",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "saveBar": {
+      "unsaved": "You have unsaved changes.",
+      "discard": "Discard changes",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "problems": {
+      "title": "{count, plural, one {Fix this problem and save again} other {Fix these # problems and save again}}"
+    },
+    "confirm": {
+      "irreversible": "This cannot be undone.",
+      "confirm": "Confirm",
+      "deleteTitle": "Delete this?",
+      "delete": "Delete",
+      "removeTitle": "Remove this?",
+      "remove": "Remove"
+    }
+  },
+  "admin": {
+    "title": "Admin home",
+    "intro": "What needs your attention as an administrator: setup, the license, the installation's health, malware definitions, translations, AI spending and the latest changes.",
+    "noAccess": "The admin home is for administrators.",
+    "homes": "Other pages",
+    "portalHome": "Portal home",
+    "allSettings": "All settings",
+    "setup": {
+      "title": "Setup wizard",
+      "done": "Finished",
+      "open": "Not finished",
+      "progress": "{done} of {total} steps finished",
+      "continue": "Continue setting up",
+      "review": "Review the setup"
+    },
+    "license": {
+      "title": "License and modules",
+      "problem": "Needs attention",
+      "active": "Active",
+      "inactive": "Not activated",
+      "modules": "Modules",
+      "modulesOf": "{licensed} of {total} licensed",
+      "version": "Installed version",
+      "open": "Open the license"
+    },
+    "health": {
+      "title": "Installation health",
+      "open": "Open the system status"
+    },
+    "definitions": {
+      "title": "Malware definitions",
+      "off": "Scanning off",
+      "outdated": "Out of date",
+      "current": "Up to date",
+      "unknown": "ClamAV has not reported its definitions yet.",
+      "age": "{days, plural, =0 {Built today} one {Built # day ago} other {Built # days ago}}",
+      "warning": "{days, plural, one {Administrators are warned after # day.} other {Administrators are warned after # days.}}",
+      "open": "Open malware definitions"
+    },
+    "translations": {
+      "title": "Missing translations",
+      "none": "Complete",
+      "some": "Incomplete",
+      "count": "{count, plural, =0 {Every text has English and Arabic.} one {# text misses a language.} other {# texts miss a language.}}",
+      "open": "Open missing translations"
+    },
+    "ai": {
+      "title": "AI spending this month",
+      "calls": "{count, plural, =0 {No AI calls} one {# AI call} other {# AI calls}}",
+      "budget": {
+        "within": "Within the limit",
+        "warning": "Near the limit",
+        "exceeded": "Limit reached"
+      },
+      "ofLimit": "{percent} % of the monthly limit of {limit}",
+      "noLimit": "No monthly limit is set.",
+      "open": "Open usage and cost"
+    },
+    "audit": {
+      "title": "Recent audit events",
+      "empty": "No audit events yet.",
+      "erased": "Erased person",
+      "actors": {
+        "user": "A person",
+        "system": "Zelvo",
+        "other": "An integration"
+      }
+    }
   }
 }

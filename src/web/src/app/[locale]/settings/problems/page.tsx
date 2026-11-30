@@ -16,10 +16,7 @@ export default async function ProblemSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/problems`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "problems.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.problems" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "problems.settings" });
   const canManage = (user?.permissions ?? []).includes("problems.manage");
   const [settings, detection] = canManage
     ? await Promise.all([
@@ -29,8 +26,7 @@ export default async function ProblemSettingsPage({ params }: PageProps<"/[local
     : [null, null];
 
   return (
-    <section aria-labelledby="problem-settings-heading" className="space-y-6">
-      <h2 id="problem-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!settings ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

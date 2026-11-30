@@ -20,8 +20,7 @@ export default async function LicenseSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/license`);
-  const [tSection, tSettings, t] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.license" }),
+  const [tSettings, t] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "license" }),
   ]);
@@ -34,8 +33,7 @@ export default async function LicenseSettingsPage({ params }: PageProps<"/[local
       ])
     : [null, null, null];
   return (
-    <section aria-labelledby="license-heading" className="space-y-4">
-      <h2 id="license-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!license || !format ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

@@ -15,9 +15,8 @@ export default async function CategoriesPage({ params }: PageProps<"/[locale]/se
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/categories`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.categories" }),
-    getTranslations({ locale, namespace: "settings.sections.categories" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const nodes = user?.permissions.includes("directory.read")
@@ -25,8 +24,7 @@ export default async function CategoriesPage({ params }: PageProps<"/[locale]/se
     : null;
 
   return (
-    <section aria-labelledby="categories-heading" className="space-y-4">
-      <h2 id="categories-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!nodes ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

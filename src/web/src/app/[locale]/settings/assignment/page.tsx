@@ -15,9 +15,8 @@ export default async function AssignmentPage({ params }: PageProps<"/[locale]/se
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/assignment`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.assignment" }),
-    getTranslations({ locale, namespace: "settings.sections.assignment" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("directory.read") ?? false;
@@ -34,8 +33,7 @@ export default async function AssignmentPage({ params }: PageProps<"/[locale]/se
     : [null, null, null, null, null, null];
 
   return (
-    <section aria-labelledby="assignment-heading" className="space-y-4">
-      <h2 id="assignment-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!rules || !fallback ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

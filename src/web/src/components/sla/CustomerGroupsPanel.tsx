@@ -7,6 +7,7 @@ import { textOf, toInput, type UserPage } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import type { CustomerGroup } from "@/lib/sla";
 import { BilingualInputs, Localized, SaveStatusLine, inputClass, primaryButton, secondaryButton, smallButton, useSaver } from "@/components/directory/common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Add or change a customer group: name, active and email domains (one per line or comma-separated). */
 function CustomerGroupForm({ group, onSubmit, onCancel, busy }: {
@@ -22,7 +23,7 @@ function CustomerGroupForm({ group, onSubmit, onCancel, busy }: {
   const [domains, setDomains] = useState((group?.emailDomains ?? []).join("\n"));
   return (
     <form
-      className="space-y-4 rounded-lg border border-line p-4"
+      className="space-y-4 rounded-card border border-line p-4"
       aria-labelledby={`${id}-heading`}
       data-testid="customer-group-form"
       onSubmit={(e) => {
@@ -56,6 +57,7 @@ function Members({ group, onChange, csrfToken, canManage }: {
   csrfToken: string;
   canManage: boolean;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("sla.customerGroups");
   const id = useId();
   const [query, setQuery] = useState("");
@@ -76,11 +78,11 @@ function Members({ group, onChange, csrfToken, canManage }: {
               {canManage && (
                 <button type="button" className="font-semibold text-bad" disabled={saver.busy}
                   aria-label={t("removeMember", { name: m.displayName ?? m.userId })}
-                  onClick={() => void saver.run(async () => {
+                  onClick={async () => { if (await confirm()) (() => void saver.run(async () => {
                     await deleteRequest(`${base}/members/${m.userId}`, csrfToken);
                     const all = await getJson<CustomerGroup[]>("/v1/sla/customer-groups");
                     onChange(all.find((g) => g.id === group.id) ?? group);
-                  })}>
+                  }))(); }}>
                   ×
                 </button>
               )}
@@ -139,6 +141,7 @@ function Members({ group, onChange, csrfToken, canManage }: {
  * with their own SLA policies, by email domain or added by hand.
  */
 export function CustomerGroupsPanel({ initial, csrfToken, canManage }: { initial: CustomerGroup[]; csrfToken: string; canManage: boolean }) {
+  const confirm = useConfirm();
   const t = useTranslations("sla.customerGroups");
   const locale = useLocale() as Locale;
   const [groups, setGroups] = useState(initial);
@@ -154,7 +157,7 @@ export function CustomerGroupsPanel({ initial, csrfToken, canManage }: { initial
           {groups.map((group) => {
             const name = textOf(group.name, locale);
             return (
-              <li key={group.id} className="space-y-3 rounded-lg border border-line p-4">
+              <li key={group.id} className="space-y-3 rounded-card border border-line p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-bold"><Localized text={group.name} locale={locale} /></h3>
                   {!group.active && <span className="rounded-full border border-line px-2 text-xs">{t("inactive")}</span>}
@@ -162,10 +165,10 @@ export function CustomerGroupsPanel({ initial, csrfToken, canManage }: { initial
                     <span className="ms-auto flex flex-wrap gap-1">
                       <button type="button" className={smallButton} onClick={() => setEditing(group)}>{t("edit", { name })}</button>
                       <button type="button" className={smallButton} disabled={saver.busy}
-                        onClick={() => void saver.run(async () => {
+                        onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void saver.run(async () => {
                           await deleteRequest(`/v1/sla/customer-groups/${group.id}`, csrfToken);
                           await reload();
-                        })}>
+                        }))(); }}>
                         {t("delete", { name })}
                       </button>
                     </span>

@@ -7,6 +7,7 @@ import { ApiError, deleteRequest, getJson, putJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import type { McpAction, McpAgent, McpServer } from "@/lib/mcp";
 import { cellClass, codeClass, dangerButton, inputClass, primaryButton, secondaryButton, tableClass } from "../integrations/ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /**
  * Settings → AI → MCP server: the switch, the integrations that are AI agents with their tools
@@ -25,6 +26,7 @@ export function McpServerPanel({
   csrfToken: string;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.ai.mcp");
   const tAi = useTranslations("settings.ai");
   const id = useId();
@@ -64,6 +66,7 @@ export function McpServerPanel({
   }
 
   async function removeAgent(agent: McpAgent) {
+    if (!(await confirm())) return;
     setError(null);
     try {
       await deleteRequest(`/v1/ai/mcp/agents/${agent.clientId}`, csrfToken);
@@ -77,7 +80,7 @@ export function McpServerPanel({
     <div className="space-y-6" data-testid="mcp-server-panel">
       <p className="max-w-3xl">{t("intro")}</p>
 
-      <div className="max-w-3xl space-y-3 rounded-md border border-line p-4">
+      <div className="max-w-3xl space-y-3 rounded-control border border-line p-4">
         <p>
           <strong>{t("status")}: </strong>
           <span data-testid="mcp-status">{server.enabled ? t("on") : t("off")}</span>
@@ -185,7 +188,7 @@ function AgentCard({
   const toggle = (list: string[], name: string) => (list.includes(name) ? list.filter((x) => x !== name) : [...list, name]);
 
   return (
-    <fieldset className="max-w-4xl space-y-3 rounded-md border border-line p-4" data-testid="mcp-agent" aria-labelledby={`${id}-name`}>
+    <fieldset className="max-w-4xl space-y-3 rounded-control border border-line p-4" data-testid="mcp-agent" aria-labelledby={`${id}-name`}>
       <legend id={`${id}-name`} className="px-1 text-lg font-semibold">{agent.name}</legend>
       <p className="text-sm">
         {t("agentRole", { role: agent.role })} · {t(`kinds.${agent.kind}`)}

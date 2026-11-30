@@ -4,11 +4,12 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, putJson } from "@/lib/client-api";
 import type { IncidentSettings, NamedLevel, OnHoldReason } from "@/lib/incidents";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const inputClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const smallButton =
-  "rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-control border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 type Names = { en: string; ar: string }[];
 
@@ -138,7 +139,7 @@ export function IncidentSettingsForm({ initial, csrfToken }: { initial: Incident
         </h3>
         <p className="max-w-2xl">{t("reasonsIntro")}</p>
         {reasons.map((reason, index) => (
-          <fieldset key={index} className="grid items-end gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto_auto_auto]">
+          <fieldset key={index} className="grid items-end gap-2 rounded-card border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto_auto_auto]">
             <legend className="sr-only">{reason.key}</legend>
             <div>
               <label htmlFor={`${id}-reason-${index}-key`} className="block text-sm">{t("reasonKey")}</label>
@@ -193,14 +194,13 @@ export function IncidentSettingsForm({ initial, csrfToken }: { initial: Incident
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={status === "saving"} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60">
-          {status === "saving" ? t("saving") : t("save")}
-        </button>
-        <p role="status" aria-live="polite" className={status === "saved" ? "text-ok" : "text-bad"}>
-          {status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "inUse" ? t("inUse") : status === "rateLimited" ? tCommon("rateLimited") : ""}
-        </p>
-      </div>
+      <SaveBar
+        busy={status === "saving"}
+        saveLabel={t("save")}
+        busyLabel={t("saving")}
+        statusTone={status === "saved" ? "ok" : "bad"}
+        status={status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "inUse" ? t("inUse") : status === "rateLimited" ? tCommon("rateLimited") : null}
+      />
     </form>
   );
 }

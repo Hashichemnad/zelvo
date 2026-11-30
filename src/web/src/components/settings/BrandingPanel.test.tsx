@@ -43,6 +43,19 @@ describe("BrandingPanel", () => {
     expect(screen.getByText(/Powered by Zelvo/)).toBeInTheDocument();
   });
 
+  it("previews the look in all three themes and shows a brand colour fitted to a theme (U4)", () => {
+    renderIn("en");
+    const tabs = screen.getByRole("tablist", { name: "Themes" });
+    expect(within(tabs).getAllByRole("tab")).toHaveLength(3);
+    expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent("Zelvo Classic");
+    fireEvent.change(screen.getByLabelText("Brand colour, light mode"), { target: { value: "#ffd400" } });
+    fireEvent.click(within(tabs).getByRole("tab", { name: /Enterprise/ }));
+    const preview = screen.getByTestId("preview-enterprise-light-ar");
+    expect(preview).toHaveAttribute("dir", "rtl");
+    expect(within(preview).getByTestId("preview-adjusted")).toHaveTextContent(/#[0-9a-f]{6}/);
+    expect(screen.getByTestId("preview-light")).toBe(screen.getByTestId("preview-enterprise-light-en").parentElement);
+  });
+
   it("saves the draft with the CSRF token and shows images waiting for the malware scan", async () => {
     const fetchMock = vi.fn().mockResolvedValue(ok({ ...settings, draft: { ...settings.draft, font: "cairo" } }));
     vi.stubGlobal("fetch", fetchMock);

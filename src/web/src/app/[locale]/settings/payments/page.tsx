@@ -15,8 +15,7 @@ export default async function PaymentSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/payments`);
-  const [tSection, tSettings, t] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.payments" }),
+  const [tSettings, t] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "payments.settings" }),
   ]);
@@ -28,8 +27,7 @@ export default async function PaymentSettingsPage({ params }: PageProps<"/[local
     ])
     : [null, null];
   return (
-    <section aria-labelledby="payment-settings-heading" className="space-y-4">
-      <h2 id="payment-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings || !gateways ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

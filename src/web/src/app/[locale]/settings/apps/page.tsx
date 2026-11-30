@@ -15,10 +15,7 @@ export default async function AppsSettingsPage({ params }: PageProps<"/[locale]/
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/apps`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "apps.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.apps" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "apps.settings" });
   const canManage = (user?.permissions ?? []).includes("apps.manage");
   const token = session.data.accessToken;
   const [apps, imports] = canManage
@@ -26,8 +23,7 @@ export default async function AppsSettingsPage({ params }: PageProps<"/[locale]/
     : [null, null];
 
   return (
-    <section aria-labelledby="apps-heading" className="space-y-6">
-      <h2 id="apps-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!apps ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

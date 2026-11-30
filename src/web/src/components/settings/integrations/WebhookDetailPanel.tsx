@@ -17,6 +17,7 @@ import {
 import { permissionKey } from "./ApiClientsPanel";
 import { SecretReveal } from "./SecretReveal";
 import { cellClass, codeClass, dangerButton, primaryButton, secondaryButton, tableClass } from "./ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const errorKinds = new Set(["http", "timeout", "connection-failed", "address-not-allowed", "redirect", "url-not-https", "subscription-not-active", "too-many-failures"]);
 
@@ -35,6 +36,7 @@ export function WebhookDetailPanel({
   csrfToken: string;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.integrations");
   const tw = useTranslations("settings.integrations.webhook");
   const tl = useTranslations("settings.integrations.webhooks");
@@ -90,8 +92,8 @@ export function WebhookDetailPanel({
       setSecret(result.secret);
     });
 
-  const remove = () =>
-    act("delete", async () => {
+  const remove = async () =>
+    (await confirm()) && act("delete", async () => {
       await deleteRequest(base, csrfToken);
       router.push("/settings/integrations/webhooks");
     });
@@ -154,7 +156,7 @@ export function WebhookDetailPanel({
       <p className="max-w-3xl text-sm text-ink-muted">{tw("rotateText")} {tw("verifyHelp")}</p>
 
       {confirmDelete && (
-        <div role="group" className="space-y-2 rounded-md border border-bad p-4">
+        <div role="group" className="space-y-2 rounded-control border border-bad p-4">
           <p>{tw("deleteConfirmText", { name: webhook.name })}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={remove} className={dangerButton}>{tw("deleteConfirm")}</button>
@@ -165,7 +167,7 @@ export function WebhookDetailPanel({
 
       <div role="status" aria-live="polite" data-testid="webhook-test-result">
         {test && (
-          <div className={`space-y-2 rounded-md border p-4 ${test.succeeded ? "border-ok" : "border-bad"}`}>
+          <div className={`space-y-2 rounded-control border p-4 ${test.succeeded ? "border-ok" : "border-bad"}`}>
             <p className={test.succeeded ? "text-ok" : "text-bad"}>
               {test.succeeded
                 ? tw("testOk", { status: test.statusCode ?? 0, ms: number(test.durationMs) })

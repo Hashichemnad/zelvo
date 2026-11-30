@@ -35,7 +35,7 @@ export default async function FormBuilderPage({ params }: PageProps<"/[locale]/s
     <section aria-labelledby="builder-heading" className="space-y-6">
       <Link href="/settings/forms" className="text-sm font-semibold text-brand underline">{t("back")}</Link>
       <h2 id="builder-heading" className="text-2xl font-bold">{t("heading", { name })}</h2>
-      <details className="rounded-lg border border-line p-3">
+      <details className="rounded-card border border-line p-3">
         <summary className="cursor-pointer font-semibold">{t("detailsSummary")}</summary>
         <div className="mt-3"><FormDetailsPanel kind="form" initial={form} csrfToken={session.data.csrfToken} /></div>
       </details>

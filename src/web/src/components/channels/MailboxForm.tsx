@@ -158,7 +158,7 @@ export function MailboxForm({
       </div>
 
       {provider === "Imap" ? (
-        <fieldset className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-3">
+        <fieldset className="grid gap-3 rounded-control border border-line p-3 sm:grid-cols-3">
           <legend className="px-1 font-semibold">{t("serverTitle")}</legend>
           {field("imapHost", t("fields.imapHost"), imapHost, setImapHost, { ltr: true, required: true })}
           {field("imapPort", t("fields.imapPort"), imapPort, setImapPort, { type: "number", ltr: true })}
@@ -169,7 +169,7 @@ export function MailboxForm({
           {field("username", t("fields.username"), username, setUsername, { ltr: true, required: true })}
         </fieldset>
       ) : (
-        <fieldset className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-2">
+        <fieldset className="grid gap-3 rounded-control border border-line p-3 sm:grid-cols-2">
           <legend className="px-1 font-semibold">{t("appTitle")}</legend>
           {auth !== "ServiceAccount" && field("clientId", t("fields.clientId"), clientId, setClientId, { ltr: true, required: true })}
           {provider === "Microsoft365" && field("directoryId", t("fields.directoryId"), directoryId, setDirectoryId, { ltr: true, help: t("directoryHelp") })}
@@ -193,7 +193,7 @@ export function MailboxForm({
       </div>
 
       {/* Task N1: an Alerts mailbox feeds a monitoring source; it never makes accounts or replies. */}
-      <fieldset className="space-y-2 rounded-md border border-line p-3">
+      <fieldset className="space-y-2 rounded-control border border-line p-3">
         <legend className="px-1 font-semibold">{t("fields.purpose")}</legend>
         {(["Tickets", "Alerts"] as const).map((p) => (
           <div key={p} className="flex items-start gap-2">
@@ -204,7 +204,7 @@ export function MailboxForm({
       </fieldset>
 
       {purpose === "Tickets" && (
-      <fieldset className="space-y-2 rounded-md border border-line p-3">
+      <fieldset className="space-y-2 rounded-control border border-line p-3">
         <legend className="px-1 font-semibold">{t("fields.newSenders")}</legend>
         {(["Anyone", "AllowedDomains", "KnownUsers"] as const).map((policy) => (
           <div key={policy} className="flex items-start gap-2">

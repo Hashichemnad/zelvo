@@ -101,7 +101,7 @@ export function WebhooksPanel({ initial, info, csrfToken }: { initial: Page<Webh
         </div>
       )}
 
-      <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
+      <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
         <h3 id={`${id}-title`} className="text-lg font-semibold">{tw("createTitle")}</h3>
         <div>
           <label htmlFor={`${id}-name`} className="font-semibold">{tw("name")}</label>

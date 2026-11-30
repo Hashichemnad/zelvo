@@ -88,7 +88,7 @@ export function ConnectorsPanel({ initial, csrfToken, groups, display }: { initi
       ))}
 
       {adding ? (
-        <section className="space-y-3 rounded-md border border-line p-4" aria-labelledby="add-connector-heading">
+        <section className="space-y-3 rounded-control border border-line p-4" aria-labelledby="add-connector-heading">
           <h3 id="add-connector-heading" className="text-lg font-semibold">{t("addKind", { kind: t(`kinds.${adding}`) })}</h3>
           <ConnectorForm connector={null} kind={adding} csrfToken={csrfToken} groups={groups}
             onSaved={(saved) => { replace(saved); setAdding(null); setOpen(saved.id); }} onCancel={() => setAdding(null)} />
@@ -138,7 +138,7 @@ function ConnectorDetail({ connector, csrfToken, groups, display, onSaved }: {
 
   const stats = connector.lastSyncStats;
   return (
-    <section className="space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="connector-detail">
+    <section className="space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="connector-detail">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{connector.name}</h3>
       {syncs && (
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
@@ -228,7 +228,7 @@ function MappingsEditor({ mappings, groups, onChange }: { mappings: GroupMapping
   const t = useTranslations("connectors");
   const locale = useLocale() as Locale;
   return (
-    <fieldset className="space-y-2 rounded-md border border-line p-3">
+    <fieldset className="space-y-2 rounded-control border border-line p-3">
       <legend className="font-semibold">{t("fields.groupMappings")}</legend>
       <p className="text-sm text-ink-muted">{t("hints.groupMappings")}</p>
       {mappings.map((m, i) => (
@@ -407,7 +407,7 @@ export function RestBuilder({ settings, onChange, credential, onCredential, keep
       {settings.operations.map((op, i) => {
         const outcome = outcomes[i];
         return (
-          <fieldset key={i} className="space-y-3 rounded-md border border-line p-3" data-testid="rest-operation">
+          <fieldset key={i} className="space-y-3 rounded-control border border-line p-3" data-testid="rest-operation">
             <legend className="font-semibold">{t("rest.operation", { number: i + 1 })}</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               <TextInput label={t("rest.key")} value={op.key} onChange={(v) => setOperation(i, { ...op, key: v })} />

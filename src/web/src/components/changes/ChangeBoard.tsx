@@ -14,6 +14,7 @@ import {
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { ChangeStageBadge, ChangeStatusLine, RiskBadge, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Plans a meeting of the change advisory board (the change manager or the board's chair); the agenda is built by Zelvo. */
 export function PlanMeetingForm({ csrfToken }: { csrfToken: string }) {
@@ -27,7 +28,7 @@ export function PlanMeetingForm({ csrfToken }: { csrfToken: string }) {
   const [end, setEnd] = useState("");
   const [location, setLocation] = useState("");
   return (
-    <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => {
+    <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => {
       e.preventDefault();
       void run(async () => {
         const meeting = await postJson<Meeting>("/v1/cab-meetings",
@@ -65,6 +66,7 @@ function AgendaItemCard({ meeting, item, csrfToken, display, onSaved }: {
   display: DateDisplayOptions;
   onSaved: (m: Meeting) => void;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("changes.board");
   const tVotes = useTranslations("changes.board.votes");
   const tKinds = useTranslations("changes.kinds");
@@ -79,7 +81,7 @@ function AgendaItemCard({ meeting, item, csrfToken, display, onSaved }: {
   const base = `/v1/cab-meetings/${meeting.id}/agenda/${item.id}`;
 
   return (
-    <li className="space-y-3 rounded-lg border border-line p-4" data-testid="agenda-item">
+    <li className="space-y-3 rounded-card border border-line p-4" data-testid="agenda-item">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
           <Link href={`/changes/${item.changeId}`} className="font-mono text-brand underline" dir="ltr">{item.changeNumber}</Link>{" "}
@@ -110,7 +112,7 @@ function AgendaItemCard({ meeting, item, csrfToken, display, onSaved }: {
         )}
       </div>
       {item.decision ? (
-        <div className="space-y-1 rounded-md bg-surface-muted p-2">
+        <div className="space-y-1 rounded-control bg-surface-muted p-2">
           <p className="font-semibold">{t(`decisions.${item.decision}`)}{item.decidedBy && <> · {item.decidedBy.displayName}</>}</p>
           {item.comment && <p className="whitespace-pre-wrap" dir="auto">{item.comment}</p>}
           {item.minutes && <p className="whitespace-pre-wrap text-sm" dir="auto"><span className="font-semibold">{t("itemMinutes")}:</span> {item.minutes}</p>}
@@ -160,10 +162,10 @@ function AgendaItemCard({ meeting, item, csrfToken, display, onSaved }: {
       )}
       {open && meeting.mayManage && (
         <button type="button" className="text-sm font-semibold text-brand underline" disabled={busy}
-          onClick={() => void run(async () => {
+          onClick={async () => { if (await confirm({ title: t("removeItem", { number: item.changeNumber }) })) (() => void run(async () => {
             await deleteRequest(`${base}`, csrfToken);
             window.location.reload();
-          })}>{t("removeItem", { number: item.changeNumber })}</button>
+          }))(); }}>{t("removeItem", { number: item.changeNumber })}</button>
       )}
       <ChangeStatusLine status={status} />
     </li>
@@ -182,7 +184,7 @@ export function MeetingView({ initial, csrfToken, display }: { initial: Meeting;
 
   return (
     <div className="space-y-6">
-      <dl className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-2" data-testid="meeting-facts">
+      <dl className="grid gap-3 rounded-card border border-line p-4 sm:grid-cols-2" data-testid="meeting-facts">
         <div><dt className="font-semibold">{t("when")}</dt><dd>{formatDateTime(new Date(meeting.startsAt), display)} – {formatDateTime(new Date(meeting.endsAt), display)}</dd></div>
         <div><dt className="font-semibold">{t("where")}</dt><dd dir="auto">{meeting.location ?? "—"}</dd></div>
         <div><dt className="font-semibold">{t("chair")}</dt><dd>{meeting.chair.displayName ?? "—"}</dd></div>
@@ -215,7 +217,7 @@ export function MeetingView({ initial, csrfToken, display }: { initial: Meeting;
           </ol>
         )}
       </section>
-      <section aria-labelledby={`${id}-minutes`} className="space-y-2 rounded-lg border border-line p-4">
+      <section aria-labelledby={`${id}-minutes`} className="space-y-2 rounded-card border border-line p-4">
         <h2 id={`${id}-minutes`} className="text-xl font-semibold">{t("minutes")}</h2>
         {(meeting.isChair || meeting.mayManage) && meeting.state !== "Cancelled" ? (
           <>
@@ -239,7 +241,7 @@ export function ChangeBoardHistory({ entries, display }: { entries: ChangeBoardE
   const locale = useLocale() as Locale;
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="change-board-history">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-4" data-testid="change-board-history">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("history")}</h2>
       {entries.length === 0 ? <p>{t("noHistory")}</p> : (
         <ol className="space-y-3">
@@ -274,11 +276,11 @@ export function BoardsPanel({ initial, csrfToken }: { initial: ChangeBoard[]; cs
   const person = (pid: string | undefined) => (pid ? { id: pid, displayName: null } : null);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="boards">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4" data-testid="boards">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {boards.map((b) => (
-        <form key={b.kind} className="space-y-3 rounded-md border border-line p-3" onSubmit={(e) => {
+        <form key={b.kind} className="space-y-3 rounded-control border border-line p-3" onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
             const saved = await putJson<ChangeBoard>(`/v1/change-boards/${b.kind.toLowerCase()}`, {

@@ -281,7 +281,7 @@ function ScaleControl({ field, value, set, state, control }: ControlProps) {
     <div className="space-y-1">
       <div className="flex flex-wrap gap-1" dir="ltr">
         {values.map((n) => (
-          <label key={n} className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-md border font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${value === n ? "border-brand bg-brand text-surface" : "border-line"}`}>
+          <label key={n} className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-control border font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${value === n ? "border-brand bg-brand text-surface" : "border-line"}`}>
             <input type="radio" name={control.id} value={n} checked={value === n} disabled={state.readOnly} onChange={() => set(n)} className="sr-only" />
             {n}
           </label>
@@ -305,7 +305,7 @@ function RichTextControl({ value, set, state, control }: ControlProps) {
         {showPreview ? t("richTextEdit") : t("richTextPreview")}
       </button>
       {showPreview ? (
-        <div className="rounded-md border border-line p-3">
+        <div className="rounded-control border border-line p-3">
           <MarkdownView markdown={text} articleId={null} />
         </div>
       ) : (

@@ -210,7 +210,7 @@ function ActionForm({
   );
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-md border border-line p-4" data-testid="va-action-form" noValidate>
+    <form onSubmit={save} className="space-y-4 rounded-control border border-line p-4" data-testid="va-action-form" noValidate>
       <h3 className="text-lg font-semibold">{action ? t("editTitle") : t("addTitle")}</h3>
       {!action && (
         <div>

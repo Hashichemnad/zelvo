@@ -6,9 +6,11 @@ import { deleteRequest, getJson, patchJson, postJson } from "@/lib/client-api";
 import { toInput, type Skill } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { BilingualInputs, Localized, SaveStatusLine, cellClass, primaryButton, smallButton, tableClass, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Settings → Skills: skills that agents have and assignment rules can require (round-robin). */
 export function SkillsPanel({ initial, csrfToken, canManage }: { initial: Skill[]; csrfToken: string; canManage: boolean }) {
+  const confirm = useConfirm();
   const t = useTranslations("directory.skills");
   const locale = useLocale() as Locale;
   const id = useId();
@@ -72,7 +74,7 @@ export function SkillsPanel({ initial, csrfToken, canManage }: { initial: Skill[
                           <button type="button" className={smallButton} disabled={busy} onClick={() => void change(() => patchJson(`/v1/skills/${skill.id}`, { active: !skill.active }, csrfToken))}>
                             {skill.active ? t("deactivate", { name: label }) : t("activate", { name: label })}
                           </button>
-                          <button type="button" className={smallButton} disabled={busy} onClick={() => void change(() => deleteRequest(`/v1/skills/${skill.id}`, csrfToken))}>
+                          <button type="button" className={smallButton} disabled={busy} onClick={async () => { if (await confirm({ title: t("delete", { name: label }) })) (() => void change(() => deleteRequest(`/v1/skills/${skill.id}`, csrfToken)))(); }}>
                             {t("delete", { name: label })}
                           </button>
                         </span>
@@ -87,7 +89,7 @@ export function SkillsPanel({ initial, csrfToken, canManage }: { initial: Skill[
       )}
       {canManage && (
         <form
-          className="space-y-2 rounded-lg border border-line p-3"
+          className="space-y-2 rounded-card border border-line p-3"
           aria-label={t("add")}
           onSubmit={(e) => {
             e.preventDefault();

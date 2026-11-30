@@ -21,6 +21,7 @@ import { FulfilmentEditor } from "./FulfilmentEditor";
 import { BundleEditor, ProactiveEditor } from "./BundleProactiveEditor";
 import { FeePaymentEditor } from "@/components/payments/FeePaymentEditor";
 import type { DateDisplayOptions } from "@/lib/format";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 export interface ServiceEditorChoices {
   services: ServiceSummary[];
@@ -50,6 +51,7 @@ export interface ServiceEditorProps {
  * published card until a reviewer other than the author approves the working one.
  */
 export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceEditorProps) {
+  const confirm = useConfirm();
   const t = useTranslations("catalog.editor");
   const tProblems = useTranslations("catalog.problems");
   const locale = useLocale() as Locale;
@@ -117,12 +119,12 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
           {detail.requestCount > 0 && <span className="text-sm text-ink-muted">{t("requestCount", { count: detail.requestCount })}</span>}
         </div>
         {detail.working?.reviewComment && (
-          <p role="note" className="rounded-md border border-warn p-2"><span className="font-semibold">{t("reviewComment")}</span> <span dir="auto">{detail.working.reviewComment}</span></p>
+          <p role="note" className="rounded-control border border-warn p-2"><span className="font-semibold">{t("reviewComment")}</span> <span dir="auto">{detail.working.reviewComment}</span></p>
         )}
         {detail.state === "Suspended" && <p role="note" className="text-warn" dir="auto">{textOf(detail.suspendedMessage, locale)}</p>}
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3" role="toolbar" aria-label={t("toolbar")}>
+      <div className="flex flex-wrap items-center gap-2 rounded-card border border-line p-3" role="toolbar" aria-label={t("toolbar")}>
         {editable && <button type="button" className={primaryAction} disabled={busy || !dirty} onClick={() => void save()}>{t("save")}</button>}
         {can("submit") && <button type="button" className={fieldButton} disabled={busy || dirty} onClick={() => void post("submit")}>{t("submit")}</button>}
         {can("approve") && <button type="button" className={fieldButton} disabled={busy} onClick={() => void post("approve")}>{t("approve")}</button>}
@@ -146,7 +148,7 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
         {can("saveAsTemplate") && <button type="button" className={fieldButton} disabled={busy} onClick={() => setPanel("template")}>{t("saveAsTemplate")}</button>}
         {can("delete") && (
           <button type="button" className={fieldButton} disabled={busy}
-            onClick={() => void act(async () => { await deleteRequest(base, csrfToken); router.push("/settings/catalog"); })}>{t("delete")}</button>
+            onClick={async () => { if (await confirm({ title: t("delete") })) (() => void act(async () => { await deleteRequest(base, csrfToken); router.push("/settings/catalog"); }))(); }}>{t("delete")}</button>
         )}
         <CatalogStatusLine status={status} />
       </div>
@@ -167,7 +169,7 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
       )}
 
       {detail.problems.length > 0 && (
-        <section aria-labelledby={`${id}-problems`} className="rounded-lg border border-bad p-3" data-testid="service-problems">
+        <section aria-labelledby={`${id}-problems`} className="rounded-card border border-bad p-3" data-testid="service-problems">
           <h3 id={`${id}-problems`} className="font-semibold text-bad">{t("problems", { count: detail.problems.length })}</h3>
           <ul className="list-disc space-y-1 ps-6">
             {detail.problems.map((p, i) => (
@@ -181,7 +183,7 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
       )}
 
       {pending && detail.published?.card && (
-        <details className="rounded-lg border border-line p-3">
+        <details className="rounded-card border border-line p-3">
           <summary className="cursor-pointer font-semibold">{t("publishedCard", { number: detail.published.number })}</summary>
           <div className="mt-2 space-y-2">
             <p className="font-semibold" dir="auto">{textOf(detail.published.card.name, locale)}</p>
@@ -445,7 +447,7 @@ export function ServiceEditor({ initial, choices, csrfToken, display }: ServiceE
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-labelledby={id} className="space-y-3 rounded-card border border-line p-4">
       <h3 id={id} className="text-lg font-semibold">{title}</h3>
       {children}
     </section>
@@ -535,7 +537,7 @@ function ListEditor<T>({ items, onChange, render, blank, addLabel, ordered }: {
     <div className="space-y-3">
       <ol className="space-y-3">
         {items.map((item, i) => (
-          <li key={i} className="space-y-2 rounded-md border border-line p-3">
+          <li key={i} className="space-y-2 rounded-control border border-line p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{t("entry", { number: i + 1 })}</span>
               {ordered && <button type="button" className={smallButton} disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("moveUp", { number: i + 1 })}>{t("up")}</button>}
@@ -615,7 +617,7 @@ function ActionPanel({ kind, busy, onSubmit, onCancel }: {
   const [pair, setPair] = useState<Text>(emptyText());
   const [code, setCode] = useState("");
   return (
-    <form className="space-y-3 rounded-lg border border-line p-3" aria-label={t(`panels.${kind}`)}
+    <form className="space-y-3 rounded-card border border-line p-3" aria-label={t(`panels.${kind}`)}
       onSubmit={(e) => {
         e.preventDefault();
         void onSubmit({ text: text.trim(), en: pair.en?.trim() ?? "", ar: pair.ar?.trim() ?? "", code: code.trim() });

@@ -112,12 +112,12 @@ export function DeliveryLogPanel({ initial, csrfToken, display }: { initial: Pag
         {page.page * page.pageSize < page.totalCount && <button type="button" className={secondaryButton} onClick={() => void load(page.page + 1, status)}>{t("next")}</button>}
       </div>
       {detail && (
-        <section aria-labelledby="delivery-detail" className="space-y-2 rounded-lg border border-line p-4" data-testid="delivery-detail">
+        <section aria-labelledby="delivery-detail" className="space-y-2 rounded-card border border-line p-4" data-testid="delivery-detail">
           <div className="flex items-center justify-between gap-2">
             <h3 id="delivery-detail" className="font-semibold">{t("detailHeading", { address: detail.address })}</h3>
             <button type="button" className={secondaryButton} onClick={() => setDetail(null)}>{t("close")}</button>
           </div>
-          <iframe title={detail.delivery.subject} sandbox="" srcDoc={detail.html} className="h-[32rem] w-full rounded-md border border-line bg-surface" />
+          <iframe title={detail.delivery.subject} sandbox="" srcDoc={detail.html} className="h-[32rem] w-full rounded-control border border-line bg-surface" />
           <pre className={codeClass} lang={detail.delivery.language} dir={detail.delivery.language === "ar" ? "rtl" : "ltr"}>{detail.text}</pre>
         </section>
       )}

@@ -49,7 +49,7 @@ test.describe("settings and localization", () => {
       await page.goto("/en/account");
       await page.getByRole("link", { name: "Settings" }).click();
       await expect(page).toHaveURL(/\/en\/settings$/);
-      const menu = page.getByRole("navigation", { name: "Settings sections" });
+      const menu = page.getByRole("main");
       // The sections an administrator always has; new Settings pages may add more (B5 added Notifications).
       for (const name of [
         "Language and region",
@@ -157,7 +157,7 @@ test.describe("settings and localization", () => {
     await expect(page).toHaveURL(/\/(en|ar)\/account$/);
 
     await page.goto("/en/settings/search");
-    await expect(page.getByRole("heading", { name: "Search", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Search", level: 1 })).toBeVisible();
     await expect(page.getByTestId("search-state")).toHaveText(/Up to date|Indexing changes|Rebuilding|Needs attention/);
     await expect(page.getByTestId("search-documents")).toHaveText(/^\d[\d,]*$/);
     await expectAccessible(page);
@@ -171,7 +171,7 @@ test.describe("settings and localization", () => {
 
     await page.goto("/ar/settings/search");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { name: "البحث", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "البحث", level: 1 })).toBeVisible();
     await expect(page.getByTestId("search-state")).toHaveText("محدَّث");
     await expect(page.getByRole("button", { name: "إعادة بناء الفهرس" })).toBeVisible();
     await expectAccessible(page);

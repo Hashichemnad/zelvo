@@ -112,7 +112,7 @@ export function DataListsEditor({ initial, csrfToken }: { initial: DataList[]; c
       {initial.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2" data-testid="data-lists">
           {initial.map((list) => (
-            <li key={list.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line p-3">
+            <li key={list.id} className="flex flex-wrap items-center gap-3 rounded-control border border-line p-3">
               <span className="font-semibold">{inLanguage(list.name, locale).value}</span>
               <span className="font-mono text-sm text-ink-muted" dir="ltr">{list.key}</span>
               <span className="text-sm">{t("itemCount", { count: list.items.filter((i) => i.active).length })}</span>
@@ -124,7 +124,7 @@ export function DataListsEditor({ initial, csrfToken }: { initial: DataList[]; c
       )}
       {editing === null && <button type="button" className={buttonClass} onClick={() => open("new")}>{t("new")}</button>}
       {editing !== null && (
-        <form className="min-w-0 space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => (e.preventDefault(), !problem && save())}>
+        <form className="min-w-0 space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => (e.preventDefault(), !problem && save())}>
           <h3 id={`${id}-heading`} className="text-lg font-semibold">{existing ? t("editing", { name: inLanguage(existing.name, locale).value }) : t("new")}</h3>
           <div className="max-w-sm space-y-1">
             <label htmlFor={`${id}-key`} className="block font-semibold">{t("key")}</label>
@@ -140,7 +140,7 @@ export function DataListsEditor({ initial, csrfToken }: { initial: DataList[]; c
             <legend className="font-semibold">{t("columns")}</legend>
             <p className="text-sm text-ink-muted">{t("columnsHint")}</p>
             {draft.columns.map((c, i) => (
-              <div key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-4 sm:items-end">
+              <div key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-4 sm:items-end">
                 <label className="space-y-1 text-sm">
                   <span className="block">{t("columnKey", { n: i + 1 })}</span>
                   <input dir="ltr" value={c.key} maxLength={20} className={fieldInput}
@@ -173,7 +173,7 @@ export function DataListsEditor({ initial, csrfToken }: { initial: DataList[]; c
             <p className="text-sm text-ink-muted">{t("itemsHint")}</p>
             <ol className="space-y-2">
               {draft.items.map((item, i) => (
-                <li key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-3 sm:items-end">
+                <li key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-3 sm:items-end">
                   <label className="space-y-1 text-sm">
                     <span className="block">{t("itemKey", { n: i + 1 })}</span>
                     <input dir="ltr" value={item.key} maxLength={100} className={fieldInput} onChange={(e) => setItem(i, { key: e.target.value })} />

@@ -7,7 +7,7 @@ import { getJson, postJson } from "@/lib/client-api";
 import { formatDateTime, formatNumber, type DateDisplayOptions } from "@/lib/format";
 
 const buttonClass =
-  "rounded-md px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
+  "rounded-control px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
 
 /** How often the status is read again while changes are waiting or a rebuild runs. */
 export const REFRESH_INTERVAL_MS = 3000;
@@ -118,7 +118,7 @@ export function SearchIndexPanel({
         </dd>
       </dl>
 
-      <div className="max-w-2xl space-y-3 rounded-md border border-line p-4">
+      <div className="max-w-2xl space-y-3 rounded-control border border-line p-4">
         <h3 className="text-lg font-semibold">{t("rebuildTitle")}</h3>
         <p>{t("rebuildHelp")}</p>
         <div className="flex flex-wrap items-center gap-3">

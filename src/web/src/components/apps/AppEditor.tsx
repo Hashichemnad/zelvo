@@ -179,7 +179,7 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
                 const type = chosenTypes.find((x) => x.key === view.recordType);
                 const set = (change: Partial<AppListView>) => setViews(views.map((v, j) => (j === i ? { ...v, ...change } : v)));
                 return (
-                  <div key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-3 sm:items-end">
+                  <div key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-3 sm:items-end">
                     <label className="space-y-1 text-sm">
                       <span className="block">{t("entryKey", { n: i + 1 })}</span>
                       <input dir="ltr" value={view.key} maxLength={40} className={fieldInput} onChange={(e) => set({ key: e.target.value.toLowerCase() })} />
@@ -221,7 +221,7 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
               {menu.map((entry, i) => {
                 const set = (change: Partial<AppMenuEntry>) => setMenu(menu.map((e, j) => (j === i ? { ...e, ...change } : e)));
                 return (
-                  <div key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-3 sm:items-end">
+                  <div key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-3 sm:items-end">
                     <label className="space-y-1 text-sm">
                       <span className="block">{t("entryKey", { n: i + 1 })}</span>
                       <input dir="ltr" value={entry.key} maxLength={40} className={fieldInput} onChange={(e) => set({ key: e.target.value.toLowerCase() })} />
@@ -258,7 +258,7 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
               {portal.map((entry, i) => {
                 const set = (change: Partial<AppPortalEntry>) => setPortal(portal.map((e, j) => (j === i ? { ...e, ...change } : e)));
                 return (
-                  <div key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-2 sm:items-end">
+                  <div key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-2 sm:items-end">
                     <label className="space-y-1 text-sm">
                       <span className="block">{t("entryKey", { n: i + 1 })}</span>
                       <input dir="ltr" value={entry.key} maxLength={40} className={fieldInput} onChange={(e) => set({ key: e.target.value.toLowerCase() })} />

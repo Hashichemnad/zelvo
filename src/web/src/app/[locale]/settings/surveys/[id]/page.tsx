@@ -61,10 +61,10 @@ export default async function SurveyPage({ params }: PageProps<"/[locale]/settin
         {!results ? <p role="alert">{t("unavailable")}</p> : (
           <>
             <dl className="grid gap-3 sm:grid-cols-4">
-              <div className="rounded-md border border-line p-3"><dt className="text-sm">{t("responses")}</dt><dd className="text-2xl font-bold">{n(results.responses)}</dd></div>
-              <div className="rounded-md border border-line p-3"><dt className="text-sm">{t("averageScore")}</dt><dd className="text-2xl font-bold">{n(results.averageScore, 1)}</dd></div>
-              <div className="rounded-md border border-line p-3"><dt className="text-sm">{t("netScore")}</dt><dd className="text-2xl font-bold">{n(results.netScore, 1)}</dd></div>
-              <div className="rounded-md border border-line p-3"><dt className="text-sm">{t("averageEffort")}</dt><dd className="text-2xl font-bold">{n(results.averageEffort, 1)}</dd></div>
+              <div className="rounded-control border border-line p-3"><dt className="text-sm">{t("responses")}</dt><dd className="text-2xl font-bold">{n(results.responses)}</dd></div>
+              <div className="rounded-control border border-line p-3"><dt className="text-sm">{t("averageScore")}</dt><dd className="text-2xl font-bold">{n(results.averageScore, 1)}</dd></div>
+              <div className="rounded-control border border-line p-3"><dt className="text-sm">{t("netScore")}</dt><dd className="text-2xl font-bold">{n(results.netScore, 1)}</dd></div>
+              <div className="rounded-control border border-line p-3"><dt className="text-sm">{t("averageEffort")}</dt><dd className="text-2xl font-bold">{n(results.averageEffort, 1)}</dd></div>
             </dl>
             <p className="text-sm text-ink-muted">{t("netExplained")}</p>
             {results.questions.map((q) => (

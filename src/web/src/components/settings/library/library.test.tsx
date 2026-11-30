@@ -67,7 +67,8 @@ describe("integration library", () => {
     withIntl(<LibraryConfiguration install={install} csrfToken="csrf" />, "ar");
     fireEvent.change(screen.getByLabelText(/عنوان موقع جيرا/), { target: { value: "https://jira.example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "حفظ وتفعيل" }));
-    expect(await screen.findByText("Use a declared host.")).toBeInTheDocument();
+    expect(await screen.findByTestId("problems-summary")).toHaveTextContent("Use a declared host.");
+    expect(screen.getAllByText("Use a declared host.")).toHaveLength(2);
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toEqual({ settings: { siteUrl: "https://jira.example.com" }, secrets: {} });
   });
 

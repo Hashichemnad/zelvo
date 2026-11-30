@@ -67,12 +67,12 @@ export function MailboxesPanel({
         </div>
       )}
       {adding ? (
-        <section className="space-y-3 rounded-md border border-line p-4" aria-label={t("addTitle")}>
+        <section className="space-y-3 rounded-control border border-line p-4" aria-label={t("addTitle")}>
           <h2 className="text-lg font-semibold">{t("addTitle")}</h2>
           <MailboxForm mailbox={null} csrfToken={csrfToken} categories={categories} groups={groups} onSaved={(saved) => { setMailboxes([...mailboxes, saved]); setAdding(false); }} />
         </section>
       ) : (
-        <button type="button" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setAdding(true)}>{t("addTitle")}</button>
+        <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setAdding(true)}>{t("addTitle")}</button>
       )}
     </div>
   );

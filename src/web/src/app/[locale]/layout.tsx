@@ -8,6 +8,7 @@ import { PrivacyBanner } from "@/components/privacy/PrivacyBanner";
 import { AppRuntime } from "@/components/pwa/AppRuntime";
 import { AppShell } from "@/components/shell/AppShell";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ConfirmProvider } from "@/components/ui/useConfirm";
 import { getDirection, routing } from "@/i18n/routing";
 import { getAppInfo, getBranding, getCurrentUser, getPublishedPrivacyNotice } from "@/lib/api";
 import { getSession } from "@/lib/auth/session";
@@ -98,6 +99,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         </a>
         <NextIntlClientProvider>
           <ToastProvider>
+            <ConfirmProvider>
             <AppShell mode={mode}>
               <AppRuntime userId={user?.id ?? null} csrfToken={session?.data.csrfToken ?? null} offlineData={app?.offlineData ?? true} />
               <PrivacyBanner notice={notice} />
@@ -107,6 +109,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
               <PortalChatLauncher />
               <PoweredByFooter privacyNotice={notice !== null} />
             </AppShell>
+            </ConfirmProvider>
           </ToastProvider>
         </NextIntlClientProvider>
       </body>

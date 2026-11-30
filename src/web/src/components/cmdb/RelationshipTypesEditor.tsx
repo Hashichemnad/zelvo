@@ -9,6 +9,7 @@ import { impactDirections, textIn, type CiRelationshipType, type ImpactDirection
 import { toInput } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { CmdbStatusLine, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 interface Draft {
   key: string;
@@ -26,6 +27,7 @@ const keyPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * and which way faults travel (fixed for built-in types).
  */
 export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { initial: CiRelationshipType[]; csrfToken: string; canManage: boolean }) {
+  const confirm = useConfirm();
   const t = useTranslations("cmdb.types");
   const tImpact = useTranslations("cmdb.impactDirections");
   const locale = useLocale() as Locale;
@@ -53,7 +55,7 @@ export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { ini
   const builtIn = editing !== null && editing !== "new" && editing.builtIn;
   const keyInvalid = editing === "new" && draft.key !== "" && !keyPattern.test(draft.key);
   const form = editing && (
-    <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`}
+    <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`}
       onSubmit={(e) => {
         e.preventDefault();
         const body = { outgoingName: toInput(draft.outgoing.en, draft.outgoing.ar), incomingName: toInput(draft.incoming.en, draft.incoming.ar), ...(builtIn ? {} : { impact: draft.impact }) };
@@ -134,7 +136,7 @@ export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { ini
                         </button>
                         {!type.builtIn && (
                           <button type="button" className={smallButton} disabled={busy}
-                            onClick={() => void change(() => deleteRequest(`/v1/cmdb/relationship-types/${type.id}`, csrfToken))}>
+                            onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void change(() => deleteRequest(`/v1/cmdb/relationship-types/${type.id}`, csrfToken)))(); }}>
                             {t("delete", { name })}
                           </button>
                         )}

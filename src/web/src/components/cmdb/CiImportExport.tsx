@@ -68,7 +68,7 @@ export function CiImportExport({ csrfToken, canImport, locale, digits }: { csrfT
         </dl>
       </details>
       {canImport && (
-        <form onSubmit={(e) => { e.preventDefault(); void send(false); }} className="max-w-3xl space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-import`}>
+        <form onSubmit={(e) => { e.preventDefault(); void send(false); }} className="max-w-3xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-import`}>
           <h4 id={`${id}-import`} className="font-semibold">{t("importTitle")}</h4>
           <p className="text-sm">{t("importHelp")}</p>
           <div>

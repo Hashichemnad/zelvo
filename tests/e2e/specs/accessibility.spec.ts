@@ -96,7 +96,7 @@ const pages: Record<Persona, Target[]> = {
   // Detail pages marked optional depend on sample data the demo may not have at that moment
   // (an approval waiting for this approver, a webhook, a paid receipt); they are listed as skipped.
   approver: ["/approvals", { from: "/approvals", link: /\/approvals\/[0-9a-f-]{36}$/, name: "/approvals/[id]", optional: true }],
-  admin: ["/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
+  admin: ["/admin", "/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
     "/settings/ai", "/settings/ai/features", "/settings/ai/log", "/settings/ai/mcp", "/settings/ai/mcp-servers", "/settings/ai/virtual-agent-actions", "/settings/ai/prices",
     "/settings/ai/usage", "/settings/assignment", "/settings/attachments", "/settings/branding", "/settings/business-calendars",
     "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/status-page", "/system-status", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
@@ -229,7 +229,7 @@ const keyboardPages: { persona: Persona; paths: string[] }[] = [
   { persona: "visitor", paths: ["", "/help", "/catalog", "/contact"] },
   { persona: "requester", paths: ["/my-tickets", "/my-incidents/new"] },
   { persona: "agent", paths: ["/workspace", "/incidents"] },
-  { persona: "admin", paths: ["/settings", "/settings/branding"] },
+  { persona: "admin", paths: ["/admin", "/settings", "/settings/branding"] },
 ];
 
 for (const { persona, paths } of keyboardPages) {
@@ -342,7 +342,7 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
     { from: "/reviews", link: /\/reviews\/[0-9a-f-]{36}$/, name: "/reviews/[id]" },
     { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
     { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
-  admin: ["/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
+  admin: ["/admin", "/settings", "/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
     "/settings/data-lists", "/settings/scripts", "/settings/integrations/library", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
 };
 

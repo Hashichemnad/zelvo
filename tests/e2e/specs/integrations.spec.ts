@@ -45,7 +45,7 @@ test.describe("integrations", () => {
     await expect(page).toHaveURL(/\/(en|ar)\/account$/);
 
     await page.goto("/en/settings");
-    const menu = page.getByRole("navigation", { name: "Settings sections" });
+    const menu = page.getByRole("main");
     await menu.getByRole("link", { name: "Integrations" }).click();
     await expect(page).toHaveURL(/\/en\/settings\/integrations$/);
     await expect(page.getByTestId("integrations-environment")).toContainText("Development");

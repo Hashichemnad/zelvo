@@ -100,7 +100,7 @@ export function MessagingPanel({
       ))}
 
       {adding ? (
-        <section className="space-y-3 rounded-md border border-line p-4" aria-labelledby="add-channel-heading">
+        <section className="space-y-3 rounded-control border border-line p-4" aria-labelledby="add-channel-heading">
           <h3 id="add-channel-heading" className="text-lg font-semibold">{t(`add.${adding}`)}</h3>
           <ChannelForm channel={null} kind={adding} csrfToken={csrfToken} categories={categories} groups={groups}
             onSaved={(saved) => { replace(saved); setAdding(null); setOpen(saved.id); }} onCancel={() => setAdding(null)} />
@@ -161,7 +161,7 @@ function ChannelDetail({
   }
 
   return (
-    <section className="space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="messaging-detail">
+    <section className="space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="messaging-detail">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{channel.name}</h3>
       <div className="space-y-1">
         <p className="font-semibold">{t("webhook.title")}</p>
@@ -354,7 +354,7 @@ export function ChannelForm({
           {field("directory", t("fields.businessAccountId"), directoryId, setDirectoryId, { ltr: true })}
           {field("credential", channel?.credentialSet ? t("fields.accessTokenKeep") : t("fields.accessToken"), credential, setCredential, { ltr: true, type: "password" })}
           {field("appSecret", channel?.appSecretSet ? t("fields.appSecretKeep") : t("fields.appSecret"), appSecret, setAppSecret, { ltr: true, type: "password", hint: t("hints.appSecret") })}
-          <fieldset className="space-y-2 rounded-md border border-line p-3">
+          <fieldset className="space-y-2 rounded-control border border-line p-3">
             <legend className="font-semibold">{t("fields.templates")}</legend>
             <p className="text-sm text-ink-muted">{t("hints.templates")}</p>
             {field("template", t("fields.defaultTemplate"), defaultTemplate, setDefaultTemplate, { ltr: true })}
@@ -375,7 +375,7 @@ export function ChannelForm({
       )}
 
       {provider === "GenericHttp" && (
-        <fieldset className="space-y-3 rounded-md border border-line p-3">
+        <fieldset className="space-y-3 rounded-control border border-line p-3">
           <legend className="font-semibold">{t("gateway.title")}</legend>
           {field("url", t("gateway.url"), gateway.url, (v) => setGateway({ ...gateway, url: v }), { ltr: true, required: true })}
           <div className="grid gap-2 sm:grid-cols-2">

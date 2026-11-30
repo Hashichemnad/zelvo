@@ -17,9 +17,8 @@ export default async function WorkflowsPage({ params }: PageProps<"/[locale]/set
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/workflows`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "workflows" }),
-    getTranslations({ locale, namespace: "settings.sections.workflows" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("workflows.manage") ?? false;
@@ -41,8 +40,7 @@ export default async function WorkflowsPage({ params }: PageProps<"/[locale]/set
       ])
     : [null, null, null, null, null, null, null, null, null, null];
   return (
-    <section aria-labelledby="workflows-heading" className="space-y-4">
-      <h2 id="workflows-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!rules ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

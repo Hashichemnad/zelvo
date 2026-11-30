@@ -18,9 +18,8 @@ export default async function SlaPoliciesPage({ params }: PageProps<"/[locale]/s
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/sla-policies`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "sla.policies" }),
-    getTranslations({ locale, namespace: "settings.sections.slaPolicies" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("directory.read") ?? false;
@@ -38,8 +37,7 @@ export default async function SlaPoliciesPage({ params }: PageProps<"/[locale]/s
   const customTypes = allowed ? (await get<{ id: string; name: { en: string | null; ar: string | null } }[]>("/api/v1/record-types")) ?? [] : [];
 
   return (
-    <section aria-labelledby="sla-policies-heading" className="space-y-4">
-      <h2 id="sla-policies-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!policies ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

@@ -92,7 +92,7 @@ export function AttributesEditor({
           {attributes.map((field, i) => {
             const own = problems.filter((p) => p.field === field.key);
             return (
-              <li key={i} className="space-y-2 rounded-md border border-line p-2">
+              <li key={i} className="space-y-2 rounded-control border border-line p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{nameOf(field)}</span>
                   <span className="text-sm text-ink-muted">{tTypes(field.type)}</span>
@@ -119,7 +119,7 @@ export function AttributesEditor({
                   </ul>
                 )}
                 {selected === i && (
-                  <div className="rounded-md bg-surface-muted p-3">
+                  <div className="rounded-control bg-surface-muted p-3">
                     <FieldProperties field={field} attribute allFields={[]} onChange={(changed) => onChange(attributes.map((a, j) => (j === i ? changed : a)))} />
                   </div>
                 )}

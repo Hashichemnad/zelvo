@@ -15,16 +15,12 @@ export default async function RecordTypesSettingsPage({ params }: PageProps<"/[l
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/record-types`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "records.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.recordTypes" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "records.settings" });
   const canManage = (user?.permissions ?? []).includes("recordtypes.manage");
   const types = canManage ? await getJsonAs<RecordType[]>("/api/v1/record-types", session.data.accessToken, tenant) : null;
 
   return (
-    <section aria-labelledby="record-types-heading" className="space-y-6">
-      <h2 id="record-types-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!types ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

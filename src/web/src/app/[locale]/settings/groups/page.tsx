@@ -15,9 +15,8 @@ export default async function GroupsPage({ params }: PageProps<"/[locale]/settin
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/groups`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.groups" }),
-    getTranslations({ locale, namespace: "settings.sections.groups" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const groups = user?.permissions.includes("directory.read")
@@ -25,8 +24,7 @@ export default async function GroupsPage({ params }: PageProps<"/[locale]/settin
     : null;
 
   return (
-    <section aria-labelledby="groups-heading" className="space-y-4">
-      <h2 id="groups-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!groups ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

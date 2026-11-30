@@ -75,7 +75,7 @@ export function ReviewEditor({ review, csrfToken, aiAvailable }: { review: Revie
   const other = review.review.language === "ar" ? "en" : "ar";
 
   return (
-    <form className="space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
+    <form className="space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
       e.preventDefault();
       if (await save()) router.refresh();
     }}>
@@ -144,7 +144,7 @@ export function ReviewApproval({ review, csrfToken }: { review: Review; csrfToke
   const [reason, setReason] = useState("");
   const headers = { "If-Match": review.etag };
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-4">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("approvalHeading")}</h2>
       <button type="button" className={primaryButton} disabled={busy} data-testid="approve-review" onClick={async () => {
         if (await run(() => postJson(`/v1/incident-reviews/${review.review.id}/approve`, {}, csrfToken, headers))) router.refresh();
@@ -222,7 +222,7 @@ export function ReviewActions({ review, groups, csrfToken }: {
   const [title, setTitle] = useState({ en: "", ar: "" });
   const proposed = review.actions.filter((a) => a.state === "Proposed");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("followUp")}</h2>
       {proposed.length === 0 ? <p>{t("noProposed")}</p> : (
         <ul className="space-y-4">

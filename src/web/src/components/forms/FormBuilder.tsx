@@ -115,7 +115,7 @@ function CanvasItem({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid });
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.7 : 1 }}
-      className={`rounded-lg border p-3 ${selected ? "border-brand bg-surface-muted" : "border-line bg-surface"}`} data-testid="canvas-item">
+      className={`rounded-card border p-3 ${selected ? "border-brand bg-surface-muted" : "border-line bg-surface"}`} data-testid="canvas-item">
       <div className="flex items-start gap-2">
         <button type="button" {...attributes} {...listeners} aria-label={t("dragMove", { name: title })} aria-roledescription={t("sortable")}
           className="min-h-6 min-w-6 cursor-grab rounded border border-line px-1.5 text-ink-muted">
@@ -304,7 +304,7 @@ export function FormBuilder({ kind, initial, csrfToken, fieldSets, locations, pr
       </p>
 
       {problems.length > 0 && (
-        <section aria-labelledby={`${id}-problems`} className="rounded-lg border border-bad p-3">
+        <section aria-labelledby={`${id}-problems`} className="rounded-card border border-bad p-3">
           <h3 id={`${id}-problems`} className="font-semibold text-bad">{t("problemsTitle", { count: problems.length })}</h3>
           <ul className="list-disc ps-6">
             {problems.map((p, i) => (
@@ -353,7 +353,7 @@ export function FormBuilder({ kind, initial, csrfToken, fieldSets, locations, pr
 
             <section aria-labelledby={`${id}-canvas`} className="space-y-2">
               <h3 id={`${id}-canvas`} className="font-semibold">{kind === "form" ? t("canvasForm") : t("canvasFieldSet")}</h3>
-              {items.length === 0 && <p className="rounded-lg border border-dashed border-line p-6 text-center text-ink-muted">{t("canvasEmpty")}</p>}
+              {items.length === 0 && <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">{t("canvasEmpty")}</p>}
               <SortableContext items={items.map((i) => i.uid)} strategy={verticalListSortingStrategy}>
                 <ol className="space-y-2">
                   {items.map((item, index) => {

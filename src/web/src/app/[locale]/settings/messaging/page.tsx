@@ -30,8 +30,7 @@ export default async function MessagingPage({ params }: PageProps<"/[locale]/set
     return <p role="alert">{t("unavailable")}</p>;
   }
   return (
-    <section aria-labelledby="messaging-heading" className="space-y-4">
-      <h2 id="messaging-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <MessagingPanel initial={channels} csrfToken={session.data.csrfToken} categories={choices.categories} groups={choices.groups ?? []} display={{ locale, ...display }} />
     </section>
   );

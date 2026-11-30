@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { controlClass } from "./Button.classes";
 
-export const controlClass =
-  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink placeholder:text-ink-muted aria-[invalid=true]:border-bad disabled:opacity-60";
+export { controlClass };
 
 export interface FieldProps {
   label: ReactNode;

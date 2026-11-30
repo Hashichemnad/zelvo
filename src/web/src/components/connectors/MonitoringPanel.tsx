@@ -76,7 +76,7 @@ export function MonitoringPanel({ initial, csrfToken, categories, groups, mailbo
       <p className="max-w-3xl"><Link href="/settings/event-rules" className="text-brand underline">{t("rulesLink")}</Link></p>
       {sources.length === 0 && <p>{t("empty")}</p>}
       {sources.map((s) => (
-        <section key={s.id} className="space-y-2 rounded-md border border-line p-4" aria-label={s.name} data-testid="monitoring-source">
+        <section key={s.id} className="space-y-2 rounded-control border border-line p-4" aria-label={s.name} data-testid="monitoring-source">
           <h3 className="text-lg font-semibold">{s.name}</h3>
           <p className="text-sm text-ink-muted">
             {t(`formats.${s.format}`)} · {s.lastAlertAt ? t("lastAlert", { when: formatDateTime(new Date(s.lastAlertAt), display) }) : t("noAlerts")}
@@ -92,7 +92,7 @@ export function MonitoringPanel({ initial, csrfToken, categories, groups, mailbo
               onSaved={(saved) => setSources(sources.map((x) => (x.id === saved.id ? saved : x)))} />
           )}
           {token?.id === s.id && (
-            <div role="status" className="space-y-1 rounded-md border border-warn p-2">
+            <div role="status" className="space-y-1 rounded-control border border-warn p-2">
               <p className="font-semibold">{t("tokenOnce")}</p>
               <code dir="ltr" className={codeClass} data-testid="monitoring-token">{token.token}</code>
             </div>
@@ -135,7 +135,7 @@ export function MonitoringPanel({ initial, csrfToken, categories, groups, mailbo
         </section>
       ))}
 
-      <form onSubmit={add} className="max-w-2xl space-y-3 rounded-md border border-line p-4" aria-labelledby="add-source-heading" noValidate>
+      <form onSubmit={add} className="max-w-2xl space-y-3 rounded-control border border-line p-4" aria-labelledby="add-source-heading" noValidate>
         <h3 id="add-source-heading" className="text-lg font-semibold">{t("add")}</h3>
         <label className="block">
           <span className="block font-semibold">{t("name")}</span>
@@ -208,7 +208,7 @@ function EmailRules({ source, csrfToken, mailboxName, onSaved }: { source: Monit
       <p className="text-sm">{mailboxName ? t("mailbox", { name: mailboxName }) : t("noMailbox")}</p>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {rules.map((rule, index) => (
-        <fieldset key={index} className="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-2" data-testid="email-rule">
+        <fieldset key={index} className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-2" data-testid="email-rule">
           <legend className="text-sm font-semibold">{t("rule", { number: index + 1 })}</legend>
           {(["sender", "subjectPattern", "bodyPattern", "clearPattern"] as const).map((field) => (
             <label key={field} className="block space-y-1" htmlFor={`${id}-${index}-${field}`}>

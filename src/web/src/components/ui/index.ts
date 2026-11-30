@@ -10,3 +10,6 @@ export { PageHeader } from "./PageHeader";
 export { Skeleton, SkeletonList } from "./Skeleton";
 export { Tabs, type TabItem } from "./Tabs";
 export { ToastProvider, useToast, type ToastTone } from "./Toast";
+export { ProblemsSummary, problemsFrom, type Problem } from "./ProblemsSummary";
+export { SaveBar, type SaveBarProps } from "./SaveBar";
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./useConfirm";

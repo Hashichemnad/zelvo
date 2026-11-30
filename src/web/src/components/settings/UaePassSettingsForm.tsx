@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 export type UaePassEnvironment = "Staging" | "Production" | "Mock";
 
@@ -32,7 +33,7 @@ type ErrorKey = "clientId" | "clientSecret" | "environment" | "unavailable";
 const checkboxClass = "mt-1 size-5 shrink-0 accent-brand";
 
 const inputClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[invalid=true]:border-bad";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[invalid=true]:border-bad";
 
 /** Field errors from a validation problem, as translation keys (the API's English text is not shown). */
 function errorKeys(problem: unknown): ErrorKey[] {
@@ -211,7 +212,7 @@ export function UaePassSettingsForm({
         {errorText("clientSecret")}
       </div>
 
-      <fieldset className="space-y-4 rounded-lg border border-line p-4">
+      <fieldset className="space-y-4 rounded-card border border-line p-4">
         <legend className="px-1 font-semibold">{t("rules")}</legend>
         <p className="text-sm">{t("staffMinimum", { level: settings.staffMinimumLevel })}</p>
         <div className="flex items-start gap-3">
@@ -281,33 +282,22 @@ export function UaePassSettingsForm({
 
       <div className="space-y-1">
         <p className="font-semibold">{t("redirectUri")}</p>
-        <code dir="ltr" className="block break-all rounded-md bg-surface-muted px-3 py-2 text-sm" data-testid="uae-pass-redirect-uri">
+        <code dir="ltr" className="block break-all rounded-control bg-surface-muted px-3 py-2 text-sm" data-testid="uae-pass-redirect-uri">
           {settings.redirectUri}
         </code>
         <p className="text-sm text-ink-muted">{t("redirectUriHint")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={status === "saving"}
-          className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
-        >
-          {status === "saving" ? t("saving") : t("save")}
-        </button>
-        <p role="status" aria-live="polite" className={status === "failed" ? "text-bad" : "text-ok"}>
-          {status === "saved"
-            ? t("saved")
-            : status === "failed"
-              ? invalid("unavailable")
-                ? t("errors.unavailable")
-                : t("failed")
-              : ""}
-        </p>
-      </div>
       <p className="text-sm text-ink-muted">
         {settings.updatedAt ? t("lastChanged", { date: date(settings.updatedAt) }) : t("neverChanged")}
       </p>
+      <SaveBar
+        busy={status === "saving"}
+        saveLabel={t("save")}
+        busyLabel={t("saving")}
+        statusTone={status === "failed" ? "bad" : "ok"}
+        status={status === "saved" ? t("saved") : status === "failed" ? (invalid("unavailable") ? t("errors.unavailable") : t("failed")) : null}
+      />
     </form>
   );
 }

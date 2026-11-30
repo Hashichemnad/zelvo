@@ -7,6 +7,8 @@ import type { Locale } from "@/i18n/routing";
 import { deleteRequest, postJson, putJson } from "@/lib/client-api";
 import { textOf } from "@/lib/directory";
 import type { StatusComponent, StatusPageSettings } from "@/lib/status-page";
+import { useConfirm } from "@/components/ui/useConfirm";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 interface ItemChoice {
   id: string;
@@ -24,6 +26,7 @@ function ComponentForm({ component, csrfToken, onSaved, onRemoved }: {
   onSaved: (c: StatusComponent) => void;
   onRemoved: () => void;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("statusPage.settings");
   const id = useId();
   const { status, run } = useSaver();
@@ -50,13 +53,13 @@ function ComponentForm({ component, csrfToken, onSaved, onRemoved }: {
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={smallButton}>{t("save")}</button>
-        <button type="button" className={`${dangerButton} px-2 py-1 text-sm`} onClick={async () => {
+        <button type="button" className={`${dangerButton} px-2 py-1 text-sm`} onClick={async () => { if (await confirm({ title: t("remove") })) (async () => {
           const removed = await run(async () => {
             await deleteRequest(`/v1/status-page/components/${component.id}`, csrfToken);
             return true;
           });
           if (removed) onRemoved();
-        }}>{t("remove")}</button>
+        })(); }}>{t("remove")}</button>
       </div>
       <SaveStatusLine status={status} />
     </form>
@@ -106,8 +109,7 @@ export function StatusPageSettingsForm({ settings: initial, components: initialC
             {settings.hosts.map((h) => <option key={h} value={h}>{h}</option>)}
           </select></label>
         <p id={`${id}-host`} className="text-sm text-ink-muted">{t("hostHint")}</p>
-        <button type="submit" className={primaryButton}>{t("save")}</button>
-        <SaveStatusLine status={status} />
+        <SaveBar saveLabel={t("save")} statusSlot={<SaveStatusLine status={status} />} />
       </form>
 
       <section aria-labelledby={`${id}-components`} className="space-y-3">
@@ -115,7 +117,7 @@ export function StatusPageSettingsForm({ settings: initial, components: initialC
         <p>{t("componentsIntro")}</p>
         <ul className="space-y-3">
           {components.map((c) => (
-            <li key={c.id} className="space-y-2 rounded-md border border-line p-3" data-testid="status-settings-component">
+            <li key={c.id} className="space-y-2 rounded-control border border-line p-3" data-testid="status-settings-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi> {c.itemName}</span>
                   {!c.active && <span className="ms-2 text-sm text-ink-muted">{t("hidden")}</span>}</p>

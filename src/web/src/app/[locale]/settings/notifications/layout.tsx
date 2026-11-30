@@ -7,16 +7,14 @@ export default async function NotificationSettingsLayout({ children, params }: L
   const { locale } = await params;
   setRequestLocale(locale);
   const { user } = await requireSignedIn(locale, `/${locale}/settings/notifications`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "settings.notifications" }),
-    getTranslations({ locale, namespace: "settings.sections.notifications" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("notifications.manage") ?? false;
 
   return (
-    <section aria-labelledby="notifications-settings-heading" className="space-y-4">
-      <h2 id="notifications-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!allowed ? (
         <p role="alert">{tSettings("noAccess")}</p>
       ) : (

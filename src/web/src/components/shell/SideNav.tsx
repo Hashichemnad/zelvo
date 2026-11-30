@@ -1,10 +1,10 @@
 "use client";
 
-import { Clock, PanelLeftClose, PanelLeftOpen, Star } from "lucide-react";
-import { useId } from "react";
+import { ChevronDown, Clock, PanelLeftClose, PanelLeftOpen, Star } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { entryForPath, type NavGroup } from "@/lib/navigation";
+import { entryForPath, type NavEntry, type NavGroup } from "@/lib/navigation";
 import type { PageRef } from "@/lib/shell-storage";
 import { NavIconOf } from "./icons";
 
@@ -32,6 +32,9 @@ export function SideNav({ groups, pathname, favourites, recent, collapsed = fals
   const t = useTranslations("shell");
   const id = useId();
   const current = entryForPath(groups, pathname);
+  // Task U4: Settings categories open when the current page is one of their sections, or when the person opens them.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const isOpen = (entry: NavEntry) => opened[entry.key] ?? (entry.children ?? []).some((c) => c.key === current?.key);
   const linkBase =
     "group relative flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors duration-(--motion-duration) hover:bg-nav-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-nav-ink";
   const currentClass = "bg-nav-current font-semibold text-nav-current-ink shadow-card before:absolute before:inset-y-1 before:start-0 before:w-1 before:rounded-full before:bg-nav-marker";
@@ -70,17 +73,57 @@ export function SideNav({ groups, pathname, favourites, recent, collapsed = fals
             <ul aria-labelledby={`${idPrefix}-${id}-${group.key}`} className="space-y-0.5">
               {group.entries.map((entry) => {
                 const isCurrent = current?.key === entry.key;
+                if (entry.children && !collapsed) {
+                  const open = isOpen(entry);
+                  const holdsCurrent = entry.children.some((c) => c.key === current?.key);
+                  const listId = `${idPrefix}-${id}-${entry.key}-list`;
+                  return (
+                    <li key={entry.key}>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={listId}
+                        onClick={() => setOpened((o) => ({ ...o, [entry.key]: !open }))}
+                        data-testid={entry.testId}
+                        className={`${linkBase} w-full text-start ${holdsCurrent ? "font-semibold text-nav-ink" : "text-nav-ink"}`}
+                      >
+                        <NavIconOf icon={entry.icon} className="size-5 text-nav-ink-muted group-hover:text-nav-ink" />
+                        <span className="flex-1 truncate">{entry.label}</span>
+                        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-nav-ink-muted transition-transform duration-(--motion-duration) ${open ? "rotate-180" : ""}`} />
+                      </button>
+                      <ul id={listId} hidden={!open} className="mt-0.5 space-y-0.5 border-s border-line/40 ms-5 ps-1">
+                        {entry.children.map((child) => {
+                          const childCurrent = current?.key === child.key;
+                          return (
+                            <li key={child.key}>
+                              <Link
+                                href={child.href}
+                                onClick={onNavigate}
+                                aria-current={childCurrent ? "page" : undefined}
+                                data-testid={child.testId}
+                                className={`${linkBase} py-1.5 ${childCurrent ? currentClass : "text-nav-ink"}`}
+                              >
+                                <span className="truncate">{child.label}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  );
+                }
+                const holds = (entry.children ?? []).some((c) => c.key === current?.key);
                 return (
                   <li key={entry.key}>
                     <Link
                       href={entry.href}
                       onClick={onNavigate}
-                      aria-current={isCurrent ? "page" : undefined}
+                      aria-current={isCurrent ? "page" : holds ? "location" : undefined}
                       title={collapsed ? entry.label : undefined}
                       data-testid={entry.testId}
-                      className={`${linkBase} ${isCurrent ? currentClass : "text-nav-ink"} ${collapsed ? "justify-center px-0" : ""}`}
+                      className={`${linkBase} ${isCurrent || holds ? currentClass : "text-nav-ink"} ${collapsed ? "justify-center px-0" : ""}`}
                     >
-                      <NavIconOf icon={entry.icon} className={`size-5 ${isCurrent ? "" : "text-nav-ink-muted group-hover:text-nav-ink"}`} />
+                      <NavIconOf icon={entry.icon} className={`size-5 ${isCurrent || holds ? "" : "text-nav-ink-muted group-hover:text-nav-ink"}`} />
                       <span className={collapsed ? "sr-only" : "truncate"}>{entry.label}</span>
                     </Link>
                   </li>

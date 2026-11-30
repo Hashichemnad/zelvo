@@ -81,7 +81,7 @@ function FeatureForm({ feature, providers, csrfToken }: { feature: AiFeature; pr
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-title`} data-testid={`ai-feature-${feature.feature}`} noValidate>
+    <form onSubmit={submit} className="space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-title`} data-testid={`ai-feature-${feature.feature}`} noValidate>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${id}-title`} className="text-lg font-semibold">{tNames(feature.feature)}</h3>
         <label className="flex items-center gap-2 font-semibold">
@@ -139,7 +139,7 @@ function TriageRule({ initial, accuracy, csrfToken }: { initial: boolean; accura
 
   const percent = (value: number | null) => (value === null ? "—" : `${value} %`);
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-2 rounded-md border border-dashed border-line p-4" data-testid="ai-triage-rule">
+    <section aria-labelledby={`${id}-title`} className="space-y-2 rounded-control border border-dashed border-line p-4" data-testid="ai-triage-rule">
       <h4 id={`${id}-title`} className="font-semibold">{t("title")}</h4>
       <label className="flex items-start gap-2">
         <input type="checkbox" checked={autoApply} onChange={(e) => void change(e.target.checked)} aria-describedby={`${id}-help`} className="mt-1" />

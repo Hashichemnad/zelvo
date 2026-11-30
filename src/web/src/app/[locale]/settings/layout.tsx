@@ -1,12 +1,13 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { SettingsNav } from "@/components/settings/SettingsNav";
+import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { sectionsFor } from "@/lib/settings-sections";
 import { requireSignedIn } from "@/lib/signed-in";
 import { MissingTranslationsWarning } from "./MissingTranslationsWarning";
 
 /**
- * The Settings shell: a menu of the sections the user's roles allow, the missing-translation
- * warning for those who may see it (LANG-5), and the section itself.
+ * The Settings shell: the page's heading (the section's name, task U4), the missing-translation
+ * warning for those who may see it (LANG-5), and the section itself. The sections are in the side
+ * navigation's Administration area and on the searchable settings index.
  */
 export default async function SettingsLayout({ children, params }: LayoutProps<"/[locale]/settings">) {
   const { locale } = await params;
@@ -20,8 +21,8 @@ export default async function SettingsLayout({ children, params }: LayoutProps<"
   const sections = sectionsFor(user.permissions);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+    <div className="space-y-(--space-gap) pb-4">
+      <SettingsHeader />
       {sections.length === 0 ? (
         <p role="alert" data-testid="settings-no-access">
           {t("noAccess")}
@@ -29,10 +30,7 @@ export default async function SettingsLayout({ children, params }: LayoutProps<"
       ) : (
         <>
           {user.permissions.includes("translations.read") && <MissingTranslationsWarning />}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-            <SettingsNav sections={sections} />
-            <div className="min-w-0">{children}</div>
-          </div>
+          <div className="min-w-0">{children}</div>
         </>
       )}
     </div>
