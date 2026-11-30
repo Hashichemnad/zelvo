@@ -62,8 +62,15 @@ public static class AiFeatures
     /// </summary>
     public const string ChangeWhatIf = "changeWhatIf";
 
+    /// <summary>
+    /// Task P2 (module 25): name and describe, in English and Arabic, a theme of complaints and
+    /// suggestions that Zelvo grouped by their words. Off until set up; requesters are masked, and
+    /// people rename, merge, split or dismiss the themes (product owner decision 17).
+    /// </summary>
+    public const string VoiceThemes = "voiceThemes";
+
     /// <summary>Every feature, in the order Settings shows them.</summary>
-    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf];
+    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf, VoiceThemes];
 
     /// <summary>Whether <paramref name="key"/> is a feature of <see cref="All"/>.</summary>
     public static bool IsFeature(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);

@@ -5,7 +5,9 @@
     "Backlog": "Backlog",
     "Sla": "SLA compliance",
     "Agents": "Agent performance",
-    "Happiness": "Customer happiness"
+    "Happiness": "Customer happiness",
+    "Improvement": "Continual improvement",
+    "Experience": "Customer experience"
   },
   "period": "Period: {from} to {to}",
   "filters": "Filters",
@@ -77,7 +79,11 @@
     "WhatsApp": "WhatsApp",
     "Phone": "Phone",
     "Api": "API",
-    "AiAgent": "AI agent"
+    "AiAgent": "AI agent",
+    "Sms": "SMS",
+    "Teams": "Microsoft Teams",
+    "Monitoring": "Monitoring",
+    "Proactive": "Proactive"
   },
   "states": {
     "New": "New",
@@ -94,5 +100,66 @@
     "3to7d": "3–7 days",
     "7to30d": "7–30 days",
     "gt30d": "Over 30 days"
-  }
+  },
+  "themeRecords": "Complaints and suggestions in themes",
+  "themeCount": "Themes",
+  "byTheme": "By theme",
+  "byDepartment": "By department",
+  "complaints": "Complaints",
+  "suggestions": "Suggestions",
+  "register": "Improvement register",
+  "registerTotal": "Items in the register",
+  "registerCreated": "Added in the period",
+  "registerDone": "Done in the period",
+  "registerOverdue": "Past their target date",
+  "improvementStatuses": {
+    "Proposed": "Proposed",
+    "Approved": "Approved",
+    "InProgress": "In progress",
+    "Done": "Done",
+    "Rejected": "Rejected"
+  },
+  "improvementSources": {
+    "Theme": "Customer voice theme",
+    "Suggestion": "Suggestion",
+    "Complaint": "Complaint",
+    "Problem": "Problem",
+    "Review": "Post-incident review",
+    "Survey": "Survey",
+    "Manual": "Entered by hand"
+  },
+  "registerDocument": {
+    "title": "Continual improvement register",
+    "subtitle": "{count} items, as at {date}",
+    "number": "Number",
+    "item": "Item",
+    "status": "Status",
+    "source": "Source",
+    "owner": "Owner",
+    "target": "Target date",
+    "benefitExpected": "Benefit expected",
+    "benefitAchieved": "Benefit achieved",
+    "links": "Linked records",
+    "none": "None",
+    "evidence": "Evidence of continual improvement (ISO/IEC 20000-1, clause 10)."
+  },
+  "experienceTargets": "Experience targets",
+  "xlaValue": "Result",
+  "xlaTarget": "Target",
+  "xlaMetrics": {
+    "Happiness": "happiness",
+    "SurveyScore": "survey score (0–10)",
+    "Effort": "effort (1–5)",
+    "ReopenRate": "reopened",
+    "FirstContactRate": "resolved at first contact"
+  },
+  "xlaAtLeast": "at least {value}",
+  "xlaAtMost": "at most {value}",
+  "xlaMet": "Met",
+  "xlaMissed": "Missed",
+  "surveys": "Surveys",
+  "responses": "Answers",
+  "averageScore": "Average score",
+  "netScore": "Net score",
+  "averageEffort": "Average effort"
 }

@@ -125,3 +125,7 @@ The eleventh feature, `problemDetection` (module 16), judges whether a group of 
 ## Change what-if explanation (task H5)
 
 The twelfth feature, `changeWhatIf` (module 17, task H5, product owner decision 7 of 2026-11-26), explains a change's what-if simulation (blast radius, similar past changes, predicted risk) in plain English or Arabic for the requester, approvers and the board. It is **off until set up**. It receives figures and the names of services, departments and changes, never people's names, through the gateway's masking; the instructions forbid recommending approval or rejection: the AI only explains, the predicted risk is worked out by Zelvo from past outcomes and the decision stays with the approvers. See `changes.md` (What-if simulation).
+
+## Customer voice themes (task P2)
+
+The thirteenth feature, `voiceThemes` (module 25, task P2, product owner decision 17), names and describes in English and Arabic a group of complaints and suggestions that Zelvo found on its own side with H2's grouping by English and Arabic word forms (inquiries are left out). It is **off until set up**. Records go by reference (`r1`, `r2`) with their type and date, requesters' names and email addresses masked, at most 40 per group and 8 groups a run; the answer is untrusted JSON of which only a bilingual title and description, a confidence (60 % or more is kept) and references of records to leave out are read. A theme a person renamed is never renamed by the AI again; people merge, split and dismiss themes. See `continual-improvement.md`.

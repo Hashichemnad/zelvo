@@ -5,7 +5,9 @@
     "Backlog": "التذاكر المفتوحة",
     "Sla": "الالتزام باتفاقيات مستوى الخدمة",
     "Agents": "أداء موظفي الدعم",
-    "Happiness": "سعادة المتعاملين"
+    "Happiness": "سعادة المتعاملين",
+    "Improvement": "التحسين المستمر",
+    "Experience": "تجربة المتعاملين"
   },
   "period": "الفترة: من {from} إلى {to}",
   "filters": "عوامل التصفية",
@@ -77,7 +79,11 @@
     "WhatsApp": "واتساب",
     "Phone": "الهاتف",
     "Api": "واجهة البرمجة",
-    "AiAgent": "وكيل ذكاء اصطناعي"
+    "AiAgent": "وكيل ذكاء اصطناعي",
+    "Sms": "الرسائل النصية",
+    "Teams": "مايكروسوفت تيمز",
+    "Monitoring": "المراقبة",
+    "Proactive": "الخدمات الاستباقية"
   },
   "states": {
     "New": "جديدة",
@@ -94,5 +100,66 @@
     "3to7d": "من 3 إلى 7 أيام",
     "7to30d": "من 7 إلى 30 يومًا",
     "gt30d": "أكثر من 30 يومًا"
-  }
+  },
+  "themeRecords": "الشكاوى والاقتراحات ضمن المحاور",
+  "themeCount": "المحاور",
+  "byTheme": "حسب المحور",
+  "byDepartment": "حسب الإدارة",
+  "complaints": "الشكاوى",
+  "suggestions": "الاقتراحات",
+  "register": "سجل التحسين",
+  "registerTotal": "البنود في السجل",
+  "registerCreated": "المضافة خلال الفترة",
+  "registerDone": "المنجزة خلال الفترة",
+  "registerOverdue": "المتجاوزة لتاريخها المستهدف",
+  "improvementStatuses": {
+    "Proposed": "مقترح",
+    "Approved": "معتمد",
+    "InProgress": "قيد التنفيذ",
+    "Done": "منجز",
+    "Rejected": "مرفوض"
+  },
+  "improvementSources": {
+    "Theme": "محور من صوت المتعامل",
+    "Suggestion": "اقتراح",
+    "Complaint": "شكوى",
+    "Problem": "مشكلة",
+    "Review": "مراجعة ما بعد البلاغ",
+    "Survey": "استبيان",
+    "Manual": "مُدخل يدويًا"
+  },
+  "registerDocument": {
+    "title": "سجل التحسين المستمر",
+    "subtitle": "{count} بندًا، حتى تاريخ {date}",
+    "number": "الرقم",
+    "item": "البند",
+    "status": "الحالة",
+    "source": "المصدر",
+    "owner": "المسؤول",
+    "target": "التاريخ المستهدف",
+    "benefitExpected": "الفائدة المتوقعة",
+    "benefitAchieved": "الفائدة المحققة",
+    "links": "السجلات المرتبطة",
+    "none": "لا يوجد",
+    "evidence": "دليل على التحسين المستمر (المواصفة ISO/IEC 20000-1، البند 10)."
+  },
+  "experienceTargets": "مستهدفات التجربة",
+  "xlaValue": "النتيجة",
+  "xlaTarget": "المستهدف",
+  "xlaMetrics": {
+    "Happiness": "السعادة",
+    "SurveyScore": "درجة الاستبيان (0–10)",
+    "Effort": "الجهد (1–5)",
+    "ReopenRate": "المعاد فتحها",
+    "FirstContactRate": "المحلولة من التواصل الأول"
+  },
+  "xlaAtLeast": "لا يقل عن {value}",
+  "xlaAtMost": "لا يزيد على {value}",
+  "xlaMet": "متحقق",
+  "xlaMissed": "غير متحقق",
+  "surveys": "الاستبيانات",
+  "responses": "الإجابات",
+  "averageScore": "متوسط الدرجة",
+  "netScore": "صافي الدرجة",
+  "averageEffort": "متوسط الجهد"
 }

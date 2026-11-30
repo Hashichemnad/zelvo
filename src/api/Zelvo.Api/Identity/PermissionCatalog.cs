@@ -304,6 +304,28 @@ internal static class Permissions
     public const string WellbeingManage = "wellbeing.manage";
 
     /// <summary>
+    /// Task P2 (module 25): see the customer voice themes, their trends and the continual
+    /// improvement register (staff roles).
+    /// </summary>
+    public const string ImprovementRead = "improvement.read";
+
+    /// <summary>
+    /// Task P2 (module 25; product owner decision 18): keep the register (add, change, decide and
+    /// export items), rename, merge, split and dismiss themes, look for themes now and Settings →
+    /// Improvement (team leads and administrators).
+    /// </summary>
+    public const string ImprovementManage = "improvement.manage";
+
+    /// <summary>
+    /// Task P3 (module 25; decision 19): build and send experience surveys, see their results and
+    /// Settings → Surveys (tenant administrators). Results are also seen with <c>reports.all</c>.
+    /// </summary>
+    public const string SurveysManage = "surveys.manage";
+
+    /// <summary>Task P3 (module 25): Settings → Experience targets, the XLAs shown beside SLAs (tenant administrators).</summary>
+    public const string XlaManage = "xla.manage";
+
+    /// <summary>
     /// Task X1 (module 28): Settings → Scripts: write scripts and their drafts, their access (role,
     /// scopes, approved hosts) and secrets, schedules, test runs and "Run now", and see their runs.
     /// </summary>
@@ -420,6 +442,10 @@ internal static class PermissionCatalog
         Permissions.EventsRead,
         Permissions.EventsWrite,
         Permissions.EventsManage,
+        Permissions.ImprovementRead,
+        Permissions.ImprovementManage,
+        Permissions.SurveysManage,
+        Permissions.XlaManage,
         Permissions.ScriptsManage,
         Permissions.ScriptsApprove,
     ];
@@ -480,6 +506,9 @@ internal static class PermissionCatalog
         // Task N1, for the product owner's approval: event rules decide which alerts raise incidents
         // and whom they notify, so a leaked key could silence monitoring or flood people.
         Permissions.EventsManage,
+        // Task P3, for the product owner's approval: a survey's wording and audience reach people's
+        // mailboxes and phones, like notification templates.
+        Permissions.SurveysManage,
         // Task X1, for the product owner's approval: scripts run code with identities of their own
         // and reach outside hosts; writing and approving them stays with people.
         Permissions.ScriptsManage,
@@ -546,14 +575,15 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.KnowledgePublish, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
+                Permissions.ImprovementRead, Permissions.ImprovementManage],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -563,7 +593,7 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.EventsRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
     ];
 
@@ -597,6 +627,8 @@ internal static class PermissionCatalog
         Permissions.RecordTypesManage or Permissions.AppsManage => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.WellbeingRead or Permissions.WellbeingManage => Zelvo.Licensing.LicensedModules.Wellbeing,
         Permissions.EventsRead or Permissions.EventsWrite or Permissions.EventsManage => Zelvo.Licensing.LicensedModules.EventManagement,
+        Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
+            => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor

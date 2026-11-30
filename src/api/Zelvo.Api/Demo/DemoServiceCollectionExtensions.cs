@@ -47,6 +47,8 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoRecordTypesSeeder>();
         services.AddDemoSeeder<DemoAppBuilderSeeder>();
         services.AddDemoSeeder<DemoProblemDetectionSeeder>();
+        services.AddDemoSeeder<DemoImprovementSeeder>();
+        services.AddDemoSeeder<DemoSurveysSeeder>();
         services.AddDemoSeeder<DemoScriptsSeeder>();
         return services;
     }

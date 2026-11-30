@@ -37,6 +37,7 @@ export async function SiteHeader() {
   const tAssets = await getTranslations("assets");
   const tWellbeing = await getTranslations("wellbeing");
   const tProblems = await getTranslations("problems");
+  const tImprovement = await getTranslations("improvement");
   const tChanges = await getTranslations("changes");
   const tEvents = await getTranslations("events");
   const tRecords = await getTranslations("records");
@@ -241,6 +242,14 @@ export async function SiteHeader() {
                     <li>
                       <Link href="/reports" className="text-brand underline-offset-4 hover:underline" data-testid="nav-reports">
                         {seesDashboards(user.permissions) ? tReports("reports") : tReports("myPerformance")}
+                      </Link>
+                    </li>
+                  )}
+                  {/* Task P2: the continual improvement register and customer voice themes. */}
+                  {user.permissions.includes("improvement.read") && (
+                    <li>
+                      <Link href="/improvement" className="text-brand underline-offset-4 hover:underline" data-testid="nav-improvement">
+                        {tImprovement("nav")}
                       </Link>
                     </li>
                   )}

@@ -49,9 +49,9 @@ internal static class FormBindingEndpoints
         SetFormBindingRequest request, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         var form = await db.Forms.AsNoTracking().SingleOrDefaultAsync(f => f.Id == request.FormId, cancellationToken);
-        if (form is null || form.State == FormState.Retired)
+        if (form is null || form.State == FormState.Retired || form.Kind == FormKind.Survey)
         {
-            return UserEndpoints.Validation("formId", "Choose a form that is not retired.");
+            return UserEndpoints.Validation("formId", "Choose a ticket form that is not retired.");
         }
 
         if (request.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId, cancellationToken))

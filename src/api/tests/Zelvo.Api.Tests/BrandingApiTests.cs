@@ -330,10 +330,11 @@ public sealed class BrandingApiTests(DatabaseFixture database) : IAsyncDisposabl
         await using (var check = TestData.AppContext(database, tenant))
         {
             var rows = await check.DocumentExports.AsNoTracking().Select(e => new { e.Status, e.Attempts, e.Error }).ToListAsync(Ct);
-            Assert.True(ran == 1, string.Join("; ", rows.Select(r => $"{r.Status} {r.Attempts} {r.Error}")) + " html=" + renderer.Html.Count);
+            Assert.True(ran >= 1 && rows.All(r => r.Status == ExportStatus.Ready), string.Join("; ", rows.Select(r => $"{r.Status} {r.Attempts} {r.Error}")) + " html=" + renderer.Html.Count);
         }
 
-        var html = Assert.Single(renderer.Html);
+        // The job serves every tenant, so other tests' exports may be made in the same run.
+        var html = Assert.Single(renderer.Html, h => h.Contains("مساعدة المدينة", StringComparison.Ordinal));
         Assert.Contains("dir=\"rtl\"", html, StringComparison.Ordinal);
         Assert.Contains("مساعدة المدينة", html, StringComparison.Ordinal);
         Assert.Contains("بتقنية زيلفو", html, StringComparison.Ordinal);
@@ -353,7 +354,7 @@ public sealed class BrandingApiTests(DatabaseFixture database) : IAsyncDisposabl
             await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/incidents/{id}/exports", new { language = "en" }, HttpStatusCode.Accepted);
             var real = new DocumentExportJob(Factory.Services.GetRequiredService<IServiceScopeFactory>(), new ChromiumPdfRenderer(options), options,
                 NullLogger<DocumentExportJob>.Instance, TimeProvider.System);
-            Assert.Equal(1, await real.RunOnceAsync(Ct));
+            Assert.True(await real.RunOnceAsync(Ct) >= 1);
             await using var db = TestData.AppContext(database, tenant);
             var made = await db.DocumentExports.AsNoTracking().Where(e => e.Language == "en").SingleAsync(Ct);
             Assert.Equal(ExportStatus.Ready, made.Status);

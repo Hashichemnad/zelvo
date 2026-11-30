@@ -195,6 +195,9 @@ public enum ExportKind
 
     /// <summary>A sheet of asset labels (task G3): each asset tag as a QR code and Code 128.</summary>
     AssetLabels,
+
+    /// <summary>The continual improvement register (task P2), as ISO/IEC 20000 evidence: its rows are the export's parameters.</summary>
+    ImprovementRegister,
 }
 
 /// <summary>Where an export is.</summary>

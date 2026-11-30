@@ -157,6 +157,9 @@ public sealed class CreateFormRequest
     [Required]
     public LocalizedTextInput? Name { get; init; }
 
+    /// <summary>Task P3: Ticket (default) or Survey; never changes.</summary>
+    public Data.Forms.FormKind? Kind { get; init; }
+
     /// <summary>What it is for (either language may be blank).</summary>
     public UpdateDescription? Description { get; init; }
 

@@ -24,7 +24,7 @@ namespace Zelvo.Tickets.Reports;
 /// are not counted in the percentage); agent figures use the ticket's current assignee; a ticket was
 /// <b>open</b> at a moment when it had been created and was not yet resolved or closed then.
 /// </remarks>
-public sealed class ReportBuilder(ZelvoDbContext db)
+public sealed partial class ReportBuilder(ZelvoDbContext db)
 {
     private static readonly string[] AgeBands = ["lt1d", "1to3d", "3to7d", "7to30d", "gt30d"];
 
@@ -146,7 +146,9 @@ public sealed class ReportBuilder(ZelvoDbContext db)
             [.. byPriority.OrderBy(r => r.Key, StringComparer.Ordinal)], byType,
             [.. byGroup.Select(r => r with { Id = Guid.TryParse(r.Key, out var id) ? id : null, Name = Guid.TryParse(r.Key, out var g) ? groupNames.GetValueOrDefault(g) : null })],
             [.. byPolicy.Select(r => r with { Id = Guid.TryParse(r.Key, out var id) ? id : null, Name = Guid.TryParse(r.Key, out var p) ? policyNames.GetValueOrDefault(p) : null })],
-            points, (await TargetsAsync(cancellationToken).ConfigureAwait(false)).SlaTargetPercent);
+            points, (await TargetsAsync(cancellationToken).ConfigureAwait(false)).SlaTargetPercent,
+            // Task P3: the experience targets (XLAs) beside the SLAs.
+            await ExperienceTargetsAsync(filter, scope, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -280,6 +282,64 @@ public sealed class ReportBuilder(ZelvoDbContext db)
             r => (I(r, 0), r.IsDBNull(1) ? (double?)null : Math.Round(D(r, 1), 1)), cancellationToken).ConfigureAwait(false);
         return rows.Single();
     }
+
+    /// <summary>
+    /// Customer voice themes and the improvement register (module 25, task P2). Theme figures count
+    /// the complaints and suggestions of open themes sent in the period that the reader may see; the
+    /// register's figures are for readers who see the whole tenant.
+    /// </summary>
+    public async Task<ImprovementReport> ImprovementAsync(ReportFilter filter, ReportScope scope, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        var voice = scope with { Types = scope.Types.Where(t => t is TicketType.Complaint or TicketType.Suggestion).ToHashSet() };
+        var q = await QueryAsync(filter, voice, cancellationToken).ConfigureAwait(false);
+        const string themed = """
+            JOIN voice_theme_records r ON r.ticket_id = t.id
+            JOIN voice_themes th ON th.id = r.theme_id AND th.status = 'Open'
+            """;
+        var where = $"{q.Where("t")} AND t.created_at >= @from AND t.created_at < @to";
+        var themes = await q.RowsAsync($"""
+            SELECT th.id, th.title_en, th.title_ar, count(*), count(*) FILTER (WHERE t.type = 'Complaint'), count(*) FILTER (WHERE t.type = 'Suggestion')
+            FROM tickets t {themed} WHERE {where}
+            GROUP BY th.id, th.title_en, th.title_ar ORDER BY count(*) DESC, th.id LIMIT 20
+            """, r => new ThemeRow(r.GetGuid(0), new ReportName(r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2)), I(r, 3), I(r, 4), I(r, 5)),
+            cancellationToken).ConfigureAwait(false);
+        var buckets = (await q.RowsAsync($"""
+            SELECT {Query.BucketExpression("t.created_at")} AS b, count(*) FROM tickets t {themed} WHERE {where} GROUP BY b
+            """, r => (Bucket: DateOnly.ParseExact(r.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture), Count: I(r, 1)), cancellationToken).ConfigureAwait(false))
+            .ToDictionary(r => r.Bucket, r => r.Count);
+        const string inThemes = "EXISTS (SELECT 1 FROM voice_theme_records r JOIN voice_themes th ON th.id = r.theme_id AND th.status = 'Open' WHERE r.ticket_id = t.id)";
+        var condition = $"t.created_at >= @from AND t.created_at < @to AND {inThemes}";
+
+        RegisterFigures? register = null;
+        if (scope.Groups is null && !scope.OwnFiguresOnly)
+        {
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, await TimeZoneAsync(cancellationToken).ConfigureAwait(false)).DateTime);
+            var byStatus = await q.RowsAsync("SELECT status, count(*) FROM improvement_items GROUP BY status ORDER BY count(*) DESC, status",
+                r => new KeyCount(r.GetString(0), I(r, 1)), cancellationToken).ConfigureAwait(false);
+            var todayParameter = q.Add(today);
+            var figures = (await q.RowsAsync($"""
+                SELECT count(*) FILTER (WHERE created_at >= @from AND created_at < @to),
+                       count(*) FILTER (WHERE completed_at >= @from AND completed_at < @to),
+                       count(*) FILTER (WHERE status IN ('Proposed', 'Approved', 'InProgress') AND target_date < {todayParameter})
+                FROM improvement_items
+                """, r => (I(r, 0), I(r, 1), I(r, 2)), cancellationToken).ConfigureAwait(false)).Single();
+            register = new RegisterFigures(byStatus.Sum(s => s.Count), byStatus, figures.Item1, figures.Item2, figures.Item3);
+        }
+
+        return new ImprovementReport(filter.From, filter.To, filter.EffectiveInterval, buckets.Values.Sum(), themes,
+            [.. filter.Buckets().Select(b => new ThemePoint(b, buckets.GetValueOrDefault(b)))],
+            await q.KeysAsync("t.channel", condition, cancellationToken).ConfigureAwait(false),
+            await NamedAsync(q, "(SELECT cv.service_id FROM customer_voice_records cv WHERE cv.ticket_id = t.id)", condition, Services, cancellationToken).ConfigureAwait(false),
+            await NamedAsync(q, "(SELECT u.department_id FROM users u WHERE u.id = t.requester_id)", condition, Departments, cancellationToken).ConfigureAwait(false),
+            register);
+    }
+
+    private Task<Dictionary<Guid, ReportName>> Services(List<Guid> ids, CancellationToken cancellationToken) =>
+        db.CatalogServices.AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => ReportName.From(s.Name), cancellationToken);
+
+    private Task<Dictionary<Guid, ReportName>> Departments(List<Guid> ids, CancellationToken cancellationToken) =>
+        db.Departments.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => ReportName.From(d.Name), cancellationToken);
 
     private static Task<List<HappinessGroup>> HappinessByAsync(Query q, string from, string key, CancellationToken cancellationToken) =>
         q.RowsAsync($"""

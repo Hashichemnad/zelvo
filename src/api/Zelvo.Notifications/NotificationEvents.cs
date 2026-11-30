@@ -262,6 +262,13 @@ public static class NotificationEvents
     public const string AlertGroupOpened = "alert.group-opened";
 
     /// <summary>
+    /// Task P3 (module 25, decision 19): a person is asked to answer an experience survey, after a
+    /// ticket of theirs was resolved or as one of its audience; in the app, by email and by WhatsApp or
+    /// SMS for people who turned them on.
+    /// </summary>
+    public const string SurveyInvited = "survey.invited";
+
+    /// <summary>
     /// A notify action of a workflow rule (task C3). Its wording is the rule's own, carried in the
     /// notification's values; it is not listed in Settings → Notifications or Account → Notifications.
     /// </summary>
@@ -368,6 +375,8 @@ public static class NotificationEvents
         new(DemoResetFailed, NotificationAudience.Staff, true, []),
         // Task M3: new problem suggestions and wellbeing alerts.
         new(ProblemSuggestionsFound, NotificationAudience.Staff, true, [Placeholders.SuggestionsCount]),
+        // Task P3: an invitation to answer a survey.
+        new(SurveyInvited, NotificationAudience.Requester, true, [Placeholders.SurveyName, Placeholders.TicketNumber]),
         new(WellbeingAlertOpened, NotificationAudience.Staff, true,
             [Placeholders.WellbeingAgent, Placeholders.WellbeingKind, Placeholders.WellbeingGroup, Placeholders.WellbeingValue, Placeholders.WellbeingThreshold]),
         // Task N1: alert groups whose rule notifies.
@@ -519,6 +528,9 @@ public static class Placeholders
 
     /// <summary>The contract's supplier.</summary>
     public const string ContractSupplier = "contract.supplier";
+
+    /// <summary>Task P3: the survey's name in the recipient's language.</summary>
+    public const string SurveyName = "survey.name";
 
     /// <summary>The last day the contract covers (YYYY-MM-DD).</summary>
     public const string ContractEndsOn = "contract.endsOn";

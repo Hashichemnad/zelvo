@@ -185,3 +185,7 @@ Also: `notification-preferences` items carry `push` and `pushEnabled`, input `pu
 **Tests:** `WebPushProtocolTests` (encryption decrypted with .NET's HKDF as a browser does, fresh keys per message, other browsers cannot read it; subscription keys; the VAPID token verified with the public key; allowed push services; device names; the sender's headers and answers, never contacting other addresses; push titles in both languages) and `WebPushApiTests` against PostgreSQL (the tenant's key made once and stored encrypted, refused addresses and keys, an assignment pushed with the number only, the person's and the organisation's choices, test notifications, devices removed when gone, moving to another person and at sign-out, installations without push); web tests for the service worker's handlers, the devices panel and the push choices.
 
 **Not in J2:** the browsers' push services are not called from the build environment or CI (they need internet and real browsers); not tried on real phones yet. Notifications of workflow rules use the generic title "New update" (their wording is the administrator's own and could hold anything).
+
+## Survey invitations (task P3)
+
+`survey.invited` (audience: the person asked) tells someone that a survey waits for them, with the survey's name (`{{survey.name}}`) and, after resolution, the ticket's number; in the app, by email, by web push and by WhatsApp or SMS for people who turned them on; switchable like the other events. See `continual-improvement.md`.

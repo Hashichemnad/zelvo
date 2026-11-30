@@ -162,6 +162,8 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("h2-problem-detection", ran);
         Assert.Contains("n1-events", ran);
         Assert.Contains("n2-maintenance", ran);
+        Assert.Contains("p2-improvement", ran);
+        Assert.Contains("p3-surveys", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
 
@@ -176,6 +178,19 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.NotNull(suppressedAlert.SuppressedByChangeId);
         Assert.True(await db.MaintenanceWindows.AnyAsync(Ct));
 
+        // Task P3: a resolution survey with months of answers and two experience targets.
+        Assert.True(await db.SurveyResponses.AnyAsync(Ct));
+        Assert.Equal(2, await db.ExperienceTargets.CountAsync(Ct));
+        Assert.True(await db.Forms.AnyAsync(f => f.Kind == Data.Forms.FormKind.Survey && f.State == Data.Forms.FormState.Published, Ct));
+
+        // Task P2: two themes, and an item a successful change delivered with its suggestions implemented.
+        Assert.Equal(2, await db.VoiceThemes.CountAsync(t => t.Status == Data.Improvement.VoiceThemeStatus.Open, Ct));
+        var done = await db.ImprovementItems.SingleAsync(i => i.Status == Data.Improvement.ImprovementStatus.Done, Ct);
+        Assert.Equal("CSI-000001", done.Number);
+        Assert.True(await db.ImprovementItemTickets.AnyAsync(l => l.ItemId == done.Id && db.Tickets.Any(t => t.Id == l.TicketId && t.Type == Data.Tickets.TicketType.Change), Ct));
+        Assert.True(await db.CustomerVoiceRecords.AnyAsync(v => v.Review == Data.Voice.SuggestionReview.Implemented
+            && db.ImprovementItemTickets.Any(l => l.ItemId == done.Id && l.TicketId == v.TicketId), Ct));
+
         // Task H2: a group of similar incidents and the trend Zelvo's own detection finds in their category.
         var suggestions = await db.ProblemSuggestions.Where(s => s.Status == Data.Problems.ProblemSuggestionStatus.Open).ToListAsync(Ct);
         Assert.Contains(suggestions, s => s.Kind == Data.Problems.ProblemSuggestionKind.SimilarIncidents && s.IncidentCount == 6);
@@ -186,8 +201,8 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
             await db.Notifications.CountAsync(n => n.EventType == Zelvo.Notifications.NotificationEvents.IncidentReceived, Ct));
 
         // Task C1: published forms with a field set, bound to the default and to Laptops, and profile fields
-        // (task C2 adds the laptop request form of the catalog; task K3 the HR app's leave request form).
-        Assert.Equal(4, await db.Forms.CountAsync(f => f.State == Data.Forms.FormState.Published, Ct));
+        // (task C2 adds the laptop request form of the catalog; task K3 the HR app's leave request form; task P3 a survey form).
+        Assert.Equal(4, await db.Forms.CountAsync(f => f.State == Data.Forms.FormState.Published && f.Kind == Data.Forms.FormKind.Ticket, Ct));
         Assert.Equal(3, await db.FormBindings.CountAsync(Ct));
 
         // Task K3: the HR app with its data list, record type, role and rule, installed like an approved package.

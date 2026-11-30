@@ -5,7 +5,7 @@
 
 import { displayLocale, type CalendarSystem, type DigitSystem } from "./format";
 
-export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness";
+export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness" | "Improvement" | "Experience";
 export type ReportInterval = "Day" | "Week" | "Month";
 export type RecordType = "Incident" | "ServiceRequest" | "Complaint" | "Inquiry" | "Suggestion";
 
@@ -19,6 +19,8 @@ export const dashboards = [
   { kind: "Sla", slug: "sla" },
   { kind: "Agents", slug: "agents" },
   { kind: "Happiness", slug: "happiness" },
+  { kind: "Improvement", slug: "improvement" },
+  { kind: "Experience", slug: "experience" },
 ] as const satisfies readonly { kind: ReportKind; slug: string }[];
 
 export type DashboardSlug = (typeof dashboards)[number]["slug"];
@@ -133,6 +135,8 @@ export interface SlaReport {
   byPolicy: SlaRow[];
   trend: { bucket: string; responsePercent: number | null; resolutionPercent: number | null }[];
   targetPercent: number;
+  /** Task P3: the experience targets (XLAs) of the period, beside the SLAs. */
+  experience?: import("./surveys").XlaResult[] | null;
 }
 
 export interface AgentRow {
@@ -176,6 +180,20 @@ export interface HappinessReport {
   byService: HappinessGroup[];
   trend: { bucket: string; ratings: number; happinessPercent: number | null }[];
   targetPercent: number;
+}
+
+/** Task P2: customer voice themes and the improvement register (module 25). */
+export interface ImprovementReport {
+  from: string;
+  to: string;
+  interval: ReportInterval;
+  records: number;
+  themes: { id: string; name: ReportName; records: number; complaints: number; suggestions: number }[];
+  trend: { bucket: string; records: number }[];
+  byChannel: KeyCount[];
+  byService: NamedCount[];
+  byDepartment: NamedCount[];
+  register: { total: number; byStatus: KeyCount[]; created: number; done: number; overdue: number } | null;
 }
 
 export type ReportFrequency = "Daily" | "Weekly" | "Monthly";

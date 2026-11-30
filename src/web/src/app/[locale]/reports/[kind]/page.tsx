@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { AgentsView, BacklogView, HappinessView, SlaView, VolumesView } from "@/components/reports/DashboardViews";
+import { AgentsView, BacklogView, ExperienceView, HappinessView, ImprovementView, SlaView, VolumesView } from "@/components/reports/DashboardViews";
 import { ReportShell } from "@/components/reports/ReportShell";
 import { redirect } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
 import {
-  apiSegment, dashboardOf, filterQuery, readFilter, type AgentsReport, type BacklogReport, type HappinessReport, type SlaReport, type VolumesReport,
+  apiSegment, dashboardOf, filterQuery, readFilter, type AgentsReport, type BacklogReport, type HappinessReport, type ImprovementReport, type SlaReport,
+  type VolumesReport,
 } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import type { ExperienceReport } from "@/lib/surveys";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reports/[kind]">) {
   const { locale, kind } = await params;
@@ -53,6 +55,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   else if (dashboard.kind === "Backlog") body = <BacklogView report={report as BacklogReport} display={display} />;
   else if (dashboard.kind === "Sla") body = <SlaView report={report as SlaReport} display={display} />;
   else if (dashboard.kind === "Agents") body = <AgentsView report={report as AgentsReport} display={display} />;
+  else if (dashboard.kind === "Experience") body = <ExperienceView report={report as ExperienceReport} display={display} />;
+  else if (dashboard.kind === "Improvement") body = <ImprovementView report={report as ImprovementReport} display={display} />;
   else body = <HappinessView report={report as HappinessReport} display={display} />;
   return (
     <ReportShell kind={dashboard.kind} locale={locale} scope={scope} filter={filter} query={query} groups={groups} csrfToken={session.data.csrfToken}

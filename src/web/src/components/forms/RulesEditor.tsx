@@ -25,6 +25,8 @@ export function operatorsFor(field: FormField | undefined): ConditionOperator[] 
       return ["Checked", "NotChecked"];
     case "Number":
     case "Date":
+    case "Score":
+    case "Effort":
       return ["Equals", "NotEquals", "GreaterThan", "LessThan", "Empty", "NotEmpty"];
     case "Dropdown":
     case "Radio":

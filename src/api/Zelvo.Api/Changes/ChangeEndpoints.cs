@@ -557,6 +557,16 @@ internal static class ChangeEndpoints
         change.Closure = ChangeClosure.Completed;
         TicketWorkflow.Apply(ticket, TicketState.Closed, null, null, now);
         ticket.UpdatedAt = now;
+
+        // Task P2 (decision 18): a successful change tells the submitters of the improvement items it delivers.
+        if (outcome == ChangeOutcome.Successful)
+        {
+            // In the save's transaction (SLA clocks of the suggestions it resolves); ChangeCore.SaveAsync commits it.
+            await db.Database.BeginTransactionAsync(cancellationToken);
+            await Improvement.ImprovementOutcomes.ChangeSucceededAsync(db, http.RequestServices.GetRequiredService<Settings.TenantSettingsStore>(), indexer,
+                http.RequestServices.GetRequiredService<Data.Auditing.IAuditLog>(), ticket.Id, now, cancellationToken);
+        }
+
         var result = await ChangeCore.SaveAsync(http, db, user, indexer, ticket, cancellationToken);
         // Task N2 (decision 12): a change that failed or was backed out lifts its maintenance window at once.
         if (outcome is ChangeOutcome.Failed or ChangeOutcome.BackedOut
