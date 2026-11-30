@@ -6,6 +6,8 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { ServiceRequestPage } from "@/lib/catalog";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-requests">) {
   const { locale } = await params;
@@ -26,18 +28,14 @@ export default async function MyRequestsPage({ params, searchParams }: PageProps
     getDisplayFormat(),
   ]);
   return (
-    <section aria-labelledby="my-requests-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="my-requests-heading" className="text-3xl font-bold text-brand">{t("myTitle")}</h1>
-        <Link href="/catalog" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("newRequest")}</Link>
-      </div>
-      <p>{t("myIntro")}</p>
-      {!requests ? <p role="alert">{t("unavailable")}</p> : requests.items.length === 0 ? <p>{t("myEmpty")}</p> : (
+    <PortalPage>
+      <PageHeader title={t("myTitle")} description={t("myIntro")} actions={<Link href="/catalog" className={buttonClass("primary")}>{t("newRequest")}</Link>} />
+      {!requests ? <p role="alert">{t("unavailable")}</p> : requests.items.length === 0 ? <EmptyState title={t("myEmpty")} /> : (
         <>
-          <RequestTable requests={requests.items} basePath="/my-requests" staff={false} display={{ locale, ...format }} />
+          <div className="overflow-hidden rounded-card border border-line bg-surface text-ink shadow-card"><RequestTable requests={requests.items} basePath="/my-requests" staff={false} display={{ locale, ...format }} /></div>
           <Pagination page={requests.page} pageSize={requests.pageSize} totalCount={requests.totalCount} query={{}} basePath="/my-requests" />
         </>
       )}
-    </section>
+    </PortalPage>
   );
 }

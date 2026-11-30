@@ -10,6 +10,8 @@ import type { PersonAsset } from "@/lib/assets";
 import { getDisplayFormat } from "@/lib/display";
 import { portalTicketTypes, type PortalTicketPage } from "@/lib/portal";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-tickets">) {
   const { locale } = await params;
@@ -43,14 +45,10 @@ export default async function MyTicketsPage({ params, searchParams }: PageProps<
   ]);
   const input = "rounded-md border border-line bg-surface px-3 py-2";
   return (
-    <section aria-labelledby="my-tickets-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="my-tickets-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        <Link href="/" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("new")}</Link>
-      </div>
-      <p className="max-w-2xl">{t("intro")}</p>
+    <PortalPage testId="my-tickets-page">
+      <PageHeader title={t("title")} description={t("intro")} actions={<Link href="/" className={buttonClass("primary")}>{t("new")}</Link>} />
       <ServiceOffers offers={offers ?? []} display={{ locale, ...format }} csrfToken={session.data.csrfToken} />
-      <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t("filters")}>
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card" aria-label={t("filters")}>
         <div className="space-y-1">
           <label htmlFor="tickets-open" className="block text-sm">{t("show")}</label>
           <select id="tickets-open" name="open" defaultValue={open} className={input}>
@@ -65,22 +63,22 @@ export default async function MyTicketsPage({ params, searchParams }: PageProps<
             {portalTicketTypes.map((v) => <option key={v} value={v}>{t(`types.${v}`)}</option>)}
           </select>
         </div>
-        <button type="submit" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("apply")}</button>
+        <button type="submit" className={buttonClass("secondary")}>{t("apply")}</button>
       </form>
-      {!tickets ? <p role="alert">{t("unavailable")}</p> : tickets.items.length === 0 ? <p>{t(open === "true" ? "emptyOpen" : "empty")}</p> : (
+      {!tickets ? <p role="alert">{t("unavailable")}</p> : tickets.items.length === 0 ? <EmptyState title={t(open === "true" ? "emptyOpen" : "empty")} action={<Link href="/" className={buttonClass("secondary")}>{t("new")}</Link>} /> : (
         <>
           <TicketProgressList tickets={tickets.items} display={{ locale, ...format }} />
           <Pagination page={tickets.page} pageSize={tickets.pageSize} totalCount={tickets.totalCount} query={filter} basePath="/my-tickets" />
         </>
       )}
       {assets && assets.length > 0 && (
-        <section aria-labelledby="my-assets-heading" className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby="my-assets-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
           <h2 id="my-assets-heading" className="text-xl font-bold">{tAssets("title")}</h2>
           <PersonAssets assets={assets} display={{ locale, ...format }} staff={false} />
           <Link href="/my-assets" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tAssets("open")}</Link>
         </section>
       )}
       <p className="text-sm text-ink-muted">{t("approvalsLater")}</p>
-    </section>
+    </PortalPage>
   );
 }

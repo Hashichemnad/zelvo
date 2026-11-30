@@ -6,6 +6,8 @@ import { isId } from "@/lib/incident-pages";
 import type { AttachmentSettings, Incident, IncidentSettings } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { PortalOutage } from "@/lib/status-page";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { Card, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-incidents/new">) {
   const { locale } = await params;
@@ -34,11 +36,9 @@ export default async function ReportIncidentPage({ params, searchParams }: PageP
   ]);
 
   return (
-    <section aria-labelledby="report-heading" className="space-y-4">
-      <h1 id="report-heading" className="text-3xl font-bold text-brand">
-        {t("reportTitle")}
-      </h1>
-      <p className="max-w-2xl">{t("reportIntro")}</p>
+    <PortalPage narrow testId="report-page">
+      <PageHeader title={t("reportTitle")} description={t("reportIntro")} />
+      <Card>
       <ReportIncidentForm
         csrfToken={session.data.csrfToken}
         settings={settings}
@@ -48,6 +48,7 @@ export default async function ReportIncidentPage({ params, searchParams }: PageP
         outages={outages}
         attachments={attachmentSettings ? { maxSizeMb: attachmentSettings.maxSizeMb, allowedExtensions: attachmentSettings.allowedExtensions } : null}
       />
-    </section>
+      </Card>
+    </PortalPage>
   );
 }

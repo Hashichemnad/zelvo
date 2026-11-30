@@ -15,6 +15,9 @@ import { RememberTicket } from "@/components/pwa/RememberTicket";
 import { isId, loadIncident } from "@/lib/incident-pages";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { Comment } from "@/lib/workspace";
+import { RecordHeader, RecordSection, WithSidePanel } from "@/components/portal/PortalLayout";
+import { StateBadge } from "@/components/incidents/StateBadge";
+import { Card } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-incidents/[id]">) {
   const { locale } = await params;
@@ -72,38 +75,27 @@ export default async function MyIncidentPage({ params, searchParams }: PageProps
   };
 
   return (
-    <article aria-labelledby="incident-heading" className="space-y-8">
+    <article aria-labelledby="incident-heading" className="space-y-(--space-gap)">
       <RememberTicket ticket={offline} enabled={app?.offlineData ?? true} />
-      <Link href="/my-incidents" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-        {t("backToMine")}
-      </Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">
-          {incident.number}
-        </p>
-        <h1 id="incident-heading" className="text-3xl font-bold text-brand" dir="auto">
-          {incident.title}
-        </h1>
-      </header>
-      {/* Task F1: a branded PDF in the page's language. */}
-      <ExportPdfButton path={`/incidents/${incident.id}`} csrfToken={session.data.csrfToken} />
-      {filesRefused > 0 && <p role="alert" className="rounded-md border border-line bg-surface-muted p-3">{t("attachments.someRefused", { count: filesRefused })}</p>}
-      <IncidentFacts incident={incident} settings={settings} display={display} basePath="/my-incidents" />
-      {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/incidents/${incident.id}/attachments`} />}
+      <RecordHeader id="incident-heading" backHref="/my-incidents" backLabel={t("backToMine")} number={incident.number} title={incident.title ?? ""}
+        meta={<StateBadge state={incident.state} />}
+        // Task F1: a branded PDF in the page's language.
+        actions={<ExportPdfButton path={`/incidents/${incident.id}`} csrfToken={session.data.csrfToken} />} />
+      {filesRefused > 0 && <p role="alert" className="rounded-card border border-line border-s-4 border-s-warn bg-surface p-3">{t("attachments.someRefused", { count: filesRefused })}</p>}
+      <WithSidePanel aside={<Card><IncidentFacts incident={incident} settings={settings} display={display} basePath="/my-incidents" /></Card>}>
       {(incident.state === "Resolved" || closed) && (
         <TicketRatingBlock ticketId={incident.id} accessToken={session.data.accessToken} tenant={tenant} csrfToken={session.data.csrfToken} />
       )}
       {incident.canReopen && <ReopenButton incidentId={incident.id} csrfToken={session.data.csrfToken} />}
       {closed && (
-        <div className="space-y-2 rounded-lg border border-line p-4">
+        <div className="space-y-2 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <p>{t("closedNote")}</p>
           <Link href={`/my-incidents/new?followUpOf=${incident.id}`} className="font-semibold text-brand underline">
             {t("followUp")}
           </Link>
         </div>
       )}
-      <section aria-labelledby="conversation-heading" className="space-y-3">
-        <h2 id="conversation-heading" className="text-xl font-bold">{tConversation("title")}</h2>
+      <RecordSection id="conversation-heading" title={tConversation("title")}>
         {comments ? (
           <ConversationList comments={comments} display={display} staff={false}
             translate={canTranslate ? { incidentId: incident.id, csrfToken: session.data.csrfToken } : null} />
@@ -113,7 +105,7 @@ export default async function MyIncidentPage({ params, searchParams }: PageProps
         ) : (
           <Composer incidentId={incident.id} csrfToken={session.data.csrfToken} staff={false} responses={[]} people={[]} ticketNumber={incident.number} />
         )}
-      </section>
+      </RecordSection>
       {updates.length > 0 && (
         <MajorTimeline incidentId={incident.id} updates={updates} canPost={false} staff={false} csrfToken={session.data.csrfToken} display={display} />
       )}
@@ -125,6 +117,8 @@ export default async function MyIncidentPage({ params, searchParams }: PageProps
         limits={attachmentSettings}
         display={display}
       />
+      {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/incidents/${incident.id}/attachments`} />}
+      </WithSidePanel>
     </article>
   );
 }

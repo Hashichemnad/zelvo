@@ -7,6 +7,8 @@ import { StatusSubscribeForm } from "@/components/status-page/StatusSubscription
 import { getDisplayFormat } from "@/lib/display";
 import type { PublicStatus } from "@/lib/status-page";
 import { optionalSession } from "@/lib/voice-pages";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/status">) {
   const { locale } = await params;
@@ -39,8 +41,8 @@ export default async function StatusPage({ params, searchParams }: PageProps<"/[
   const display = { locale, ...format, calendar } as const;
   const product = (locale === "ar" ? branding?.productName.ar ?? branding?.productName.en : branding?.productName.en ?? branding?.productName.ar) ?? null;
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{product ? t("headingOf", { name: product }) : t("heading")}</h1>
+    <PortalPage testId="status-page">
+      <PageHeader title={product ? t("headingOf", { name: product }) : t("heading")} />
       {!status ? <p role="alert">{t("unavailable")}</p> : (
         <>
           <nav aria-label={t("options")} className="flex flex-wrap gap-4 text-sm">
@@ -56,6 +58,6 @@ export default async function StatusPage({ params, searchParams }: PageProps<"/[
             signedIn={!!session} csrfToken={session?.data.csrfToken ?? ""} />
         </>
       )}
-    </div>
+    </PortalPage>
   );
 }

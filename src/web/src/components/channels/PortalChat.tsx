@@ -32,7 +32,7 @@ export function PortalChat({ signedIn, csrfToken }: { signedIn: boolean; csrfTok
   return (
     <div className="fixed bottom-4 end-4 z-20 flex flex-col items-end gap-2">
       {open && (
-        <div role="dialog" aria-modal="false" aria-label={t("dialog")} className="h-[32rem] w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line shadow-lg">
+        <div role="dialog" aria-modal="false" aria-label={t("dialog")} className="h-[32rem] w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-line bg-surface shadow-raised">
           <ChatWindow widget={widget} locale={locale} signedIn={signedIn} csrfToken={csrfToken} onClose={() => setOpen(false)} />
         </div>
       )}
@@ -40,7 +40,7 @@ export function PortalChat({ signedIn, csrfToken }: { signedIn: boolean; csrfTok
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="rounded-full bg-brand px-5 py-3 font-semibold text-surface shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="rounded-pill bg-brand px-5 py-3 font-semibold text-on-brand shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {open ? t("close") : t("open")}
       </button>

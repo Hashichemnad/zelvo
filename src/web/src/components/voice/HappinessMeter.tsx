@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { buttonClass } from "@/components/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError } from "@/lib/client-api";
 import { textOf } from "@/lib/directory";
@@ -49,7 +50,7 @@ export function HappinessMeter({ settings, kind, rating: initial, send }: Happin
 
   if (rating) {
     return (
-      <section aria-labelledby={`${id}-done`} className="rounded-lg border border-line bg-surface-muted p-4" data-testid="happiness-done">
+      <section aria-labelledby={`${id}-done`} className="rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid="happiness-done">
         <h2 id={`${id}-done`} className="font-semibold">{t("thanks")}</h2>
         <p>
           <span aria-hidden="true" className="me-2">{faceOf(rating.score, rating.points)}</span>
@@ -72,7 +73,7 @@ export function HappinessMeter({ settings, kind, rating: initial, send }: Happin
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-lg border border-line p-4" data-testid={`happiness-${kind}`}>
+    <form onSubmit={submit} className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid={`happiness-${kind}`}>
       <fieldset className="space-y-3">
         <legend className="font-semibold">{question}</legend>
         <div className="flex flex-wrap gap-2">
@@ -81,7 +82,7 @@ export function HappinessMeter({ settings, kind, rating: initial, send }: Happin
             const name = textOf(label, locale) || String(value);
             return (
               <label key={value}
-                className={`flex min-h-11 min-w-24 cursor-pointer flex-col items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${score === value ? "border-brand bg-surface-muted text-brand" : "border-line"}`}>
+                className={`flex min-h-11 min-w-24 cursor-pointer flex-col items-center gap-1 rounded-control border px-3 py-2 text-sm font-semibold transition duration-(--motion-duration) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${score === value ? "border-brand bg-brand-soft text-brand" : "border-line hover:border-brand"}`}>
                 <input type="radio" name={`${id}-score`} value={value} checked={score === value} onChange={() => setScore(value)} className="sr-only" />
                 <span aria-hidden="true" className="text-2xl">{faceOf(value, settings.points)}</span>
                 <span>{name}</span>
@@ -93,10 +94,10 @@ export function HappinessMeter({ settings, kind, rating: initial, send }: Happin
       <div className="space-y-1">
         <label htmlFor={`${id}-comment`} className="block text-sm">{t("comment")}</label>
         <textarea id={`${id}-comment`} value={comment} onChange={(e) => setComment(e.target.value)} rows={2} maxLength={2000} dir="auto"
-          className="w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
+          className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
       </div>
       <button type="submit" disabled={score === null || status === "saving"}
-        className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60">
+        className={buttonClass("primary")}>
         {t("send")}
       </button>
       <p role="status" aria-live="polite" className={status === "failed" ? "text-bad" : ""}>

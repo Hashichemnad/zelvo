@@ -4049,7 +4049,8 @@
       "requestedOnBehalf": "Request {number} was made.",
       "bundleItems": "What the bundle includes",
       "bundleHint": "One request with one form. Each service is handled by its own team; follow them all on one page.",
-      "bundleStage": "stage {number}"
+      "bundleStage": "stage {number}",
+      "facts": "Service details"
     },
     "request": {
       "heading": "Request",
@@ -10511,6 +10512,7 @@
     "nav": {
       "home": "Home",
       "catalog": "Services",
+      "reportProblem": "Report a problem",
       "myTickets": "My tickets",
       "contact": "Contact us",
       "approvals": "My approvals",

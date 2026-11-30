@@ -2,6 +2,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TrackVoice } from "@/components/voice/TrackVoice";
 import { getDisplayFormat } from "@/lib/display";
 import { loadVoiceSettings, optionalSession } from "@/lib/voice-pages";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { Card, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/track">) {
   const { locale } = await params;
@@ -17,10 +19,9 @@ export default async function TrackPage({ params }: PageProps<"/[locale]/track">
   const { session, tenant } = await optionalSession();
   const [settings, format] = await Promise.all([loadVoiceSettings(session?.data.accessToken ?? "", tenant), getDisplayFormat()]);
   return (
-    <section aria-labelledby="track-heading" className="space-y-4">
-      <h1 id="track-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
-      <TrackVoice settings={settings} display={format} />
-    </section>
+    <PortalPage narrow>
+      <PageHeader title={t("title")} description={t("intro")} />
+      <Card><TrackVoice settings={settings} display={format} /></Card>
+    </PortalPage>
   );
 }

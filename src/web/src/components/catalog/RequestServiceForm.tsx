@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { FormRenderer } from "@/components/forms/FormRenderer";
-import { fieldButton, fieldInput, primaryAction } from "@/components/forms/ui";
+import { fieldButton, fieldInput, primaryAction, formSection } from "@/components/forms/ui";
 import { Localized } from "@/components/directory/common";
 import { ApiError, deleteRequest, getJson, postForm, postJson } from "@/lib/client-api";
 import { checkAnswers } from "@/lib/forms/check";
@@ -164,10 +164,10 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
   };
 
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-5" noValidate data-testid="request-service">
-      {offer && <p role="note" className="rounded-md border border-line p-2">{tOffers("filling")}</p>}
+    <form onSubmit={submit} className="space-y-(--space-gap)" noValidate data-testid="request-service">
+      {offer && <p role="note" className="rounded-control border border-line bg-brand-soft p-3 text-ink">{tOffers("filling")}</p>}
       {service.mayRequestOnBehalf && !offer && (
-        <fieldset className="space-y-2 rounded-lg border border-line p-4" data-testid="on-behalf">
+        <fieldset className={`${formSection} space-y-2`} data-testid="on-behalf">
           <legend className="font-semibold">{t("forWhom")}</legend>
           <label className="flex items-center gap-2">
             <input type="radio" className="size-6" name={`${id}-who`} checked={!onBehalf} onChange={() => setOnBehalf(false)} />
@@ -203,6 +203,7 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
           )}
         </fieldset>
       )}
+      <div className={formSection}>
       <div className="space-y-1">
         <label htmlFor={`${id}-title`} className="block font-semibold">{t("title")}</label>
         <input id={`${id}-title`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} dir="auto" aria-describedby={`${id}-title-hint`} className={fieldInput} />
@@ -212,15 +213,16 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
         <label htmlFor={`${id}-description`} className="block font-semibold">{t("description")}</label>
         <textarea id={`${id}-description`} value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={20000} dir="auto" className={fieldInput} />
       </div>
+      </div>
       {form?.form && (
-        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-form`} className={formSection}>
           <h2 id={`${id}-form`} className="text-lg font-semibold"><Localized text={form.form.name} locale={locale} /></h2>
           <FormRenderer fields={form.fields} answers={answers} onChange={setAnswers} defaults={form.defaults} references={form.references}
             errors={formErrors} contentLocale={locale} locations={locations} csrfToken={csrfToken} idPrefix={`${id}-answers`} />
         </section>
       )}
       {service.documents.length > 0 && (
-        <section aria-labelledby={`${id}-documents`} className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-documents`} className={formSection}>
           <h2 id={`${id}-documents`} className="text-lg font-semibold">{t("documents")}</h2>
           {service.documents.map((d) => {
             const errors = documentErrors.filter((e) => e.field === `documents.${d.key}`);
@@ -256,7 +258,7 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
           <p role="status" aria-live="polite" className="text-sm">{uploadMessage}</p>
         </section>
       )}
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface-muted p-(--space-card)">
         <button type="submit" className={primaryAction} disabled={status === "saving"}>{status === "saving" ? t("submitting") : t("submit")}</button>
         <p role="status" aria-live="polite" className="text-bad">{status === "saving" ? "" : messages[status]}</p>
       </div>

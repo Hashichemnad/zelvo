@@ -6,6 +6,9 @@ import { Link } from "@/i18n/navigation";
 import { isId } from "@/lib/incident-pages";
 import { requireSignedIn } from "@/lib/signed-in";
 import { loadVoiceRecord } from "@/lib/voice-pages";
+import { RecordHeader, WithSidePanel } from "@/components/portal/PortalLayout";
+import { StateBadge } from "@/components/incidents/StateBadge";
+import { Card } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-voice/[id]">) {
   const { locale } = await params;
@@ -31,21 +34,18 @@ export default async function MyVoiceRecordPage({ params }: PageProps<"/[locale]
   }
   const csrf = session.data.csrfToken;
   return (
-    <article aria-labelledby="voice-heading" className="space-y-8">
-      <Link href="/my-voice" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{record.number}</p>
-        <h1 id="voice-heading" className="text-3xl font-bold text-brand" dir="auto">{record.title}</h1>
-      </header>
-      <VoiceProgress record={record} />
+    <article aria-labelledby="voice-heading" className="space-y-(--space-gap)">
+      <RecordHeader id="voice-heading" backHref="/my-voice" backLabel={t("back")} number={record.number} title={record.title} meta={<StateBadge state={record.state} />} />
+      <WithSidePanel aside={<Card><VoiceFacts record={record} display={display} settings={settings} incidentSettings={incidentSettings} staff={false} /></Card>}>
+      <Card><VoiceProgress record={record} /></Card>
       {record.canConfirm && <RecordConfirmation recordId={record.id} etag={record.etag} csrfToken={csrf} />}
-      <VoiceFacts record={record} display={display} settings={settings} incidentSettings={incidentSettings} staff={false} />
       {settings?.happiness.enabled && settings.happiness.askOnClosure && (record.canRate || record.rating) && (
         <TicketHappiness ticketId={record.id} settings={settings.happiness} rating={record.rating} csrfToken={csrf} />
       )}
       {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/customer-voice/${record.id}/attachments`} />}
       <RecordConversation recordId={record.id} comments={comments} display={display} staff={false} closed={record.state === "Closed"} csrfToken={csrf} />
       {record.nextStates.includes("Reopened") && <ReopenInquiry recordId={record.id} etag={record.etag} csrfToken={csrf} />}
+      </WithSidePanel>
     </article>
   );
 }

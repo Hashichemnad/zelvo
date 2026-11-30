@@ -16,11 +16,11 @@ import { selectableNodes, textOf, type GroupSummary, type TreeNode } from "@/lib
 import { levelName, staffChannels, type Incident, type IncidentSettings, type Locale, type Person, type TicketChannel } from "@/lib/incidents";
 
 export const inputClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 export const buttonClass =
-  "rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
+  "rounded-control bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
 export const secondaryButtonClass =
-  "rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
+  "rounded-control border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
 
 export interface ReportIncidentFormProps {
   csrfToken: string;
@@ -286,7 +286,7 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
         </div>
       )}
       {form?.form && (
-        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-(--space-card)">
           <h2 id={`${id}-form`} className="text-lg font-semibold">{textOf(form.form.name, locale)}</h2>
           {textOf(form.form.description, locale) && <p className="text-ink-muted">{textOf(form.form.description, locale)}</p>}
           <FormRenderer fields={form.fields} answers={formAnswers} onChange={(answers) => { setFormAnswers(answers); if (status === "formInvalid") setStatus("idle"); }}

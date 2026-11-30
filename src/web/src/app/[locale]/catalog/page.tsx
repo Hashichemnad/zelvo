@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { PageHeader } from "@/components/ui";
 import { getDisplayFormat } from "@/lib/display";
 import { isId } from "@/lib/incident-pages";
 import { loadHelp } from "@/lib/knowledge-pages";
@@ -26,10 +28,9 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const [{ result }, display] = await Promise.all([loadHelp<CatalogBrowse>(`/api/v1/catalog/published?${query}`), getDisplayFormat()]);
 
   return (
-    <section aria-labelledby="catalog-heading" className="space-y-6">
-      <h1 id="catalog-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
+    <PortalPage testId="catalog-page">
+      <PageHeader title={t("title")} description={t("intro")} />
       {!result ? <p role="alert">{t("unavailable")}</p> : <CatalogBrowser data={result} query={q} catalogId={catalog} locale={locale as Locale} digits={display.digits} />}
-    </section>
+    </PortalPage>
   );
 }

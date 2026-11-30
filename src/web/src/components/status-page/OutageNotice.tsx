@@ -7,6 +7,8 @@ import type { Locale } from "@/i18n/routing";
 import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { textOf } from "@/lib/directory";
 import { statusTone, type PortalOutage } from "@/lib/status-page";
+import { TriangleAlert } from "lucide-react";
+import { buttonClass } from "@/components/ui";
 
 /**
  * The portal's outage notice (module 26, task N3): active outages shown before a ticket is raised.
@@ -59,12 +61,12 @@ export function OutageNotice({ outages: initial, csrfToken, signInHref, category
   }
 
   return (
-    <section aria-labelledby="outages-heading" className="space-y-3 rounded-lg border-2 border-warn p-4" data-testid="outage-notice">
-      <h2 id="outages-heading" className="text-lg font-bold">{t("heading")}</h2>
+    <section aria-labelledby="outages-heading" className="space-y-3 rounded-card border border-line border-s-4 border-s-warn bg-surface p-(--space-card) text-ink shadow-card" data-testid="outage-notice">
+      <h2 id="outages-heading" className="flex items-center gap-2 text-lg font-bold"><TriangleAlert aria-hidden="true" className="size-5 text-warn" />{t("heading")}</h2>
       <p>{t("intro")}</p>
       <ul className="space-y-3">
         {outages.map((o) => (
-          <li key={o.id} className="space-y-1" data-testid="outage">
+          <li key={o.id} className="space-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0" data-testid="outage">
             <p className="font-semibold">
               <bdi dir="auto">{textOf(o.title, locale)}</bdi>{" "}
               <span className={`ms-1 rounded border px-1 text-sm ${statusTone(o.impact)}`}>{tStates(o.state)}</span>
@@ -74,7 +76,7 @@ export function OutageNotice({ outages: initial, csrfToken, signInHref, category
             {o.joinedNumber ? (
               <p className="text-sm text-ok">{t("alreadyJoined", { number: o.joinedNumber })}</p>
             ) : o.canJoin ? (
-              <button type="button" className="rounded-md border border-brand px-3 py-1 font-semibold text-brand disabled:opacity-50"
+              <button type="button" className={buttonClass("secondary", "sm")}
                 disabled={busy !== null} onClick={() => void join(o)} data-testid="affected-too">
                 {busy === o.id ? t("joining") : t("affected")}
               </button>

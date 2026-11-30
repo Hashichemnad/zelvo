@@ -2,19 +2,36 @@ import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import { textOf } from "@/lib/directory";
 import { formatDateTime, formatLongDate, type DateDisplayOptions } from "@/lib/format";
-import { dayFill, daysBetween, statusTone, type PublicStatus, type PublicStatusIncident } from "@/lib/status-page";
+import { CircleAlert, CircleCheck, TriangleAlert, Wrench } from "lucide-react";
+import { Badge, type BadgeTone } from "@/components/ui";
+import { dayFill, daysBetween, type ComponentStatus, type PublicStatus, type PublicStatusIncident } from "@/lib/status-page";
+
+/** A status as a badge tone; the badge's words always name the status (UI redesign task U3). */
+function badgeTone(status: ComponentStatus): BadgeTone {
+  return status === "Operational" ? "ok" : status === "Maintenance" ? "brand" : status === "Degraded" ? "warn" : "bad";
+}
+
+function overallEdge(status: ComponentStatus): string {
+  return status === "Operational" ? "border-s-ok" : status === "Maintenance" ? "border-s-brand" : status === "Degraded" ? "border-s-warn" : "border-s-bad";
+}
+
+function OverallIcon({ status }: { status: ComponentStatus }) {
+  const Icon = status === "Operational" ? CircleCheck : status === "Maintenance" ? Wrench : status === "Degraded" ? TriangleAlert : CircleAlert;
+  const tone = status === "Operational" ? "text-ok" : status === "Maintenance" ? "text-brand" : status === "Degraded" ? "text-warn" : "text-bad";
+  return <Icon aria-hidden="true" className={`size-7 shrink-0 ${tone}`} />;
+}
 
 /** One notice with its updates, newest first. */
 function Notice({ notice, status, locale, display }: { notice: PublicStatusIncident; status: PublicStatus; locale: Locale; display: DateDisplayOptions }) {
   const t = useTranslations("statusPage");
   const names = new Map(status.groups.flatMap((g) => g.components).map((c) => [c.id, textOf(c.name, locale)]));
   return (
-    <article id={`notice-${notice.id}`} className="space-y-2 rounded-lg border border-line p-4" data-testid="status-notice" aria-labelledby={`notice-${notice.id}-title`}>
+    <article id={`notice-${notice.id}`} className="space-y-2 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="status-notice" aria-labelledby={`notice-${notice.id}-title`}>
       <h3 id={`notice-${notice.id}-title`} className="text-lg font-semibold">
         <bdi dir="auto">{textOf(notice.title, locale)}</bdi>
       </h3>
       <p className="text-sm">
-        <span className={`me-2 rounded border px-1 ${statusTone(notice.impact)}`}>{t(`states.${notice.state}`)}</span>
+        <span className="me-2"><Badge tone={badgeTone(notice.impact)} dot>{t(`states.${notice.state}`)}</Badge></span>
         {notice.kind === "Maintenance" && notice.scheduledStart && notice.scheduledEnd
           ? t("planned", { from: formatDateTime(new Date(notice.scheduledStart), display), to: formatDateTime(new Date(notice.scheduledEnd), display) })
           : t("since", { date: formatDateTime(new Date(notice.startedAt), display) })}
@@ -47,10 +64,13 @@ export function PublicStatusPage({ status, locale, display }: { status: PublicSt
   const days = daysBetween(status.historyFrom, status.historyTo);
   return (
     <div className="space-y-8" data-testid="public-status">
-      <p className={`rounded-lg border-2 p-4 text-lg font-semibold ${statusTone(status.overall)}`} role="status" data-testid="overall-status">
-        {t(`overall.${status.overall}`)}
-      </p>
-      <p className="text-sm text-ink-muted">{t("updatedAt", { date: formatDateTime(new Date(status.updatedAt), display) })}</p>
+      <div className={`flex items-start gap-3 rounded-card border border-line border-s-4 bg-surface p-(--space-card) shadow-card ${overallEdge(status.overall)}`}>
+        <OverallIcon status={status.overall} />
+        <div className="min-w-0 space-y-1">
+          <p className="text-lg font-semibold text-ink" role="status" data-testid="overall-status">{t(`overall.${status.overall}`)}</p>
+          <p className="text-sm text-ink-muted">{t("updatedAt", { date: formatDateTime(new Date(status.updatedAt), display) })}</p>
+        </div>
+      </div>
 
       {status.active.length > 0 && (
         <section aria-labelledby="active-heading" className="space-y-3">
@@ -65,18 +85,18 @@ export function PublicStatusPage({ status, locale, display }: { status: PublicSt
         {status.groups.map((group, index) => (
           <div key={index} className="space-y-2">
             {group.name && <h3 className="font-semibold text-ink-muted" dir="auto">{textOf(group.name, locale)}</h3>}
-            <ul className="divide-y divide-line rounded-lg border border-line">
+            <ul className="divide-y divide-line rounded-card border border-line bg-surface text-ink shadow-card">
               {group.components.map((c) => {
                 const byDay = new Map(c.days.map((d) => [d.date, d.status]));
                 const troubled = c.days.filter((d) => d.status !== "Maintenance" && d.status !== "Operational").length;
                 return (
-                  <li key={c.id} className="space-y-2 p-3" data-testid="status-component">
+                  <li key={c.id} className="space-y-2 p-(--space-card)" data-testid="status-component">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-semibold" dir="auto">{textOf(c.name, locale)}</p>
                         {textOf(c.description, locale) && <p className="text-sm text-ink-muted" dir="auto">{textOf(c.description, locale)}</p>}
                       </div>
-                      <span className={`rounded border px-2 text-sm font-semibold ${statusTone(c.status)}`}>{t(`statuses.${c.status}`)}</span>
+                      <Badge tone={badgeTone(c.status)} dot>{t(`statuses.${c.status}`)}</Badge>
                     </div>
                     <div className="flex h-6 w-full min-w-0 gap-px" role="img"
                       aria-label={troubled === 0 ? t("historyNone", { days: days.length }) : t("historySome", { count: troubled, days: days.length })}>
