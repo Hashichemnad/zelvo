@@ -78,8 +78,24 @@ public sealed class MaintenanceWindowTests(DatabaseFixture database) : IAsyncDis
         return ticket.Id;
     }
 
-    private Task<EventJobRun?> JobAsync(SetUp setUp) =>
-        _factory.Services.GetRequiredService<EventJobs>().RunTenantAsync(setUp.Tenant.Id, setUp.Tenant.Slug, DateTimeOffset.UtcNow, cleanUp: false, Ct);
+    /// <summary>
+    /// Runs the tenant's event job. The job answers null while another session holds the tenant's advisory lock
+    /// (seen in CI on a busy shared database), so it is tried again for up to ten seconds before giving up.
+    /// </summary>
+    private async Task<EventJobRun?> JobAsync(SetUp setUp)
+    {
+        var jobs = _factory.Services.GetRequiredService<EventJobs>();
+        for (var attempt = 0; ; attempt++)
+        {
+            var run = await jobs.RunTenantAsync(setUp.Tenant.Id, setUp.Tenant.Slug, DateTimeOffset.UtcNow, cleanUp: false, Ct);
+            if (run is not null || attempt == 40)
+            {
+                return run;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), Ct);
+        }
+    }
 
     [Fact]
     public async Task Alerts_on_what_a_scheduled_change_touches_are_suppressed_and_handled_by_the_rules_when_its_window_ends()
