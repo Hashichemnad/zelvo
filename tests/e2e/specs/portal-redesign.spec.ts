@@ -137,7 +137,8 @@ test.describe("portal and requester pages (U3)", () => {
           // The chat's look (the portal's chat window, the same one the widget shows on other websites).
           await page.goto(`/${language}`);
           const launcher = page.getByRole("button", { name: chat[language].open });
-          if (await launcher.count()) {
+          // The launcher appears once the portal's chat widget has loaded (the demo turns one on).
+          if (await launcher.waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
             await launcher.click();
             await expect(page.getByRole("dialog", { name: chat[language].dialog })).toBeVisible();
             await settle(page);
