@@ -3,6 +3,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { useState, type ReactNode } from "react";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, scroll: _scroll, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { scroll?: boolean }) => <a href={`/en${href}`} {...rest} />,
+}));
+
 import { Badge, Button, ConfirmDialog, DataTable, EmptyState, Field, IconButton, Input, PageHeader, SkeletonList, Tabs, ToastProvider, useToast } from ".";
 
 function wrap(node: ReactNode, locale: "en" | "ar" = "en") {

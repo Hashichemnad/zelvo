@@ -97,3 +97,16 @@ export function pageTitle(documentTitle: string, product: string): string {
   const suffix = ` · ${product}`;
   return documentTitle.endsWith(suffix) ? documentTitle.slice(0, -suffix.length) : documentTitle;
 }
+
+/**
+ * Columns a person hid in a list (task U2, "column choice on the device"), per table name. Only
+ * column keys are kept, at most 30 of 40 characters each.
+ */
+export function hiddenColumns(table: string): string[] {
+  const value = read<unknown>(`zelvo.columns.${table}`, []);
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(v)).slice(0, 30) : [];
+}
+
+export function setHiddenColumns(table: string, keys: string[]): void {
+  write(`zelvo.columns.${table}`, keys.slice(0, 30));
+}

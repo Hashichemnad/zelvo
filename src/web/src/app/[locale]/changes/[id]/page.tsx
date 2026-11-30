@@ -6,9 +6,10 @@ import { ChangeWorkPanel } from "@/components/changes/ChangeWork";
 import { ChangeBoardHistory } from "@/components/changes/ChangeBoard";
 import { ChangeFacts } from "@/components/changes/ChangeFacts";
 import { ChangeWhatIf } from "@/components/changes/ChangeWhatIf";
+import { ChangeStageBadge, RiskBadge } from "@/components/changes/common";
 import { TicketCiPanel } from "@/components/cmdb/TicketCiPanel";
+import { Badge, RecordHeader, RecordLayout, RecordTabs, type RecordTab } from "@/components/ui";
 import { RequestApprovals } from "@/components/workflows/Approvals";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { RequestTask } from "@/lib/catalog";
 import type { Change, ChangeBoardEntry, ChangeComment, ChangeLink, ChangeSettings, WhatIf } from "@/lib/changes";
@@ -25,16 +26,23 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/changes/
 }
 
 /**
- * One change (task H3): its facts, the work panel (submit, implement, review, assignment), the
- * plans and window, the risk questionnaire, conflicts, its approval, configuration items, tasks,
- * links to problems and incidents, and notes.
+ * One change (task H3) on the record page pattern (task U2): the header with stage, type, risk
+ * and conflicts; the work panel (submit, implement, review, assignment) above the tabs Details
+ * (facts, conflicts, plans and window, the risk questionnaire), What if (task H5), Approval (its
+ * approval and the change advisory board's meetings, task H4), Tasks, Notes and Related
+ * (problems and incidents); configuration items in the side panel.
  */
 export default async function ChangePage({ params }: PageProps<"/[locale]/changes/[id]">) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!isId(id)) notFound();
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/changes/${id}`);
-  const [t, tList] = await Promise.all([getTranslations({ locale, namespace: "changes.detail" }), getTranslations({ locale, namespace: "changes.list" })]);
+  const [t, tList, tUi, tKinds, tWhatIf, tTasks, tNotes, tBoard] = await Promise.all([
+    getTranslations({ locale, namespace: "changes.detail" }), getTranslations({ locale, namespace: "changes.list" }),
+    getTranslations({ locale, namespace: "ui.record" }), getTranslations({ locale, namespace: "changes.kinds" }),
+    getTranslations({ locale, namespace: "changes.whatIf" }), getTranslations({ locale, namespace: "changes.tasks" }),
+    getTranslations({ locale, namespace: "changes.notes" }), getTranslations({ locale, namespace: "changes.board" }),
+  ]);
   const permissions = user?.permissions ?? [];
   if (!permissions.includes("changes.read")) {
     return <p role="alert">{user ? tList("noAccess") : tList("unavailable")}</p>;
@@ -60,32 +68,90 @@ export default async function ChangePage({ params }: PageProps<"/[locale]/change
   const csrfToken = session.data.csrfToken;
   const canEdit = permissions.includes("changes.edit") && change.state !== "Closed";
   const canManage = permissions.includes("changes.manage");
+  const conflicts = change.conflicts ?? [];
+  const hasApprovals = (approvals?.length ?? 0) > 0;
+  // Task H4: the meetings the change was on, with votes, decisions and minutes.
+  const hasBoard = (board?.length ?? 0) > 0 || change.approval?.board === "Advisory";
+
+  const chips = (
+    <>
+      <ChangeStageBadge stage={change.stage} />
+      <Badge>{tKinds(change.kind)}</Badge>
+      <RiskBadge level={change.riskLevel} />
+      {conflicts.length > 0 && <Badge tone="warn">{tBoard("conflicts", { count: conflicts.length })}</Badge>}
+    </>
+  );
+
+  const tabs: RecordTab[] = [
+    {
+      key: "details",
+      label: tUi("details"),
+      content: (
+        <>
+          <ChangeFacts change={change} display={display} />
+          <ChangeConflicts conflicts={conflicts} display={display} />
+          <ChangePlan key={`plan-${change.etag}`} change={change} canEdit={canEdit} csrfToken={csrfToken} display={display} />
+          {settings && <RiskQuestionnaire key={`risk-${change.etag}`} change={change} settings={settings} canEdit={canEdit} csrfToken={csrfToken} />}
+        </>
+      ),
+    },
+  ];
+  if (whatIf) {
+    tabs.push({
+      key: "what-if",
+      label: tWhatIf("heading"),
+      content: <ChangeWhatIf key={`what-if-${change.etag}`} initial={whatIf} aiAvailable={ai?.available ?? false} csrfToken={csrfToken} display={display} />,
+    });
+  }
+  if (hasApprovals || hasBoard) {
+    tabs.push({
+      key: "approval",
+      label: t("approvals"),
+      content: (
+        <>
+          {hasApprovals && (
+            <section aria-labelledby="change-approvals-heading" className="space-y-3">
+              <h2 id="change-approvals-heading" className="text-lg font-semibold">{t("approvals")}</h2>
+              <RequestApprovals processes={approvals ?? []} display={display} />
+            </section>
+          )}
+          {hasBoard && <ChangeBoardHistory entries={board ?? []} display={display} />}
+        </>
+      ),
+    });
+  }
+  tabs.push(
+    {
+      key: "tasks",
+      label: tTasks("heading"),
+      count: tasks?.length,
+      content: <ChangeTasks changeId={change.id} initial={tasks ?? []} groups={choices.groups ?? []} canEdit={canEdit && change.stage !== "Review"} csrfToken={csrfToken} display={display} />,
+    },
+    {
+      key: "notes",
+      label: tNotes("heading"),
+      count: notes?.length,
+      content: <ChangeNotes changeId={change.id} initial={notes ?? []} canWrite={canEdit} csrfToken={csrfToken} display={display} />,
+    },
+    {
+      key: "related",
+      label: tUi("related"),
+      count: links?.length,
+      content: <ChangeLinks changeId={change.id} initial={links ?? []} canEdit={canEdit} csrfToken={csrfToken} />,
+    },
+  );
 
   return (
-    <article aria-labelledby="change-heading" className="space-y-6">
-      <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{change.number}</p>
-        <h1 id="change-heading" className="text-3xl font-bold text-brand" dir="auto">{change.title}</h1>
-      </header>
-      <ChangeFacts change={change} display={display} />
-      <ChangeWorkPanel key={`work-${change.etag}`} change={change} groups={choices.groups ?? []} canAssign={canManage} csrfToken={csrfToken} />
-      {whatIf && <ChangeWhatIf key={`what-if-${change.etag}`} initial={whatIf} aiAvailable={ai?.available ?? false} csrfToken={csrfToken} display={display} />}
-      <ChangeConflicts conflicts={change.conflicts ?? []} display={display} />
-      <ChangePlan key={`plan-${change.etag}`} change={change} canEdit={canEdit} csrfToken={csrfToken} display={display} />
-      {settings && <RiskQuestionnaire key={`risk-${change.etag}`} change={change} settings={settings} canEdit={canEdit} csrfToken={csrfToken} />}
-      {approvals && approvals.length > 0 && (
-        <section aria-labelledby="change-approvals-heading" className="space-y-3 rounded-lg border border-line p-4">
-          <h2 id="change-approvals-heading" className="text-lg font-semibold">{t("approvals")}</h2>
-          <RequestApprovals processes={approvals} display={display} />
-        </section>
-      )}
-      {/* Task H4: the meetings the change was on, with votes, decisions and minutes. */}
-      {(board?.length ?? 0) > 0 || change.approval?.board === "Advisory" ? <ChangeBoardHistory entries={board ?? []} display={display} /> : null}
-      <TicketCiPanel ticketId={change.id} kind="changes" canEdit={canEdit && change.stage === "New"} canOpenItems={permissions.includes("cmdb.read")} csrfToken={csrfToken} />
-      <ChangeTasks changeId={change.id} initial={tasks ?? []} groups={choices.groups ?? []} canEdit={canEdit && change.stage !== "Review"} csrfToken={csrfToken} display={display} />
-      <ChangeLinks changeId={change.id} initial={links ?? []} canEdit={canEdit} csrfToken={csrfToken} />
-      <ChangeNotes changeId={change.id} initial={notes ?? []} canWrite={canEdit} csrfToken={csrfToken} display={display} />
+    <article aria-labelledby="change-heading" className="space-y-(--space-gap)" data-layout="wide">
+      <RecordHeader headingId="change-heading" backHref="/changes" backLabel={t("back")} number={change.number} title={change.title} chips={chips} />
+      <RecordLayout labelledBy="change-heading" sideLabel={tUi("side")}
+        main={
+          <>
+            <ChangeWorkPanel key={`work-${change.etag}`} change={change} groups={choices.groups ?? []} canAssign={canManage} csrfToken={csrfToken} />
+            <RecordTabs label={tUi("tabs")} tabs={tabs} />
+          </>
+        }
+        side={<TicketCiPanel ticketId={change.id} kind="changes" canEdit={canEdit && change.stage === "New"} canOpenItems={permissions.includes("cmdb.read")} csrfToken={csrfToken} />} />
     </article>
   );
 }

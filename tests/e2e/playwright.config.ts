@@ -15,6 +15,8 @@ const problems = /problems\.spec\.ts/;
 const changes = /changes\.spec\.ts/;
 /** UI redesign task U1: the app shell and the three themes, signed in as the demo's personas; it runs after demo.spec.ts. */
 const shell = /shell\.spec\.ts/;
+/** UI redesign task U2: the agent and team lead homes, the list and record page patterns and the workspace panes, in every theme. */
+const lists = /workspace-lists\.spec\.ts/;
 const demoRun = process.env.E2E_DEMO === "1";
 
 /** Task F7: prepares an installation for the load tests (tests/load/README.md); only with E2E_LOAD=1. */
@@ -69,14 +71,15 @@ export default defineConfig({
         { name: "demo-problems", use: { ...devices["Desktop Chrome"] }, testMatch: problems, dependencies: ["demo"] },
         { name: "demo-changes", use: { ...devices["Desktop Chrome"] }, testMatch: changes, dependencies: ["demo-accessibility"] },
         { name: "demo-shell", use: { ...devices["Desktop Chrome"] }, testMatch: shell, dependencies: ["demo"] },
+        { name: "demo-lists", use: { ...devices["Desktop Chrome"] }, testMatch: lists, dependencies: ["demo-shell"] },
       ]
     : loadRun
     ? [{ name: "load-provision", use: { ...devices["Desktop Chrome"] }, testDir: "./load", testMatch: /provision\.spec\.ts$/ }]
     : [
         // Sets up the staff users' authenticators once, before the parallel projects (see the setup file).
         { name: "second-factor", use: { ...devices["Desktop Chrome"] }, testDir: "./setup", testMatch: /\.setup\.ts$/ },
-        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell], dependencies: ["second-factor"] },
-        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell], dependencies: ["second-factor"] },
+        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists], dependencies: ["second-factor"] },
+        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists], dependencies: ["second-factor"] },
         // Changes tenant-wide defaults, so it runs after every other test, on its own.
         {
           name: "tenant-settings",
