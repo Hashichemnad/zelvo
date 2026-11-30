@@ -110,7 +110,13 @@ internal sealed class PersonalDataEraser(
             WHERE m.session_id = s.id AND s.visitor_user_id = {id} AND m.sender IN ('Visitor', 'Assistant') AND m.body <> ''
             """, cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '' WHERE visitor_user_id = {id}", cancellationToken);
+            $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '', collected = NULL WHERE visitor_user_id = {id}", cancellationToken);
+        // Task V2: what the person gave the virtual agent's actions.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE mcp_actions SET arguments = '{{}}'::jsonb, summary = '', result = NULL WHERE on_behalf_of_id = {id}", cancellationToken);
+        // Task V1: files the person sent in chats that never became a ticket.
+        var chatFiles = await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DELETE FROM ticket_attachments a USING chat_sessions s WHERE a.chat_session_id = s.id AND s.visitor_user_id = {id} AND a.ticket_id IS NULL", cancellationToken);
         var emails = 0;
         if (!string.IsNullOrEmpty(email))
         {
@@ -118,8 +124,10 @@ internal sealed class PersonalDataEraser(
                 $"UPDATE inbound_emails SET from_address = '', subject = '' WHERE lower(from_address) = lower({email})", cancellationToken);
             emails += await db.Database.ExecuteSqlInterpolatedAsync(
                 $"UPDATE outbound_emails SET to_address = '', subject = '', html_body = '', text_body = '' WHERE lower(to_address) = lower({email})", cancellationToken);
+            chatFiles += await db.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM ticket_attachments a USING chat_sessions s WHERE a.chat_session_id = s.id AND lower(s.visitor_email) = lower({email}) AND a.ticket_id IS NULL", cancellationToken);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '' WHERE lower(visitor_email) = lower({email})", cancellationToken);
+                $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '', collected = NULL WHERE lower(visitor_email) = lower({email})", cancellationToken);
         }
 
         await db.Database.ExecuteSqlInterpolatedAsync(
@@ -152,6 +160,11 @@ internal sealed class PersonalDataEraser(
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM user_skills WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM customer_group_members WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM report_schedule_recipients WHERE user_id = {id}", cancellationToken);
+        // Task N4: the person's status page subscriptions, by account, email or phone (deliveries go with them).
+        var phone = person.Phone;
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DELETE FROM status_subscribers WHERE user_id = {id} OR (channel = 'Email' AND address = lower({email ?? string.Empty})) OR (channel <> 'Email' AND address = {phone ?? string.Empty})",
+            cancellationToken);
         // Task J2: the person's devices for web push and their push messages.
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM push_deliveries WHERE recipient_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM push_subscriptions WHERE user_id = {id}", cancellationToken);
@@ -173,7 +186,7 @@ internal sealed class PersonalDataEraser(
             WHERE id = {id}
             """, cancellationToken);
 
-        var total = counts with { Comments = counts.Comments + comments, Attachments = counts.Attachments + uploads, ChatMessages = counts.ChatMessages + chat + messages, Emails = counts.Emails + emails, Notifications = notifications };
+        var total = counts with { Comments = counts.Comments + comments, Attachments = counts.Attachments + uploads + chatFiles, ChatMessages = counts.ChatMessages + chat + messages, Emails = counts.Emails + emails, Notifications = notifications };
         var metadata = total.ToMetadata();
         metadata["reason"] = reason;
         metadata["requestId"] = requestId;
@@ -244,7 +257,7 @@ internal sealed class PersonalDataEraser(
         var chat = await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE chat_messages m SET body = '' FROM chat_sessions s WHERE m.session_id = s.id AND s.ticket_id = ANY({array}) AND m.body <> ''", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '' WHERE ticket_id = ANY({array})", cancellationToken);
+            $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '', collected = NULL WHERE ticket_id = ANY({array})", cancellationToken);
         var emails = await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE inbound_emails SET from_address = '', subject = '' WHERE ticket_id = ANY({array})", cancellationToken);
         emails += await db.Database.ExecuteSqlInterpolatedAsync(

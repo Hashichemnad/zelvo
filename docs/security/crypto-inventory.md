@@ -78,6 +78,8 @@ These are random values with enough entropy that a fast hash is sufficient (no p
 | Item | Entropy | Stored as | Lifetime | Reference |
 | --- | --- | --- | --- | --- |
 | Script run token (X1, `zvs_<prefix>_<secret>`) | 256 bits | SHA-256 on the run (`script_runs.token_hash`), cleared when the run ends | While the run runs, at most its time limit plus 15 seconds | `Zelvo.Scripts/ScriptRunnerClient.cs` (`ScriptRunTokens`), `Zelvo.Api/Integrations/ApiClientAuthentication.cs` |
+| Status page subscription confirmation (N4) | Email link 256 bits; SMS and WhatsApp code 6 digits (five tries) | SHA-256 (`status_subscribers.confirmation_hash`; the code with the subscription's id), compared in constant time | Link 24 hours, code 15 minutes; unconfirmed subscriptions removed after 7 days | `Zelvo.Api/StatusPage/StatusSubscriptions.cs` |
+| Status page unsubscribe link (N4) | 256 bits | As it is (`status_subscribers.unsubscribe_token`), because every message carries it; it can only end that subscription | Until the person unsubscribes | same |
 | API keys (`zvk_<prefix>_<secret>`) | 256-bit secret | SHA-256 (`api_clients.key_hash`), shown once | Expiry, rotation and revocation by administrators | `Zelvo.Api/Integrations/ApiClientAuthentication.cs` |
 | OAuth client secrets | Keycloak's | In Keycloak (confidential clients in the tenant's realm) | Rotation and revocation in Settings → Integrations | `integrations.md` |
 | Chat tokens of visitors | 256 bits | SHA-256 | The chat | `Zelvo.Api/Channels/ChatEndpoints.cs` |

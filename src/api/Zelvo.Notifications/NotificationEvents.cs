@@ -240,6 +240,12 @@ public static class NotificationEvents
     /// </summary>
     public const string DemoResetFinished = "demo.reset-finished";
 
+    /// <summary>Task N4: the confirmation code of a status page subscription by WhatsApp (its Meta template).</summary>
+    public const string StatusConfirm = "status.confirm";
+
+    /// <summary>Task N4: a status page update to subscribers by WhatsApp (its Meta template).</summary>
+    public const string StatusUpdate = "status.update";
+
     /// <summary>"Reset demo" stopped with an error; to the demo administrator who asked.</summary>
     public const string DemoResetFailed = "demo.reset-failed";
 
@@ -276,6 +282,13 @@ public static class NotificationEvents
 
     /// <summary>Event type of test emails sent from Settings → Notifications.</summary>
     public const string TestEmail = "notifications.test";
+
+    /// <summary>
+    /// Task V2: the one-time code a person gets by email to prove who they are before a sensitive
+    /// action of the virtual agent on WhatsApp, SMS or Teams. Email only (never the channel being
+    /// proven), not listed in Settings, and its body is not kept once sent.
+    /// </summary>
+    public const string AssistantCode = "assistant.code";
 
     /// <summary>Placeholders every template may use.</summary>
     public static IReadOnlyList<string> Common { get; } = [Placeholders.RecipientName, Placeholders.TenantName];
@@ -387,6 +400,9 @@ public static class NotificationEvents
     public static IReadOnlyList<NotificationEventDefinition> Internal { get; } =
     [
         new(WorkflowRule, NotificationAudience.Staff, false, [Placeholders.RuleSubject, Placeholders.RuleBody]),
+        // Task N4: status page subscribers (not users); listed so WhatsApp templates can be named for them.
+        new(StatusConfirm, NotificationAudience.Requester, false, []),
+        new(StatusUpdate, NotificationAudience.Requester, false, []),
     ];
 
     /// <summary>The event with key <paramref name="type"/>, or <see langword="null"/>.</summary>
@@ -531,6 +547,12 @@ public static class Placeholders
 
     /// <summary>Task P3: the survey's name in the recipient's language.</summary>
     public const string SurveyName = "survey.name";
+
+    /// <summary>Task V2: the one-time code of a virtual agent action.</summary>
+    public const string AssistantCode = "assistant.code";
+
+    /// <summary>Task V2: the name of the virtual agent action.</summary>
+    public const string AssistantAction = "assistant.action";
 
     /// <summary>The last day the contract covers (YYYY-MM-DD).</summary>
     public const string ContractEndsOn = "contract.endsOn";

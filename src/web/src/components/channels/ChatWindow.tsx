@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { useTranslations } from "next-intl";
 import { usePolling } from "@/lib/use-polling";
 import { PrivacyNoticeCheckbox, usePrivacyNoticePublished } from "@/components/privacy/PrivacyNoticeCheckbox";
-import { mergeMessages, textIn, type ChatMessage, type PublicChatWidget, type VisitorChat } from "@/lib/channels";
+import { CameraButtons } from "@/components/pwa/CameraButtons";
+import { mergeMessages, textIn, type ChatFile, type ChatMessage, type PublicChatWidget, type VisitorChat } from "@/lib/channels";
 
 type Stage = "start" | "offline" | "left" | "chat";
 
@@ -42,6 +43,8 @@ function writeStored(widgetId: string, value: Stored | null) {
  * nobody online, visitors leave a message, which becomes a ticket. Task E5: when the widget's
  * virtual agent is on, it answers first from the knowledge base (with the articles it used) and
  * hands over to a person on request; with nobody online the conversation can be left as a message.
+ * Task V1: answers cite the services whose cards and FAQs they used, and visitors send files and
+ * photos from the device's camera (J1), checked and scanned like any other upload.
  */
 export function ChatWindow({
   widget,
@@ -74,6 +77,7 @@ export function ChatWindow({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLOListElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   // Task F5: visitors accept the privacy notice (when one is published) before they chat or leave a message.
   const noticePublished = usePrivacyNoticePublished(!signedIn);
   const [noticeAccepted, setNoticeAccepted] = useState(false);
@@ -252,6 +256,49 @@ export function ChatWindow({
     }
   }
 
+  // Task V1: a file or a photo from the camera, through the API's checks and malware scan.
+  async function send(file: File) {
+    if (!session) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const { "Content-Type": _json, ...rest } = headers(session);
+      void _json;
+      const response = await fetch(`/bff/api/v1/chat/sessions/${session.sessionId}/files`, { method: "POST", headers: rest, body: form });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { code?: string };
+        setError(
+          body.code === "attachment-type-not-allowed" ? t("fileType") : body.code === "attachment-too-large" ? t("fileTooLarge")
+            : body.code === "attachment-content-mismatch" ? t("fileMismatch") : response.status === 429 ? t("rateLimited") : t("failed"),
+        );
+        return;
+      }
+      await load();
+    } catch {
+      setError(t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Files of token visitors need the chat's token, so they are fetched and saved here.
+  async function download(file: ChatFile) {
+    if (!session) return;
+    const response = await fetch(`/bff/api/v1/chat/sessions/${session.sessionId}/files/${file.id}`, { headers: headers(session), cache: "no-store" });
+    if (!response.ok) {
+      setError(t("fileNotReady"));
+      return;
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function end() {
     if (!session) return;
     await fetch(`/bff/api/v1/chat/sessions/${session.sessionId}/end`, { method: "POST", headers: headers(session) });
@@ -339,7 +386,32 @@ export function ChatWindow({
                     <span className="block text-xs font-semibold">
                       {message.sender === "Visitor" ? t("you") : message.sender === "Assistant" ? t("assistant") : message.authorName ?? t("agent")}
                     </span>
-                    <span dir="auto" className="whitespace-pre-wrap break-words">{message.body}</span>
+                    {message.file ? (
+                      <span className="block">
+                        {message.file.downloadable ? (
+                          <button type="button" onClick={() => void download(message.file!)} className="font-semibold text-brand underline" dir="auto">
+                            {t("fileDownload", { name: message.file.fileName })}
+                          </button>
+                        ) : (
+                          <span dir="auto">{t(message.file.scanStatus === "Infected" ? "fileRejected" : "fileChecking", { name: message.file.fileName })}</span>
+                        )}
+                      </span>
+                    ) : (
+                      <span dir="auto" className="whitespace-pre-wrap break-words">{message.body}</span>
+                    )}
+                    {message.sender === "Assistant" && message.services && message.services.length > 0 && (
+                      <span className="mt-1 block text-xs text-ink-muted">
+                        {t("services")}{" "}
+                        {message.services.map((service, index) => (
+                          <span key={service.id}>
+                            {index > 0 && (locale === "ar" ? "، " : ", ")}
+                            <a href={`/${locale}/catalog/${service.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline" dir="auto">
+                              {textIn(service.name, locale) || service.code}
+                            </a>
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     {message.sender === "Assistant" && message.citations && message.citations.length > 0 && (
                       <span className="mt-1 block text-xs text-ink-muted">
                         {t("sources")}{" "}
@@ -373,6 +445,24 @@ export function ChatWindow({
                   </button>
                 </div>
               )}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy} onClick={() => filePicker.current?.click()} className="rounded-md border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60">
+                  {t("attach")}
+                </button>
+                <input
+                  ref={filePicker}
+                  type="file"
+                  hidden
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void send(file);
+                  }}
+                />
+                <CameraButtons onFile={(file) => void send(file)} disabled={busy} />
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button type="submit" disabled={busy || !text.trim()} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">{t("send")}</button>
                 {chat?.state === "Assistant" && (

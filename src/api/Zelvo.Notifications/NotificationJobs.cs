@@ -223,6 +223,12 @@ public sealed partial class NotificationProcessor(
             delivery.SentAt = now;
             delivery.NextAttemptAt = null;
             delivery.LastError = null;
+            // Task V2: a one-time code is not kept in the delivery log once it went out.
+            if (delivery.EventType == NotificationEvents.AssistantCode)
+            {
+                delivery.HtmlBody = string.Empty;
+                delivery.TextBody = string.Empty;
+            }
         }
         else
         {

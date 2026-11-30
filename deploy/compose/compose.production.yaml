@@ -50,6 +50,9 @@ x-outgoing-env: &outgoing-env
   Channels__Network__AllowedPrivateNetworks__1: ${ZELVO_INTERNAL_NETWORK_2:-}
   Connectors__Network__AllowedPrivateNetworks__0: ${ZELVO_INTERNAL_NETWORK_1:-}
   Connectors__Network__AllowedPrivateNetworks__1: ${ZELVO_INTERNAL_NETWORK_2:-}
+  # Task N4: the status page's static copy (a web server in the DMZ is usually on an internal network).
+  StatusPage__AllowedPrivateNetworks__0: ${ZELVO_INTERNAL_NETWORK_1:-}
+  StatusPage__AllowedPrivateNetworks__1: ${ZELVO_INTERNAL_NETWORK_2:-}
   Payments__PublicUrl: https://${ZELVO_PUBLIC_HOST:?set in .env}/
 
 x-notifications-env: &notifications-env
@@ -80,6 +83,19 @@ x-identity-env: &identity-env
   # Task M3: the optional breached-password check (Have I Been Pwned's range API, needs internet).
   Identity__BreachedPasswords__Enabled: ${ZELVO_BREACHED_PASSWORD_CHECK:-false}
   Identity__BreachedPasswords__Token: ${ZELVO_PASSWORD_CHECK_TOKEN:-}
+
+# Task N4 (decision 5): the static copy of the status page for installations the internet cannot
+# reach, published outward to an S3-compatible bucket or by HTTPS PUT (for example a web server in
+# the DMZ). Target None (default), S3 or Http; addresses through the outgoing-request policy.
+x-status-page-env: &status-page-env
+  StatusPage__Snapshot__Target: ${ZELVO_STATUS_SNAPSHOT_TARGET:-None}
+  StatusPage__Snapshot__Url: ${ZELVO_STATUS_SNAPSHOT_URL:-}
+  StatusPage__Snapshot__Token: ${ZELVO_STATUS_SNAPSHOT_TOKEN:-}
+  StatusPage__Snapshot__ServiceUrl: ${ZELVO_STATUS_SNAPSHOT_S3_URL:-}
+  StatusPage__Snapshot__Bucket: ${ZELVO_STATUS_SNAPSHOT_S3_BUCKET:-}
+  StatusPage__Snapshot__AccessKey: ${ZELVO_STATUS_SNAPSHOT_S3_ACCESS_KEY:-}
+  StatusPage__Snapshot__SecretKey: ${ZELVO_STATUS_SNAPSHOT_S3_SECRET_KEY:-}
+  StatusPage__Snapshot__SubscribeUrl: ${ZELVO_STATUS_SNAPSHOT_SUBSCRIBE_URL:-}
 
 x-licensing-env: &licensing-env
   Licensing__Domain: ${ZELVO_PUBLIC_HOST}
@@ -438,7 +454,7 @@ services:
       # Only the proxy in front of the web app forwards client addresses.
       Network__TrustedProxies__0: ${ZELVO_DOCKER_NETWORK:-172.16.0.0/12}
       AttachmentScanning__Enabled: "true"
-      <<: [*identity-env, *secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *branding-env, *licensing-env, *scripts-env]
+      <<: [*identity-env, *secrets-env, *telemetry-env, *outgoing-env, *notifications-env, *channels-env, *branding-env, *licensing-env, *scripts-env, *status-page-env]
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id, *updates-volume, *release]
     networks: [default, scripts]
@@ -651,7 +667,7 @@ services:
   otel-collector:
     <<: *hardened
     profiles: [observability]
-    image: otel/opentelemetry-collector:0.165.0
+    image: otel/opentelemetry-collector:0.166.0
     read_only: true
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
@@ -717,7 +733,7 @@ services:
   grafana:
     <<: *hardened
     profiles: [observability]
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     read_only: true
     tmpfs: [/tmp]
     environment:

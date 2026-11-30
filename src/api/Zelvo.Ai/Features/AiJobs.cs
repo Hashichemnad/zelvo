@@ -68,8 +68,16 @@ public sealed class AiJobInterceptor(ITenantContext tenantContext) : SaveChanges
             void Queue(AiJobKind kind, Guid ticketId, Guid? commentId) =>
                 db.AiJobs.Add(new AiJob { TenantId = tenantId, Kind = kind, TicketId = ticketId, CommentId = commentId, CreatedAt = now, NextAttemptAt = now });
 
-            foreach (var ticket in incidents)
+            // Task N3: people who join a major incident from the status page ("I am affected too")
+            // get a child incident that takes its group, category and priority, without a new triage.
+            foreach (var ticket in incidents.Where(t => t.ParentId is null || on.Contains(AiFeatures.Sentiment)))
             {
+                if (ticket.ParentId is not null)
+                {
+                    Queue(AiJobKind.Sentiment, ticket.Id, null);
+                    continue;
+                }
+
                 if (on.Contains(AiFeatures.Triage))
                 {
                     Queue(AiJobKind.Triage, ticket.Id, null);

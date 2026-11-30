@@ -324,6 +324,9 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
     /// <summary>Live chats.</summary>
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
 
+    /// <summary>Task V2: actions the virtual agent may perform.</summary>
+    public DbSet<VirtualAgentAction> VirtualAgentActions => Set<VirtualAgentAction>();
+
     /// <summary>Messages of live chats.</summary>
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
@@ -467,6 +470,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureApps(modelBuilder);
         ConfigureImprovement(modelBuilder);
         ConfigureScripts(modelBuilder);
+        ConfigureStatusPage(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -1226,7 +1230,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_ticket_attachments_scan_status", EnumCheck("scan_status", Enum.GetNames<AttachmentScanStatus>()));
                 table.HasCheckConstraint("ck_ticket_attachments_size", "size >= 0");
                 table.HasCheckConstraint("ck_ticket_attachments_sha256", "sha256 ~ '^[0-9a-f]{64}$'");
-                table.HasCheckConstraint("ck_ticket_attachments_owner", "num_nonnulls(ticket_id, article_id, service_id, branding_slot) = 1 OR (ticket_id IS NULL AND article_id IS NULL AND service_id IS NULL AND branding_slot IS NULL AND form_field_key IS NOT NULL)");
+                table.HasCheckConstraint("ck_ticket_attachments_owner", "num_nonnulls(ticket_id, article_id, service_id, branding_slot) = 1 OR (ticket_id IS NULL AND article_id IS NULL AND service_id IS NULL AND branding_slot IS NULL AND (form_field_key IS NOT NULL OR chat_session_id IS NOT NULL))");
                 table.HasCheckConstraint("ck_ticket_attachments_branding_slot", $"branding_slot IS NULL OR {EnumCheck("branding_slot", Enum.GetNames<BrandingSlot>())}");
                 table.HasCheckConstraint("ck_ticket_attachments_form_field_key", "form_field_key ~ '^[a-z][a-zA-Z0-9]{0,59}$'");
                 table.HasCheckConstraint("ck_ticket_attachments_comment", "comment_id IS NULL OR ticket_id IS NOT NULL");
@@ -1240,6 +1244,9 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             attachment.Property(a => a.BrandingSlot).HasConversion<string>().HasMaxLength(20);
             attachment.Property(a => a.FormFieldKey).HasMaxLength(TicketAttachment.FormFieldKeyMaxLength);
             attachment.HasIndex(a => new { a.TenantId, a.UploadedAt }).HasFilter("ticket_id IS NULL AND article_id IS NULL AND service_id IS NULL").HasDatabaseName("ix_ticket_attachments_form_uploads");
+            // Task V1: files sent in a live chat.
+            attachment.HasOne<ChatSession>().WithMany().HasForeignKey(a => a.ChatSessionId).OnDelete(DeleteBehavior.Restrict);
+            attachment.HasIndex(a => a.ChatSessionId).HasFilter("chat_session_id IS NOT NULL");
             // Comments are never removed, so the link never needs to change.
             attachment.HasOne<TicketComment>().WithMany().HasForeignKey(a => a.CommentId).OnDelete(DeleteBehavior.NoAction);
             attachment.HasIndex(a => a.CommentId).HasFilter("comment_id IS NOT NULL");
@@ -2277,8 +2284,42 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             action.Property(a => a.Version).IsRowVersion();
             action.HasIndex(a => new { a.TenantId, a.Status, a.RequestedAt });
             action.HasIndex(a => new { a.ApiClientId, a.RequestedAt });
+            // Task V2: the virtual agent's approved actions.
+            action.HasOne<VirtualAgentAction>().WithMany().HasForeignKey(a => a.VirtualAgentActionId).OnDelete(DeleteBehavior.Restrict);
+            action.HasOne<UserAccount>().WithMany().HasForeignKey(a => a.OnBehalfOfId).OnDelete(DeleteBehavior.Restrict);
+            action.HasOne<ChatSession>().WithMany().HasForeignKey(a => a.ChatSessionId).OnDelete(DeleteBehavior.Restrict);
+            action.HasIndex(a => new { a.VirtualAgentActionId, a.RequestedAt }).HasFilter("virtual_agent_action_id IS NOT NULL");
             action.HasIndex(a => a.DecidedById);
             action.HasIndex(a => a.TicketId);
+        });
+
+        modelBuilder.Entity<VirtualAgentAction>(va =>
+        {
+            va.ToTable("virtual_agent_actions", table =>
+            {
+                table.HasCheckConstraint("ck_virtual_agent_actions_key", "key ~ '^[a-z][a-z0-9_]{1,39}$'");
+                table.HasCheckConstraint("ck_virtual_agent_actions_kind", EnumCheck("kind", Enum.GetNames<VirtualAgentActionKind>()));
+                table.HasCheckConstraint("ck_virtual_agent_actions_approval", EnumCheck("approval", Enum.GetNames<VirtualAgentApproval>()));
+            });
+            va.HasKey(a => a.Id);
+            va.Property(a => a.Id).ValueGeneratedNever();
+            va.HasOne<Tenant>().WithMany().HasForeignKey(a => a.TenantId).OnDelete(DeleteBehavior.Restrict);
+            va.HasIndex(a => new { a.TenantId, a.Key }).IsUnique();
+            va.Property(a => a.Key).HasMaxLength(VirtualAgentAction.KeyMaxLength);
+            va.ConfigureLocalizedText(a => a.Name, "name", VirtualAgentAction.NameMaxLength);
+            va.ConfigureLocalizedText(a => a.Description, "description", VirtualAgentAction.DescriptionMaxLength);
+            va.Property(a => a.Kind).HasConversion<string>().HasMaxLength(20);
+            va.Property(a => a.Approval).HasConversion<string>().HasMaxLength(20);
+            va.Property(a => a.Tool).HasMaxLength(McpAction.ToolMaxLength);
+            va.Property(a => a.Operation).HasMaxLength(60);
+            va.Property(a => a.Inputs).HasColumnType("jsonb");
+            va.Property(a => a.RoleKeys).HasColumnType("text[]");
+            va.Property(a => a.CustomerGroupIds).HasColumnType("uuid[]");
+            va.HasOne<ApiClient>().WithMany().HasForeignKey(a => a.AgentClientId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<McpServerConnection>().WithMany().HasForeignKey(a => a.McpServerId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<Data.Connectors.Connector>().WithMany().HasForeignKey(a => a.ConnectorId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<Data.Scripts.Script>().WithMany().HasForeignKey(a => a.ScriptId).OnDelete(DeleteBehavior.Restrict);
+            va.Property(a => a.Version).IsRowVersion();
         });
 
         modelBuilder.Entity<McpServerConnection>(server =>
@@ -2561,6 +2602,10 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_chat_sessions_ended_by", $"ended_by IS NULL OR {EnumCheck("ended_by", Enum.GetNames<ChatEndedBy>())}");
                 table.HasCheckConstraint("ck_chat_sessions_language", "language IN ('en', 'ar')");
                 table.HasCheckConstraint("ck_chat_sessions_agent", "state <> 'Active' OR agent_id IS NOT NULL");
+                table.HasCheckConstraint("ck_chat_sessions_channel", EnumCheck("channel", Enum.GetNames<ConversationChannel>()));
+                // Task V1: web chats start from a widget; WhatsApp, SMS and Teams conversations from a channel's contact.
+                table.HasCheckConstraint("ck_chat_sessions_origin", "(channel = 'Web') = (widget_id IS NOT NULL) AND (channel = 'Web') = (messaging_channel_id IS NULL)");
+                table.HasCheckConstraint("ck_chat_sessions_group", "channel <> 'Web' OR group_id IS NOT NULL");
             });
             session.HasKey(c => c.Id);
             session.Property(c => c.Id).ValueGeneratedNever();
@@ -2578,6 +2623,12 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             session.Property(c => c.State).HasConversion<string>().HasMaxLength(20);
             session.Property(c => c.EndedBy).HasConversion<string>().HasMaxLength(20);
             session.Property(c => c.Version).IsRowVersion();
+            session.Property(c => c.Channel).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ConversationChannel.Web).HasSentinel((ConversationChannel)(-1));
+            session.Property(c => c.Collected).HasColumnType("jsonb");
+            session.HasOne<MessagingChannel>().WithMany().HasForeignKey(c => c.MessagingChannelId).OnDelete(DeleteBehavior.Restrict);
+            session.HasOne<MessagingContact>().WithMany().HasForeignKey(c => c.MessagingContactId).OnDelete(DeleteBehavior.SetNull);
+            session.HasIndex(c => new { c.TenantId, c.MessagingContactId, c.State }).HasFilter("messaging_contact_id IS NOT NULL");
+            session.HasIndex(c => c.AnswerDueAt).HasFilter("answer_due_at IS NOT NULL");
             session.HasIndex(c => new { c.TenantId, c.GroupId, c.State });
             session.HasIndex(c => new { c.TenantId, c.AgentId, c.State });
             session.HasIndex(c => new { c.TenantId, c.VisitorUserId });
@@ -2598,6 +2649,8 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             message.Property(m => m.Body).HasMaxLength(ChatMessage.BodyMaxLength);
             message.Property(m => m.Event).HasMaxLength(ChatMessage.EventMaxLength);
             message.Property(m => m.Citations).HasColumnType("uuid[]");
+            message.Property(m => m.ServiceCitations).HasColumnType("uuid[]");
+            message.HasOne<TicketAttachment>().WithMany().HasForeignKey(m => m.AttachmentId).OnDelete(DeleteBehavior.SetNull);
             message.HasIndex(m => new { m.TenantId, m.SessionId, m.Sequence });
         });
 

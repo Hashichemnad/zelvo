@@ -120,6 +120,40 @@ describe("ChatWindow", () => {
     expect(fetchMock.mock.calls[0]![0]).toBe(`/bff/api/v1/chat/widgets/${widget.id}/offline-messages`);
   });
 
+  it("cites the services the virtual agent used and sends a file with the chat's token (task V1)", async () => {
+    const token = crypto.randomUUID();
+    sessionStorage.setItem(`zelvo-chat:${widget.id}`, JSON.stringify({ sessionId: "s9", token }));
+    const answer: ChatMessage = {
+      ...chatMessage(2, "Assistant", "تصريح الموقف صالح لمدة سنة."),
+      services: [{ id: "0195f000-0000-7000-8000-0000000000aa", code: "PRK-1", name: { en: "Parking permit", ar: "تصريح موقف" } }],
+    };
+    const sent: ChatMessage = {
+      ...chatMessage(3, "Visitor", "receipt.png"),
+      file: { id: "0195f000-0000-7000-8000-0000000000bb", fileName: "receipt.png", contentType: "image/png", size: 40, scanStatus: "Pending", downloadable: false },
+    };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/files") && init?.method === "POST") return json(sent, 201);
+      return json({ id: "s9", state: "Assistant", agentName: null, endedBy: null, messages: [chatMessage(1, "Visitor", "كم مدة التصريح؟"), answer, sent] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderIn("ar", <ChatWindow widget={{ ...widget, virtualAgent: true }} locale="ar" signedIn={false} />);
+    const link = await screen.findByRole("link", { name: "تصريح موقف" });
+    expect(link).toHaveAttribute("href", "/ar/catalog/0195f000-0000-7000-8000-0000000000aa");
+    expect(screen.getByText("ملف: receipt.png (قيد الفحص)")).toBeInTheDocument();
+
+    const picker = screen.getByRole("button", { name: "إرفاق ملف" });
+    const input = picker.parentElement!.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "receipt.png", { type: "image/png" })] } });
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === "/bff/api/v1/chat/sessions/s9/files" && init?.method === "POST")).toBe(true));
+    const upload = fetchMock.mock.calls.find(([url, init]) => url.endsWith("/files") && init?.method === "POST")!;
+    const headers = upload[1]!.headers as Record<string, string>;
+    expect(headers["X-Chat-Token"]).toBe(token);
+    // The browser sets the multipart boundary itself.
+    expect(headers["Content-Type"]).toBeUndefined();
+    expect(upload[1]!.body).toBeInstanceOf(FormData);
+    sessionStorage.clear();
+  });
+
   it("merges messages by sequence without duplicates", () => {
     const merged = mergeMessages([chatMessage(1, "Visitor", "a"), chatMessage(3, "Agent", "c")], [chatMessage(2, "Agent", "b"), chatMessage(3, "Agent", "c")]);
     expect(merged.map((m) => m.sequence)).toEqual([1, 2, 3]);
@@ -185,6 +219,8 @@ describe("visitor paths of live chat", () => {
     ["GET", ["v1", "chat", "sessions", id], true],
     ["POST", ["v1", "chat", "sessions", id, "messages"], true],
     ["POST", ["v1", "chat", "sessions", id, "end"], true],
+    ["POST", ["v1", "chat", "sessions", id, "handover"], true],
+    ["POST", ["v1", "chat", "sessions", id, "files"], true],
     // The chat hub and watch keys are gone: chats reload through the API.
     ["POST", ["v1", "chat", "watch"], false],
     ["POST", ["v1", "chat", "hub", "negotiate"], false],

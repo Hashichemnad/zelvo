@@ -18,10 +18,12 @@ export interface MajorTimelineProps {
   staff: boolean;
   csrfToken: string;
   display: DateDisplayOptions;
+  /** Task N3: holders of statuspage.manage may post requesters' updates to the status page too. */
+  canPostToStatusPage?: boolean;
 }
 
 /** The communication timeline of a major incident: bilingual updates, for staff or also requesters. */
-export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, display }: MajorTimelineProps) {
+export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, display, canPostToStatusPage = false }: MajorTimelineProps) {
   const t = useTranslations("incidents.timeline");
   const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
@@ -30,6 +32,7 @@ export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, 
   const [en, setEn] = useState("");
   const [ar, setAr] = useState("");
   const [audience, setAudience] = useState<"Internal" | "Requesters">("Requesters");
+  const [statusPage, setStatusPage] = useState(false);
   const [status, setStatus] = useState<"idle" | "posting" | "posted" | "failed" | "empty" | "rateLimited">("idle");
 
   async function post(event: React.FormEvent) {
@@ -40,7 +43,7 @@ export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, 
     }
     setStatus("posting");
     try {
-      await postJson(`/v1/incidents/${incidentId}/updates`, { en: en.trim() || null, ar: ar.trim() || null, audience }, csrfToken);
+      await postJson(`/v1/incidents/${incidentId}/updates`, { en: en.trim() || null, ar: ar.trim() || null, audience, statusPage: canPostToStatusPage && audience === "Requesters" && statusPage }, csrfToken);
       setEn("");
       setAr("");
       setStatus("posted");
@@ -101,6 +104,12 @@ export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, 
               </label>
             ))}
           </fieldset>
+          {canPostToStatusPage && audience === "Requesters" && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={statusPage} onChange={(e) => setStatusPage(e.target.checked)} />
+              {t("statusPage")}
+            </label>
+          )}
           <div className="flex flex-wrap items-center gap-4">
             <button type="submit" className={secondaryButtonClass} disabled={status === "posting"}>
               {status === "posting" ? t("posting") : t("post")}

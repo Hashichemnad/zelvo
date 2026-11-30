@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
 
 test.describe("portal home and system status", () => {
   test("opens in English by default, left to right", async ({ page }) => {
@@ -45,8 +46,14 @@ test.describe("portal home and system status", () => {
     await expect(page).toHaveURL(/\/ar$/);
   });
 
-  test("shows every service running", async ({ page }) => {
-    await page.goto("/en/status");
+  // Task N3 (decision 6): the technical status moved to /system-status, for administrators; /status is the public status page.
+  test("shows every service running to administrators", async ({ page }) => {
+    // The second factor waits for a fresh one-time code (up to 30 s), as in the other admin tests.
+    test.setTimeout(120_000);
+    await signInWithPassword(page, devUser("admin"));
+    await completeSecondFactor(page, devUser("admin"));
+    await expect(page).toHaveURL(/\/(en|ar)\/account$/);
+    await page.goto("/en/system-status");
 
     for (const service of ["api", "postgres", "redis", "rabbitmq", "opensearch", "keycloak", "keyVault"]) {
       await expect(page.locator(`[data-service="${service}"]`)).toHaveAttribute("data-status", "Healthy");
@@ -71,14 +78,6 @@ test.describe("portal home and system status", () => {
         const pageResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(pageResults.violations).toEqual([]);
       }
-      await page.goto(`/${locale}/status`);
-      await expect(page.locator('[data-service="api"]')).toBeVisible();
-
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-
-      expect(results.violations).toEqual([]);
     });
   }
 

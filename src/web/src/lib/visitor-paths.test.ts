@@ -3,6 +3,15 @@ import { isVisitorPath } from "./visitor-paths";
 const id = "0190a8b2-6c1e-7d3a-9f00-1234567890ab";
 
 describe("visitor paths of the API proxy", () => {
+  it("lets visitors subscribe to the status page, confirm and unsubscribe, nothing else of it (task N4)", () => {
+    expect(isVisitorPath("POST", ["v1", "public", "status", "subscriptions"])).toBe(true);
+    expect(isVisitorPath("POST", ["v1", "public", "status", "subscriptions", "confirm"])).toBe(true);
+    expect(isVisitorPath("POST", ["v1", "public", "status", "subscriptions", "unsubscribe"])).toBe(true);
+    expect(isVisitorPath("GET", ["v1", "public", "status", "subscriptions"])).toBe(false);
+    expect(isVisitorPath("POST", ["v1", "public", "status", "subscriptions", "other"])).toBe(false);
+    expect(isVisitorPath("POST", ["v1", "status-page", "components"])).toBe(false);
+  });
+
   it("lets visitors read published articles, images and knowledge settings, count views and give feedback", () => {
     expect(isVisitorPath("GET", ["v1", "knowledge", "published"])).toBe(true);
     expect(isVisitorPath("GET", ["v1", "knowledge", "published", id])).toBe(true);
@@ -30,6 +39,16 @@ describe("visitor paths of the API proxy", () => {
     expect(isVisitorPath("GET", ["v1", "catalog", "services"])).toBe(false);
     expect(isVisitorPath("GET", ["v1", "catalog", "published", "x"])).toBe(false);
     expect(isVisitorPath("POST", ["v1", "service-requests"])).toBe(false);
+  });
+
+  it("lets visitors ask the virtual agent for a person and send and read their chat's files (tasks E5 and V1)", () => {
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "handover"])).toBe(true);
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "files"])).toBe(true);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "files", id])).toBe(true);
+    expect(isVisitorPath("DELETE", ["v1", "chat", "sessions", id, "files", id])).toBe(false);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "files", "x"])).toBe(false);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "agent", "files", id])).toBe(false);
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "accept"])).toBe(false);
   });
 
   it("refuses everything else", () => {

@@ -44,12 +44,15 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoChangesSeeder>();
         services.AddDemoSeeder<DemoEventsSeeder>();
         services.AddDemoSeeder<DemoMaintenanceSeeder>();
+        services.AddDemoSeeder<DemoStatusPageSeeder>();
         services.AddDemoSeeder<DemoRecordTypesSeeder>();
         services.AddDemoSeeder<DemoAppBuilderSeeder>();
         services.AddDemoSeeder<DemoProblemDetectionSeeder>();
         services.AddDemoSeeder<DemoImprovementSeeder>();
         services.AddDemoSeeder<DemoSurveysSeeder>();
         services.AddDemoSeeder<DemoScriptsSeeder>();
+        services.AddDemoSeeder<DemoVirtualAgentSeeder>();
+        services.AddDemoSeeder<DemoVirtualAgentActionsSeeder>();
         return services;
     }
 

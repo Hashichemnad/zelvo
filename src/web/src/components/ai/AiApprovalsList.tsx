@@ -85,9 +85,16 @@ function ApprovalItem({
       <p id={`${id}-summary`} className="font-semibold" dir="auto">{action.summary}</p>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
         <dt className="font-semibold">{t("agent")}</dt>
-        <dd>{action.agent.name}</dd>
+        <dd>{action.virtualAgent ? t("virtualAgent") : action.agent.name}</dd>
+        {/* Task V2: the virtual agent acts for a person who asked in a conversation. */}
+        {action.onBehalfOf && (
+          <>
+            <dt className="font-semibold">{t("onBehalfOf")}</dt>
+            <dd dir="auto">{action.onBehalfOf.name}</dd>
+          </>
+        )}
         <dt className="font-semibold">{t("tool")}</dt>
-        <dd>{tTools.has(action.tool) ? tTools(action.tool) : action.tool}</dd>
+        <dd>{tTools.has(action.tool) ? tTools(action.tool) : action.virtualAgent ? action.tool.replace(/^va_/, "") : action.tool}</dd>
         <dt className="font-semibold">{t("requested")}</dt>
         <dd>{formatDateTime(new Date(action.requestedAt), display)}</dd>
         {action.expiresAt && (

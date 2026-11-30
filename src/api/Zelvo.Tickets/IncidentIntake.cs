@@ -31,7 +31,10 @@ public sealed record IncidentIntakeRequest(
     Guid? AssigneeId = null,
     Guid? MailboxId = null,
     Guid? FollowUpOfId = null,
-    Guid? MessagingContactId = null);
+    Guid? MessagingContactId = null,
+    int? Impact = null,
+    int? Urgency = null,
+    Guid? ParentId = null);
 
 /// <summary>
 /// Creates incidents for channels (task E2) exactly as the API does for people: the tenant's number
@@ -74,7 +77,11 @@ public sealed class IncidentIntake(ZelvoDbContext db, ISearchIndexer indexer, Sl
             CreatedAt = now,
             UpdatedAt = now,
         };
-        ticket.Incident = new Incident { TicketId = ticket.Id, Impact = DefaultLevel, Urgency = DefaultLevel, Priority = matrix.PriorityOf(DefaultLevel, DefaultLevel) };
+        // Task N3: a child that joins a major incident takes its impact and urgency.
+        var impact = Math.Clamp(request.Impact ?? DefaultLevel, 1, PriorityMatrix.Levels);
+        var urgency = Math.Clamp(request.Urgency ?? DefaultLevel, 1, PriorityMatrix.Levels);
+        ticket.ParentId = request.ParentId;
+        ticket.Incident = new Incident { TicketId = ticket.Id, Impact = impact, Urgency = urgency, Priority = matrix.PriorityOf(impact, urgency) };
         if (request.GroupId is null)
         {
             await RouteAsync(ticket, now, cancellationToken).ConfigureAwait(false);

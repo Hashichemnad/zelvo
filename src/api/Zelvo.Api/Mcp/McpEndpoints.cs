@@ -249,8 +249,8 @@ internal static class McpEndpoints
 
     private static async Task<ActionLookups> LookupsAsync(ZelvoDbContext db, IReadOnlyCollection<McpAction> actions, CancellationToken cancellationToken)
     {
-        var clientIds = actions.Select(a => a.ApiClientId).Distinct().ToList();
-        var userIds = actions.Where(a => a.DecidedById is not null).Select(a => a.DecidedById!.Value).Distinct().ToList();
+        var clientIds = actions.Select(a => a.ApiClientId).OfType<Guid>().Distinct().ToList();
+        var userIds = actions.SelectMany(a => new[] { a.DecidedById, a.OnBehalfOfId }).OfType<Guid>().Distinct().ToList();
         var ticketIds = actions.Where(a => a.TicketId is not null).Select(a => a.TicketId!.Value).Distinct().ToList();
         return new ActionLookups(
             await db.ApiClients.AsNoTracking().Where(c => clientIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken),
@@ -362,14 +362,16 @@ internal sealed record McpAgentResponse(
 internal sealed record McpReference(Guid Id, string? Name);
 
 /// <summary>A change an AI agent asked for.</summary>
+/// <param name="VirtualAgent">Task V2: an action of the virtual agent, asked for by <paramref name="OnBehalfOf"/> in a conversation.</param>
+/// <param name="OnBehalfOf">Task V2: the person the virtual agent acts for.</param>
 internal sealed record McpActionResponse(
     Guid Id, McpReference Agent, string Tool, string Summary, JsonNode? Arguments, McpActionStatus Status, bool ApprovalRequired,
     DateTimeOffset RequestedAt, DateTimeOffset? ExpiresAt, McpReference? DecidedBy, DateTimeOffset? DecidedAt, string? Note,
-    McpReference? Ticket, DateTimeOffset? CompletedAt, string? ErrorCode, string? Error)
+    McpReference? Ticket, DateTimeOffset? CompletedAt, string? ErrorCode, string? Error, bool VirtualAgent = false, McpReference? OnBehalfOf = null)
 {
     public static McpActionResponse From(McpAction a, ActionLookups lookups) => new(
         a.Id,
-        new McpReference(a.ApiClientId, lookups.Agents.GetValueOrDefault(a.ApiClientId)),
+        a.ApiClientId is { } client ? new McpReference(client, lookups.Agents.GetValueOrDefault(client)) : new McpReference(Guid.Empty, null),
         a.Tool,
         a.Summary,
         JsonNode.Parse(a.Arguments),
@@ -383,5 +385,7 @@ internal sealed record McpActionResponse(
         a.TicketId is { } t ? new McpReference(t, lookups.Tickets.GetValueOrDefault(t)) : null,
         a.CompletedAt,
         a.ErrorCode,
-        a.Error);
+        a.Error,
+        a.VirtualAgentActionId is not null,
+        a.OnBehalfOfId is { } person ? new McpReference(person, lookups.People.GetValueOrDefault(person)) : null);
 }

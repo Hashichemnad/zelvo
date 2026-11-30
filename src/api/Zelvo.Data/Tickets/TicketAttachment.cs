@@ -44,8 +44,14 @@ public sealed class TicketAttachment : ITenantOwned, IAuditedEntity
 
     /// <summary>Maximum length of <see cref="FormFieldKey"/>.</summary>
     public const int FormFieldKeyMaxLength = 60;
-    /// <summary>The comment it came with (task E2: the files of an email).</summary>
-    public Guid? CommentId { get; init; }
+    /// <summary>The comment it came with (task E2: the files of an email; task V1: set when a chat's files move to its ticket).</summary>
+    public Guid? CommentId { get; set; }
+
+    /// <summary>
+    /// Task V1: a file sent in a live chat. It belongs to the chat (not a form upload, never removed
+    /// after a day) and moves to the ticket the chat becomes or is added to.
+    /// </summary>
+    public Guid? ChatSessionId { get; set; }
 
     /// <summary>File name as uploaded, cleaned of paths and control characters.</summary>
     public required string FileName { get; init; }

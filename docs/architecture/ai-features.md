@@ -80,6 +80,8 @@ A chat widget's **"Virtual agent answers first"** switch (Settings → Live chat
 
 Chat rate limits of E2 apply (20 messages a minute per chat), and every answer is an AI call in the AI log.
 
+Task V1 (module 23) makes this one conversation service for every channel, with service FAQs, status checks of the person's own tickets, a summary for the agent at handover and files in the chat: see `virtual-agent.md`.
+
 ## Article drafts from tickets
 
 "Turn into a knowledge article" (D1) gets a second button, **"Draft with AI"**, when the feature `articleDrafts` is on: `POST /incidents/{id}/knowledge-article?draftWithAi=true`. The AI writes title, summary and a Markdown body ("Problem", "Cause", "Solution" as steps; "المشكلة"، "السبب"، "الحل") in English and Arabic, plus keywords, from the whole thread. It is told to leave out anything about the person, and the names and email addresses of the people in the ticket are masked again in what comes back (the article is for everyone). The result is an internal **draft** linked to the incident: the four-eyes review of D1 still applies. Audited with the AI call's id.
@@ -107,7 +109,7 @@ No new permissions: the features use `incidents.read`, `incidents.edit`, `incide
 ## Not in E5
 
 - Service requests, complaints, inquiries and suggestions get triage, sentiment and duplicates with their tasks (C4, C6).
-- Voice notes and WhatsApp messages (E3) and the full virtual agent with catalog requests and actions (module 23).
+- Voice notes and WhatsApp messages (E3) and the full virtual agent with catalog requests and actions (module 23). (Done in V1: the virtual agent on WhatsApp, SMS and Teams, service FAQs, status checks, the handover summary and chat files; see `virtual-agent.md`.)
 - Embeddings (pgvector) for duplicates and knowledge search: the word shortlist and the search index were enough; embeddings would need an embeddings API in the gateway for every provider kind.
 
 ## Voice-note transcription (task E3)

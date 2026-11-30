@@ -34,7 +34,7 @@ FROM scratch AS obfuscation-map
 COPY --from=build /obfuscation/ /
 
 # The Docker command line and its Compose plugin (static binaries) from Docker's official images.
-FROM docker:29.10.0-cli AS docker
+FROM docker:29.10.1-cli AS docker
 FROM docker/compose-bin:v5.8.0 AS compose
 
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
