@@ -1,0 +1,21 @@
+{
+  "key": "sentinel",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "Microsoft Sentinel incidents", "ar": "حوادث مايكروسوفت سنتينل" },
+  "description": {
+    "en": "Microsoft Sentinel incidents as alerts of Zelvo's event management: a playbook (Logic App) posts each incident to the source's webhook, and Zelvo's event rules decide which raise incidents. Closing the Sentinel incident clears the alert.",
+    "ar": "حوادث مايكروسوفت سنتينل كتنبيهات في إدارة الأحداث في زيلفو: يرسل دليل تشغيل (Logic App) كل حادث إلى عنوان المصدر، وتحدد قواعد الأحداث في زيلفو ما يُرفع منها كبلاغات. ويُزيل إغلاق الحادث في سنتينل التنبيه."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [],
+    "writes": [{ "resource": "events", "fields": ["alert"] }],
+    "hosts": [],
+    "secrets": [],
+    "settings": [],
+    "scripts": [],
+    "actions": []
+  }
+}

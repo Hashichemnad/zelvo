@@ -7,6 +7,8 @@ const tabs = [
   { key: "clients", href: "/settings/integrations" },
   { key: "webhooks", href: "/settings/integrations/webhooks" },
   { key: "log", href: "/settings/integrations/log" },
+  // Task X3: signed connector packages of the integration library (module 27).
+  { key: "library", href: "/settings/integrations/library" },
 ] as const;
 
 /** The pages of Settings → Integrations, with the current one marked. */

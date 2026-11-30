@@ -21,7 +21,8 @@ export default async function TasksPage({ params }: PageProps<"/[locale]/tasks">
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/tasks`);
   const t = await getTranslations({ locale, namespace: "catalog.tasks" });
-  if (!user?.permissions.includes("requests.read")) {
+  // Task P1: action items of post-incident reviews are tasks too.
+  if (!user?.permissions.some((p) => p === "requests.read" || p === "changes.read" || p === "reviews.read")) {
     return <p role="alert">{t(user ? "noAccess" : "unavailable")}</p>;
   }
   const get = <T,>(path: string) => getJsonAs<T>(path, session.data.accessToken, tenant);

@@ -1,0 +1,27 @@
+{
+  "scripts": [
+    {
+      "key": "oracle-hcm-joiners",
+      "name": { "en": "Oracle HCM joiners and leavers", "ar": "المنضمون والمغادرون من أوراكل HCM" },
+      "description": { "en": "Sends the day's joiners and leavers as proactive events.", "ar": "يرسل المنضمين والمغادرين في اليوم كأحداث استباقية." },
+      "file": "scripts/joiners.js",
+      "inputs": [
+        { "key": "host", "type": "Text", "required": true },
+        { "key": "user", "type": "Text", "required": true },
+        { "key": "joinerService", "type": "Text", "required": true },
+        { "key": "leaverService", "type": "Text", "required": false }
+      ],
+      "outputs": [{ "key": "sent", "type": "Number" }],
+      "hosts": ["{{settings.host}}"],
+      "role": "agent",
+      "scopes": ["proactive.trigger"],
+      "timeoutSeconds": 30,
+      "secrets": ["password"],
+      "schedule": {
+        "kind": "Daily",
+        "time": "06:15",
+        "input": { "host": "{{settings.host}}", "user": "{{settings.user}}", "joinerService": "{{settings.joinerService}}", "leaverService": "{{settings.leaverService}}" }
+      }
+    }
+  ]
+}

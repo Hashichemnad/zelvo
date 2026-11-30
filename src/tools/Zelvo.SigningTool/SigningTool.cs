@@ -35,6 +35,7 @@ internal static class SigningTool
                 ["verify", var file, .. var rest] => await VerifyAsync(file, Options.Parse(rest), output).ConfigureAwait(false),
                 ["mark", var value] => Mark(value, output),
                 ["package", .. var rest] => await PackageCommand.RunAsync(Options.Parse(rest), output, passphrase, LoadKeyAsync).ConfigureAwait(false),
+                ["connector", .. var rest] => await ConnectorCommand.RunAsync(Options.Parse(rest), output, passphrase, LoadKeyAsync).ConfigureAwait(false),
                 _ => Usage(error),
             };
         }
@@ -348,6 +349,9 @@ internal static class SigningTool
                       [--upgrade-id <id>] --out <upgrade-license.json>
               verify  <signed-file> [--keys <vendor-keys.json>]
               package --manifest <manifest.json> --dir <content-dir> --key <key> --out <zelvo-x.y.z.zpkg>
+              connector --dir <package-source> --key <key> [--out <zelvo-key-x.y.z.connector>]
+                      A connector package of the integration library (module 27) from manifest.json,
+                      content.json and its scripts.
               mark    <mark-or-file>
                       The watermark hidden in a leaked file: a PDF or Excel export, an email (.eml) or the
                       mark itself (the X-Entity-Ref-ID header's value).

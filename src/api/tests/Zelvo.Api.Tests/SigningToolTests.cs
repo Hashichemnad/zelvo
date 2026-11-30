@@ -108,6 +108,38 @@ public sealed class SigningToolTests : IDisposable
         return path;
     }
 
+    [Fact]
+    public async Task The_tool_builds_a_connector_package_the_installation_accepts()
+    {
+        Assert.Equal(0, (await RunAsync("keygen", "--out", _folder, "--id", "zelvo-library")).Code);
+        var publicKey = System.Text.Json.JsonSerializer.Deserialize<VendorKey>(await File.ReadAllTextAsync(Path.Combine(_folder, "zelvo-library.public.json"), Ct))!;
+        var source = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(source.FullName, "library", "sentinel")))
+        {
+            source = source.Parent!;
+        }
+
+        var package = Path.Combine(_folder, "sentinel.connector");
+        var (code, output, error) = await RunAsync("connector", "--dir", Path.Combine(source.FullName, "library", "sentinel"), "--key", Path.Combine(_folder, "zelvo-library.private.pem"), "--out", package);
+        Assert.True(code == 0, error);
+        Assert.Contains("sentinel 1.0.0", output, StringComparison.Ordinal);
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>(_support.Settings())
+        {
+            ["Licensing:DevelopmentKeys:0:Id"] = publicKey.Id, ["Licensing:DevelopmentKeys:0:PublicKey"] = publicKey.PublicKey,
+        }).Build();
+        var service = new LicenseService(_support.Store, new ServerFingerprintSource(configuration), VendorKeys.Load(configuration),
+            new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Development" }, configuration,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<LicenseService>.Instance);
+        var check = await ConnectorPackageReader.CheckAsync(package, service, new Version(1, 4, 0), Ct);
+        Assert.True(check.Passed, check.Reason);
+        Assert.Equal("sentinel", check.Manifest!.Key);
+        Assert.DoesNotContain(check.Manifest.Files, f => f.Path == "manifest.json");
+
+        // A package source needs a key and a version.
+        Assert.Equal(2, (await RunAsync("connector", "--dir", _folder, "--key", Path.Combine(_folder, "zelvo-library.private.pem"))).Code);
+    }
+
     private async Task<(int Code, string Output, string Error)> RunAsync(params string[] args)
     {
         using var output = new StringWriter();

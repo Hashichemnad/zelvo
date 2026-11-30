@@ -133,6 +133,9 @@ public enum ScriptVersionSource
 
     /// <summary>Carried by an app package (task K3), approved with the package.</summary>
     AppPackage,
+
+    /// <summary>Carried by a connector package of the integration library (task X3), approved with the package.</summary>
+    ConnectorPackage,
 }
 
 /// <summary>

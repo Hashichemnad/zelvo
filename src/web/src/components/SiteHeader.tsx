@@ -38,6 +38,7 @@ export async function SiteHeader() {
   const tWellbeing = await getTranslations("wellbeing");
   const tProblems = await getTranslations("problems");
   const tImprovement = await getTranslations("improvement");
+  const tReviews = await getTranslations("reviews");
   const tChanges = await getTranslations("changes");
   const tEvents = await getTranslations("events");
   const tStatusPage = await getTranslations("statusPage.admin");
@@ -259,6 +260,14 @@ export async function SiteHeader() {
                     <li>
                       <Link href="/improvement" className="text-brand underline-offset-4 hover:underline" data-testid="nav-improvement">
                         {tImprovement("nav")}
+                      </Link>
+                    </li>
+                  )}
+                  {/* Task P1: post-incident reviews for staff. */}
+                  {user.permissions.includes("reviews.read") && (
+                    <li>
+                      <Link href="/reviews" className="text-brand underline-offset-4 hover:underline" data-testid="nav-reviews">
+                        {tReviews("nav")}
                       </Link>
                     </li>
                   )}

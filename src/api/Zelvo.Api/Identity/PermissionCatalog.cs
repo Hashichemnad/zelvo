@@ -347,6 +347,13 @@ internal static class Permissions
     /// need the tool's own permission).
     /// </summary>
     public const string VirtualAgentApprove = "virtualagent.approve";
+
+    /// <summary>
+    /// Task P1 (module 24; decision 16): read post-incident reviews and work on their action items'
+    /// tasks (staff roles). Reviews are never shown to requesters. Writing, sending for approval and
+    /// approving reviews is for incident managers, the holders of <c>incidents.major</c>.
+    /// </summary>
+    public const string ReviewsRead = "reviews.read";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -464,6 +471,7 @@ internal static class PermissionCatalog
         Permissions.ScriptsManage,
         Permissions.ScriptsApprove,
         Permissions.VirtualAgentApprove,
+        Permissions.ReviewsRead,
     ];
 
     /// <summary>
@@ -593,7 +601,7 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
@@ -601,7 +609,7 @@ internal static class PermissionCatalog
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
-                Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove],
+                Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove, Permissions.ReviewsRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -611,7 +619,7 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
     ];
 
@@ -650,6 +658,7 @@ internal static class PermissionCatalog
         Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
         Permissions.StatusPageManage => Zelvo.Licensing.LicensedModules.StatusPage,
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
+        Permissions.ReviewsRead => Zelvo.Licensing.LicensedModules.PostIncidentReviews,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

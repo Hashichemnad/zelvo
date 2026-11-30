@@ -1,0 +1,27 @@
+{
+  "key": "jira",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "Jira Service Management and Jira Software", "ar": "جيرا لإدارة الخدمات وجيرا للبرمجيات" },
+  "description": {
+    "en": "Raise a Jira issue from a Zelvo ticket, add Zelvo's updates to it as comments and read its status back into the ticket, through workflow rules. Jira projects as a form-field lookup.",
+    "ar": "إنشاء مسألة في جيرا من طلب في زيلفو، وإضافة تحديثات زيلفو إليها كتعليقات، وقراءة حالتها في الطلب، من خلال قواعد سير العمل. ومشاريع جيرا كقائمة اختيار في النماذج."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [{ "resource": "incidents", "fields": ["number", "title", "description", "state", "url", "requesterEmail"] }],
+    "writes": [{ "resource": "incidents", "fields": ["externalReference", "internalNote"] }],
+    "hosts": ["*.atlassian.net"],
+    "secrets": [
+      { "key": "apiToken", "name": { "en": "Jira API token", "ar": "رمز واجهة برمجة جيرا" }, "description": { "en": "An API token of the Jira account Zelvo uses (id.atlassian.com → Security → API tokens).", "ar": "رمز واجهة برمجة لحساب جيرا الذي يستخدمه زيلفو." } }
+    ],
+    "settings": [
+      { "key": "siteUrl", "name": { "en": "Jira site address", "ar": "عنوان موقع جيرا" }, "description": { "en": "For example https://your-site.atlassian.net", "ar": "مثل https://your-site.atlassian.net" }, "kind": "url", "required": true },
+      { "key": "email", "name": { "en": "Jira account email", "ar": "البريد الإلكتروني لحساب جيرا" }, "description": null, "kind": "text", "required": true },
+      { "key": "projectKey", "name": { "en": "Project key for new issues", "ar": "مفتاح المشروع للمسائل الجديدة" }, "description": { "en": "For example ITSM", "ar": "مثل ITSM" }, "kind": "text", "required": true }
+    ],
+    "scripts": [],
+    "actions": ["jira/create-issue", "jira/add-comment", "jira/get-issue"]
+  }
+}

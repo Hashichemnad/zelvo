@@ -11,6 +11,8 @@ import { TicketCiPanel } from "@/components/cmdb/TicketCiPanel";
 import { IncidentAlerts } from "@/components/events/common";
 import { IncidentKnownErrors } from "@/components/problems/IncidentKnownErrors";
 import { CreateArticleFromIncident } from "@/components/knowledge/NewArticle";
+import { IncidentReviewPanel } from "@/components/reviews/IncidentReviewPanel";
+import type { IncidentReviewState } from "@/lib/reviews";
 import { ExportPdfButton } from "@/components/ExportPdfButton";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
@@ -37,11 +39,13 @@ export default async function IncidentPage({ params }: PageProps<"/[locale]/inci
     return <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>;
   }
   const token = session.data.accessToken;
-  const [data, assignees, choices, aiStatus] = await Promise.all([
+  const [data, assignees, choices, aiStatus, reviewState] = await Promise.all([
     loadIncident(id, token, tenant, locale, { staff: true }),
     permissions.includes("incidents.assign") ? loadAssignees(token, tenant) : Promise.resolve(null),
     loadDirectoryChoices(token, tenant, permissions),
     getJsonAs<{ features: { feature: string; available: boolean }[] }>("/api/v1/ai/status", token, tenant),
+    // Task P1: the incident's post-incident review.
+    permissions.includes("reviews.read") ? getJsonAs<IncidentReviewState>(`/api/v1/incidents/${id}/review`, token, tenant) : Promise.resolve(null),
   ]);
   const articleDraftsOn = aiStatus?.features.some((f) => f.feature === "articleDrafts" && f.available) ?? false;
   const directory = { categories: choices.categories, locations: choices.locations, groups: choices.groups ?? [] };
@@ -103,6 +107,7 @@ export default async function IncidentPage({ params }: PageProps<"/[locale]/inci
           display={display}
         />
       )}
+      <IncidentReviewPanel incidentId={incident.id} state={reviewState} csrfToken={session.data.csrfToken} />
       <AttachmentsPanel
         incidentId={incident.id}
         attachments={attachments}

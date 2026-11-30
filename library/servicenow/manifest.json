@@ -1,0 +1,26 @@
+{
+  "key": "servicenow",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "ServiceNow", "ar": "سيرفس ناو" },
+  "description": {
+    "en": "Keep a ServiceNow incident with each Zelvo ticket a workflow rule sends: raise it, add Zelvo's updates as work notes, resolve it with Zelvo's resolution and read its state back. ServiceNow assignment groups as a form-field lookup, for organisations moving from ServiceNow or working beside it.",
+    "ar": "الاحتفاظ ببلاغ في سيرفس ناو لكل طلب في زيلفو ترسله قاعدة سير عمل: إنشاؤه، وإضافة تحديثات زيلفو كملاحظات عمل، وحلّه بحل زيلفو، وقراءة حالته. ومجموعات الإسناد في سيرفس ناو كقائمة اختيار في النماذج، للجهات التي تنتقل من سيرفس ناو أو تعمل بجانبه."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [{ "resource": "incidents", "fields": ["number", "title", "description", "state", "url", "resolutionNotes", "requesterEmail"] }],
+    "writes": [{ "resource": "incidents", "fields": ["externalReference", "internalNote"] }],
+    "hosts": ["*.service-now.com"],
+    "secrets": [
+      { "key": "password", "name": { "en": "ServiceNow password", "ar": "كلمة مرور سيرفس ناو" }, "description": { "en": "The password of the integration user (with the itil role).", "ar": "كلمة مرور مستخدم التكامل (بدور itil)." } }
+    ],
+    "settings": [
+      { "key": "instanceUrl", "name": { "en": "Instance address", "ar": "عنوان النسخة" }, "description": { "en": "For example https://your-instance.service-now.com", "ar": "مثل https://your-instance.service-now.com" }, "kind": "url", "required": true },
+      { "key": "user", "name": { "en": "Integration user", "ar": "مستخدم التكامل" }, "description": null, "kind": "text", "required": true }
+    ],
+    "scripts": [],
+    "actions": ["servicenow/create-incident", "servicenow/add-work-note", "servicenow/resolve-incident", "servicenow/get-incident"]
+  }
+}

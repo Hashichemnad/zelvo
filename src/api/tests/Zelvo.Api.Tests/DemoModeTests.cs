@@ -167,7 +167,15 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("p3-surveys", ran);
         Assert.Contains("v1-virtual-agent", ran);
         Assert.Contains("v2-virtual-agent-actions", ran);
+        Assert.Contains("p1-reviews", ran);
         await using var db = TestData.AppContext(database, tenant);
+
+        // Task P1: last month's outage with an approved review, an open task from it and an action still proposed.
+        var review = await db.IncidentReviews.SingleAsync(Ct);
+        Assert.Equal(Data.Reviews.ReviewStatus.Approved, review.Status);
+        Assert.StartsWith("PIR-", review.Number, StringComparison.Ordinal);
+        Assert.True(await db.RequestTasks.AnyAsync(t => t.ReviewId == review.Id && t.State == Data.Catalog.RequestTaskState.Open, Ct));
+        Assert.True(await db.ReviewActions.AnyAsync(a => a.ReviewId == review.Id && a.State == Data.Reviews.ReviewActionState.Proposed, Ct));
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
 
         // Task N1: the database server's Prometheus alert and the email alert of the database on it share one group and incident; the warning is ignored.

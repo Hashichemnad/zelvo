@@ -69,8 +69,16 @@ public static class AiFeatures
     /// </summary>
     public const string VoiceThemes = "voiceThemes";
 
+    /// <summary>
+    /// Task P1 (module 24): draft a post-incident review (summary, impact, root cause and action
+    /// items) from the timeline Zelvo built of the incident's own records, each statement pointing
+    /// to the timeline entries it rests on. Off until set up; requesters are masked, and the
+    /// incident manager edits and approves the review (product owner decision 16).
+    /// </summary>
+    public const string IncidentReview = "incidentReview";
+
     /// <summary>Every feature, in the order Settings shows them.</summary>
-    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf, VoiceThemes];
+    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf, VoiceThemes, IncidentReview];
 
     /// <summary>Whether <paramref name="key"/> is a feature of <see cref="All"/>.</summary>
     public static bool IsFeature(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);

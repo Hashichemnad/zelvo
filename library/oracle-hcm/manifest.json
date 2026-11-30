@@ -1,0 +1,28 @@
+{
+  "key": "oracle-hcm",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "Oracle HCM Cloud joiners and leavers", "ar": "المنضمون والمغادرون من أوراكل HCM السحابي" },
+  "description": {
+    "en": "Every morning, reads the workers who start or leave in Oracle HCM Cloud and sends them to Zelvo as proactive events, so the services that listen for them are offered or started.",
+    "ar": "يقرأ كل صباح العاملين الذين يبدؤون العمل أو يغادرونه في أوراكل HCM السحابي، ويرسلهم إلى زيلفو كأحداث استباقية، لتُعرض أو تبدأ الخدمات المرتبطة بها."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": ["proactive.trigger"],
+    "reads": [],
+    "writes": [{ "resource": "proactive", "fields": ["event", "person", "date", "reference"] }],
+    "hosts": ["*.oraclecloud.com"],
+    "secrets": [
+      { "key": "password", "name": { "en": "Oracle HCM integration user's password", "ar": "كلمة مرور مستخدم التكامل في أوراكل" }, "description": null }
+    ],
+    "settings": [
+      { "key": "host", "name": { "en": "HCM server", "ar": "خادم HCM" }, "description": { "en": "For example your-pod.fa.ocs.oraclecloud.com", "ar": "مثل your-pod.fa.ocs.oraclecloud.com" }, "kind": "host", "required": true },
+      { "key": "user", "name": { "en": "Integration user", "ar": "مستخدم التكامل" }, "description": null, "kind": "text", "required": true },
+      { "key": "joinerService", "name": { "en": "Service for joiners (code)", "ar": "خدمة المنضمين (الرمز)" }, "description": { "en": "As service:trigger, for example JOINER:newJoiner", "ar": "بالصيغة خدمة:محفز، مثل JOINER:newJoiner" }, "kind": "text", "required": true },
+      { "key": "leaverService", "name": { "en": "Service for leavers (code)", "ar": "خدمة المغادرين (الرمز)" }, "description": { "en": "As service:trigger; leave empty to skip leavers.", "ar": "بالصيغة خدمة:محفز؛ اتركوه فارغًا لتجاوز المغادرين." }, "kind": "text", "required": false }
+    ],
+    "scripts": ["oracle-hcm-joiners"],
+    "actions": []
+  }
+}

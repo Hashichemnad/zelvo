@@ -1,0 +1,72 @@
+{
+  "connectors": [
+    {
+      "key": "servicenow",
+      "name": { "en": "ServiceNow", "ar": "سيرفس ناو" },
+      "credential": "password",
+      "rest": {
+        "baseUrl": "{{settings.instanceUrl}}",
+        "auth": "Basic",
+        "username": "{{settings.user}}",
+        "headers": { "Accept": "application/json" },
+        "operations": [
+          {
+            "key": "create-incident",
+            "name": { "en": "Raise a ServiceNow incident", "ar": "إنشاء بلاغ في سيرفس ناو" },
+            "method": "POST",
+            "path": "/api/now/table/incident",
+            "body": "{\"short_description\":\"{{ticket.number}} {{ticket.title}}\",\"description\":\"{{ticket.description}}\\n{{ticket.url}}\",\"caller_id\":\"{{requester.email}}\",\"correlation_id\":\"{{ticket.number}}\",\"correlation_display\":\"Zelvo\"}",
+            "results": [{ "key": "number", "name": { "en": "ServiceNow incident", "ar": "بلاغ سيرفس ناو" }, "path": "result.number" }],
+            "externalRefPath": "result.sys_id"
+          },
+          {
+            "key": "add-work-note",
+            "name": { "en": "Add a work note", "ar": "إضافة ملاحظة عمل" },
+            "method": "PATCH",
+            "path": "/api/now/table/incident/{{ticket.externalRef}}",
+            "body": "{\"work_notes\":\"Zelvo {{ticket.number}} is now {{ticket.state}}.\"}",
+            "results": []
+          },
+          {
+            "key": "resolve-incident",
+            "name": { "en": "Resolve the ServiceNow incident", "ar": "حل بلاغ سيرفس ناو" },
+            "method": "PATCH",
+            "path": "/api/now/table/incident/{{ticket.externalRef}}",
+            "body": "{\"state\":\"6\",\"close_code\":\"Solved (Permanently)\",\"close_notes\":\"{{ticket.resolutionNotes}}\"}",
+            "results": [{ "key": "state", "name": { "en": "ServiceNow state", "ar": "حالة سيرفس ناو" }, "path": "result.state" }]
+          },
+          {
+            "key": "get-incident",
+            "name": { "en": "Read the ServiceNow incident", "ar": "قراءة بلاغ سيرفس ناو" },
+            "method": "GET",
+            "path": "/api/now/table/incident/{{ticket.externalRef}}?sysparm_fields=number,state,assignment_group&sysparm_display_value=true",
+            "results": [
+              { "key": "state", "name": { "en": "ServiceNow state", "ar": "حالة سيرفس ناو" }, "path": "result.state" },
+              { "key": "group", "name": { "en": "Assignment group", "ar": "مجموعة الإسناد" }, "path": "result.assignment_group.display_value" }
+            ]
+          },
+          {
+            "key": "list-groups",
+            "name": { "en": "List assignment groups", "ar": "قائمة مجموعات الإسناد" },
+            "method": "GET",
+            "path": "/api/now/table/sys_user_group?sysparm_fields=sys_id,name&sysparm_query=active%3Dtrue&sysparm_limit=500",
+            "results": []
+          }
+        ]
+      }
+    }
+  ],
+  "lookups": [
+    {
+      "key": "groups",
+      "name": { "en": "ServiceNow assignment groups", "ar": "مجموعات الإسناد في سيرفس ناو" },
+      "description": null,
+      "connector": "servicenow",
+      "operation": "list-groups",
+      "itemsPath": "result",
+      "valuePath": "sys_id",
+      "labelPath": "name",
+      "cacheMinutes": 60
+    }
+  ]
+}

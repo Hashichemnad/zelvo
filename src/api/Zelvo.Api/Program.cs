@@ -22,6 +22,8 @@ using Zelvo.Api.Health;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Improvement;
 using Zelvo.Api.Conversations;
+using Zelvo.Api.Reviews;
+using Zelvo.Api.Library;
 using Zelvo.Api.Incidents;
 using Zelvo.Api.Installation;
 using Zelvo.Api.Integrations;
@@ -124,6 +126,8 @@ builder.Services.AddZelvoAssets();
 builder.Services.AddZelvoProblems();
 builder.Services.AddZelvoImprovement();
 builder.Services.AddZelvoVirtualAgent();
+builder.Services.AddZelvoReviews();
+builder.Services.AddZelvoLibrary();
 builder.Services.AddZelvoChanges();
 builder.Services.AddZelvoEvents();
 // Task N3: the public status page (module 26).
@@ -232,6 +236,10 @@ v1.ForModule(LicensedModules.CmdbAssets).MapZelvoAssetEndpoints();
 v1.ForModule(LicensedModules.Problems).MapZelvoProblemEndpoints();
 // Task P2 (module 25): customer voice themes and the continual improvement register.
 v1.ForModule(LicensedModules.ContinualImprovement).MapZelvoImprovementEndpoints();
+// Task P1 (module 24): post-incident reviews.
+v1.ForModule(LicensedModules.PostIncidentReviews).MapZelvoReviewEndpoints();
+// Task X3 (module 27): the integration library of connector packages and form-field lookups.
+v1.ForModule(LicensedModules.IntegrationLibrary).MapZelvoLibraryEndpoints();
 v1.ForModule(LicensedModules.Changes).MapZelvoChangeEndpoints();
 v1.ForModule(LicensedModules.EventManagement).MapZelvoEventEndpoints();
 // Task N3 (module 26): the public status page, its components and notices, and the portal's outage notice.

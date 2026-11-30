@@ -1,0 +1,29 @@
+{
+  "key": "successfactors",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": { "en": "SAP SuccessFactors joiners and leavers", "ar": "المنضمون والمغادرون من ساب سكسس فاكتورز" },
+  "description": {
+    "en": "Every morning, reads the people who start or leave in SuccessFactors Employee Central and sends them to Zelvo as proactive events, so the services that listen for them (for example a new joiner package) are offered or started.",
+    "ar": "يقرأ كل صباح الأشخاص الذين يبدؤون العمل أو يغادرونه في ساب سكسس فاكتورز، ويرسلهم إلى زيلفو كأحداث استباقية، لتُعرض أو تبدأ الخدمات المرتبطة بها، مثل باقة الموظف الجديد."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": ["proactive.trigger"],
+    "reads": [],
+    "writes": [{ "resource": "proactive", "fields": ["event", "person", "date", "reference"] }],
+    "hosts": ["*.successfactors.com", "*.successfactors.eu", "*.sapsf.com", "*.sapsf.eu"],
+    "secrets": [
+      { "key": "password", "name": { "en": "SuccessFactors API user's password", "ar": "كلمة مرور مستخدم واجهة سكسس فاكتورز" }, "description": null }
+    ],
+    "settings": [
+      { "key": "apiHost", "name": { "en": "API server", "ar": "خادم الواجهة" }, "description": { "en": "Your data centre's API host, for example api4.successfactors.com", "ar": "خادم الواجهة لمركز بياناتكم، مثل api4.successfactors.com" }, "kind": "host", "required": true },
+      { "key": "companyId", "name": { "en": "Company id", "ar": "معرّف الشركة" }, "description": null, "kind": "text", "required": true },
+      { "key": "user", "name": { "en": "API user", "ar": "مستخدم الواجهة" }, "description": null, "kind": "text", "required": true },
+      { "key": "joinerService", "name": { "en": "Service for joiners (code)", "ar": "خدمة المنضمين (الرمز)" }, "description": { "en": "The code of the proactive service and its event trigger key, as service:trigger, for example JOINER:newJoiner", "ar": "رمز الخدمة الاستباقية ومفتاح محفزها بالصيغة خدمة:محفز، مثل JOINER:newJoiner" }, "kind": "text", "required": true },
+      { "key": "leaverService", "name": { "en": "Service for leavers (code)", "ar": "خدمة المغادرين (الرمز)" }, "description": { "en": "As service:trigger; leave empty to skip leavers.", "ar": "بالصيغة خدمة:محفز؛ اتركوه فارغًا لتجاوز المغادرين." }, "kind": "text", "required": false }
+    ],
+    "scripts": ["successfactors-joiners"],
+    "actions": []
+  }
+}

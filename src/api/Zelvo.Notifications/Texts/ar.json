@@ -232,7 +232,10 @@
     "assistant.action-done": "تم: {action}.",
     "assistant.action-failed": "تعذّر إتمام: {action}. ويمكنني إحالة المحادثة إلى أحد الموظفين.",
     "assistant.action-rejected": "لم يعتمد أحد الموظفين «{action}».",
-    "assistant.action-cancelled": "تم الإلغاء."
+    "assistant.action-cancelled": "تم الإلغاء.",
+    "push.title.review.requested": "مراجعة ما بعد الحادث بانتظار الاعتماد",
+    "push.title.review.approved": "تم اعتماد مراجعة ما بعد الحادث",
+    "push.title.review.action-assigned": "إجراء من مراجعة ما بعد الحادث"
   },
   "templates": {
     "incident.received": {
@@ -654,6 +657,24 @@
       "inApp": "أُرسل رمز تحقق إلى بريدكم الإلكتروني لتأكيد {{assistant.action}}.",
       "body": "تحية طيبة، {{recipient.name}}\n\nرمز تأكيد {{assistant.action}} في المحادثة مع المساعد الافتراضي هو:\n\n{{assistant.code}}\n\nالرمز صالح لمدة 10 دقائق. وإن لم تطلبوه، يمكنكم تجاهل هذه الرسالة، ولن يتم أي إجراء دون الرمز.\n\nمع خالص التحية،\n{{tenant.name}}",
       "action": "فتح البوابة"
+    },
+    "review.requested": {
+      "subject": "مراجعة ما بعد الحادث {{review.number}} بانتظار اعتمادكم",
+      "inApp": "أُرسلت مراجعة ما بعد الحادث {{review.number}} للبلاغ {{ticket.number}} للاعتماد: {{review.title}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مراجعة ما بعد الحادث {{review.number}} الخاصة بالحادث الجسيم {{ticket.number}} ({{ticket.title}}) قد أُرسلت للاعتماد.\n\nالمراجعة: {{review.title}}\n\nيُرجى الاطلاع عليها، ثم اعتمادها أو إعادتها مع ملاحظاتكم.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح المراجعة"
+    },
+    "review.approved": {
+      "subject": "تم اعتماد مراجعة ما بعد الحادث {{review.number}}",
+      "inApp": "تم اعتماد مراجعة ما بعد الحادث {{review.number}} للبلاغ {{ticket.number}}: {{review.title}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأنه تم اعتماد مراجعة ما بعد الحادث {{review.number}} الخاصة بالحادث الجسيم {{ticket.number}} ({{ticket.title}}).\n\nالمراجعة: {{review.title}}\n\nيُرجى التأكد من رفع الإجراءات المترتبة عليها ومتابعتها.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح المراجعة"
+    },
+    "review.action-assigned": {
+      "subject": "إجراء من مراجعة ما بعد الحادث {{review.number}}: {{task.name}}",
+      "inApp": "أُسند إليكم أو إلى مجموعة {{ticket.group}} إجراء من مراجعة ما بعد الحادث {{review.number}} ({{ticket.number}}): {{task.name}}، وموعد إنجازه {{task.dueAt}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مراجعة ما بعد الحادث {{review.number}} الخاصة بالحادث الجسيم {{ticket.number}} قد أسفرت عن إجراء مُسند إليكم أو إلى مجموعتكم {{ticket.group}}.\n\nالإجراء: {{task.name}}\nموعد الإنجاز: {{task.dueAt}}\nالمراجعة: {{review.title}}\n\nيُرجى الاطلاع عليه ضمن مهامي، وتحديده كمنجز عند الانتهاء منه.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح مهامي"
     }
   },
   "samples": {
@@ -679,6 +700,7 @@
     "survey.name": "كيف كانت خدمتنا؟",
     "alert.title": "مساحة القرص منخفضة على web01",
     "alert.source": "Prometheus",
-    "alert.item": "CI-000042 web01"
+    "alert.item": "CI-000042 web01",
+    "review.title": "انقطاع بوابة الخدمات الإلكترونية"
   }
 }

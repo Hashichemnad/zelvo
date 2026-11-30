@@ -156,6 +156,8 @@ public static class NotificationSamples
             [Placeholders.MeetingEnd] = PlaceholderValue.OfDate(now.AddDays(2).AddHours(1)),
             [Placeholders.MeetingLocation] = PlaceholderValue.OfText("Meeting room 3"),
             [Placeholders.MeetingItems] = new PlaceholderValue { Number = 4 },
+            [Placeholders.ReviewNumber] = PlaceholderValue.OfText("PIR-000012"),
+            [Placeholders.ReviewTitle] = new PlaceholderValue { En = "E-services portal outage", Ar = "انقطاع بوابة الخدمات الإلكترونية" },
         };
     }
 }

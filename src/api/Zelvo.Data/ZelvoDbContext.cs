@@ -471,6 +471,8 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureImprovement(modelBuilder);
         ConfigureScripts(modelBuilder);
         ConfigureStatusPage(modelBuilder);
+        ConfigureReviews(modelBuilder);
+        ConfigureLibrary(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -976,6 +978,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             task.HasOne<SupportGroup>().WithMany().HasForeignKey(t => t.GroupId).OnDelete(DeleteBehavior.Restrict);
             task.HasOne<UserAccount>().WithMany().HasForeignKey(t => t.AssigneeId).OnDelete(DeleteBehavior.Restrict);
             task.HasOne<UserAccount>().WithMany().HasForeignKey(t => t.CompletedById).OnDelete(DeleteBehavior.SetNull);
+            task.HasOne<Reviews.IncidentReview>().WithMany().HasForeignKey(t => t.ReviewId).OnDelete(DeleteBehavior.Cascade);
             task.Property(t => t.Key).HasMaxLength(RequestTask.KeyMaxLength);
             task.ConfigureLocalizedText(t => t.Name, "name", 150);
             task.ConfigureLocalizedText(t => t.Description, "description", 1000);
@@ -988,6 +991,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             task.HasIndex(t => t.GroupId);
             task.HasIndex(t => t.AssigneeId);
             task.HasIndex(t => t.CompletedById);
+            task.HasIndex(t => t.ReviewId);
         });
 
         modelBuilder.Entity<PaymentGateway>(gateway =>
@@ -2007,7 +2011,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_document_exports_language", "language IN ('en', 'ar')");
                 // Task F2: report exports have their dashboard and filter instead of a ticket.
                 // Reports and asset label sheets (task G3) are described by their parameters; tickets by their id.
-                table.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels', 'ImprovementRegister')) = (entity_id IS NULL AND parameters IS NOT NULL)");
+                table.HasCheckConstraint("ck_document_exports_subject", "(kind IN ('Report', 'AssetLabels', 'ImprovementRegister', 'IncidentReview')) = (entity_id IS NULL AND parameters IS NOT NULL)");
             });
             export.HasKey(e => e.Id);
             export.Property(e => e.Id).ValueGeneratedNever();

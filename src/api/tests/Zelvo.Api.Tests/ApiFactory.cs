@@ -46,6 +46,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["Events:Jobs:Enabled"] = "false",
         // Task N3: tests run the status page job themselves (it would otherwise hold the tenant's lock at random).
         ["StatusPage:Jobs:Enabled"] = "false",
+        // Task P1: tests run the review job themselves (it would otherwise start required reviews first).
+        ["Reviews:Jobs:Enabled"] = "false",
+        // Task X3: tests read lookups themselves.
+        ["Library:Lookups:Enabled"] = "false",
     };
 
     private readonly List<Action<IServiceCollection>> _services = [];

@@ -1,0 +1,72 @@
+{
+  "connectors": [
+    {
+      "key": "intune",
+      "name": { "en": "Microsoft Intune", "ar": "مايكروسوفت إنتيون" },
+      "credential": "clientSecret",
+      "rest": {
+        "baseUrl": "https://graph.microsoft.com",
+        "auth": "OAuth2",
+        "tokenUrl": "https://login.microsoftonline.com/{{settings.directoryId}}/oauth2/v2.0/token",
+        "clientId": "{{settings.clientId}}",
+        "scope": "https://graph.microsoft.com/.default",
+        "headers": { "Accept": "application/json" },
+        "operations": [
+          {
+            "key": "find-device",
+            "name": { "en": "Find the device named in the title", "ar": "البحث عن الجهاز المذكور في العنوان" },
+            "method": "GET",
+            "path": "/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName&$filter=deviceName%20eq%20'{{ticket.title}}'",
+            "results": [
+              { "key": "device", "name": { "en": "Device", "ar": "الجهاز" }, "path": "value.0.deviceName" },
+              { "key": "user", "name": { "en": "Primary user", "ar": "المستخدم الأساسي" }, "path": "value.0.userPrincipalName" }
+            ],
+            "externalRefPath": "value.0.id"
+          },
+          {
+            "key": "sync-device",
+            "name": { "en": "Sync the device", "ar": "مزامنة الجهاز" },
+            "method": "POST",
+            "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/syncDevice",
+            "results": []
+          },
+          {
+            "key": "restart-device",
+            "name": { "en": "Restart the device", "ar": "إعادة تشغيل الجهاز" },
+            "method": "POST",
+            "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/rebootNow",
+            "results": []
+          },
+          {
+            "key": "wipe-device",
+            "name": { "en": "Wipe the device", "ar": "مسح الجهاز" },
+            "method": "POST",
+            "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/wipe",
+            "body": "{\"keepEnrollmentData\":false,\"keepUserData\":false}",
+            "results": []
+          },
+          {
+            "key": "list-devices",
+            "name": { "en": "List managed devices", "ar": "قائمة الأجهزة المُدارة" },
+            "method": "GET",
+            "path": "/v1.0/deviceManagement/managedDevices?$select=id,deviceName&$top=999",
+            "results": []
+          }
+        ]
+      }
+    }
+  ],
+  "lookups": [
+    {
+      "key": "devices",
+      "name": { "en": "Intune managed devices", "ar": "الأجهزة المُدارة في إنتيون" },
+      "description": null,
+      "connector": "intune",
+      "operation": "list-devices",
+      "itemsPath": "value",
+      "valuePath": "id",
+      "labelPath": "deviceName",
+      "cacheMinutes": 60
+    }
+  ]
+}

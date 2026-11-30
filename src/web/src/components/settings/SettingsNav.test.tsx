@@ -15,7 +15,7 @@ describe("Settings sections", () => {
   it("are those the user's permissions allow", () => {
     expect(sectionsFor([]).map((s) => s.key)).toEqual([]);
     expect(sectionsFor(["translations.read"]).map((s) => s.key)).toEqual(["translations"]);
-    expect(sectionsFor(["settings.manage", "translations.read", "users.read"]).map((s) => s.key)).toEqual(["language", "users", "incidents", "attachments", "knowledge", "translations"]);
+    expect(sectionsFor(["settings.manage", "translations.read", "users.read"]).map((s) => s.key)).toEqual(["language", "users", "incidents", "attachments", "reviews", "knowledge", "translations"]);
     // Task B2: agents (users.read, directory.read) see the directory read-only; Roles needs roles.manage.
     // Task B3: and the SLA set-up, read-only (sla.manage changes it).
     expect(sectionsFor(["users.read", "directory.read"]).map((s) => s.key)).toEqual(
@@ -32,7 +32,7 @@ describe("Settings sections", () => {
     expect(sectionsFor(["cmdb.read"]).map((s) => s.key)).toEqual([]);
     // Task F2: the setup wizard first, report targets near the end.
     expect(sectionsFor(["setup.manage", "reports.manage", "translations.read"]).map((s) => s.key)).toEqual(["setup", "reports", "translations"]);
-    expect(sectionsFor(["search.manage", "translations.read", "settings.manage"]).map((s) => s.key)).toEqual(["language", "incidents", "attachments", "knowledge", "search", "translations"]);
+    expect(sectionsFor(["search.manage", "translations.read", "settings.manage"]).map((s) => s.key)).toEqual(["language", "incidents", "attachments", "reviews", "knowledge", "search", "translations"]);
   });
 });
 

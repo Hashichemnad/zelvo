@@ -85,6 +85,11 @@ export interface DataList {
   app: string | null;
   etag: string;
   updatedAt: string;
+  /** Task X3: a form-field lookup filled from a REST connector operation. */
+  lookup?: {
+    connectorId: string; operation: string | null; itemsPath: string | null; valuePath: string | null; labelPath: string | null; labelArPath: string | null;
+    cacheMinutes: number | null; items: number; refreshedAt: string | null; error: string | null;
+  } | null;
 }
 
 export interface PackageProblem {

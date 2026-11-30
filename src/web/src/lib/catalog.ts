@@ -109,7 +109,7 @@ export interface RequestTask {
   id: string;
   requestId: string;
   /** Task H3: changes have tasks too. */
-  requestType?: "ServiceRequest" | "Change";
+  requestType?: "ServiceRequest" | "Change" | "Incident";
   requestNumber: string;
   requestTitle: string;
   key: string;
@@ -131,6 +131,9 @@ export interface RequestTask {
   mayWork: boolean;
   mayAssign: boolean;
   etag: string;
+  /** Task P1: the post-incident review whose action item this task is. */
+  reviewId?: string | null;
+  reviewNumber?: string | null;
 }
 
 /** A service in a bundle (task C5). */

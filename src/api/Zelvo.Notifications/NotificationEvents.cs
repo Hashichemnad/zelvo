@@ -275,6 +275,18 @@ public static class NotificationEvents
     public const string SurveyInvited = "survey.invited";
 
     /// <summary>
+    /// Task P1 (module 24): a post-incident review was sent for approval; to the other incident
+    /// managers (holders of <c>incidents.major</c>).
+    /// </summary>
+    public const string ReviewRequested = "review.requested";
+
+    /// <summary>Task P1: a post-incident review was approved; to the people who wrote and sent it.</summary>
+    public const string ReviewApproved = "review.approved";
+
+    /// <summary>Task P1: an action item of a review was raised as a task for someone, or opened in a group's queue.</summary>
+    public const string ReviewActionAssigned = "review.action-assigned";
+
+    /// <summary>
     /// A notify action of a workflow rule (task C3). Its wording is the rule's own, carried in the
     /// notification's values; it is not listed in Settings → Notifications or Account → Notifications.
     /// </summary>
@@ -394,6 +406,11 @@ public static class NotificationEvents
             [Placeholders.WellbeingAgent, Placeholders.WellbeingKind, Placeholders.WellbeingGroup, Placeholders.WellbeingValue, Placeholders.WellbeingThreshold]),
         // Task N1: alert groups whose rule notifies.
         new(AlertGroupOpened, NotificationAudience.Staff, true, [Placeholders.AlertTitle, Placeholders.AlertSeverity, Placeholders.AlertSource, Placeholders.AlertItem]),
+        // Task P1: post-incident reviews.
+        new(ReviewRequested, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
+        new(ReviewApproved, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
+        new(ReviewActionAssigned, NotificationAudience.Staff, true,
+            [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TaskName, Placeholders.TaskDueAt, Placeholders.TicketGroup]),
     ];
 
     /// <summary>Events that are not set up in Settings (their wording comes from elsewhere).</summary>
@@ -652,4 +669,10 @@ public static class Placeholders
 
     /// <summary>How many changes are on a board meeting's agenda (task H4).</summary>
     public const string MeetingItems = "meeting.items";
+
+    /// <summary>A post-incident review's number (task P1), for example <c>PIR-000123</c>.</summary>
+    public const string ReviewNumber = "review.number";
+
+    /// <summary>A post-incident review's title in the recipient's language (task P1).</summary>
+    public const string ReviewTitle = "review.title";
 }
