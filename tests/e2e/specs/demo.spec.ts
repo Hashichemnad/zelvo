@@ -51,6 +51,9 @@ test.describe("demo mode", () => {
     expect(await page.getByTestId("status-component").count()).toBeGreaterThan(0);
     await expect(page.getByRole("heading", { name: "Planned maintenance" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Past 90 days" })).toBeVisible();
+    // Task N4: the subscription form.
+    await expect(page.getByRole("heading", { name: "Get updates" })).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeVisible();
     await page.getByRole("link", { name: "Show Hijri dates" }).click();
     await expect(page).toHaveURL(/calendar=hijri/);
     await page.goto("/ar/status");

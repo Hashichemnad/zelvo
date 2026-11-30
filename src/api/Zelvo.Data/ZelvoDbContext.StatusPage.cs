@@ -20,8 +20,72 @@ public sealed partial class ZelvoDbContext
     /// <summary>Their updates.</summary>
     public DbSet<StatusIncidentUpdate> StatusIncidentUpdates => Set<StatusIncidentUpdate>();
 
+    /// <summary>Task N4: subscribers of the status page.</summary>
+    public DbSet<StatusSubscriber> StatusSubscribers => Set<StatusSubscriber>();
+
+    /// <summary>Task N4: messages to subscribers.</summary>
+    public DbSet<StatusDelivery> StatusDeliveries => Set<StatusDelivery>();
+
+    /// <summary>Task N4: the static copy's publication state per tenant.</summary>
+    public DbSet<StatusSnapshot> StatusSnapshots => Set<StatusSnapshot>();
+
     private static void ConfigureStatusPage(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<StatusSubscriber>(subscriber =>
+        {
+            subscriber.ToTable("status_subscribers", table =>
+            {
+                table.HasCheckConstraint("ck_status_subscribers_channel", EnumCheck("channel", Enum.GetNames<SubscriptionChannel>()));
+                table.HasCheckConstraint("ck_status_subscribers_state", EnumCheck("state", Enum.GetNames<SubscriberState>()));
+                table.HasCheckConstraint("ck_status_subscribers_language", "language IN ('en', 'ar')");
+                table.HasCheckConstraint("ck_status_subscribers_components", "jsonb_typeof(component_ids) = 'array'");
+            });
+            subscriber.HasKey(s => s.Id);
+            subscriber.Property(s => s.Id).ValueGeneratedNever();
+            subscriber.HasOne<Tenant>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
+            subscriber.HasOne<UserAccount>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+            subscriber.Property(s => s.Channel).HasConversion<string>().HasMaxLength(20);
+            subscriber.Property(s => s.State).HasConversion<string>().HasMaxLength(20);
+            subscriber.Property(s => s.Address).HasMaxLength(StatusSubscriber.AddressMaxLength);
+            subscriber.Property(s => s.Language).HasMaxLength(2);
+            subscriber.Property(s => s.ComponentIds).HasColumnType("jsonb");
+            subscriber.Property(s => s.ConfirmationHash).HasMaxLength(64);
+            subscriber.Property(s => s.UnsubscribeToken).HasMaxLength(64);
+            subscriber.HasIndex(s => new { s.TenantId, s.Channel, s.Address }).IsUnique();
+            subscriber.HasIndex(s => s.UnsubscribeToken).IsUnique();
+            subscriber.HasIndex(s => s.ConfirmationHash);
+        });
+
+        modelBuilder.Entity<StatusDelivery>(delivery =>
+        {
+            delivery.ToTable("status_deliveries", table =>
+            {
+                table.HasCheckConstraint("ck_status_deliveries_kind", EnumCheck("kind", Enum.GetNames<StatusDeliveryKind>()));
+                table.HasCheckConstraint("ck_status_deliveries_status", EnumCheck("status", Enum.GetNames<StatusDeliveryStatus>()));
+            });
+            delivery.HasKey(d => d.Id);
+            delivery.Property(d => d.Id).ValueGeneratedNever();
+            delivery.HasOne<Tenant>().WithMany().HasForeignKey(d => d.TenantId).OnDelete(DeleteBehavior.Restrict);
+            delivery.HasOne<StatusSubscriber>().WithMany().HasForeignKey(d => d.SubscriberId).OnDelete(DeleteBehavior.Cascade);
+            delivery.HasOne<StatusIncidentUpdate>().WithMany().HasForeignKey(d => d.UpdateId).OnDelete(DeleteBehavior.Cascade);
+            delivery.Property(d => d.Kind).HasConversion<string>().HasMaxLength(20);
+            delivery.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
+            delivery.Property(d => d.Code).HasMaxLength(10);
+            delivery.Property(d => d.Token).HasMaxLength(64);
+            delivery.Property(d => d.Error).HasMaxLength(StatusDelivery.ErrorMaxLength);
+            delivery.HasIndex(d => new { d.TenantId, d.Status, d.NextAttemptAt });
+            delivery.HasIndex(d => new { d.SubscriberId, d.UpdateId });
+        });
+
+        modelBuilder.Entity<StatusSnapshot>(snapshot =>
+        {
+            snapshot.ToTable("status_snapshots");
+            snapshot.HasKey(s => s.TenantId);
+            snapshot.HasOne<Tenant>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
+            snapshot.Property(s => s.ContentHash).HasMaxLength(64);
+            snapshot.Property(s => s.Error).HasMaxLength(StatusSnapshot.ErrorMaxLength);
+        });
+
         modelBuilder.Entity<StatusComponent>(component =>
         {
             component.ToTable("status_components", table =>

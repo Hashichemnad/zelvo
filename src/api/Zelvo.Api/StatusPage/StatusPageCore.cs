@@ -122,7 +122,8 @@ internal static class StatusPageCore
     /// <summary>
     /// Zelvo's suggested status of each component (decision 7): the worst of the open major incidents
     /// on it or on what it runs on (P1 major outage, P2 partial outage, otherwise degraded) and of
-    /// maintenance notices under way; operational without either. Task N4 adds alert groups.
+    /// maintenance notices under way, and (task N4) of N1's open critical and high alert groups;
+    /// operational without any.
     /// </summary>
     public static async Task<Dictionary<Guid, ComponentSuggestion>> SuggestAsync(
         ZelvoDbContext db, IReadOnlyList<StatusComponent> components, CancellationToken cancellationToken)
@@ -149,6 +150,24 @@ internal static class StatusPageCore
                 foreach (var componentId in byItem.GetValueOrDefault(item) ?? [])
                 {
                     Offer(componentId, new ComponentSuggestion(OfPriority(major.Priority), major.Id, null));
+                }
+            }
+        }
+
+        // Task N4: open alert groups (N1) on an item: critical ones suggest a partial outage, high ones degraded.
+        var groups = await db.AlertGroups.AsNoTracking()
+            .Where(g => g.State != Data.Events.AlertGroupState.Cleared && g.RootConfigurationItemId != null
+                && g.Outcome != Data.Events.AlertGroupOutcome.Ignored && g.Outcome != Data.Events.AlertGroupOutcome.Suppressed
+                && (g.Severity == Data.Events.AlertSeverity.Critical || g.Severity == Data.Events.AlertSeverity.High))
+            .Select(g => new { g.Id, g.Severity, Item = g.RootConfigurationItemId!.Value }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var group in groups.OrderBy(g => g.Severity))
+        {
+            var status = group.Severity == Data.Events.AlertSeverity.Critical ? ComponentStatus.PartialOutage : ComponentStatus.Degraded;
+            foreach (var item in await ReachAsync(db, [group.Item], cancellationToken).ConfigureAwait(false))
+            {
+                foreach (var componentId in byItem.GetValueOrDefault(item) ?? [])
+                {
+                    Offer(componentId, new ComponentSuggestion(status, null, group.Id));
                 }
             }
         }
@@ -323,13 +342,29 @@ internal static class StatusPageCore
                 [.. g.Select(c => new PublicComponent(c.Id, LocalizedTextDto.From(c.Name), LocalizedTextDto.From(c.Description), c.Status,
                     [.. (days.GetValueOrDefault(c.Id) ?? []).OrderBy(d => d.Key).Select(d => new PublicStatusDay(d.Key, d.Value))]))]))
             .ToList();
-        var updatedAt = new[] { components.Select(c => c.StatusChangedAt).DefaultIfEmpty(now).Max(), notices.Select(n => n.UpdatedAt).DefaultIfEmpty(now).Max() }.Max();
+        // Task N4: the channels visitors may subscribe by (email always; SMS and WhatsApp with the tenant's E3 channels).
+        var kinds = await db.MessagingChannels.AsNoTracking().Where(c => c.Active).Select(c => c.Kind).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<SubscriptionChannel> channels = [SubscriptionChannel.Email];
+        if (kinds.Contains(Data.Channels.MessagingKind.Sms))
+        {
+            channels.Add(SubscriptionChannel.Sms);
+        }
+
+        if (kinds.Contains(Data.Channels.MessagingKind.WhatsApp))
+        {
+            channels.Add(SubscriptionChannel.WhatsApp);
+        }
+
+        // When anything shown last changed (stable between changes, so the static copy is published only when it changes).
+        var changes = components.Select(c => c.StatusChangedAt).Concat(components.Select(c => c.UpdatedAt)).Concat(notices.Select(n => n.UpdatedAt))
+            .Concat(updates.Values.SelectMany(u => u).Select(u => u.PostedAt)).ToList();
+        var updatedAt = changes.Count > 0 ? changes.Max() : now;
         return new PublicStatusResponse(
             Worst(components.Select(c => c.Status)), updatedAt, groups,
             [.. notices.Where(n => !n.IsOver && n.State != StatusIncidentState.Scheduled).Select(Of)],
             [.. notices.Where(n => n.State == StatusIncidentState.Scheduled).OrderBy(n => n.ScheduledStart).Select(Of)],
             [.. notices.Where(n => n.IsOver).OrderByDescending(n => n.ResolvedAt).Select(Of)],
-            page.Host, first, today, zone.Id);
+            page.Host, first, today, zone.Id, channels);
     }
 
     /// <summary>
@@ -411,16 +446,7 @@ internal static class StatusPageCore
     }
 
     /// <summary>The names of the states in English and Arabic, for the feed and automatic updates.</summary>
-    public static LocalizedText StateName(StatusIncidentState state) => state switch
-    {
-        StatusIncidentState.Investigating => new("Investigating", "قيد التحقق"),
-        StatusIncidentState.Identified => new("Identified", "تم تحديد السبب"),
-        StatusIncidentState.Monitoring => new("Monitoring", "قيد المتابعة"),
-        StatusIncidentState.Resolved => new("Resolved", "تم الحل"),
-        StatusIncidentState.Scheduled => new("Scheduled", "مجدولة"),
-        StatusIncidentState.InProgress => new("In progress", "جارية"),
-        _ => new("Completed", "مكتملة"),
-    };
+    public static LocalizedText StateName(StatusIncidentState state) => StatusTexts.StateName(state);
 }
 
 /// <summary>
@@ -459,9 +485,11 @@ internal sealed class StatusPageCache(TimeProvider time)
 /// <param name="HistoryFrom">The first day of the history (the tenant's time zone).</param>
 /// <param name="HistoryTo">Today (the tenant's time zone).</param>
 /// <param name="TimeZone">The tenant's time zone.</param>
+/// <param name="SubscriptionChannels">Task N4: how visitors may subscribe.</param>
 internal sealed record PublicStatusResponse(
     ComponentStatus Overall, DateTimeOffset UpdatedAt, IReadOnlyList<PublicComponentGroup> Groups, IReadOnlyList<PublicStatusIncident> Active,
-    IReadOnlyList<PublicStatusIncident> Upcoming, IReadOnlyList<PublicStatusIncident> History, string? Host, DateOnly HistoryFrom, DateOnly HistoryTo, string TimeZone);
+    IReadOnlyList<PublicStatusIncident> Upcoming, IReadOnlyList<PublicStatusIncident> History, string? Host, DateOnly HistoryFrom, DateOnly HistoryTo, string TimeZone,
+    IReadOnlyList<SubscriptionChannel> SubscriptionChannels);
 
 /// <summary>Components under one group (none: ungrouped).</summary>
 internal sealed record PublicComponentGroup(LocalizedTextDto? Name, IReadOnlyList<PublicComponent> Components);

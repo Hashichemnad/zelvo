@@ -15,6 +15,7 @@ Every address a tenant administrator gives Zelvo goes through `OutboundAddressPo
 | Mailboxes and mail providers (E2), messaging providers and SMS gateways (E3) | `Channels:Network:AllowedPrivateNetworks`, `Channels:Network:AllowInsecureHttp`; Teams answers only to `Channels:TeamsServiceHosts` | No |
 | Payment gateways (E8) | `Payments:AllowedPrivateNetworks`, `Payments:AllowInsecureHttp` | No |
 | Connectors: directories, CRMs, REST (E7) | `Connectors:Network:AllowedPrivateNetworks`, `Connectors:Network:AllowInsecureHttp`; LDAP hosts checked before connecting; REST calls kept on the base address's host and path | No |
+| The status page's static copy (N4), published by the API to an S3-compatible bucket or by HTTPS `PUT` | `StatusPage:AllowedPrivateNetworks`, `StatusPage:AllowInsecureHttp`; the target is the operator's `StatusPage:Snapshot`; no redirects | No |
 | Server-side scripts' `zelvo.http` (X1), made by the API | Only the hosts approved for the running script version, then `Scripts:Network:AllowedPrivateNetworks`, `Scripts:Network:AllowInsecureHttp`; no redirects | No |
 
 Development Compose allows plain HTTP and the private ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` for its local test services (mocks, GreenMail); installations leave both off and list only their own internal networks.

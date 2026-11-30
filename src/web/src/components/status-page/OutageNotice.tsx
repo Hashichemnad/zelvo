@@ -79,7 +79,11 @@ export function OutageNotice({ outages: initial, csrfToken, signInHref, category
                 {busy === o.id ? t("joining") : t("affected")}
               </button>
             ) : !csrfToken && signInHref && o.kind === "Incident" ? (
-              <p className="text-sm"><a href={signInHref} className="font-semibold text-brand underline">{t("signInToJoin")}</a></p>
+              <p className="flex flex-wrap gap-4 text-sm">
+                <a href={signInHref} className="font-semibold text-brand underline">{t("signInToJoin")}</a>
+                {/* Task N4 (decision 9): visitors are offered a subscription instead. */}
+                <Link href="/status#subscribe" className="font-semibold text-brand underline">{t("subscribe")}</Link>
+              </p>
             ) : null}
           </li>
         ))}

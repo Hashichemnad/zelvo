@@ -99,8 +99,75 @@ internal sealed partial class StatusPageJobs(IServiceScopeFactory scopes, IConfi
         }
     }
 
-    /// <summary>Task N4 adds subscriptions' messages and the static copy here.</summary>
-    private static Task AfterAsync(IServiceProvider services, DateTimeOffset now, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>
+    /// Task N4: subscriptions not confirmed within 7 days, and confirmed ones older than the
+    /// tenant's retention period for unused accounts (Settings → Privacy, when set), are removed;
+    /// then the static copy is published when it changed or every few minutes.
+    /// </summary>
+    private static async Task AfterAsync(IServiceProvider services, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var db = services.GetRequiredService<ZelvoDbContext>();
+        var pendingBefore = now - StatusSubscriptions.PendingLifetime;
+        await db.StatusSubscribers.Where(s => s.State == SubscriberState.Pending && s.CreatedAt < pendingBefore).ExecuteDeleteAsync(cancellationToken);
+        var retention = await services.GetRequiredService<TenantSettingsStore>().GetAsync(Privacy.PrivacySettings.Retention, cancellationToken);
+        if (retention.InactiveAccountDays is { } days)
+        {
+            var before = now.AddDays(-days);
+            await db.StatusSubscribers.Where(s => s.State == SubscriberState.Active && s.ConfirmedAt < before).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        await PublishSnapshotAsync(services, now, cancellationToken);
+    }
+
+    /// <summary>Task N4 (decision 5): publishes the static copy when it changed, and every few minutes; the outcome is kept in <c>status_snapshots</c>.</summary>
+    internal static async Task PublishSnapshotAsync(IServiceProvider services, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var target = services.GetRequiredService<IStatusSnapshotTarget>();
+        if (target is NoSnapshotTarget)
+        {
+            return;
+        }
+
+        var db = services.GetRequiredService<ZelvoDbContext>();
+        var tenant = services.GetRequiredService<ITenantContext>();
+        var settings = services.GetRequiredService<TenantSettingsStore>();
+        var options = services.GetRequiredService<StatusSnapshotOptions>();
+        var page = await settings.GetAsync(StatusPageSettings.Page, cancellationToken);
+        var summary = await StatusPageCore.SummaryAsync(db, page, now, cancellationToken);
+        var organisation = await db.Tenants.AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => t.Name).SingleAsync(cancellationToken);
+        var language = await settings.GetAsync(LocalizationSettings.DefaultLanguage, cancellationToken);
+        var webUrl = services.GetRequiredService<Zelvo.Notifications.NotificationOptions>().WebUrl;
+        var files = StatusSnapshotBuilder.Build(summary, organisation, language, StatusPagePublicEndpoints.PageUrl(page.Host, webUrl, language), options.SubscribeUrl);
+        var hash = StatusSnapshotBuilder.Hash(files);
+        var snapshot = await db.StatusSnapshots.SingleOrDefaultAsync(s => s.TenantId == tenant.TenantId, cancellationToken);
+        if (snapshot is null)
+        {
+            snapshot = new StatusSnapshot { TenantId = tenant.TenantId!.Value };
+            db.StatusSnapshots.Add(snapshot);
+        }
+
+        if (snapshot.ContentHash == hash && snapshot.Error is null && snapshot.PublishedAt is { } last && now - last < options.RepublishEvery)
+        {
+            return;
+        }
+
+        snapshot.AttemptedAt = now;
+        try
+        {
+            await target.PublishAsync(tenant.Slug!, files, cancellationToken);
+            snapshot.PublishedAt = now;
+            snapshot.ContentHash = hash;
+            snapshot.Error = null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or Zelvo.Integrations.OutboundRequestBlockedException
+            or Amazon.Runtime.AmazonServiceException or Amazon.Runtime.AmazonClientException or IOException)
+        {
+            var error = $"{exception.GetType().Name}: {exception.Message}";
+            snapshot.Error = error.Length <= StatusSnapshot.ErrorMaxLength ? error : error[..StatusSnapshot.ErrorMaxLength];
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
 
     /// <summary>Planned maintenance starts at its start and is completed at its end, each with an update in both languages.</summary>
     private static async Task<(int Started, int Completed)> MaintenanceAsync(ZelvoDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
@@ -162,11 +229,19 @@ internal static class StatusPageSetup
     public static IServiceCollection AddZelvoStatusPage(this IServiceCollection services)
     {
         services.AddSingleton<StatusPageCache>();
+        // Task N4 (decision 5): the static copy's target, set by the operator.
+        services.AddSingleton(sp => StatusSnapshotOptions.Read(sp.GetRequiredService<IConfiguration>()));
+        services.AddSingleton<IStatusSnapshotTarget>(sp => sp.GetRequiredService<StatusSnapshotOptions>() switch
+        {
+            { Target: SnapshotTargetKind.Http } o => new HttpSnapshotTarget(o),
+            { Target: SnapshotTargetKind.S3 } o => new S3SnapshotTarget(o),
+            _ => new NoSnapshotTarget(),
+        });
         services.AddSingleton<StatusPageJobs>();
         services.AddHostedService(sp => sp.GetRequiredService<StatusPageJobs>());
         return services;
     }
 
     public static RouteGroupBuilder MapZelvoStatusPageEndpoints(this RouteGroupBuilder group) =>
-        group.MapStatusPageEndpoints().MapStatusPagePublicEndpoints();
+        group.MapStatusPageEndpoints().MapStatusPagePublicEndpoints().MapStatusSubscriptionEndpoints();
 }

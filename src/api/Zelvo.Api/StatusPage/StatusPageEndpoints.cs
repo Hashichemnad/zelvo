@@ -573,7 +573,10 @@ internal static class StatusPageEndpoints
             CreatedById = user.Account?.Id,
         };
         db.StatusIncidents.Add(incident);
-        db.StatusIncidentUpdates.Add(new StatusIncidentUpdate { StatusIncidentId = incident.Id, State = state, Body = body!, PostedById = user.Account?.Id, PostedAt = now });
+        var first = new StatusIncidentUpdate { StatusIncidentId = incident.Id, State = state, Body = body!, PostedById = user.Account?.Id, PostedAt = now };
+        db.StatusIncidentUpdates.Add(first);
+        // Task N4: subscribers get it.
+        await StatusSubscriptions.QueueAsync(db, incident, first, now, cancellationToken);
         await StatusPageCore.FollowNoticesAsync(db, components, user.Account?.Id, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         cache.Forget(tenant.TenantId!.Value);
@@ -715,10 +718,13 @@ internal static class StatusPageEndpoints
         }
 
         incident.UpdatedAt = now;
-        db.StatusIncidentUpdates.Add(new StatusIncidentUpdate
+        var update = new StatusIncidentUpdate
         {
             StatusIncidentId = incident.Id, State = state, Body = body, PostedById = byId, MajorIncidentUpdateId = majorUpdateId, PostedAt = now,
-        });
+        };
+        db.StatusIncidentUpdates.Add(update);
+        // Task N4: subscribers get it.
+        await StatusSubscriptions.QueueAsync(db, incident, update, now, cancellationToken).ConfigureAwait(false);
         await StatusPageCore.FollowNoticesAsync(db, StatusPageCore.Ids(incident.ComponentIds), byId, now, cancellationToken);
     }
 

@@ -34,11 +34,13 @@ export default async function StatusPageAdminPage({ params, searchParams }: Page
   }
   const token = session.data.accessToken;
   const ticketId = (await searchParams).ticket;
-  const [components, notices, format, major] = await Promise.all([
+  const [components, notices, format, major, subscribers] = await Promise.all([
     getJsonAs<StatusComponent[]>("/api/v1/status-page/components", token, tenant),
     getJsonAs<StatusIncident[]>("/api/v1/status-incidents", token, tenant),
     getDisplayFormat(),
     typeof ticketId === "string" && isId(ticketId) ? getJsonAs<Incident>(`/api/v1/incidents/${ticketId}`, token, tenant) : Promise.resolve(null),
+    // Task N4: how many people subscribe, never their addresses.
+    getJsonAs<{ channels: { channel: "Email" | "Sms" | "WhatsApp"; active: number; pending: number }[] }>("/api/v1/status-page/subscribers", token, tenant),
   ]);
   return (
     <section aria-labelledby="status-admin-heading" className="space-y-6">
@@ -48,6 +50,16 @@ export default async function StatusPageAdminPage({ params, searchParams }: Page
         <Link href="/status" className="font-semibold text-brand underline">{t("viewPublic")}</Link>
         <Link href="/settings/status-page" className="font-semibold text-brand underline">{t("settingsLink")}</Link>
       </p>
+      {subscribers && (
+        <section aria-labelledby="subscribers-heading" className="space-y-2">
+          <h2 id="subscribers-heading" className="text-xl font-bold">{t("subscribersHeading")}</h2>
+          <ul className="flex flex-wrap gap-4" data-testid="status-subscribers">
+            {subscribers.channels.map((c) => (
+              <li key={c.channel} className="rounded-md border border-line px-3 py-2">{t("subscribers", { channel: t(`channels.${c.channel}`), active: c.active, pending: c.pending })}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!components || !notices ? <p role="alert">{t("unavailable")}</p> : (
         <StatusPageAdmin components={components} notices={notices} csrfToken={session.data.csrfToken} display={{ locale, ...format }}
           ticket={major?.isMajor ? { id: major.id, number: major.number } : null} />

@@ -11150,7 +11150,7 @@ namespace Zelvo.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_consent_records_action", "action IN ('NoticeAccepted', 'Granted', 'Withdrawn')");
 
-                            t.HasCheckConstraint("ck_consent_records_channel", "channel IN ('Web', 'Chat', 'Anonymous', 'Staff', 'Api')");
+                            t.HasCheckConstraint("ck_consent_records_channel", "channel IN ('Web', 'Chat', 'Anonymous', 'Staff', 'Api', 'StatusSubscription')");
 
                             t.HasCheckConstraint("ck_consent_records_what", "(action = 'NoticeAccepted' AND notice_id IS NOT NULL) OR (action <> 'NoticeAccepted' AND purpose_id IS NOT NULL)");
 
@@ -13652,6 +13652,95 @@ namespace Zelvo.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<long?>("ChannelMessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("channel_message_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubscriberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscriber_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Token")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token");
+
+                    b.Property<Guid?>("UpdateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("update_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_status_deliveries");
+
+                    b.HasIndex("UpdateId")
+                        .HasDatabaseName("ix_status_deliveries_update_id");
+
+                    b.HasIndex("SubscriberId", "UpdateId")
+                        .HasDatabaseName("ix_status_deliveries_subscriber_id_update_id");
+
+                    b.HasIndex("TenantId", "Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_status_deliveries_tenant_id_status_next_attempt_at");
+
+                    b.ToTable("status_deliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_status_deliveries_kind", "kind IN ('Confirmation', 'Update')");
+
+                            t.HasCheckConstraint("ck_status_deliveries_status", "status IN ('Pending', 'Sent', 'Failed', 'Skipped')");
+                        });
+                });
+
             modelBuilder.Entity("Zelvo.Data.StatusPage.StatusIncident", b =>
                 {
                     b.Property<Guid>("Id")
@@ -13833,6 +13922,143 @@ namespace Zelvo.Data.Migrations
                             t.HasCheckConstraint("ck_status_incident_updates_body", "coalesce(length(btrim(body_en)), 0) + coalesce(length(btrim(body_ar)), 0) > 0");
 
                             t.HasCheckConstraint("ck_status_incident_updates_state", "state IN ('Investigating', 'Identified', 'Monitoring', 'Resolved', 'Scheduled', 'InProgress', 'Completed')");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusSnapshot", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("AttemptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attempted_at");
+
+                    b.Property<string>("ContentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_status_snapshots");
+
+                    b.ToTable("status_snapshots", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusSubscriber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("channel");
+
+                    b.Property<string>("ComponentIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("component_ids");
+
+                    b.Property<int>("ConfirmationAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("confirmation_attempts");
+
+                    b.Property<DateTimeOffset?>("ConfirmationExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmation_expires_at");
+
+                    b.Property<string>("ConfirmationHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("confirmation_hash");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<DateTimeOffset?>("LastSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_sent_at");
+
+                    b.Property<Guid?>("PrivacyNoticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("privacy_notice_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("UnsubscribeToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("unsubscribe_token");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_status_subscribers");
+
+                    b.HasIndex("ConfirmationHash")
+                        .HasDatabaseName("ix_status_subscribers_confirmation_hash");
+
+                    b.HasIndex("UnsubscribeToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_status_subscribers_unsubscribe_token");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_status_subscribers_user_id");
+
+                    b.HasIndex("TenantId", "Channel", "Address")
+                        .IsUnique()
+                        .HasDatabaseName("ix_status_subscribers_tenant_id_channel_address");
+
+                    b.ToTable("status_subscribers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_status_subscribers_channel", "channel IN ('Email', 'Sms', 'WhatsApp')");
+
+                            t.HasCheckConstraint("ck_status_subscribers_components", "jsonb_typeof(component_ids) = 'array'");
+
+                            t.HasCheckConstraint("ck_status_subscribers_language", "language IN ('en', 'ar')");
+
+                            t.HasCheckConstraint("ck_status_subscribers_state", "state IN ('Pending', 'Active')");
                         });
                 });
 
@@ -19057,6 +19283,29 @@ namespace Zelvo.Data.Migrations
                         .HasConstraintName("fk_status_components_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusDelivery", b =>
+                {
+                    b.HasOne("Zelvo.Data.StatusPage.StatusSubscriber", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_status_deliveries_status_subscribers_subscriber_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_status_deliveries_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.StatusPage.StatusIncidentUpdate", null)
+                        .WithMany()
+                        .HasForeignKey("UpdateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_status_deliveries_status_incident_updates_update_id");
+                });
+
             modelBuilder.Entity("Zelvo.Data.StatusPage.StatusIncident", b =>
                 {
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
@@ -19106,6 +19355,32 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_status_incident_updates_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusSnapshot", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_status_snapshots_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.StatusPage.StatusSubscriber", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_status_subscribers_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_status_subscribers_users_user_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Tickets.Incident", b =>

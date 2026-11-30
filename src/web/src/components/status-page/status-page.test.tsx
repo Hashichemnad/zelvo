@@ -6,6 +6,7 @@ import type { DateDisplayOptions } from "@/lib/format";
 import { daysBetween, type PortalOutage, type PublicStatus } from "@/lib/status-page";
 import { OutageNotice } from "./OutageNotice";
 import { PublicStatusPage } from "./PublicStatusPage";
+import { StatusSubscribeForm, StatusSubscriptionAction } from "./StatusSubscriptions";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -44,6 +45,7 @@ const status: PublicStatus = {
   historyFrom: "2026-09-02",
   historyTo: "2026-11-30",
   timeZone: "Asia/Dubai",
+  subscriptionChannels: ["Email"],
 };
 
 describe("public status page", () => {
@@ -97,5 +99,46 @@ describe("outage notice", () => {
     );
     await waitFor(() => expect(screen.queryByTestId("outage-notice")).not.toBeInTheDocument());
     expect(fetch.mock.calls.at(-1)![0]).toContain("categoryId=cat-1");
+  });
+});
+
+describe("status page subscriptions (task N4)", () => {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+  it("subscribes by email and asks to open the link", async () => {
+    const fetch = vi.fn().mockResolvedValue(json({ subscriptionId: "s1", channel: "Email", confirmWith: "link" }, 202));
+    vi.stubGlobal("fetch", fetch);
+    withIntl(<StatusSubscribeForm channels={["Email"]} components={[]} privacyNotice signedIn={false} csrfToken="" />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "me@example.test" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /privacy notice/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+    await waitFor(() => expect(screen.getByText("Check your email and open the link to confirm your subscription.")).toBeInTheDocument());
+    const body = JSON.parse(String(fetch.mock.calls[0]![1].body));
+    expect(body).toMatchObject({ channel: "Email", address: "me@example.test", language: "en", privacyNoticeAccepted: true });
+  });
+
+  it("confirms an SMS subscription with its code, in Arabic", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json({ subscriptionId: "s2", channel: "Sms", confirmWith: "code" }, 202))
+      .mockResolvedValueOnce(json({ channel: "Sms", state: "Active" }));
+    vi.stubGlobal("fetch", fetch);
+    withIntl(<StatusSubscribeForm channels={["Email", "Sms"]} components={[]} privacyNotice={false} signedIn csrfToken="csrf" />, "ar");
+    fireEvent.click(screen.getByRole("radio", { name: "رسالة نصية" }));
+    fireEvent.change(screen.getByLabelText("رقم الهاتف المتحرك"), { target: { value: "0501234567" } });
+    fireEvent.click(screen.getByRole("button", { name: "اشتراك" }));
+    const code = await screen.findByLabelText("الرمز");
+    fireEvent.change(code, { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد" }));
+    await waitFor(() => expect(screen.getByText("تم تأكيد اشتراككم، وستصلكم التحديثات.")).toBeInTheDocument());
+    expect(JSON.parse(String(fetch.mock.calls[1]![1].body))).toEqual({ subscriptionId: "s2", code: "123456" });
+  });
+
+  it("unsubscribes in one click from a message's link", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    withIntl(<StatusSubscriptionAction action="unsubscribe" token={"a".repeat(64)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
+    await waitFor(() => expect(screen.getByText("You are unsubscribed and will get no more updates.")).toBeInTheDocument());
+    expect(fetch.mock.calls[0]![0]).toBe("/bff/api/v1/public/status/subscriptions/unsubscribe");
   });
 });

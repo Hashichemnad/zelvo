@@ -3,6 +3,7 @@
 export type Bilingual = { en: string | null; ar: string | null };
 
 export type ComponentStatus = "Operational" | "Degraded" | "PartialOutage" | "MajorOutage" | "Maintenance";
+export type SubscriptionChannel = "Email" | "Sms" | "WhatsApp";
 export type StatusIncidentKind = "Incident" | "Maintenance";
 export type StatusIncidentState = "Investigating" | "Identified" | "Monitoring" | "Resolved" | "Scheduled" | "InProgress" | "Completed";
 
@@ -49,6 +50,8 @@ export interface PublicStatus {
   historyFrom: string;
   historyTo: string;
   timeZone: string;
+  /** Task N4: how visitors may subscribe. */
+  subscriptionChannels: SubscriptionChannel[];
 }
 
 export interface PortalOutage {

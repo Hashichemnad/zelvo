@@ -10015,7 +10015,8 @@
       "cannotJoin": "This problem can no longer be joined. Report an incident instead.",
       "failed": "That did not work. Try again.",
       "signInToJoin": "Sign in to say you are affected too",
-      "statusPage": "See the status page"
+      "statusPage": "See the status page",
+      "subscribe": "Get updates by email or SMS"
     },
     "admin": {
       "pageTitle": "Status page",
@@ -10057,7 +10058,14 @@
       "post": "Post to the status page",
       "noticesHeading": "Open incidents and maintenance",
       "noNotices": "Nothing is open.",
-      "startFromMajor": "Post this incident on the status page"
+      "startFromMajor": "Post this incident on the status page",
+      "subscribersHeading": "Subscribers",
+      "subscribers": "{channel}: {active} confirmed, {pending} waiting",
+      "channels": {
+        "Email": "Email",
+        "Sms": "SMS",
+        "WhatsApp": "WhatsApp"
+      }
     },
     "settings": {
       "intro": "The public status page shows each service's status in your branding and both languages, without signing in.",
@@ -10082,6 +10090,43 @@
       "addLabel": "Add a service",
       "choose": "Choose a business service or application",
       "add": "Add"
+    },
+    "subscribe": {
+      "heading": "Get updates",
+      "intro": "Get a message when an incident or planned maintenance affects these services. You can unsubscribe from any message.",
+      "channel": "How",
+      "channels": {
+        "Email": "Email",
+        "Sms": "SMS",
+        "WhatsApp": "WhatsApp"
+      },
+      "email": "Email address",
+      "phone": "Mobile number",
+      "ownEmail": "Leave it empty to use your account's email address.",
+      "services": "Services",
+      "servicesHint": "Choose none to get updates about every service.",
+      "privacy": "I have read and accept the <link>privacy notice</link>.",
+      "subscribe": "Subscribe",
+      "checkEmail": "Check your email and open the link to confirm your subscription.",
+      "codeSent": "We sent you a code. Enter it to confirm your subscription.",
+      "code": "Code",
+      "confirm": "Confirm",
+      "confirmed": "Your subscription is confirmed. You will get updates.",
+      "unsubscribed": "You are unsubscribed and will get no more updates.",
+      "rateLimited": "Too many tries. Please try again later.",
+      "channelUnavailable": "Updates by this channel are not offered.",
+      "privacyRequired": "Please accept the privacy notice first.",
+      "invalid": "Please check the address and try again.",
+      "wrongCode": "The code is wrong or no longer works.",
+      "failed": "That did not work. Please try again.",
+      "linkFailed": "The link is wrong or no longer works. Subscribe again on the status page.",
+      "confirmTitle": "Confirm your subscription",
+      "confirmIntro": "Confirm that you want status updates.",
+      "confirmButton": "Confirm subscription",
+      "unsubscribeTitle": "Unsubscribe",
+      "unsubscribeIntro": "You will get no more status updates.",
+      "unsubscribeButton": "Unsubscribe",
+      "back": "Back to the status page"
     }
   }
 }

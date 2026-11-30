@@ -2,7 +2,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PublicStatusPage } from "@/components/status-page/PublicStatusPage";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getBranding, getJsonAs } from "@/lib/api";
+import { getBranding, getJsonAs, getPublishedPrivacyNotice } from "@/lib/api";
+import { StatusSubscribeForm } from "@/components/status-page/StatusSubscriptions";
 import { getDisplayFormat } from "@/lib/display";
 import type { PublicStatus } from "@/lib/status-page";
 import { optionalSession } from "@/lib/voice-pages";
@@ -26,11 +27,12 @@ export default async function StatusPage({ params, searchParams }: PageProps<"/[
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant } = await optionalSession();
-  const [t, format, status, branding] = await Promise.all([
+  const [t, format, status, branding, notice] = await Promise.all([
     getTranslations({ locale, namespace: "statusPage" }),
     getDisplayFormat(),
     getJsonAs<PublicStatus>("/api/v1/public/status", session?.data.accessToken ?? "", tenant),
     getBranding(tenant),
+    getPublishedPrivacyNotice(tenant),
   ]);
   const asked = (await searchParams).calendar;
   const calendar = asked === "hijri" ? "islamic-umalqura" : asked === "gregorian" ? "gregory" : format.calendar;
@@ -49,6 +51,9 @@ export default async function StatusPage({ params, searchParams }: PageProps<"/[
             <a href="/status.json" className="font-semibold text-brand underline">{t("json")}</a>
           </nav>
           <PublicStatusPage status={status} locale={locale as Locale} display={display} />
+          {/* Task N4: subscriptions by email, SMS or WhatsApp. */}
+          <StatusSubscribeForm channels={status.subscriptionChannels} components={status.groups.flatMap((g) => g.components)} privacyNotice={!!notice}
+            signedIn={!!session} csrfToken={session?.data.csrfToken ?? ""} />
         </>
       )}
     </div>

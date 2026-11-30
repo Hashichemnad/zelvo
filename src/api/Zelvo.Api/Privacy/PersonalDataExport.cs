@@ -50,6 +50,12 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
         var requests = await db.DataSubjectRequests.AsNoTracking().Where(r => r.SubjectId == personId).OrderBy(r => r.ReceivedAt).ToListAsync(cancellationToken);
         // Task J2: the devices that receive web push (names and dates; push addresses and keys are the browser's, not shown).
         var pushDevices = await db.PushSubscriptions.AsNoTracking().Where(s => s.UserId == personId).OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken);
+        // Task N4: the person's status page subscriptions, by account, email or phone.
+        var personEmail = person.Email?.ToLowerInvariant();
+        var statusSubscriptions = await db.StatusSubscribers.AsNoTracking()
+            .Where(s => s.UserId == personId || (s.Channel == Data.StatusPage.SubscriptionChannel.Email && s.Address == personEmail)
+                || (s.Channel != Data.StatusPage.SubscriptionChannel.Email && s.Address == person.Phone))
+            .OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken);
         // Task K4: the person's daily wellbeing figures and alerts (while wellbeing is on, 90 days).
         var wellbeingDays = await db.WellbeingDays.AsNoTracking().Where(d => d.UserId == personId).OrderBy(d => d.Day).ToListAsync(cancellationToken);
         var wellbeingAlerts = await db.WellbeingAlerts.AsNoTracking().Where(a => a.UserId == personId).OrderBy(a => a.RaisedAt).ToListAsync(cancellationToken);
@@ -157,6 +163,17 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
                 ["deviceName"] = d.DeviceName,
                 ["addedAt"] = d.CreatedAt,
                 ["lastNotifiedAt"] = d.LastSuccessAt,
+            })]),
+            ["statusSubscriptions"] = new JsonArray([.. statusSubscriptions.Select(s => (JsonNode)new JsonObject
+            {
+                ["channel"] = s.Channel.ToString(),
+                ["address"] = s.Address,
+                ["language"] = s.Language,
+                ["state"] = s.State.ToString(),
+                ["componentIds"] = JsonNode.Parse(s.ComponentIds),
+                ["subscribedAt"] = s.CreatedAt,
+                ["confirmedAt"] = s.ConfirmedAt,
+                ["lastSentAt"] = s.LastSentAt,
             })]),
             ["surveyAnswers"] = new JsonArray([.. surveyAnswers.Select(a => (JsonNode)new JsonObject
             {
