@@ -1,4 +1,8 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { OutageNotice } from "@/components/status-page/OutageNotice";
+import type { PortalOutage, PublicStatus } from "@/lib/status-page";
 import { PortalSearch } from "@/components/portal/PortalSearch";
 import { TicketProgressList } from "@/components/portal/TicketProgress";
 import { PortalHappiness } from "@/components/voice/VoiceViews";
@@ -34,11 +38,19 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
   ]);
   const token = session?.data.accessToken ?? "";
   const q = typeof (await searchParams).q === "string" ? String((await searchParams).q).slice(0, 200) : "";
-  const [open, catalog, voice] = await Promise.all([
+  const [open, catalog, voice, outages, status] = await Promise.all([
     session ? getJsonAs<PortalTicketPage>("/api/v1/me/tickets?open=true&pageSize=4", token, tenant) : Promise.resolve(null),
     getJsonAs<CatalogBrowse>("/api/v1/catalog/published?topLevel=true", token, tenant),
     loadVoiceSettings(token, tenant),
+    // Task N3: active outages before a ticket is raised, and the status page's own host.
+    getJsonAs<PortalOutage[]>("/api/v1/portal/outages", token, tenant),
+    getJsonAs<Pick<PublicStatus, "host">>("/api/v1/public/status", "", tenant),
   ]);
+  // Decision 6: the status page's own host (for example status.example.ae) shows the status page at its root.
+  const host = (await headers()).get("host")?.toLowerCase().replace(/:\d+$/, "");
+  if (status?.host && host === status.host) {
+    redirect(`/${locale}/status`);
+  }
   const dateDisplay = { locale, ...display };
   // Its name differs from the header's "Sign in" link (WCAG 2.4.4: links with the same name go to the same place).
   const signIn = `/auth/login?${new URLSearchParams({ locale, returnTo: `/${locale}/my-tickets` })}`;
@@ -61,6 +73,8 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
         <p lang={other} dir={getDirection(other)} className="text-lg text-ink-muted">{tOther("heading")}</p>
         <PortalSearch initialQuery={q} display={dateDisplay} signedIn={!!session} />
       </section>
+
+      {outages && outages.length > 0 && <OutageNotice outages={outages} csrfToken={session?.data.csrfToken ?? null} signInHref={signIn} />}
 
       <section aria-labelledby="actions-heading" className="space-y-3">
         <h2 id="actions-heading" className="text-xl font-bold">{t("actions.heading")}</h2>

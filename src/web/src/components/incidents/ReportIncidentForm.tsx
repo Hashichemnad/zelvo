@@ -1,5 +1,7 @@
 "use client";
 
+import { OutageNotice } from "@/components/status-page/OutageNotice";
+import type { PortalOutage } from "@/lib/status-page";
 import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -33,13 +35,15 @@ export interface ReportIncidentFormProps {
   directory?: { categories: TreeNode[]; locations: TreeNode[]; groups: GroupSummary[] | null } | null;
   /** Task J1: photos and files the requester adds (camera on phones), uploaded once the incident exists. */
   attachments?: { maxSizeMb: number; allowedExtensions: string[] } | null;
+  /** Task N3: active outages shown before the incident is raised (requesters), narrowed by the chosen category; null while the status page is off or not licensed. */
+  outages?: PortalOutage[] | null;
 }
 
 /**
  * "Report an incident" for requesters (title and description; the portal, D2, reuses it) and
  * "Log an incident" for staff, who also choose the requester, channel, impact, urgency and assignee.
  */
-export function ReportIncidentForm({ csrfToken, settings, basePath, staff, followUpOf, directory, attachments }: ReportIncidentFormProps) {
+export function ReportIncidentForm({ csrfToken, settings, basePath, staff, followUpOf, directory, attachments, outages }: ReportIncidentFormProps) {
   const t = useTranslations("incidents.form");
   const tIncidents = useTranslations("incidents");
   const tCommon = useTranslations("common");
@@ -203,6 +207,7 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
   return (
     <form onSubmit={submit} className="max-w-2xl space-y-5" data-testid="report-incident" noValidate>
       {followUpOf && <p className="font-semibold">{t("followUpOf", { number: followUpOf.number })}</p>}
+      {!staff && outages && <OutageNotice outages={outages} csrfToken={csrfToken} categoryId={categoryId} />}
       <div className="space-y-1">
         <label htmlFor={`${id}-title`} className="block font-semibold">
           {t("title")}

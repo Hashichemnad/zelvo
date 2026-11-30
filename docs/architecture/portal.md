@@ -58,7 +58,7 @@ Existing tenants find their older requests after a rebuild in Settings → Searc
   - The person's open tickets with progress bars, or a sign-in invitation for visitors (and "Follow an anonymous message" when the tenant allows anonymous messages).
   - Popular services (the catalog's top-level services, first six).
   - Today in both calendars, links to the help centre and system status, and the portal happiness meter (C6).
-- **System status (`/status`).** The live service status of the starter welcome page moved here.
+- **System status (`/status`).** The live service status of the starter welcome page moved here. Task N3 (decision 6) moved it on to `/system-status` for administrators; `/status` is now the public status page (`docs/architecture/status-page.md`), and the home shows active outages before a ticket is raised.
 - **My tickets (`/my-tickets`).** Filters open/all and by record type, cards with a progress bar (role `progressbar` with a text value), step list, team and last change, pagination.
 - **Header.** The product name links home. "My tickets" replaces My incidents and My requests; those pages remain and open from each card. "Contact us" stays.
 - **Layout.** Every layout is a responsive grid with logical properties, and works in Arabic right to left.

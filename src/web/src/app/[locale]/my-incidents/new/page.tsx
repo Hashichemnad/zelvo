@@ -5,6 +5,7 @@ import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { isId } from "@/lib/incident-pages";
 import type { AttachmentSettings, Incident, IncidentSettings } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import type { PortalOutage } from "@/lib/status-page";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-incidents/new">) {
   const { locale } = await params;
@@ -19,7 +20,7 @@ export default async function ReportIncidentPage({ params, searchParams }: PageP
   const { session, tenant } = await requireSignedIn(locale, `/${locale}/my-incidents/new`);
   const t = await getTranslations({ locale, namespace: "incidents" });
   const followUpId = (await searchParams).followUpOf;
-  const [settings, followUp, choices, attachmentSettings] = await Promise.all([
+  const [settings, followUp, choices, attachmentSettings, outages] = await Promise.all([
     getJsonAs<IncidentSettings>("/api/v1/settings/incidents", session.data.accessToken, tenant),
     typeof followUpId === "string" && isId(followUpId)
       ? getJsonAs<Incident>(`/api/v1/incidents/${followUpId}`, session.data.accessToken, tenant)
@@ -28,6 +29,8 @@ export default async function ReportIncidentPage({ params, searchParams }: PageP
     loadDirectoryChoices(session.data.accessToken, tenant, []),
     // Task J1: photos and files with the report (camera on phones), within the tenant's limits.
     getJsonAs<AttachmentSettings>("/api/v1/settings/attachments", session.data.accessToken, tenant),
+    // Task N3: active outages before a ticket is raised (null without module 26).
+    getJsonAs<PortalOutage[]>("/api/v1/portal/outages", session.data.accessToken, tenant),
   ]);
 
   return (
@@ -42,6 +45,7 @@ export default async function ReportIncidentPage({ params, searchParams }: PageP
         basePath="/my-incidents"
         followUpOf={followUp?.state === "Closed" ? { id: followUp.id, number: followUp.number } : null}
         directory={{ categories: choices.categories, locations: choices.locations, groups: null }}
+        outages={outages}
         attachments={attachmentSettings ? { maxSizeMb: attachmentSettings.maxSizeMb, allowedExtensions: attachmentSettings.allowedExtensions } : null}
       />
     </section>

@@ -40,6 +40,7 @@ export async function SiteHeader() {
   const tImprovement = await getTranslations("improvement");
   const tChanges = await getTranslations("changes");
   const tEvents = await getTranslations("events");
+  const tStatusPage = await getTranslations("statusPage.admin");
   const tRecords = await getTranslations("records");
   const config = await getRequestAuthConfig();
   const locale = await getLocale();
@@ -209,6 +210,14 @@ export async function SiteHeader() {
                     </li>
                   )}
                   {/* Task K2: custom record types, for staff of any type. */}
+                  {/* Task N3: component statuses and notices of the public status page. */}
+                  {user.permissions.includes("statuspage.manage") && (
+                    <li>
+                      <Link href="/status-page" className="text-brand underline-offset-4 hover:underline" data-testid="nav-status-page">
+                        {tStatusPage("nav")}
+                      </Link>
+                    </li>
+                  )}
                   {hasRecordPermission(user.permissions) && (
                     <li>
                       <Link href="/records" className="text-brand underline-offset-4 hover:underline" data-testid="nav-records">

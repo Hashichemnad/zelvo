@@ -38,6 +38,9 @@ public static class LicensedModules
     /// <summary>Module 25: customer voice themes, the continual improvement register (task P2), surveys and experience targets (task P3).</summary>
     public const string ContinualImprovement = "m25-continual-improvement";
 
+    /// <summary>Module 26: the public status page and the portal's outage notice (task N3), subscriptions and the static copy (task N4).</summary>
+    public const string StatusPage = "m26-status-page";
+
     /// <summary>All Phase 1 modules.</summary>
     public static IReadOnlyList<string> Phase1 { get; } =
     [
@@ -48,8 +51,8 @@ public static class LicensedModules
     /// <summary>All Phase 2 modules (task M3).</summary>
     public static IReadOnlyList<string> Phase2 { get; } = [Problems, Changes, CmdbAssets, InstallableApp, WorkflowAutomation, Wellbeing];
 
-    /// <summary>The Phase 3 modules built so far (task N1: event management; tasks V1 and V2: module 23; tasks P2 and P3: module 25; task X1: module 28).</summary>
-    public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, VirtualAgent, ContinualImprovement, DeveloperExtensions];
+    /// <summary>The Phase 3 modules built so far (task N1: event management; tasks V1 and V2: module 23; tasks P2 and P3: module 25; task N3: module 26; task X1: module 28).</summary>
+    public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, VirtualAgent, ContinualImprovement, StatusPage, DeveloperExtensions];
 
     /// <summary>Every module a license can name: the development, demo and test licenses include all of them.</summary>
     public static IReadOnlyList<string> All { get; } = [.. Phase1, .. Phase2, .. Phase3];
