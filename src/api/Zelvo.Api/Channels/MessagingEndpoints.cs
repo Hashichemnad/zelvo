@@ -489,6 +489,7 @@ internal static partial class MessagingEndpoints
         channel.Settings = settings.Write();
         channel.NewSenders = request.NewSenders ?? channel.NewSenders;
         channel.Active = request.Active ?? channel.Active;
+        channel.VirtualAgent = request.VirtualAgent ?? channel.VirtualAgent;
         if (request.CategoryId is not null || request.GroupId is not null || creating)
         {
             channel.CategoryId = request.CategoryId == Guid.Empty ? null : request.CategoryId ?? channel.CategoryId;
@@ -541,7 +542,7 @@ internal static partial class MessagingEndpoints
             channel.CredentialCiphertext is not null, channel.CredentialSetAt, appSecretSet, webhookUrl.AbsoluteUri,
             channel.Provider == MessagingProvider.WhatsAppCloud ? token : null, settings.Gateway, settings.WhatsApp,
             channel.NewSenders, channel.CategoryId, channel.GroupId, channel.Active, channel.LastInboundAt, channel.LastError, channel.LastErrorAt,
-            channel.CreatedAt, channel.UpdatedAt);
+            channel.CreatedAt, channel.UpdatedAt, channel.VirtualAgent);
     }
 
     private static GenericSmsSettings? GatewayOf(MessagingChannel channel) => MessagingSettings.Read(channel.Settings).Gateway;
@@ -828,6 +829,12 @@ public sealed class MessagingChannelRequest
 
     /// <summary>Whether it takes and sends messages.</summary>
     public bool? Active { get; init; }
+
+    /// <summary>
+    /// Task V1 (decision 14): the virtual agent answers first, before a ticket is raised (off by
+    /// default). Needs the AI feature virtualAgent and module 23.
+    /// </summary>
+    public bool? VirtualAgent { get; init; }
 }
 
 /// <summary>A test of a channel.</summary>
@@ -870,7 +877,7 @@ internal sealed record MessagingChannelResponse(
     Guid Id, string Name, MessagingKind Kind, MessagingProvider Provider, string? AccountId, string? Sender, string? DirectoryId,
     bool CredentialSet, DateTimeOffset? CredentialSetAt, bool AppSecretSet, string WebhookUrl, string? VerifyToken,
     GenericSmsSettings? Gateway, WhatsAppSettings? WhatsApp, MessagingSenders NewSenders, Guid? CategoryId, Guid? GroupId, bool Active,
-    DateTimeOffset? LastInboundAt, string? LastError, DateTimeOffset? LastErrorAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+    DateTimeOffset? LastInboundAt, string? LastError, DateTimeOffset? LastErrorAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool VirtualAgent);
 
 /// <summary>What a test found.</summary>
 /// <param name="Ok">The provider accepted the account and credential.</param>

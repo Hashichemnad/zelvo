@@ -50,6 +50,7 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoImprovementSeeder>();
         services.AddDemoSeeder<DemoSurveysSeeder>();
         services.AddDemoSeeder<DemoScriptsSeeder>();
+        services.AddDemoSeeder<DemoVirtualAgentSeeder>();
         return services;
     }
 

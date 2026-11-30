@@ -201,7 +201,9 @@
     "alert.severity.Medium": "medium",
     "alert.severity.Low": "low",
     "alert.severity.Info": "information",
-    "push.title.alert.group-opened": "New alerts need attention"
+    "push.title.alert.group-opened": "New alerts need attention",
+    "assistant.handover": "I have passed our conversation to a member of our team, who will answer you here.",
+    "assistant.sources": "Sources:"
   },
   "templates": {
     "incident.received": {

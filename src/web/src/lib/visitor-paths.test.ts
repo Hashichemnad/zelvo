@@ -32,6 +32,16 @@ describe("visitor paths of the API proxy", () => {
     expect(isVisitorPath("POST", ["v1", "service-requests"])).toBe(false);
   });
 
+  it("lets visitors ask the virtual agent for a person and send and read their chat's files (tasks E5 and V1)", () => {
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "handover"])).toBe(true);
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "files"])).toBe(true);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "files", id])).toBe(true);
+    expect(isVisitorPath("DELETE", ["v1", "chat", "sessions", id, "files", id])).toBe(false);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "files", "x"])).toBe(false);
+    expect(isVisitorPath("GET", ["v1", "chat", "sessions", id, "agent", "files", id])).toBe(false);
+    expect(isVisitorPath("POST", ["v1", "chat", "sessions", id, "accept"])).toBe(false);
+  });
+
   it("refuses everything else", () => {
     expect(isVisitorPath("GET", ["v1", "knowledge", "articles"])).toBe(false);
     expect(isVisitorPath("GET", ["v1", "knowledge", "articles", id])).toBe(false);

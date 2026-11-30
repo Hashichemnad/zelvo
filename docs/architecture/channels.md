@@ -148,3 +148,7 @@ Seeder `e2-channels`: a support mailbox per sample organisation (IMAP, **turned 
 - Attachments in chats and in staff replies (files are attached to the incident as before).
 - Business hours on the widget beyond the agents' availability; a tenant's own sender domain checks (F1).
 - Not tried against real Microsoft 365 and Google Workspace tenants in this session (no access); the clients follow the providers' documented APIs and are tested against recorded requests.
+
+## Chat files and the virtual agent's summary (task V1)
+
+Visitors send files and camera photos in the chat (`POST /chat/sessions/{id}/files`, checked and scanned like every upload), which move to the ticket the chat becomes; at handover the agent sees a summary of what the virtual agent collected. See `virtual-agent.md`.

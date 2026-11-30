@@ -201,7 +201,9 @@
     "alert.severity.Medium": "متوسط",
     "alert.severity.Low": "منخفض",
     "alert.severity.Info": "معلوماتي",
-    "push.title.alert.group-opened": "تنبيهات جديدة تستدعي الاهتمام"
+    "push.title.alert.group-opened": "تنبيهات جديدة تستدعي الاهتمام",
+    "assistant.handover": "تمت إحالة محادثتنا إلى أحد أعضاء فريقنا، وسيتم الرد عليكم هنا.",
+    "assistant.sources": "المصادر:"
   },
   "templates": {
     "incident.received": {

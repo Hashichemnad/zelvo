@@ -280,6 +280,7 @@ export function ChannelForm({
   const [categoryId, setCategoryId] = useState(channel?.categoryId ?? "");
   const [groupId, setGroupId] = useState(channel?.groupId ?? "");
   const [active, setActive] = useState(channel?.active ?? true);
+  const [virtualAgent, setVirtualAgent] = useState(channel?.virtualAgent ?? false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
@@ -308,6 +309,7 @@ export function ChannelForm({
       categoryId: categoryId || "00000000-0000-0000-0000-000000000000",
       groupId: groupId || "00000000-0000-0000-0000-000000000000",
       active,
+      virtualAgent,
     };
     if (!channel) body.kind = kind;
     if (credential) body.credential = credential;
@@ -458,6 +460,14 @@ export function ChannelForm({
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         {t("fields.active")}
       </label>
+      {/* Task V1 (module 23): the virtual agent answers first; off by default so tickets keep coming in as before. */}
+      <div>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={virtualAgent} onChange={(e) => setVirtualAgent(e.target.checked)} aria-describedby={`${id}-va-hint`} />
+          {t("fields.virtualAgent")}
+        </label>
+        <p id={`${id}-va-hint`} className="text-sm text-ink-muted">{t("hints.virtualAgent")}</p>
+      </div>
 
       <div aria-live="polite">
         {errors.length > 0 && (

@@ -488,13 +488,34 @@ public enum ChatEndedBy
     System,
 }
 
+/// <summary>Where a conversation takes place (task V1).</summary>
+public enum ConversationChannel
+{
+    /// <summary>A chat widget: the portal, the installable web app or another website.</summary>
+    Web,
+
+    /// <summary>WhatsApp (task E3).</summary>
+    WhatsApp,
+
+    /// <summary>Text messages (task E3).</summary>
+    Sms,
+
+    /// <summary>A personal chat with the Teams app (task E3).</summary>
+    Teams,
+}
+
 /// <summary>
 /// One live chat (task E2). Visitors who are not signed in give their name and email first
 /// (product owner decision 2026-11-24) and prove the chat is theirs with a random token, of which
-/// only a hash is stored. The agent decides whether it becomes a ticket.
+/// only a hash is stored. The agent decides whether it becomes a ticket. Task V1: also a
+/// conversation with the virtual agent on WhatsApp, SMS or Teams (no widget; the person is the
+/// channel's contact), handed over to the ticket conversation.
 /// </summary>
 public sealed class ChatSession : ITenantOwned, IAuditedEntity
 {
+    /// <summary>Maximum length of <see cref="Collected"/> (JSON).</summary>
+    public const int CollectedMaxLength = 64 * 1024;
+
     /// <summary>Maximum length of <see cref="VisitorName"/>.</summary>
     public const int NameMaxLength = 200;
 
@@ -507,11 +528,20 @@ public sealed class ChatSession : ITenantOwned, IAuditedEntity
     /// <inheritdoc />
     public Guid TenantId { get; set; }
 
-    /// <summary>The widget it started from.</summary>
-    public Guid WidgetId { get; init; }
+    /// <summary>The widget it started from; none for WhatsApp, SMS and Teams conversations (task V1).</summary>
+    public Guid? WidgetId { get; init; }
 
-    /// <summary>The group whose queue it is in (changes when transferred).</summary>
-    public Guid GroupId { get; set; }
+    /// <summary>Task V1: web chat, WhatsApp, SMS or Teams.</summary>
+    public ConversationChannel Channel { get; init; }
+
+    /// <summary>Task V1: the WhatsApp, SMS or Teams channel.</summary>
+    public Guid? MessagingChannelId { get; init; }
+
+    /// <summary>Task V1: the person's number or Teams account on that channel.</summary>
+    public Guid? MessagingContactId { get; init; }
+
+    /// <summary>The group whose queue it is in (changes when transferred); the channel's group, if any, for messaging conversations.</summary>
+    public Guid? GroupId { get; set; }
 
     /// <summary>The signed-in visitor, or the requester account once a ticket is made.</summary>
     public Guid? VisitorUserId { get; set; }
@@ -527,8 +557,8 @@ public sealed class ChatSession : ITenantOwned, IAuditedEntity
     [SensitiveData]
     public string? VisitorTokenHash { get; init; }
 
-    /// <summary>The visitor's language (<c>en</c> or <c>ar</c>).</summary>
-    public required string Language { get; init; }
+    /// <summary>The visitor's language (<c>en</c> or <c>ar</c>); task V1: follows the language the person writes in.</summary>
+    public required string Language { get; set; }
 
     /// <summary>The website it started on (origin only), or null on the portal.</summary>
     public string? Origin { get; init; }
@@ -559,6 +589,20 @@ public sealed class ChatSession : ITenantOwned, IAuditedEntity
 
     /// <summary>When the visitor last wrote or looked (idle chats end on their own).</summary>
     public DateTimeOffset LastVisitorActivityAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// Task V1: what the virtual agent collected (JSON: services discussed, ticket numbers the person
+    /// mentioned, its summary; task V2: the request being filled in and the action being asked for),
+    /// given to the agent at handover. Audited by length only.
+    /// </summary>
+    [AuditLengthOnly]
+    public string? Collected { get; set; }
+
+    /// <summary>Task V1: a WhatsApp, SMS or Teams message waits for the virtual agent's answer since then.</summary>
+    public DateTimeOffset? AnswerDueAt { get; set; }
+
+    /// <summary>Task V1: an API instance is answering until then.</summary>
+    public DateTimeOffset? LeaseUntil { get; set; }
 
     /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>), so two agents cannot both accept it.</summary>
     public uint Version { get; init; }
@@ -611,11 +655,17 @@ public sealed class ChatMessage : ITenantOwned, IAuditedEntity
     [AuditLengthOnly]
     public required string Body { get; init; }
 
-    /// <summary>System messages: <c>accepted</c>, <c>transferred</c>, <c>ended</c>, <c>ticket</c>, <c>handover</c>.</summary>
+    /// <summary>System messages: <c>accepted</c>, <c>transferred</c>, <c>ended</c>, <c>ticket</c>, <c>handover</c>; task V1: <c>summary</c> (for staff only) and <c>file</c>.</summary>
     public string? Event { get; init; }
 
     /// <summary>Virtual agent answers: the knowledge articles it answered from.</summary>
     public Guid[]? Citations { get; init; }
+
+    /// <summary>Task V1: virtual agent answers: the services whose cards (and FAQs) it answered from.</summary>
+    public Guid[]? ServiceCitations { get; init; }
+
+    /// <summary>Task V1: a file the visitor sent (checked and scanned like other uploads).</summary>
+    public Guid? AttachmentId { get; init; }
 
     /// <summary>When it was written.</summary>
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;

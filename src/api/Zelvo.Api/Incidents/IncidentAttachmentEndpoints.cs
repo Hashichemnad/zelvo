@@ -22,7 +22,7 @@ namespace Zelvo.Api.Incidents;
 internal static class IncidentAttachmentEndpoints
 {
     // The tenant's limit is checked per file; this only stops oversized requests early.
-    private const long RequestLimit = (AttachmentPolicy.InstallationMaxSizeMb + 1) * 1024L * 1024L;
+    internal const long RequestLimit = (AttachmentPolicy.InstallationMaxSizeMb + 1) * 1024L * 1024L;
 
     public static RouteGroupBuilder MapIncidentAttachmentEndpoints(this RouteGroupBuilder incidents)
     {

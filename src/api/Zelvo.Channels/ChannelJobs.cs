@@ -522,6 +522,9 @@ public static class ChatEvents
 
     /// <summary>The virtual agent passed the chat to the group's queue (task E5).</summary>
     public const string Handover = "handover";
+
+    /// <summary>Task V1: what the virtual agent collected, for the agent who takes over (not shown to the visitor).</summary>
+    public const string Summary = "summary";
 }
 
 /// <summary>Worker job: removes old mailbox log entries and finished outgoing emails, every hour.</summary>

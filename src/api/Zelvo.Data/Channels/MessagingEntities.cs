@@ -123,6 +123,13 @@ public sealed class MessagingChannel : ITenantOwned, IAuditedEntity
     /// <summary>Whether messages are taken in and sent.</summary>
     public bool Active { get; set; } = true;
 
+    /// <summary>
+    /// Task V1 (module 23, decision 14 of the Phase 3 plan): the virtual agent answers first, before
+    /// a ticket is raised; off by default so the channel keeps raising tickets until an administrator
+    /// turns it on. Needs the AI feature <c>virtualAgent</c> and module 23 in the license.
+    /// </summary>
+    public bool VirtualAgent { get; set; }
+
     /// <summary>When the last message came in.</summary>
     public DateTimeOffset? LastInboundAt { get; set; }
 

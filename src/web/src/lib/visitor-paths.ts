@@ -78,9 +78,13 @@ export function isVisitorPath(method: string, path: string[]): boolean {
 
 /**
  * Live chat (task E2): the portal's widget, a widget's public details, starting a chat, leaving a
- * message and the visitor's own chat (the API checks its token).
+ * message and the visitor's own chat (the API checks its token), with its handover (E5) and files (V1).
  */
 function isChatVisitorPath(method: string, kind?: string, id?: string, sub?: string, subId?: string): boolean {
+  // Task V1: a file the visitor sent in their chat (the API checks the chat's token).
+  if (kind === "sessions" && id !== undefined && uuid.test(id) && sub === "files" && subId !== undefined) {
+    return method === "GET" && uuid.test(subId);
+  }
   if (subId !== undefined) {
     return false;
   }
@@ -94,7 +98,8 @@ function isChatVisitorPath(method: string, kind?: string, id?: string, sub?: str
     return (sub === "public" && method === "GET") || ((sub === "sessions" || sub === "offline-messages") && method === "POST");
   }
   if (kind === "sessions") {
-    return (sub === undefined && method === "GET") || ((sub === "messages" || sub === "end") && method === "POST");
+    // Task E5: asking the virtual agent for a person; task V1: sending a file.
+    return (sub === undefined && method === "GET") || ((sub === "messages" || sub === "end" || sub === "handover" || sub === "files") && method === "POST");
   }
   return false;
 }

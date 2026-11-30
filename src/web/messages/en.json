@@ -4299,7 +4299,16 @@
       "sources": "From:",
       "talkToPerson": "Talk to a person",
       "handoverOffline": "Nobody is available right now. You can leave this conversation as a message, and we will reply by email.",
-      "leaveConversation": "Leave it as a message"
+      "leaveConversation": "Leave it as a message",
+      "attach": "Attach a file",
+      "fileType": "This type of file is not accepted.",
+      "fileTooLarge": "The file is too large.",
+      "fileMismatch": "The file's content does not match its type.",
+      "fileNotReady": "The file is still being checked. Try again in a moment.",
+      "fileDownload": "File: {name}",
+      "fileChecking": "File: {name} (being checked)",
+      "fileRejected": "File: {name} (rejected: malware was found)",
+      "services": "Services:"
     },
     "agent": {
       "nav": "Chats",
@@ -4351,7 +4360,8 @@
         "chat-has-ticket": "This chat already has a ticket.",
         "requester-disabled": "The visitor's account is disabled.",
         "other": "That did not work. Please try again."
-      }
+      },
+      "summary": "What the virtual agent collected"
     },
     "mailboxes": {
       "title": "Mailboxes",
@@ -4625,7 +4635,8 @@
         "newSenders": "People without an account",
         "category": "Category of new tickets",
         "group": "Group of new tickets",
-        "active": "Take in and send messages"
+        "active": "Take in and send messages",
+        "virtualAgent": "The virtual agent answers first"
       },
       "hints": {
         "phoneNumberId": "From WhatsApp Manager → API setup (digits only).",
@@ -4633,7 +4644,8 @@
         "appSecret": "From the Meta app's basic settings; it signs the messages Meta sends to Zelvo.",
         "templates": "More than 24 hours after a person last wrote, WhatsApp only delivers templates Meta approved. Create a utility template with one variable, {{1}}, which receives the update's text, in English and Arabic, and enter its name here. Without one, such updates are not sent and are listed in the log.",
         "smsSender": "A number such as +97142345678, a Twilio messaging service (MG…) or a sender name registered with TDRA (up to 11 letters).",
-        "appId": "Register the app in your Entra directory as a single-tenant bot, then download the Teams app below and upload it in the Teams admin centre."
+        "appId": "Register the app in your Entra directory as a single-tenant bot, then download the Teams app below and upload it in the Teams admin centre.",
+        "virtualAgent": "Off by default. When on, the virtual agent answers from the knowledge base, service FAQs and the person's own tickets, and passes the conversation to your team as a ticket when it cannot help. Needs the AI feature Virtual agent."
       },
       "senders": {
         "Anyone": "Anyone may write in (a requester account is made)",
@@ -6777,6 +6789,7 @@
       "m21-wellbeing": "Agent wellbeing",
       "m25-continual-improvement": "Continual improvement and customer voice insights",
       "m22-event-management": "Event management",
+      "m23-virtual-agent": "Virtual agent on every channel",
       "m28-developer-extensions": "Developer extensions (scripts)"
     },
     "licensed": "licensed",
