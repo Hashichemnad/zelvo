@@ -152,7 +152,7 @@ const steps: Step[] = [
   {
     persona: "agent", tenant: gov, path: "/cmdb?q=srv-web-01",
     caption: { en: "CMDB: a server, what a fault of it affects and its relationship map", ar: "قاعدة بيانات إدارة التهيئة: خادم وما يتأثر بعطله وخريطة علاقاته" },
-    act: all(openHref(/\/cmdb\/[0-9a-f-]{36}$/), scrollTo("ci-impact")),
+    act: all(openHref(/\/cmdb\/[0-9a-f-]{36}$/), openTab("impact"), scrollTo("ci-impact")),
   },
   { persona: "admin", tenant: gov, path: "/cmdb/review", caption: { en: "Discovery and reconciliation: possible duplicates and doubtful matches wait for review", ar: "الاكتشاف والمطابقة: العناصر المكررة المحتملة والمطابقات غير المؤكدة بانتظار المراجعة" } },
   { persona: "agent", tenant: company, path: "/assets/licenses", caption: { en: "Asset management: software licences against what discovery found installed", ar: "إدارة الأصول: تراخيص البرمجيات مقارنة بالبرمجيات المثبّتة التي رصدها الاكتشاف" } },

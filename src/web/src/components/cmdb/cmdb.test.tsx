@@ -269,3 +269,41 @@ describe("TicketCiPanel", () => {
     expect(screen.queryByRole("button", { name: "بحث" })).toBeNull();
   });
 });
+
+describe("CiTable (task U2)", () => {
+  it("lists items on the data table with their class, status and links, without sort links (the API does not sort)", async () => {
+    const { CiTable } = await import("./CiTable");
+    const cls = classRef("Hardware", "Server", "خادم");
+    const summary = {
+      id: id(), number: "CI-000001", name: "srv-web-01", class: { ...cls, depth: 1 }, status: "Active" as const, ownerGroup: null, location: null,
+      updatedAt: "2026-11-29T08:00:00Z", missingSince: "2026-11-28T08:00:00Z",
+    };
+    withIntl(<CiTable items={[summary as never]} locale="en" />);
+    const table = screen.getByTestId("ci-table");
+    expect(within(table).getByRole("link", { name: "CI-000001" })).toHaveAttribute("href", `/cmdb/${summary.id}`);
+    for (const name of ["Number", "Name", "Class", "Status", "Owner group", "Location"]) expect(within(table).getByRole("columnheader", { name })).toBeInTheDocument();
+    expect(within(table).getByText("No longer reported")).toBeInTheDocument();
+    expect(screen.getByTestId("ci-row-CI-000001")).toBeInTheDocument();
+    expect(screen.queryByTestId(/^sort-/)).toBeNull();
+    expect(screen.getByTestId("column-choice")).toBeInTheDocument();
+  });
+});
+
+describe("CiRecordTabs (task U2)", () => {
+  it("opens on the details and keeps relationships, impact, the map, tickets, discovery and history in their own tabs", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ok({ code: "failed" }, 500)));
+    const { CiRecordTabs } = await import("./CiRecordTabs");
+    withIntl(
+      <CiRecordTabs itemId={id()} types={[runsOn as never]} classes={[]} canManage={false} csrfToken="csrf" digits="latn"
+        details={<p>The facts</p>} tickets={<p>The tickets</p>} ticketCount={2} discovery={<p>The sources</p>} history={<p>The history</p>} />,
+    );
+    for (const key of ["details", "relationships", "impact", "map", "tickets", "discovery", "history"]) expect(screen.getByTestId(`tab-${key}`)).toBeInTheDocument();
+    expect(screen.getByTestId("tab-tickets")).toHaveTextContent("2");
+    expect(screen.getByText("The facts")).toBeVisible();
+    expect(screen.getByText("The history")).not.toBeVisible();
+    fireEvent.click(screen.getByTestId("tab-history"));
+    expect(screen.getByText("The history")).toBeVisible();
+    fireEvent.click(screen.getByTestId("tab-map"));
+    expect(screen.getByTestId("ci-map")).toBeVisible();
+  });
+});

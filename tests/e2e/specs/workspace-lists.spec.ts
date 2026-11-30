@@ -42,8 +42,22 @@ async function choose(page: Page, theme: string | null, colourScheme: string | n
   expect(status).toBe(200);
 }
 
+/**
+ * The pages here make many API calls each (homes, record pages); as in the WCAG audit, visits are
+ * paced so the API's per-person limit (600 calls a minute) is never reached.
+ */
+const pageIntervalMs = Number(process.env.E2E_PAGE_INTERVAL_MS ?? 3000);
+const lastVisit = new WeakMap<Page, number>();
+
+async function visit(page: Page, url: string) {
+  const wait = (lastVisit.get(page) ?? 0) + pageIntervalMs - Date.now();
+  if (wait > 0) await page.waitForTimeout(wait);
+  lastVisit.set(page, Date.now());
+  await page.goto(url);
+}
+
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -60,7 +74,7 @@ async function shoot(page: Page, name: string) {
 
 /** The first incident of the staff list, newest first. */
 async function firstIncident(page: Page, language: string): Promise<string> {
-  await page.goto(`/${language}/incidents?open=true`);
+  await visit(page, `/${language}/incidents?open=true`);
   const href = await page.getByTestId("data-table").locator('tbody a[href*="/incidents/"]').first().getAttribute("href");
   return href!.split("/").pop()!;
 }
@@ -109,19 +123,19 @@ test.describe("workspace and lists (U2)", () => {
 
     await page.getByTestId("sort-number").click();
     await expect(page).toHaveURL(/state=New.*sort=number|sort=number.*state=New/);
-    await expect(page.locator('th[data-col="number"]')).toHaveAttribute("aria-sort", "ascending");
+    await expect(page.locator('thead th[data-col="number"]')).toHaveAttribute("aria-sort", "ascending");
     await page.getByTestId("sort-number").click();
-    await expect(page.locator('th[data-col="number"]')).toHaveAttribute("aria-sort", "descending");
+    await expect(page.locator('thead th[data-col="number"]')).toHaveAttribute("aria-sort", "descending");
 
     await page.getByTestId("column-choice").click();
     await page.getByTestId("column-requester").click();
     await page.keyboard.press("Escape");
-    await expect(page.locator('th[data-col="requester"]')).toBeHidden();
+    await expect(page.locator('thead th[data-col="requester"]')).toBeHidden();
     await page.reload();
-    await expect(page.locator('th[data-col="requester"]')).toBeHidden();
+    await expect(page.locator('thead th[data-col="requester"]')).toBeHidden();
     await page.getByTestId("column-choice").click();
     await page.getByRole("menuitem", { name: "Show every column" }).click();
-    await expect(page.locator('th[data-col="requester"]')).toBeVisible();
+    await expect(page.locator('thead th[data-col="requester"]')).toBeVisible();
   });
 
   test("record pages open a tab from the address and the workspace panes resize by keyboard", async ({ page, baseURL }) => {
@@ -155,28 +169,28 @@ test.describe("workspace and lists (U2)", () => {
         test.setTimeout(240_000);
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAs(page, "agent", baseURL!);
-        await page.goto("/en");
+        await visit(page, "/en");
         await choose(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
-          await page.goto(`/${language}`);
+          await visit(page, `/${language}`);
           await settle(page);
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           await expect(page.getByTestId("agent-home")).toBeVisible();
           await axe(page, `${theme} ${mode} ${language} agent home`);
           await shoot(page, `u2-agent-home-${theme}-${m}-${language}`);
 
-          await page.goto(`/${language}/incidents?open=true`);
+          await visit(page, `/${language}/incidents?open=true`);
           await settle(page);
           await axe(page, `${theme} ${mode} ${language} incident list`);
           await shoot(page, `u2-incidents-${theme}-${m}-${language}`);
 
           const id = await firstIncident(page, language);
-          await page.goto(`/${language}/incidents/${id}`);
+          await visit(page, `/${language}/incidents/${id}`);
           await settle(page);
           await axe(page, `${theme} ${mode} ${language} incident page`);
           await shoot(page, `u2-incident-${theme}-${m}-${language}`);
 
-          await page.goto(`/${language}/workspace/${id}`);
+          await visit(page, `/${language}/workspace/${id}`);
           await settle(page);
           await axe(page, `${theme} ${mode} ${language} workspace`);
           await shoot(page, `u2-workspace-${theme}-${m}-${language}`);
@@ -185,10 +199,10 @@ test.describe("workspace and lists (U2)", () => {
 
         await page.context().clearCookies();
         await signInAs(page, "lead", baseURL!);
-        await page.goto("/en");
+        await visit(page, "/en");
         await choose(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
-          await page.goto(`/${language}`);
+          await visit(page, `/${language}`);
           await settle(page);
           await expect(page.getByTestId("lead-home")).toBeVisible();
           await axe(page, `${theme} ${mode} ${language} team lead home`);

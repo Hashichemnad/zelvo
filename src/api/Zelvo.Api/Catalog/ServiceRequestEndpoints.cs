@@ -869,7 +869,7 @@ internal sealed class CreateServiceRequestRequest
 }
 
 /// <summary>Filters of the request list.</summary>
-internal sealed class ServiceRequestListQuery
+public sealed class ServiceRequestListQuery
 {
     /// <summary>Order of the list (task U2): <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading <c>-</c> for descending; newest first by default.</summary>
     [System.ComponentModel.DataAnnotations.RegularExpression(TicketSort.Pattern)]

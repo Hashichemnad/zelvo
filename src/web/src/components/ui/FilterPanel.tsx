@@ -57,11 +57,11 @@ export function FilterSelect({ label, name, value, children }: { label: ReactNod
 }
 
 /** A labelled text box in a filter panel. */
-export function FilterInput({ label, name, value, type = "search", placeholder }: { label: ReactNode; name: string; value: string | undefined; type?: string; placeholder?: string }) {
+export function FilterInput({ label, name, value, type = "search", placeholder, maxLength = 200 }: { label: ReactNode; name: string; value: string | undefined; type?: string; placeholder?: string; maxLength?: number }) {
   return (
     <label className="space-y-1 text-sm">
       <span className="block font-semibold text-ink">{label}</span>
-      <input type={type} name={name} defaultValue={value ?? ""} placeholder={placeholder} className={`${filterControlClass} w-48 max-w-full`} />
+      <input type={type} name={name} defaultValue={value ?? ""} placeholder={placeholder} maxLength={maxLength} dir="auto" className={`${filterControlClass} w-48 max-w-full`} />
     </label>
   );
 }

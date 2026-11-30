@@ -726,7 +726,7 @@ internal sealed class UpdateVoiceRequest
 }
 
 /// <summary>Filters of the list.</summary>
-internal sealed class VoiceListQuery
+public sealed class VoiceListQuery
 {
     /// <summary>Order of the list (task U2): <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading <c>-</c> for descending; newest first by default.</summary>
     [System.ComponentModel.DataAnnotations.RegularExpression(TicketSort.Pattern)]

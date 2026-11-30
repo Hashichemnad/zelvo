@@ -1,9 +1,10 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EventConsole } from "@/components/events/EventConsole";
-import { Pagination } from "@/components/incidents/IncidentTable";
+import { FilterPanel, FilterSelect, PageHeader, Pagination, buttonClass } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
+import { listHref } from "@/lib/list-query";
 import type { AlertGroupPage } from "@/lib/events";
 import { requireSignedIn } from "@/lib/signed-in";
 
@@ -15,7 +16,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/events">
   return { title: t("title") };
 }
 
-/** The event console (module 22, task N1; events.read): groups of related alerts and what the event rules did with them. */
+/**
+ * The event console (module 22, task N1; events.read): groups of related alerts and what the
+ * event rules did with them (task U2: on the list pattern, the state filter in the filter panel).
+ */
 export default async function EventsPage({ params, searchParams }: PageProps<"/[locale]/events">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -43,38 +47,32 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
     getDisplayFormat(),
   ]);
 
+  const listQuery: Record<string, string> = state === "open" ? {} : { state };
+  const mayManageWindows = permissions.some((p) => p === "events.manage" || p === "changes.manage");
+
   return (
-    <section aria-labelledby="events-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="events-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        <div className="flex flex-wrap gap-3">
-          {permissions.includes("events.manage") && (
-            <Link href="/settings/event-rules" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("rules")}</Link>
-          )}
-          {permissions.some((p) => p === "events.manage" || p === "changes.manage") && (
-            <Link href="/maintenance-windows" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("maintenance")}</Link>
-          )}
-        </div>
-      </div>
-      <p className="max-w-3xl">{t("intro")}</p>
-      <nav aria-label={t("filters")}>
-        <ul className="flex flex-wrap gap-2">
-          {filters.map((f) => (
-            <li key={f}>
-              <Link href={f === "open" ? "/events" : `/events?state=${f}`} aria-current={f === state ? "page" : undefined}
-                className="inline-block rounded-md border border-line px-3 py-1 font-semibold aria-[current=page]:bg-brand aria-[current=page]:text-surface">
-                {t(`filter.${f}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <section aria-labelledby="events-heading" className="space-y-(--space-gap)">
+      <PageHeader
+        title={<span id="events-heading">{t("title")}</span>}
+        description={t("intro")}
+        actions={(permissions.includes("events.manage") || mayManageWindows) && (
+          <>
+            {permissions.includes("events.manage") && <Link href="/settings/event-rules" className={buttonClass("secondary")}>{t("rules")}</Link>}
+            {mayManageWindows && <Link href="/maintenance-windows" className={buttonClass("secondary")}>{t("maintenance")}</Link>}
+          </>
+        )}
+      />
+      <FilterPanel label={t("filterLabel")} active={state === "open" ? 0 : 1} clearHref="/events">
+        <FilterSelect label={t("state")} name="state" value={state}>
+          {filters.map((f) => <option key={f} value={f}>{t(`filter.${f}`)}</option>)}
+        </FilterSelect>
+      </FilterPanel>
       {!groups ? (
         <p role="alert">{t("unavailable")}</p>
       ) : (
         <>
           <EventConsole key={query} initial={groups} query={query} csrfToken={session.data.csrfToken} display={{ locale, ...format }} openGroup={group} />
-          <Pagination page={groups.page} pageSize={groups.pageSize} totalCount={groups.totalCount} query={state === "open" ? {} : { state }} basePath="/events" />
+          <Pagination page={groups.page} pageSize={groups.pageSize} totalCount={groups.totalCount} href={(n) => listHref("/events", listQuery, { page: String(n) })} />
         </>
       )}
     </section>

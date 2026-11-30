@@ -57,5 +57,6 @@ public sealed class TicketSortApiTests(DatabaseFixture database) : IAsyncDisposa
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Get, "/api/v1/incidents?sort=requester")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Get, "/api/v1/problems?sort=-priority")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Get, "/api/v1/service-requests?sort=title;drop")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Get, "/api/v1/customer-voice?sort=state")).StatusCode);
     }
 }
