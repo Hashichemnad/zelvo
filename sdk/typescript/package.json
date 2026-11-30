@@ -38,7 +38,7 @@
     "@microsoft/kiota-serialization-text": "1.0.0-preview.113"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "typedoc": "0.28.20",
     "typescript": "5.9.3"
   }
