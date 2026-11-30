@@ -18,7 +18,9 @@ class Receiver(BaseHTTPRequestHandler):
         genuine = verify_webhook(SECRET, self.headers.get("webhook-id"), self.headers.get("webhook-timestamp"), self.headers.get("webhook-signature"), body)
         self.send_response(200 if genuine else 401)
         self.end_headers()
-        print(f"{self.headers.get('zelvo-event')}: {body.decode()}" if genuine else "Refused a delivery whose signature does not match.")
+        # Only the event's name and size, with line breaks removed: a sender must not be able to forge log lines.
+        event = (self.headers.get("zelvo-event") or "").replace("\r", "").replace("\n", "")
+        print(f"{event}: {len(body)} bytes" if genuine else "Refused a delivery whose signature does not match.")
 
 
 if __name__ == "__main__":

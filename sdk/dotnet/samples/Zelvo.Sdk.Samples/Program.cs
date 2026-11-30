@@ -91,6 +91,8 @@ static async Task ReceiveWebhooksAsync(int port)
         var genuine = ZelvoWebhooks.Verify(secret, h => context.Request.Headers[h], body);
         context.Response.StatusCode = genuine ? (int)HttpStatusCode.OK : (int)HttpStatusCode.Unauthorized;
         context.Response.Close();
-        Console.WriteLine(genuine ? $"{context.Request.Headers["Zelvo-Event"]}: {body}" : "Refused a delivery whose signature does not match.");
+        // Only the event's name and size, with line breaks removed: a sender must not be able to forge log lines.
+        var name = (context.Request.Headers["Zelvo-Event"] ?? "").Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
+        Console.WriteLine(genuine ? $"{name}: {body.Length} characters" : "Refused a delivery whose signature does not match.");
     }
 }

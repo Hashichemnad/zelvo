@@ -11,6 +11,8 @@ createServer((req, res) => {
   req.on("end", async () => {
     const genuine = await verifyWebhook(secret, webhookHeaders(req.headers), body);
     res.writeHead(genuine ? 200 : 401).end();
-    console.log(genuine ? `${req.headers["zelvo-event"]}: ${body}` : "Refused a delivery whose signature does not match.");
+    // Only the event's name and size, with line breaks removed: a sender must not be able to forge log lines.
+    const event = String(req.headers["zelvo-event"] ?? "").replace(/[\r\n]/g, "");
+    console.log(genuine ? `${event}: ${Buffer.byteLength(body)} bytes` : "Refused a delivery whose signature does not match.");
   });
 }).listen(port, () => console.log(`Waiting for webhooks on http://localhost:${port}/ (put HTTPS in front of it for a real installation).`));

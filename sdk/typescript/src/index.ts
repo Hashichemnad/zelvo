@@ -195,7 +195,8 @@ export function createZelvoClient(options: ZelvoClientOptions): ZelvoClient {
   // Kiota's handlers without its retry and redirect handlers: Zelvo's fetch retries, and never follows redirects.
   const http = new HttpClient(zelvoFetch, new ParametersNameDecodingHandler(), new UserAgentHandler(), new HeadersInspectionHandler());
   const adapter = new FetchRequestAdapter(new AnonymousAuthenticationProvider(), undefined, undefined, http);
-  const baseUrl = options.baseUrl.replace(/\/+$/, "");
+  let baseUrl = options.baseUrl;
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   adapter.baseUrl = baseUrl;
   const api = createZelvoApiClient(adapter);
   return { api, v1: api.api.v1, mcp: new ZelvoMcpClient(zelvoFetch, `${baseUrl}/api/v1/mcp`) };
