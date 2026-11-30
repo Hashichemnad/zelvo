@@ -44,6 +44,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["VirtualAgent:Jobs:Enabled"] = "false",
         // Task N1: tests run the event job themselves (the background one could hold its lock or take the inbox first).
         ["Events:Jobs:Enabled"] = "false",
+        // Task N3: tests run the status page job themselves (it would otherwise hold the tenant's lock at random).
+        ["StatusPage:Jobs:Enabled"] = "false",
     };
 
     private readonly List<Action<IServiceCollection>> _services = [];
