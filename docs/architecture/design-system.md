@@ -46,6 +46,29 @@ Each has a light and a dark palette. **Who decides:** the person's own theme and
 
 `components/ui` (import from `@/components/ui`): `Button`, `IconButton` and `buttonClass` for links; `Card` and `SectionCard`; `PageHeader` (one `h1`, number, description, chips, actions); `Badge` (tone and words); `DataTable` (caption, column and row headers, the theme's row density, sticky header, its own sideways scrolling box); `Field` with `Input`, `Select`, `Textarea` (label, hint and error tied to the control); `EmptyState`; `Skeleton` and `SkeletonList` (a status for screen readers); `ToastProvider` and `useToast` (polite live region, assertive for failures, closable, eight seconds); `Dialog` and `ConfirmDialog` (Radix UI: focus kept and returned, the safe choice first); `Tabs` (ARIA tabs with arrow keys mirrored in Arabic). U2 to U5 move the pages onto them; until then, pages keep their own markup, which follows the theme through the same tokens.
 
+## Portal and requester pages (task U3)
+
+`components/portal/PortalLayout.tsx` holds the portal's patterns, all from the tokens:
+
+- `PortalHero`: the search-first home's brand-tinted card with the page's one `h1`, the heading in the other language and the search (`PortalSearch`, a search icon in the box, results on a raised card).
+- `PortalSection`: an `h2` with an optional "see all" link at the inline end (its chevron mirrored in Arabic).
+- `LinkTile`: a card that is one link (icon in a tinted circle, title, hint); used for "Raise a ticket", popular services and the three kinds of message on Contact us.
+- `WithSidePanel`: the main column and a 20 rem side panel (`<aside>`), stacked on phones; the request form has the service beside it (`ServiceSummaryCard`: fee, time to deliver, documents to have ready), a requester's ticket its facts.
+- `RecordHeader` and `RecordSection`: a requester's ticket (incident, request, message, approval) as a back link and a summary card with the number, the title as `h1`, the state as a badge and actions (the PDF), then sections on cards.
+- `PortalPage`: the page's rhythm (`--space-gap`); `narrow` (48 rem) for forms and reading (Report a problem, Contact us, Track, a survey, a help article).
+
+**Catalog.** Services are cards (`ServiceTile`): the icon from `components/catalog/serviceIcons.tsx` (the catalog's icon names drawn with Lucide, instead of emoji), name as the link whose area covers the card, summary, and fee, days, sub-services and "Suspended" as badges with words. A service's page has a header card with the action, the description, documents, numbered steps, bundle parts, prerequisites and FAQ on cards, and the facts in a side panel.
+
+**Form pattern.** The forms people fill keep their behaviour; their sections are cards (`formSection` in `components/forms/ui.ts`), the send row a muted card, and `fieldInput`, `fieldButton` and `primaryAction` use the control radius and `text-on-brand`, so every form on these classes follows the theme.
+
+**Lists.** My tickets keeps its progress cards, with the filters on a card and an `EmptyState` when there is nothing; My requests, My incidents and My messages keep their tables inside a card (U2 moves the shared tables to `DataTable`); approvals' table gets a muted header, the theme's row density and states as badges.
+
+**Status page and chat.** The public status page shows the overall status as a card with an icon and a coloured inline-start edge (the words carry the status), components and notices on cards with statuses as badges. The chat window has a brand header bar and message bubbles (the visitor's at the inline end on the brand tint), and the widget's own page (`/chat-widget/…`) now renders the tenant's theme, light or dark as the visitor's device is set.
+
+**Navigation (decision 6).** Requesters' side navigation has Home, Services (request a service), Report a problem, My tickets, Contact us, My approvals and Help; My tickets also covers My incidents, My requests, My messages, My assets and My surveys (`also` in `lib/navigation.ts`), so the breadcrumb and the current entry follow there. Visitors get Home, Services, Contact us and Help. The drawer starts closed on phones and the navigation open on wide screens (U1).
+
+`tests/e2e/specs/portal-redesign.spec.ts` (project `demo-portal`) checks the requester's and the visitor's navigation and runs axe on the home, catalog, a service, its request form, My tickets, a request, help, contact us, approvals, the status page and the open chat in each theme and mode in English and Arabic; with `E2E_SCREENSHOTS=1` it writes `docs/screenshots/u3-*`.
+
 ## Libraries
 
 Radix UI primitives `@radix-ui/react-dialog` 1.3.1 and `@radix-ui/react-dropdown-menu` 2.2.1 (MIT), `lucide-react` 1.73.0 (ISC) and `cmdk` 1.1.1 (MIT); no component framework with its own look.
