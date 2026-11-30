@@ -70,9 +70,22 @@ describe("PreferencesForm", () => {
     expect(url).toBe("/bff/api/v1/me/preferences");
     expect(init.method).toBe("PUT");
     expect(new Headers(init.headers).get("X-CSRF-Token")).toBe("csrf-1");
-    expect(JSON.parse(init.body as string)).toEqual({ language: null, calendar: "Gregorian", digits: null });
+    expect(JSON.parse(init.body as string)).toEqual({ language: null, calendar: "Gregorian", digits: null, theme: null, colourScheme: null });
     expect(refresh).toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("saves the person's theme and light or dark mode (UI-3)", async () => {
+    const fetchMock = respondWith({ ...noChoices, theme: "modern", colourScheme: "Dark" });
+    renderForm("en");
+
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "modern" } });
+    fireEvent.change(screen.getByLabelText("Light or dark"), { target: { value: "Dark" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your preferences are saved."));
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ theme: "modern", colourScheme: "Dark" });
   });
 
   it("shows the same page in the new language when the language changes", async () => {

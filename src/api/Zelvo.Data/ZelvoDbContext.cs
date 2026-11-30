@@ -2409,6 +2409,8 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             user.Property(u => u.PreferredLanguage).HasMaxLength(2);
             user.Property(u => u.Calendar).HasConversion<string>().HasMaxLength(20);
             user.Property(u => u.Digits).HasConversion<string>().HasMaxLength(20);
+            user.Property(u => u.Theme).HasMaxLength(20);
+            user.Property(u => u.ColourScheme).HasConversion<string>().HasMaxLength(10);
             user.Property(u => u.Version).IsRowVersion();
             user.HasIndex(u => new { u.TenantId, u.Subject }).IsUnique();
             user.HasIndex(u => new { u.TenantId, u.Email });

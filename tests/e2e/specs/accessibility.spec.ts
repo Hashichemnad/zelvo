@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Task F7: the WCAG 2.2 AA audit of every page, in English and Arabic, against the demo
@@ -205,7 +205,7 @@ for (const persona of Object.keys(pages) as Persona[]) {
         for (const v of await page.evaluate(() => (window as unknown as { cspViolations?: string[] }).cspViolations ?? [])) {
           cspViolations.push(`${language} ${name}: ${v}`);
         }
-        const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+        const results = await (await axeFromTop(page)).withTags(wcag).analyze();
         for (const v of results.violations) {
           findings.push({ page: name, language, rule: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) });
         }
@@ -372,7 +372,7 @@ test.describe("on a phone", () => {
           if (overflow > 1) {
             problems.push(`${language} ${name}: ${overflow} px wider than the screen`);
           }
-          const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+          const results = await (await axeFromTop(page)).withTags(wcag).analyze();
           for (const v of results.violations) {
             findings.push({ page: name, language, rule: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) });
           }
@@ -386,7 +386,12 @@ test.describe("on a phone", () => {
           problems.push(`${language}: no Menu button in the header on a phone`);
         } else {
           await menu.first().click();
-          await expect(menu.first()).toHaveAttribute("aria-expanded", "true");
+          // UI-1: the navigation opens as a modal drawer, which hides the rest of the page from
+          // assistive technology (so the button is found by its test id now).
+          await expect(page.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "true");
+          await expect(page.getByRole("dialog", { name: language === "ar" ? "القائمة الرئيسية" : "Main" })).toBeVisible();
+          await page.keyboard.press("Escape");
+          await expect(page.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
         }
       }
       mkdirSync(reportDir, { recursive: true });

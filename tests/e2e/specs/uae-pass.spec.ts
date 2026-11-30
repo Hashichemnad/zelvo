@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { completeSecondFactor, deleteEmailsTo, devPassword, devUser, mailpitUrl, readEnv, signInWithPassword, startSignIn } from "../support/identity";
+import { completeSecondFactor, csrfToken, deleteEmailsTo, devPassword, devUser, mailpitUrl, readEnv, signInWithPassword, signOut, startSignIn } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Sign-in with UAE PASS (task D3, GOV-1) against the UAE PASS mock in Docker Compose
@@ -12,21 +12,21 @@ const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const mockUrl = process.env.UAEPASS_MOCK_URL ?? "http://localhost:8095";
 
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 
 /** Saves the UAE PASS settings through the web app's API proxy, as the signed-in admin. */
 async function setUaePass(page: Page, body: Record<string, unknown>) {
-  const status = await page.evaluate(async (values) => {
-    const csrf = (document.querySelector("input[name=csrf]") as HTMLInputElement).value;
+  const token = await csrfToken(page);
+  const status = await page.evaluate(async ({ values, csrf }) => {
     const response = await fetch("/bff/api/v1/identity/uae-pass", {
       method: "PUT",
       headers: { "content-type": "application/json", "x-csrf-token": csrf },
       body: JSON.stringify(values),
     });
     return response.status;
-  }, body);
+  }, { values: body, csrf: token });
   expect(status).toBe(200);
 }
 
@@ -124,7 +124,7 @@ test.describe("UAE PASS sign-in", () => {
     await expect(page.getByText("mariam.citizen@uaepass.test")).toBeVisible();
 
     const uaePassSignOut = page.waitForRequest((request) => request.url().startsWith(`${mockUrl}/idshub/logout`));
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     const request = await uaePassSignOut;
     expect(new URL(request.url()).searchParams.get("redirect_uri")).toMatch(/\/en$/);
     await expect(page).toHaveURL(/\/en$/);
@@ -185,7 +185,7 @@ test.describe("UAE PASS sign-in", () => {
     const users = (await (await page.request.get("/bff/api/v1/users?pageSize=100")).json()) as { items: { id: string; email?: string }[] };
     const lead = users.items.find((u) => u.email === devUser("lead"));
     expect(lead, "development team lead").toBeDefined();
-    const csrf = await page.locator("input[name=csrf]").first().inputValue();
+    const csrf = await csrfToken(page);
     const saved = await page.request.patch(`/bff/api/v1/users/${lead!.id}`, {
       data: { emiratesId: "784-0000-0000000-6" },
       headers: { "x-csrf-token": csrf, origin: new URL(page.url()).origin },

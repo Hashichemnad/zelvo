@@ -1,11 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 

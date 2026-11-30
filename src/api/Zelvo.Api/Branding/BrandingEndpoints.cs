@@ -255,7 +255,7 @@ internal static partial class BrandingEndpoints
             images[Camel(slot)] = image is null ? null : $"/api/v1/branding/images/{slot}?{(draft ? "draft=true&" : string.Empty)}v={image.Sha256[..12]}";
         }
 
-        return new PublicBrandingResponse(LocalizedTextDto.From(value.ProductName), value.LightColour, value.DarkColour, value.Font, value.FontFamily, images, publishedAt);
+        return new PublicBrandingResponse(LocalizedTextDto.From(value.ProductName), value.LightColour, value.DarkColour, value.Font, value.FontFamily, images, publishedAt, ThemeOf(value));
     }
 
     // --- Settings ---
@@ -286,7 +286,13 @@ internal static partial class BrandingEndpoints
             return UserEndpoints.Validation("font", $"Choose one of: {string.Join(", ", BrandingFonts.Families.Keys)}.");
         }
 
-        row.Draft = (draft with { ProductName = name, LightColour = light, DarkColour = dark, Font = font }).Write();
+        var theme = request.Theme ?? ThemeOf(draft);
+        if (!BrandingThemes.IsTheme(theme))
+        {
+            return UserEndpoints.Validation("theme", $"Choose one of: {string.Join(", ", BrandingThemes.All)}.");
+        }
+
+        row.Draft = (draft with { ProductName = name, LightColour = light, DarkColour = dark, Font = font, Theme = theme }).Write();
         row.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(await SettingsViewAsync(db, row, cancellationToken));
@@ -492,11 +498,14 @@ internal static partial class BrandingEndpoints
         return new BrandingSettingsResponse(
             Draft(draft), row.Published is null ? null : Draft(BrandingValue.Read(row.Published)), row.PublishedAt, row.UpdatedAt,
             row.Published != row.Draft, [.. draft.Checks().Select(c => new ContrastCheckResponse(c.Key, c.Foreground, c.Background, c.Ratio, c.Passed))],
-            await ProblemsAsync(db, draft, cancellationToken), images, [.. BrandingFonts.Families.Select(f => new FontResponse(f.Key, f.Value))]);
+            await ProblemsAsync(db, draft, cancellationToken), images, [.. BrandingFonts.Families.Select(f => new FontResponse(f.Key, f.Value))], BrandingThemes.All);
     }
 
     private static BrandingDraftResponse Draft(BrandingValue value) =>
-        new(LocalizedTextDto.From(value.ProductName), value.LightColour, value.DarkColour, value.Font);
+        new(LocalizedTextDto.From(value.ProductName), value.LightColour, value.DarkColour, value.Font, ThemeOf(value));
+
+    /// <summary>The look's theme; anything unknown (an older or changed value) is Zelvo Classic.</summary>
+    internal static string ThemeOf(BrandingValue value) => BrandingThemes.IsTheme(value.Theme) ? value.Theme : BrandingThemes.Classic;
 
     // --- Custom domains ---
 
@@ -886,10 +895,11 @@ internal static partial class BrandingEndpoints
 
 /// <summary>The published branding.</summary>
 internal sealed record PublicBrandingResponse(
-    LocalizedTextDto ProductName, string LightColour, string DarkColour, string Font, string FontFamily, IReadOnlyDictionary<string, string?> Images, DateTimeOffset? PublishedAt);
+    LocalizedTextDto ProductName, string LightColour, string DarkColour, string Font, string FontFamily, IReadOnlyDictionary<string, string?> Images, DateTimeOffset? PublishedAt,
+    string Theme);
 
 /// <summary>Draft or published values.</summary>
-internal sealed record BrandingDraftResponse(LocalizedTextDto ProductName, string LightColour, string DarkColour, string Font);
+internal sealed record BrandingDraftResponse(LocalizedTextDto ProductName, string LightColour, string DarkColour, string Font, string Theme);
 
 /// <summary>A contrast check.</summary>
 internal sealed record ContrastCheckResponse(string Key, string Foreground, string Background, double Ratio, bool Passed);
@@ -905,7 +915,8 @@ internal sealed record FontResponse(string Key, string Family);
 /// <param name="Problems">What stops publishing (failed contrast checks, images not scanned clean).</param>
 internal sealed record BrandingSettingsResponse(
     BrandingDraftResponse Draft, BrandingDraftResponse? Published, DateTimeOffset? PublishedAt, DateTimeOffset UpdatedAt, bool Unpublished,
-    IReadOnlyList<ContrastCheckResponse> Checks, IReadOnlyList<string> Problems, IReadOnlyDictionary<string, BrandingImageResponse?> Images, IReadOnlyList<FontResponse> Fonts);
+    IReadOnlyList<ContrastCheckResponse> Checks, IReadOnlyList<string> Problems, IReadOnlyDictionary<string, BrandingImageResponse?> Images, IReadOnlyList<FontResponse> Fonts,
+    IReadOnlyList<string> Themes);
 
 /// <summary>A DNS record to publish.</summary>
 internal sealed record DnsRecordResponse(string Type, string Name, string Value, DnsCheck Status);
@@ -955,6 +966,9 @@ internal sealed class BrandingDraftRequest
     public string? DarkColour { get; init; }
 
     public string? Font { get; init; }
+
+    /// <summary>The tenant's default theme: classic, enterprise or modern (UI-3).</summary>
+    public string? Theme { get; init; }
 }
 
 /// <summary>A custom domain to add.</summary>

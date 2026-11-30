@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
   completeSecondFactor,
@@ -6,8 +5,11 @@ import {
   devUser,
   emailedCode,
   signInWithPassword,
+  csrfToken,
+  signOut,
   startSignIn,
 } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Sign-in journeys (task A2): password, email one-time code, the second factor for staff,
@@ -25,10 +27,10 @@ test.describe("identity and access", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account");
     await expect(page.getByTestId("roles")).toHaveText("Requester");
     await expect(page.getByTestId("mfa-status")).toHaveText("Not used for this sign-in");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/en$/);
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     expect((await page.request.get("/bff/api/v1/me")).status()).toBe(401);
@@ -56,7 +58,7 @@ test.describe("identity and access", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("حسابك");
     await expect(page.getByTestId("roles")).toHaveText("المعتمِد");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
   });
 
@@ -94,13 +96,13 @@ test.describe("identity and access", () => {
     await completeSecondFactor(page, devUser("admin"));
     await expect(page).toHaveURL(/\/en\/account$/);
 
-    const result = await page.evaluate(async () => {
-      const csrf = (document.querySelector("input[name=csrf]") as HTMLInputElement).value;
+    const token = await csrfToken(page);
+    const result = await page.evaluate(async (csrf) => {
       const body = JSON.stringify({ emailCodeSignIn: "KnownUsers" });
       const put = (headers: Record<string, string>) =>
         fetch("/bff/api/v1/identity/settings", { method: "PUT", headers: { "content-type": "application/json", ...headers }, body });
       return { without: (await put({})).status, wrong: (await put({ "x-csrf-token": "wrong" })).status, right: (await put({ "x-csrf-token": csrf })).status };
-    });
+    }, token);
 
     expect(result).toEqual({ without: 403, wrong: 403, right: 200 });
   });
@@ -110,7 +112,7 @@ test.describe("identity and access", () => {
 
     await expect(page).toHaveURL(/\/en\/sign-in-problem\?reason=expired$/);
     await expect(page.getByText(/started in another window. Please sign in again./)).toHaveAttribute("role", "alert");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const axe = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
   });
 });

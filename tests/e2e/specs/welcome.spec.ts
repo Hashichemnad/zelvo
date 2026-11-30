@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 test.describe("portal home and system status", () => {
   test("opens in English by default, left to right", async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe("portal home and system status", () => {
       for (const path of [`/${locale}`, `/${locale}/status`]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        const pageResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        const pageResults = await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(pageResults.violations).toEqual([]);
       }
     });

@@ -73,6 +73,12 @@ public sealed class UserAccount : ITenantOwned, IAuditedEntity
     /// <summary>Personal digits; <see langword="null"/> uses the tenant default (LANG-8).</summary>
     public DigitSystem? Digits { get; set; }
 
+    /// <summary>Personal theme of the web app (<c>classic</c>, <c>enterprise</c>, <c>modern</c>); <see langword="null"/> uses the tenant's (UI-3).</summary>
+    public string? Theme { get; set; }
+
+    /// <summary>Personal light or dark mode; <see langword="null"/> follows the device (UI-3).</summary>
+    public ColourScheme? ColourScheme { get; set; }
+
     /// <summary>Roles of the user.</summary>
     public List<UserRole> Roles { get; init; } = [];
 

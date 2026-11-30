@@ -67,15 +67,17 @@ export function NotificationBell({ initialCount, csrfToken, locale, digits }: No
     <>
       <Link
         href="/notifications"
-        className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="relative inline-flex items-center gap-1 rounded-control border border-line px-2 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        title={t("label")}
         data-testid="notification-bell"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
         </svg>
-        <span>{t("label")}</span>
+        {/* UI-1: an icon in the slim top bar; the name is read out and shown as a tooltip. */}
+        <span className="sr-only">{t("label")}</span>
         {count > 0 && (
-          <span className="rounded-full bg-brand px-2 text-xs text-surface" data-testid="notification-count">
+          <span className="rounded-pill bg-brand px-1.5 text-xs leading-5 text-on-brand" data-testid="notification-count">
             <span aria-hidden="true">{formatNumber(count, locale, digits)}</span>
           </span>
         )}

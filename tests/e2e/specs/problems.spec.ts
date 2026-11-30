@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Task H1 (module 16): problem management against the demo installation (`make demo`, then
@@ -33,7 +33,7 @@ test.describe("Problems", () => {
     await expect(page.getByTestId("problem-facts")).toContainText("خطأ معروف");
     await expect(page.getByTestId("fishbone-list")).toContainText("التقنية");
     await expect(page.getByTestId("known-error")).toContainText("التطبيق الذكي");
-    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     // One of its incidents in the workspace: the workaround goes into the reply.
     const href = await page.getByTestId("problem-incidents").getByRole("link").first().getAttribute("href");
@@ -55,7 +55,7 @@ test.describe("Problems", () => {
     await expect(card).toContainText("بلاغات متشابهة");
     await expect(card.getByRole("listitem")).toHaveCount(6);
     await expect(page.getByTestId("problem-suggestion").filter({ hasText: "اتجاه متصاعد" }).first()).toBeVisible();
-    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     await card.getByRole("button", { name: "إنشاء المشكلة" }).click();
     await expect(page).toHaveURL(/\/ar\/problems\/[0-9a-f-]{36}$/);

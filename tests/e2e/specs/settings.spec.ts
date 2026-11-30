@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { completeSecondFactor, csrfToken, devUser, signInWithPassword, signOut } from "../support/identity";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Settings and localization (task A3): the Settings shell, tenant defaults for language, calendar
@@ -13,21 +13,21 @@ import { completeSecondFactor, devUser, signInWithPassword } from "../support/id
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const results = await (await axeFromTop(page)).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 
 /** Saves the tenant defaults through the web app's API proxy, as the signed-in admin. */
 async function setTenantDefaults(page: Page, values: { defaultLanguage: string; defaultCalendar: string; defaultDigits: string }) {
-  const status = await page.evaluate(async (body) => {
-    const csrf = (document.querySelector("input[name=csrf]") as HTMLInputElement).value;
+  const token = await csrfToken(page);
+  const status = await page.evaluate(async ({ body, csrf }) => {
     const response = await fetch("/bff/api/v1/settings/localization", {
       method: "PUT",
       headers: { "content-type": "application/json", "x-csrf-token": csrf },
       body: JSON.stringify(body),
     });
     return response.status;
-  }, values);
+  }, { body: values, csrf: token });
   expect(status).toBe(200);
 }
 
@@ -139,7 +139,7 @@ test.describe("settings and localization", () => {
       await expect(page).toHaveURL(/\/en$/);
 
       // ...and the next sign-in opens in the profile language again.
-      await page.getByRole("button", { name: "Sign out" }).click();
+      await signOut(page);
       await signInWithPassword(page, devUser("requester"), "en");
       await expect(page).toHaveURL(/\/ar\/account$/);
     } finally {

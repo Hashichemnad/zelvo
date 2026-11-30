@@ -41,6 +41,25 @@ public static class BrandingFonts
     };
 }
 
+/// <summary>The themes of the web app (UI-3, UI redesign task U1): the same layout and tokens with different values.</summary>
+public static class BrandingThemes
+{
+    /// <summary>Zelvo Classic: today's colours in the new layout (the default, decision 2 of the UI redesign plan).</summary>
+    public const string Classic = "classic";
+
+    /// <summary>Enterprise: calm, structured and compact.</summary>
+    public const string Enterprise = "enterprise";
+
+    /// <summary>Modern: generous spacing, soft depth, rounded cards, subtle motion.</summary>
+    public const string Modern = "modern";
+
+    /// <summary>Every theme, in the order Settings lists them.</summary>
+    public static IReadOnlyList<string> All { get; } = [Classic, Enterprise, Modern];
+
+    /// <summary>Whether <paramref name="theme"/> is a known theme key.</summary>
+    public static bool IsTheme(string? theme) => theme is not null && All.Contains(theme, StringComparer.Ordinal);
+}
+
 /// <summary>
 /// What a tenant's branding says (module 11): the product name in English and Arabic, brand
 /// colours for light and dark mode, a font, and its images. Stored as JSON in
@@ -83,6 +102,9 @@ public sealed partial record BrandingValue
 
     /// <summary>Font key (<see cref="BrandingFonts"/>).</summary>
     public string Font { get; init; } = BrandingFonts.Default;
+
+    /// <summary>The tenant's default theme (<see cref="BrandingThemes"/>); people may choose another in their profile (UI-3).</summary>
+    public string Theme { get; init; } = BrandingThemes.Classic;
 
     /// <summary>The uploaded image (an attachment id) per slot.</summary>
     public Dictionary<BrandingSlot, Guid> Images { get; init; } = [];

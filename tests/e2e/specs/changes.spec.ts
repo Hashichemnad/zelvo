@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Task H3 (module 17): change management against the demo installation (`make demo`, then
@@ -30,7 +30,7 @@ test.describe("Changes", () => {
     await expect(page).toHaveURL(/\/ar\/changes$/);
     await page.getByRole("link", { name: "تقويم التغييرات" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "تقويم التغييرات" })).toBeVisible();
-    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     await page.goto("/ar/changes?riskLevel=High&stage=New");
     await page.getByTestId("change-table").getByRole("link").filter({ hasText: "CHG-" }).first().click();
@@ -40,7 +40,7 @@ test.describe("Changes", () => {
     // Task H5: the what-if simulation before approval: the blast radius and the predicted risk.
     await expect(page.getByTestId("what-if-blast")).toContainText("نطاق الأثر");
     await expect(page.getByTestId("what-if-predicted")).toContainText("المخاطر المتوقعة");
-    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     await page.getByTestId("change-work").getByRole("button", { name: "تقديم للاعتماد" }).click();
     await expect(page.getByTestId("change-facts")).toContainText("بانتظار الاعتماد");
@@ -54,7 +54,7 @@ test.describe("Changes", () => {
     await page.getByRole("button", { name: "تحديث جدول الأعمال" }).click();
     const item = page.getByTestId("agenda-item").filter({ hasText: number });
     await expect(item).toBeVisible();
-    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
     await item.getByTestId("vote-form").getByRole("radio", { name: "موافقة" }).check();
     await item.getByRole("button", { name: "حفظ صوتي" }).click();
     await expect(page.getByTestId("agenda-item").filter({ hasText: number })).toContainText("1 موافقة");

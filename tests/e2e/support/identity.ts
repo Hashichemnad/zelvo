@@ -184,3 +184,20 @@ export async function signInWithPassword(page: Page, user: string, locale: "en" 
   await page.locator("#password").fill(devPassword());
   await page.locator("#kc-login").click();
 }
+
+/** Signs out from the top bar's profile menu (UI-1: the menu holds Account, Settings, the theme and Sign out). */
+export async function signOut(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
+  await page.getByTestId("profile-menu").click();
+  await page.getByRole("menuitem", { name: locale === "ar" ? "تسجيل الخروج" : "Sign out" }).click();
+}
+
+/**
+ * The session's CSRF token, for calls through the web app's API proxy from a test. It is in the
+ * sign-out form, which sits in the top bar's profile menu (UI-1), so the menu is opened and closed.
+ */
+export async function csrfToken(page: Page): Promise<string> {
+  await page.getByTestId("profile-menu").click();
+  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
+  await page.keyboard.press("Escape");
+  return csrf;
+}

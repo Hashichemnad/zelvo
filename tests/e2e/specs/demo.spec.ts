@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
 
 /**
  * Demo mode (task D), against the demo installation (`make demo`, then `make e2e-demo`): the demo
@@ -35,13 +35,13 @@ test.describe("demo mode", () => {
     const panel = await openPanel(page);
     await expect(panel.getByRole("button", { name: /Agent\s*Hamad Al Ketbi/ })).toBeVisible();
     await expect(panel.getByRole("button")).toHaveCount(7); // six personas and the other organisation
-    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
 
     await page.goto("/ar");
     const arabic = await openPanel(page);
     await expect(arabic.getByRole("button", { name: /موظف الدعم/ })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    expect((await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   });
 
   // Task N3: the sample organisation's public status page, open to visitors, in both languages.
@@ -69,12 +69,12 @@ test.describe("demo mode", () => {
 
     // No sign-in form: back on Zelvo, signed in, in the organisation's default language (Arabic).
     await expect(page).toHaveURL(/localhost:3000\/ar$/);
-    await expect(page.getByRole("link", { name: /Hamad Al Ketbi/ })).toBeVisible();
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Hamad Al Ketbi/);
     await page.goto("/en/account");
     await expect(page.getByText("agent@municipality.example")).toBeVisible();
 
     await (await openPanel(page)).getByRole("button", { name: /Tenant administrator\s*Fatima Al Hammadi/ }).click();
-    await expect(page.getByRole("link", { name: /Fatima Al Hammadi/ })).toBeVisible();
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Fatima Al Hammadi/);
     // Staff roles need a second factor; the demo sign-in counts as one, so Settings opens.
     await page.goto("/en/settings/language");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("demo mode", () => {
     test.setTimeout(240_000);
     await page.goto("/en");
     await (await openPanel(page)).getByRole("button", { name: /Tenant administrator\s*Fatima Al Hammadi/ }).click();
-    await expect(page.getByRole("link", { name: /Fatima Al Hammadi/ })).toBeVisible();
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Fatima Al Hammadi/);
     const before = await lastResetAt("demo-company");
 
     await page.goto("/en");
@@ -100,13 +100,13 @@ test.describe("demo mode", () => {
     await expect.poll(() => resetState("demo-municipality"), { timeout: 180_000 }).toBe("Succeeded");
     expect(await lastResetAt("demo-company")).not.toBe(before);
     // Still signed in after the reset, and told it finished.
-    await expect(page.getByRole("link", { name: /Fatima Al Hammadi/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Fatima Al Hammadi/, { timeout: 30_000 });
   });
 
   test("requesters do not see the reset, and the panel opens the other sample organisation", async ({ page }) => {
     await page.goto("/en");
     await (await openPanel(page)).getByRole("button", { name: /Requester\s*Mariam Al Suwaidi/ }).click();
-    await expect(page.getByRole("link", { name: /Mariam Al Suwaidi/ })).toBeVisible();
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Mariam Al Suwaidi/);
     await page.goto("/en");
     let panel = await openPanel(page);
     await expect(panel.getByRole("button", { name: "Reset demo" })).toHaveCount(0);
@@ -114,10 +114,10 @@ test.describe("demo mode", () => {
     await panel.getByRole("button", { name: /Gulf Horizon Trading/ }).click();
     await expect(page).toHaveURL(/localhost:3000\/en$/);
     // A visitor of the company now: its own demo users.
-    await expect(page.getByRole("link", { name: /Mariam Al Suwaidi/ })).toHaveCount(0);
+    await expect(page.getByTestId("profile-menu")).toHaveCount(0);
     panel = await openPanel(page);
     await panel.getByRole("button", { name: /Agent\s*Daniel Mathew/ }).click();
-    await expect(page.getByRole("link", { name: /Daniel Mathew/ })).toBeVisible();
+    await expect(page.getByTestId("profile-menu")).toHaveAccessibleName(/Daniel Mathew/);
     await expect(page).toHaveURL(/\/en$/);
   });
 });
