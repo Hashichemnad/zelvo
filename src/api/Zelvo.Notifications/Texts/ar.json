@@ -203,7 +203,36 @@
     "alert.severity.Info": "معلوماتي",
     "push.title.alert.group-opened": "تنبيهات جديدة تستدعي الاهتمام",
     "assistant.handover": "تمت إحالة محادثتنا إلى أحد أعضاء فريقنا، وسيتم الرد عليكم هنا.",
-    "assistant.sources": "المصادر:"
+    "assistant.sources": "المصادر:",
+    "assistant.request-sign-in": "يُرجى تسجيل الدخول إلى البوابة لطلب {service}: {url}",
+    "assistant.request-form": "تتطلب {service} تعبئة النموذج الكامل، ويمكنكم تعبئته من هنا: {url}",
+    "assistant.request-start": "سأطرح عليكم أسئلة نموذج {service} سؤالًا تلو الآخر. ويمكنكم الرد بكلمة «إلغاء» في أي وقت للتوقف.",
+    "assistant.request-details": "يُرجى وصف ما تحتاجون إليه.",
+    "assistant.request-choose": "يُرجى الرد برقم اختياركم:",
+    "assistant.request-choose-many": "يُرجى الرد بأرقام اختياراتكم مفصولة بفواصل:",
+    "assistant.request-yes-no": "(يُرجى الرد بنعم أو لا)",
+    "assistant.request-date": "(تاريخ، مثل 2026-12-31)",
+    "assistant.request-number": "(رقم)",
+    "assistant.request-attach": "يُرجى إرفاق الملف هنا في المحادثة.",
+    "assistant.request-optional": "(اختياري: يمكنكم الرد بكلمة «تخطي»)",
+    "assistant.request-document": "يُرجى إرفاق {document} هنا في المحادثة.",
+    "assistant.request-document-optional": "يُرجى إرفاق {document} هنا في المحادثة، أو الرد بكلمة «تخطي».",
+    "assistant.request-invalid": "هذه الإجابة لا تناسب السؤال. يُرجى المحاولة مرة أخرى.",
+    "assistant.request-confirm": "هذا طلبكم لـ{service}:\n{answers}\n\nيُرجى الرد بكلمة «نعم» لإرساله أو «لا» لإلغائه.",
+    "assistant.request-sent": "تم إرسال طلبكم {number}. ويمكنكم متابعته هنا أو في البوابة ضمن «طلباتي».",
+    "assistant.request-cancelled": "تم إلغاء الطلب.",
+    "assistant.request-refused": "تعذّر إرسال الطلب بصيغته الحالية. ويمكنكم استكماله عبر النموذج الكامل: {url}",
+    "assistant.yes-no": "يُرجى الرد بكلمة «نعم» أو «لا».",
+    "assistant.action-sign-in": "لإتمام ذلك، يُرجى تسجيل الدخول إلى البوابة وطلبه مني هناك: {url}",
+    "assistant.action-code-sent": "للتحقق من هويتكم، أرسلنا رمزًا إلى بريدكم الإلكتروني. يُرجى الرد بالرمز.",
+    "assistant.action-code-wrong": "الرمز غير صحيح. يُرجى المحاولة مرة أخرى.",
+    "assistant.action-code-expired": "انتهت صلاحية الرمز أو تجاوزتم عدد المحاولات المسموح به، لذا تم إيقاف هذا الإجراء. ويمكنكم طلبه مجددًا.",
+    "assistant.action-confirm": "سأقوم بـ{action}{details}. يُرجى الرد بكلمة «نعم» للمتابعة أو «لا» للإلغاء.",
+    "assistant.action-pending": "سيعتمد أحد الموظفين «{action}» أولًا، وسأبلغكم هنا عند إتمامه.",
+    "assistant.action-done": "تم: {action}.",
+    "assistant.action-failed": "تعذّر إتمام: {action}. ويمكنني إحالة المحادثة إلى أحد الموظفين.",
+    "assistant.action-rejected": "لم يعتمد أحد الموظفين «{action}».",
+    "assistant.action-cancelled": "تم الإلغاء."
   },
   "templates": {
     "incident.received": {
@@ -619,6 +648,12 @@
       "inApp": "تنبيه جديد بدرجة {{alert.severity}} من {{alert.source}}: {{alert.title}} ({{alert.item}}).",
       "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بفتح مجموعة جديدة من التنبيهات واردة من {{alert.source}}.\n\nالتنبيه: {{alert.title}}\nالدرجة: {{alert.severity}}\nعنصر التهيئة: {{alert.item}}\n\nيُرجى مراجعتها في وحدة متابعة الأحداث.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
       "action": "فتح وحدة متابعة الأحداث"
+    },
+    "assistant.code": {
+      "subject": "رمز التحقق الخاص بكم",
+      "inApp": "أُرسل رمز تحقق إلى بريدكم الإلكتروني لتأكيد {{assistant.action}}.",
+      "body": "تحية طيبة، {{recipient.name}}\n\nرمز تأكيد {{assistant.action}} في المحادثة مع المساعد الافتراضي هو:\n\n{{assistant.code}}\n\nالرمز صالح لمدة 10 دقائق. وإن لم تطلبوه، يمكنكم تجاهل هذه الرسالة، ولن يتم أي إجراء دون الرمز.\n\nمع خالص التحية،\n{{tenant.name}}",
+      "action": "فتح البوابة"
     }
   },
   "samples": {

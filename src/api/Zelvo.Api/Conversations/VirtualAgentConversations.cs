@@ -64,7 +64,8 @@ internal sealed partial class VirtualAgentConversations(
         (await services.GetRequiredService<IAiGateway>().AvailabilityAsync(cancellationToken)).Any(a => a.Feature == AiFeatures.VirtualAgent && a.Available);
 
     /// <summary>
-    /// Answers the person's newest message of <paramref name="session"/> (tracked). Saves.
+    /// Answers the person's newest message of <paramref name="session"/> (tracked). Saves. Task V2's
+    /// requests and actions take the turn first while one is in progress.
     /// </summary>
     public async Task<TurnOutcome> AnswerAsync(ChatSession session, CancellationToken cancellationToken)
     {
@@ -87,11 +88,21 @@ internal sealed partial class VirtualAgentConversations(
         var module = ModuleLicensed(services);
         var scope = person is null ? CatalogScope.Visitor : await CatalogScope.OfUserAsync(db, person, cancellationToken);
         var language = session.Language;
+        var flows = services.GetRequiredService<ConversationFlows>();
+
+        // Task V2: a request or action in progress takes the person's answer; Zelvo asks, not the model.
+        if (module && last is not null && await flows.ContinueAsync(this, session, state, person, last, cancellationToken) is { } handled)
+        {
+            session.Collected = state.Write();
+            await db.SaveChangesAsync(cancellationToken);
+            return handled;
+        }
 
         var turns = history.Select(m => new VirtualAgentTurn(m.Sender == ChatSender.Visitor, m.Body)).ToList();
         var query = Zelvo.Ai.Features.VirtualAgent.QueryOf(turns);
         var found = module ? await ServiceGrounding.FindAsync(db, scope, query, state.Services, language, 3, cancellationToken) : [];
         var tickets = module && person is not null ? await TicketsOfAsync(person.Id, language, cancellationToken) : [];
+        var actions = module ? await flows.OfferedActionsAsync(session, person, language, cancellationToken) : [];
         var (answer, _) = await assistant.AnswerAsync(new VirtualAgentContext
         {
             Conversation = turns,
@@ -100,9 +111,10 @@ internal sealed partial class VirtualAgentConversations(
             Known = person is not null,
             People = People(session, person),
             ChatId = session.Id.ToString(),
-            Services = [.. found.Select(f => f.Grounding)],
+            Services = [.. found.Select(f => f.Grounding with { Requestable = ConversationFlows.MayRequestInConversation(f) })],
             Tickets = tickets.Select(t => t.Grounding).ToList(),
             StatusChecks = module && person is not null,
+            Actions = [.. actions.Select(a => a.Grounding)],
             WithServices = module,
         }, cancellationToken);
 
@@ -130,7 +142,9 @@ internal sealed partial class VirtualAgentConversations(
                 state.Summary = summary;
             }
 
-            if (answer.Text.Length > 0)
+            // When a request or action starts, Zelvo's own first question is the answer (one message, in order).
+            var starting = !answer.Handover && module && (answer.RequestService is not null || answer.Action is not null);
+            if (answer.Text.Length > 0 && !starting)
             {
                 db.ChatMessages.Add(new ChatMessage
                 {
@@ -142,6 +156,17 @@ internal sealed partial class VirtualAgentConversations(
                     CreatedAt = now,
                 });
                 await SendAsync(session, WithSources(answer, language), cancellationToken);
+            }
+
+            // Task V2: the person wants to request a service or asks for an approved action.
+            if (starting)
+            {
+                var started = answer.RequestService is { } serviceId
+                    ? await flows.StartRequestAsync(this, session, state, person, found.First(f => f.Grounding.Id == serviceId).Service, cancellationToken)
+                    : await flows.StartActionAsync(this, session, state, person, actions.First(a => a.Grounding.Reference == answer.Action).Action, cancellationToken);
+                session.Collected = state.Write();
+                await db.SaveChangesAsync(cancellationToken);
+                return started;
             }
         }
 
@@ -296,6 +321,11 @@ internal sealed partial class VirtualAgentConversations(
             lines.Add((ar ? "الطلبات المذكورة: " : "Tickets mentioned: ") + string.Join(ar ? "، " : ", ", state.Tickets));
         }
 
+        if (services.GetRequiredService<ConversationFlows>().DraftSummary(session, state) is { Length: > 0 } draft)
+        {
+            lines.Add(draft);
+        }
+
         if (state.Files > 0)
         {
             lines.Add((ar ? "الملفات المرسلة: " : "Files sent: ") + state.Files.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -351,6 +381,26 @@ internal sealed partial class VirtualAgentConversations(
         ArgumentNullException.ThrowIfNull(session);
         db.ChatMessages.Add(new ChatMessage { SessionId = session.Id, Sender = ChatSender.Assistant, Body = IncidentIntake.Clean(text, ChatMessage.BodyMaxLength), CreatedAt = time.GetUtcNow() });
         await SendAsync(session, text, cancellationToken);
+    }
+
+    /// <summary>
+    /// Task V2: tells the person in their conversation how an action a member of staff decided ended
+    /// (<paramref name="result"/> null: it was rejected). Saves.
+    /// </summary>
+    public async Task ToldAsync(Data.Mcp.McpAction action, Data.Mcp.VirtualAgentAction definition, ActionResult? result, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(definition);
+        var session = action.ChatSessionId is { } id ? await db.ChatSessions.FirstOrDefaultAsync(c => c.Id == id, cancellationToken) : null;
+        if (session is null)
+        {
+            return;
+        }
+
+        var name = definition.Name.Get(session.Language) ?? definition.Name.En ?? definition.Name.Ar ?? definition.Key;
+        await SayAsync(session, result is null ? Term(session.Language, "assistant.action-rejected").Replace("{action}", name, StringComparison.Ordinal)
+            : ConversationFlows.ResultText(session.Language, name, result), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>A Zelvo term in <paramref name="language"/> (Zelvo.Notifications' texts).</summary>

@@ -89,6 +89,8 @@ x-channels-env: &channels-env
   Connectors__Network__AllowedPrivateNetworks__0: 172.16.0.0/12
   Connectors__Network__AllowedPrivateNetworks__1: 192.168.0.0/16
   Connectors__Network__AllowedPrivateNetworks__2: 10.0.0.0/8
+  # Task V2: the demo's "reset your password" action calls the plain-HTTP directory mock below.
+  Connectors__Network__AllowInsecureHttp: "true"
 
 # Licensing (task F3, docs/architecture/licensing.md): the fingerprint's server part is the host's
 # machine id, mounted read-only, and its domain is the installation's public host. Development
@@ -406,7 +408,8 @@ services:
       retries: 20
 
   # Development and demo only (task X1): a fictional staff directory that the demo script
-  # "Employee directory lookup" calls through zelvo.http at http://directory.demo.zelvo.test:8099.
+  # "Employee directory lookup" calls through zelvo.http at http://directory.demo.zelvo.test:8099;
+  # task V2's demo action "reset your password" calls its password reset through a REST connector.
   directory-mock:
     <<: *restart
     image: node:24-alpine

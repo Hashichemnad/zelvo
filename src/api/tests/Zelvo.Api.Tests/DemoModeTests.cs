@@ -165,6 +165,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("p2-improvement", ran);
         Assert.Contains("p3-surveys", ran);
         Assert.Contains("v1-virtual-agent", ran);
+        Assert.Contains("v2-virtual-agent-actions", ran);
         await using var db = TestData.AppContext(database, tenant);
         Assert.True(await db.TicketSlas.AnyAsync(Ct));
 
@@ -184,6 +185,9 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         var queued = await db.ChatSessions.SingleAsync(c => c.State == Data.Channels.ChatState.Waiting, Ct);
         Assert.True(await db.ChatMessages.AnyAsync(m => m.SessionId == queued.Id && m.Event == "summary", Ct));
         Assert.True(await db.MessagingChannels.AnyAsync(c => c.Kind == Data.Channels.MessagingKind.WhatsApp && c.VirtualAgent, Ct));
+        // Task V2: the password reset action and the laptop request made by conversation.
+        Assert.True(await db.VirtualAgentActions.AnyAsync(a => a.Key == "password_reset" && a.Sensitive, Ct));
+        Assert.True(await db.Tickets.AnyAsync(t => t.Type == Data.Tickets.TicketType.ServiceRequest && t.Channel == Data.Tickets.TicketChannel.Chat, Ct));
 
         // Task P3: a resolution survey with months of answers and two experience targets.
         Assert.True(await db.SurveyResponses.AnyAsync(Ct));

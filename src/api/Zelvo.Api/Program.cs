@@ -245,6 +245,7 @@ v1.ForModule(LicensedModules.Ai).MapAiFeatureEndpoints();
 v1.ForModule(LicensedModules.Ai).MapZelvoMcp();
 v1.ForModule(LicensedModules.Ai).MapMcpEndpoints();
 v1.ForModule(LicensedModules.Ai).MapMcpServerEndpoints();
+v1.ForModule(LicensedModules.VirtualAgent).MapVirtualAgentActionEndpoints();
 v1.ForModule(LicensedModules.KnowledgeBase).MapZelvoKnowledgeEndpoints();
 v1.ForModule(LicensedModules.ServiceCatalog).MapZelvoCatalogEndpoints();
 v1.ForModule(LicensedModules.Payments).MapPaymentEndpoints();

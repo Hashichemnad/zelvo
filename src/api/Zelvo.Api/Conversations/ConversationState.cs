@@ -85,6 +85,9 @@ internal sealed record RequestDraft
     /// <summary>Answers so far, by field key (as the form engine takes them).</summary>
     public Dictionary<string, JsonElement> Answers { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Optional fields and documents (<c>doc:</c> prefix) the person skipped.</summary>
+    public List<string> Skipped { get; init; } = [];
+
     /// <summary>Required documents uploaded so far: document key → attachment ids.</summary>
     public Dictionary<string, List<Guid>> Documents { get; init; } = new(StringComparer.Ordinal);
 

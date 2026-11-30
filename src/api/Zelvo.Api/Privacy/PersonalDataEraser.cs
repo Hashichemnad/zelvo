@@ -111,6 +111,9 @@ internal sealed class PersonalDataEraser(
             """, cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE chat_sessions SET visitor_name = '', visitor_email = '', collected = NULL WHERE visitor_user_id = {id}", cancellationToken);
+        // Task V2: what the person gave the virtual agent's actions.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE mcp_actions SET arguments = '{{}}'::jsonb, summary = '', result = NULL WHERE on_behalf_of_id = {id}", cancellationToken);
         // Task V1: files the person sent in chats that never became a ticket.
         var chatFiles = await db.Database.ExecuteSqlInterpolatedAsync(
             $"DELETE FROM ticket_attachments a USING chat_sessions s WHERE a.chat_session_id = s.id AND s.visitor_user_id = {id} AND a.ticket_id IS NULL", cancellationToken);

@@ -725,6 +725,13 @@ internal static partial class ChatEndpoints
         session.LastVisitorActivityAt = now;
         var state = ConversationState.Read(session.Collected);
         state.Files++;
+        // Task V2: a document or file the virtual agent is asking for in a request by conversation.
+        if (session.State == ChatState.Assistant && session.VisitorUserId is not null && user.Account?.Id == session.VisitorUserId)
+        {
+            await http.RequestServices.GetRequiredService<ConversationFlows>()
+                .TakeFileAsync(http.RequestServices.GetRequiredService<VirtualAgentConversations>(), session, state, attachment, cancellationToken);
+        }
+
         session.Collected = state.Write();
         audit.Add(AuditCategory.Change, "channels.chat.file-sent", "chat_session", session.Id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal)
         {

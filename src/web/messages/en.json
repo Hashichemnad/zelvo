@@ -698,7 +698,8 @@
         "events_write": "Send alerts through the events API",
         "events_manage": "Set up event rules and the grouping of alerts",
         "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
-        "scripts_approve": "Approve script versions written by others"
+        "scripts_approve": "Approve script versions written by others",
+        "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff"
       },
       "events": {
         "user_created": "A user was created",
@@ -941,7 +942,8 @@
         "prices": "Prices",
         "log": "AI log",
         "mcp": "MCP server",
-        "mcpServers": "MCP servers"
+        "mcpServers": "MCP servers",
+        "virtualAgentActions": "Virtual agent actions"
       },
       "featureNames": {
         "triage": "Categorise, prioritise and route",
@@ -1293,6 +1295,76 @@
           "group": "Group kept"
         },
         "learning": "Agents' corrections are given to the next suggestions as examples, so they improve over time."
+      },
+      "virtualAgentActions": {
+        "title": "Virtual agent actions",
+        "intro": "What the virtual agent may do for people (module 23). It offers only these actions, only to people who may ask, asks for what each needs and, as you choose, the person's yes and a member of staff's approval in AI approvals. Every action is recorded and audited as done by the virtual agent for the person.",
+        "empty": "No actions yet.",
+        "add": "Add an action",
+        "addTitle": "New action",
+        "editTitle": "Change the action",
+        "edit": "Change",
+        "editNamed": "Change {name}",
+        "actions": "Actions",
+        "switchOn": "Switch on",
+        "switchOff": "Switch off",
+        "on": "On",
+        "off": "Off",
+        "yes": "Yes",
+        "no": "No",
+        "choose": "Choose…",
+        "save": "Save",
+        "cancel": "Cancel",
+        "remove": "Remove",
+        "addInput": "Add a question",
+        "keyTaken": "Another action has this key.",
+        "fields": {
+          "key": "Key",
+          "name": "Name",
+          "nameEn": "Name in English",
+          "nameAr": "Name in Arabic",
+          "descriptionEn": "What it does (English)",
+          "descriptionAr": "What it does (Arabic)",
+          "kind": "Carried out by",
+          "agent": "AI agent it runs as",
+          "tool": "Tool",
+          "server": "MCP server",
+          "connector": "REST connector",
+          "operation": "Operation",
+          "script": "Script",
+          "inputs": "What it asks the person",
+          "inputKey": "Argument name",
+          "inputEn": "Question in English",
+          "inputAr": "Question in Arabic",
+          "required": "Required",
+          "roles": "Who may ask: roles",
+          "customerGroups": "Who may ask: customer groups",
+          "signedInOnly": "Known people only (never visitors)",
+          "sensitive": "Sensitive: on WhatsApp, SMS and Teams the person proves who they are with a code sent to their email",
+          "approval": "Approval",
+          "active": "Status"
+        },
+        "kinds": {
+          "ZelvoTool": "A tool of Zelvo's MCP server",
+          "McpTool": "A tool of your MCP server",
+          "Connector": "A REST connector operation",
+          "Script": "A script"
+        },
+        "approvals": {
+          "None": "None: it runs once the person gave what it needs",
+          "PersonConfirms": "The person confirms a summary first",
+          "StaffApproves": "The person confirms, then a member of staff approves it in AI approvals"
+        },
+        "hints": {
+          "key": "2–40 lower-case letters, digits and underscores; it never changes.",
+          "ZelvoTool": "The tool runs as the chosen AI agent (Settings → AI → MCP server), only on the person's own tickets; their email is filled in for requesterEmail.",
+          "McpTool": "The answers to the questions are the tool's arguments.",
+          "Connector": "The operation gets the person's name, email, phone and employee number as its requester placeholders.",
+          "Script": "The answers go to the script's inputs of the same names; personEmail, personName, personPhone and personEmployeeId are filled in from the person.",
+          "inputs": "Up to five, asked one at a time. The person's own email, name, phone and employee number are never asked: Zelvo fills them in.",
+          "audience": "No role and no customer group: anyone the action is offered to.",
+          "sensitive": "Sensitive actions are for known people only. In the portal and chat widget, signing in is the proof."
+        }
       }
     },
     "knowledge": {
@@ -2117,7 +2189,8 @@
         "surveys": "Experience surveys",
         "xla": "Experience targets",
         "events": "Event management",
-        "scripts": "Scripts"
+        "scripts": "Scripts",
+        "virtualagent": "Virtual agent"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2201,7 +2274,8 @@
       "events_write": "Send alerts through the events API (monitoring integrations)",
       "events_manage": "Set up event rules and the grouping of alerts",
       "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
-      "scripts_approve": "Approve script versions written by others"
+      "scripts_approve": "Approve script versions written by others",
+      "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -2704,7 +2778,9 @@
     "notPending": "This request was already decided or has expired.",
     "failed": "That did not work. Try again.",
     "noAccess": "You have no permissions to decide AI agents' changes.",
-    "unavailable": "AI approvals are not available right now."
+    "unavailable": "AI approvals are not available right now.",
+    "virtualAgent": "Virtual agent",
+    "onBehalfOf": "For"
   },
   "notifications": {
     "title": "Notifications",
@@ -2793,7 +2869,8 @@
       "cab_invited": "You are invited to a change advisory board meeting",
       "cab_cancelled": "A change advisory board meeting is called off",
       "survey_invited": "A survey you are asked to answer",
-      "alert_group_opened": "New alerts that an event rule tells you about"
+      "alert_group_opened": "New alerts that an event rule tells you about",
+      "assistant_code": "A verification code for the virtual agent"
     },
     "audiences": {
       "Requester": "Your incidents",

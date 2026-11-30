@@ -149,10 +149,10 @@ public sealed class NotificationDelivery : ITenantOwned
     public required string Subject { get; init; }
 
     /// <summary>HTML body.</summary>
-    public required string HtmlBody { get; init; }
+    public required string HtmlBody { get; set; }
 
     /// <summary>Plain-text body.</summary>
-    public required string TextBody { get; init; }
+    public required string TextBody { get; set; }
 
     /// <summary>Queued by an administrator ("Send again" or a test email).</summary>
     public bool Manual { get; init; }

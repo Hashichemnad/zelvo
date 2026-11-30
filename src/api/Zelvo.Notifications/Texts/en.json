@@ -203,7 +203,36 @@
     "alert.severity.Info": "information",
     "push.title.alert.group-opened": "New alerts need attention",
     "assistant.handover": "I have passed our conversation to a member of our team, who will answer you here.",
-    "assistant.sources": "Sources:"
+    "assistant.sources": "Sources:",
+    "assistant.request-sign-in": "Please sign in to the portal to request {service}: {url}",
+    "assistant.request-form": "{service} needs the full form, which you can fill in here: {url}",
+    "assistant.request-start": "I will ask you the questions of the form for {service}, one at a time. Reply \"cancel\" at any time to stop.",
+    "assistant.request-details": "Please describe what you need.",
+    "assistant.request-choose": "Reply with the number of your choice:",
+    "assistant.request-choose-many": "Reply with the numbers of your choices, separated by commas:",
+    "assistant.request-yes-no": "(reply yes or no)",
+    "assistant.request-date": "(a date, for example 2026-12-31)",
+    "assistant.request-number": "(a number)",
+    "assistant.request-attach": "Please attach the file here in the chat.",
+    "assistant.request-optional": "(optional: reply \"skip\")",
+    "assistant.request-document": "Please attach {document} here in the chat.",
+    "assistant.request-document-optional": "Please attach {document} here in the chat, or reply \"skip\".",
+    "assistant.request-invalid": "That answer does not fit this question. Please try again.",
+    "assistant.request-confirm": "Here is your request for {service}:\n{answers}\n\nReply \"yes\" to send it or \"no\" to cancel.",
+    "assistant.request-sent": "Your request {number} has been sent. You can follow it here or in the portal under My tickets.",
+    "assistant.request-cancelled": "I have cancelled the request.",
+    "assistant.request-refused": "The request could not be sent as it is. You can complete it on the full form: {url}",
+    "assistant.yes-no": "Please reply \"yes\" or \"no\".",
+    "assistant.action-sign-in": "For this, please sign in to the portal and ask me there: {url}",
+    "assistant.action-code-sent": "To confirm it is you, I have sent a code to your email address. Please reply with the code.",
+    "assistant.action-code-wrong": "That code is not right. Please try again.",
+    "assistant.action-code-expired": "The code has expired or was tried too often, so I have stopped this. You can ask again.",
+    "assistant.action-confirm": "I will {action}{details}. Reply \"yes\" to go ahead or \"no\" to cancel.",
+    "assistant.action-pending": "A member of staff will approve \"{action}\" first. I will tell you here when it is done.",
+    "assistant.action-done": "Done: {action}.",
+    "assistant.action-failed": "That did not work: {action}. I can pass the conversation to a member of staff.",
+    "assistant.action-rejected": "A member of staff did not approve \"{action}\".",
+    "assistant.action-cancelled": "I have cancelled it."
   },
   "templates": {
     "incident.received": {
@@ -619,6 +648,12 @@
       "inApp": "A new {{alert.severity}} alert from {{alert.source}}: {{alert.title}} ({{alert.item}}).",
       "body": "Dear {{recipient.name}},\n\nA new group of alerts opened from {{alert.source}}.\n\nAlert: {{alert.title}}\nSeverity: {{alert.severity}}\nConfiguration item: {{alert.item}}\n\nPlease review it in the event console.\n\nKind regards,\n{{tenant.name}}",
       "action": "Open the event console"
+    },
+    "assistant.code": {
+      "subject": "Your verification code",
+      "inApp": "A verification code was sent to your email to confirm {{assistant.action}}.",
+      "body": "Dear {{recipient.name}},\n\nYour code to confirm {{assistant.action}} in the conversation with our virtual agent is:\n\n{{assistant.code}}\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email; nothing will be done without the code.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the portal"
     }
   },
   "samples": {

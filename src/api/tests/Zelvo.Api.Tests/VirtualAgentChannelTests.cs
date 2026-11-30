@@ -30,7 +30,7 @@ public sealed class VirtualAgentChannelTests : IAsyncDisposable
     {
         _database = database;
         _factory = ApiFactory.ForDatabase(database).WithMessaging(_providers).WithLocalAi()
-            .WithSetting("Ai:AllowInsecureHttp", "true").WithSetting("AttachmentScanning:Enabled", "false").WithSetting("VirtualAgent:Jobs:Enabled", "false");
+            .WithSetting("Ai:AllowInsecureHttp", "true").WithSetting("AttachmentScanning:Enabled", "false");
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

@@ -8,6 +8,8 @@ internal static class VirtualAgentSetup
     public static IServiceCollection AddZelvoVirtualAgent(this IServiceCollection services)
     {
         services.AddScoped<VirtualAgentConversations>();
+        services.AddScoped<ConversationFlows>();
+        services.AddScoped<VirtualAgentActions>();
         services.AddScoped<IVirtualAgentInbox, VirtualAgentInbox>();
         services.AddSingleton<VirtualAgentSignal>();
         services.AddSingleton<VirtualAgentJobs>();

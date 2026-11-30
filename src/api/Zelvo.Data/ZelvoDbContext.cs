@@ -324,6 +324,9 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
     /// <summary>Live chats.</summary>
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
 
+    /// <summary>Task V2: actions the virtual agent may perform.</summary>
+    public DbSet<VirtualAgentAction> VirtualAgentActions => Set<VirtualAgentAction>();
+
     /// <summary>Messages of live chats.</summary>
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
@@ -2280,8 +2283,42 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             action.Property(a => a.Version).IsRowVersion();
             action.HasIndex(a => new { a.TenantId, a.Status, a.RequestedAt });
             action.HasIndex(a => new { a.ApiClientId, a.RequestedAt });
+            // Task V2: the virtual agent's approved actions.
+            action.HasOne<VirtualAgentAction>().WithMany().HasForeignKey(a => a.VirtualAgentActionId).OnDelete(DeleteBehavior.Restrict);
+            action.HasOne<UserAccount>().WithMany().HasForeignKey(a => a.OnBehalfOfId).OnDelete(DeleteBehavior.Restrict);
+            action.HasOne<ChatSession>().WithMany().HasForeignKey(a => a.ChatSessionId).OnDelete(DeleteBehavior.Restrict);
+            action.HasIndex(a => new { a.VirtualAgentActionId, a.RequestedAt }).HasFilter("virtual_agent_action_id IS NOT NULL");
             action.HasIndex(a => a.DecidedById);
             action.HasIndex(a => a.TicketId);
+        });
+
+        modelBuilder.Entity<VirtualAgentAction>(va =>
+        {
+            va.ToTable("virtual_agent_actions", table =>
+            {
+                table.HasCheckConstraint("ck_virtual_agent_actions_key", "key ~ '^[a-z][a-z0-9_]{1,39}$'");
+                table.HasCheckConstraint("ck_virtual_agent_actions_kind", EnumCheck("kind", Enum.GetNames<VirtualAgentActionKind>()));
+                table.HasCheckConstraint("ck_virtual_agent_actions_approval", EnumCheck("approval", Enum.GetNames<VirtualAgentApproval>()));
+            });
+            va.HasKey(a => a.Id);
+            va.Property(a => a.Id).ValueGeneratedNever();
+            va.HasOne<Tenant>().WithMany().HasForeignKey(a => a.TenantId).OnDelete(DeleteBehavior.Restrict);
+            va.HasIndex(a => new { a.TenantId, a.Key }).IsUnique();
+            va.Property(a => a.Key).HasMaxLength(VirtualAgentAction.KeyMaxLength);
+            va.ConfigureLocalizedText(a => a.Name, "name", VirtualAgentAction.NameMaxLength);
+            va.ConfigureLocalizedText(a => a.Description, "description", VirtualAgentAction.DescriptionMaxLength);
+            va.Property(a => a.Kind).HasConversion<string>().HasMaxLength(20);
+            va.Property(a => a.Approval).HasConversion<string>().HasMaxLength(20);
+            va.Property(a => a.Tool).HasMaxLength(McpAction.ToolMaxLength);
+            va.Property(a => a.Operation).HasMaxLength(60);
+            va.Property(a => a.Inputs).HasColumnType("jsonb");
+            va.Property(a => a.RoleKeys).HasColumnType("text[]");
+            va.Property(a => a.CustomerGroupIds).HasColumnType("uuid[]");
+            va.HasOne<ApiClient>().WithMany().HasForeignKey(a => a.AgentClientId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<McpServerConnection>().WithMany().HasForeignKey(a => a.McpServerId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<Data.Connectors.Connector>().WithMany().HasForeignKey(a => a.ConnectorId).OnDelete(DeleteBehavior.Restrict);
+            va.HasOne<Data.Scripts.Script>().WithMany().HasForeignKey(a => a.ScriptId).OnDelete(DeleteBehavior.Restrict);
+            va.Property(a => a.Version).IsRowVersion();
         });
 
         modelBuilder.Entity<McpServerConnection>(server =>

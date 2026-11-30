@@ -71,7 +71,7 @@ public static class NotificationTexts
             throw new InvalidOperationException($"The notification texts '{name}' need 12 Gregorian and 12 Hijri months.");
         }
 
-        foreach (var definition in NotificationEvents.All.Select(e => e.Type).Append(NotificationEvents.TestEmail))
+        foreach (var definition in NotificationEvents.All.Select(e => e.Type).Append(NotificationEvents.TestEmail).Append(NotificationEvents.AssistantCode))
         {
             if (!texts.Templates.ContainsKey(definition))
             {

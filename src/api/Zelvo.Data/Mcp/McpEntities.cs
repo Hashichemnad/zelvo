@@ -87,8 +87,17 @@ public sealed class McpAction : ITenantOwned, IAuditedEntity
     /// <inheritdoc />
     public Guid TenantId { get; set; }
 
-    /// <summary>The agent (<c>api_clients.id</c>).</summary>
-    public Guid ApiClientId { get; init; }
+    /// <summary>The agent (<c>api_clients.id</c>); task V2: for the virtual agent's actions, the AI agent whose Zelvo tool ran, none for other kinds.</summary>
+    public Guid? ApiClientId { get; init; }
+
+    /// <summary>Task V2: the virtual agent's approved action this records.</summary>
+    public Guid? VirtualAgentActionId { get; init; }
+
+    /// <summary>Task V2: the person the virtual agent acted for.</summary>
+    public Guid? OnBehalfOfId { get; init; }
+
+    /// <summary>Task V2: the conversation it was asked in.</summary>
+    public Guid? ChatSessionId { get; init; }
 
     /// <summary>The tool, for example <c>create_incident</c>.</summary>
     public required string Tool { get; init; }
@@ -222,6 +231,133 @@ public sealed class McpServerConnection : ITenantOwned, IAuditedEntity
     public string? LastTestError { get; set; }
 
     /// <summary>When it was set up.</summary>
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>When it was last changed.</summary>
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>).</summary>
+    public uint Version { get; init; }
+}
+
+/// <summary>What carries out a virtual agent action (task V2, decision 15).</summary>
+public enum VirtualAgentActionKind
+{
+    /// <summary>A tool of Zelvo's own MCP server (E6), run as the AI agent the administrator chose.</summary>
+    ZelvoTool,
+
+    /// <summary>A tool of a customer's MCP server (E6).</summary>
+    McpTool,
+
+    /// <summary>An operation of an E7 REST connector.</summary>
+    Connector,
+
+    /// <summary>An X1 server-side script.</summary>
+    Script,
+}
+
+/// <summary>Who approves a virtual agent action before it runs (task V2).</summary>
+public enum VirtualAgentApproval
+{
+    /// <summary>It runs as soon as the person asked and gave what it needs.</summary>
+    None,
+
+    /// <summary>The person confirms a summary first.</summary>
+    PersonConfirms,
+
+    /// <summary>The person confirms, then a member of staff approves it in AI approvals (as E6).</summary>
+    StaffApproves,
+}
+
+/// <summary>One thing an action asks the person for (task V2).</summary>
+/// <param name="Key">Argument name the tool, script or operation takes.</param>
+/// <param name="Label">The question, in English and Arabic.</param>
+/// <param name="Required">Whether it must be given.</param>
+/// <param name="MaxLength">Longest answer.</param>
+public sealed record VirtualAgentActionInput(string Key, Localization.LocalizedText Label, bool Required = true, int MaxLength = 200);
+
+/// <summary>
+/// An action the virtual agent may perform for a person (module 23, task V2; product owner decision
+/// 15 of the Phase 3 plan built as recommended): listed by administrators in Settings → AI → Virtual
+/// agent actions, never invented by the model. Each names what carries it out, what it asks for,
+/// who may ask, whether the person must prove who they are and who approves it. Every run is an
+/// <see cref="McpAction"/> and audited with the actor AI agent on behalf of the person.
+/// </summary>
+public sealed class VirtualAgentAction : ITenantOwned, IAuditedEntity
+{
+    /// <summary>Most actions per tenant.</summary>
+    public const int MaxPerTenant = 50;
+
+    /// <summary>Maximum length of <see cref="Key"/>.</summary>
+    public const int KeyMaxLength = 40;
+
+    /// <summary>Maximum length of each language of the name.</summary>
+    public const int NameMaxLength = 100;
+
+    /// <summary>Maximum length of each language of the description.</summary>
+    public const int DescriptionMaxLength = 500;
+
+    /// <summary>Most inputs per action.</summary>
+    public const int MaxInputs = 5;
+
+    /// <summary>Unique id (UUID version 7).</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>Unique key (lower case letters, digits and underscores), never changed.</summary>
+    public required string Key { get; init; }
+
+    /// <summary>Name in English and Arabic.</summary>
+    public required Localization.LocalizedText Name { get; set; }
+
+    /// <summary>What it does, in English and Arabic (also what the model is told).</summary>
+    public Localization.LocalizedText Description { get; set; } = new(null, null);
+
+    /// <summary>What carries it out.</summary>
+    public VirtualAgentActionKind Kind { get; set; }
+
+    /// <summary>Zelvo tool: its name (for example <c>change_incident_state</c>); MCP tool: the tool's name on the server.</summary>
+    public string? Tool { get; set; }
+
+    /// <summary>Zelvo tool: the AI agent (an integration made an AI agent in E6) it runs as.</summary>
+    public Guid? AgentClientId { get; set; }
+
+    /// <summary>MCP tool: the customer's MCP server.</summary>
+    public Guid? McpServerId { get; set; }
+
+    /// <summary>Connector: the REST connector.</summary>
+    public Guid? ConnectorId { get; set; }
+
+    /// <summary>Connector: the operation's key.</summary>
+    public string? Operation { get; set; }
+
+    /// <summary>Script: the X1 script.</summary>
+    public Guid? ScriptId { get; set; }
+
+    /// <summary>What it asks the person for (JSON list of <see cref="VirtualAgentActionInput"/>).</summary>
+    public string Inputs { get; set; } = "[]";
+
+    /// <summary>Roles whose holders may ask (empty: anyone it is offered to).</summary>
+    public string[] RoleKeys { get; set; } = [];
+
+    /// <summary>Customer groups (B3) whose members may ask (empty: anyone it is offered to).</summary>
+    public Guid[] CustomerGroupIds { get; set; } = [];
+
+    /// <summary>Only known people (signed in, or known by phone or Teams): never visitors.</summary>
+    public bool SignedInOnly { get; set; } = true;
+
+    /// <summary>Sensitive: on WhatsApp, SMS and Teams the person proves who they are with a one-time code to their email first.</summary>
+    public bool Sensitive { get; set; }
+
+    /// <summary>Who approves it.</summary>
+    public VirtualAgentApproval Approval { get; set; } = VirtualAgentApproval.PersonConfirms;
+
+    /// <summary>Offered to people.</summary>
+    public bool Active { get; set; } = true;
+
+    /// <summary>When it was created.</summary>
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 
     /// <summary>When it was last changed.</summary>

@@ -277,6 +277,13 @@ public static class NotificationEvents
     /// <summary>Event type of test emails sent from Settings → Notifications.</summary>
     public const string TestEmail = "notifications.test";
 
+    /// <summary>
+    /// Task V2: the one-time code a person gets by email to prove who they are before a sensitive
+    /// action of the virtual agent on WhatsApp, SMS or Teams. Email only (never the channel being
+    /// proven), not listed in Settings, and its body is not kept once sent.
+    /// </summary>
+    public const string AssistantCode = "assistant.code";
+
     /// <summary>Placeholders every template may use.</summary>
     public static IReadOnlyList<string> Common { get; } = [Placeholders.RecipientName, Placeholders.TenantName];
 
@@ -531,6 +538,12 @@ public static class Placeholders
 
     /// <summary>Task P3: the survey's name in the recipient's language.</summary>
     public const string SurveyName = "survey.name";
+
+    /// <summary>Task V2: the one-time code of a virtual agent action.</summary>
+    public const string AssistantCode = "assistant.code";
+
+    /// <summary>Task V2: the name of the virtual agent action.</summary>
+    public const string AssistantAction = "assistant.action";
 
     /// <summary>The last day the contract covers (YYYY-MM-DD).</summary>
     public const string ContractEndsOn = "contract.endsOn";

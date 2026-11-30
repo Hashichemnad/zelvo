@@ -11,6 +11,7 @@ const tabs = [
   { key: "log", href: "/settings/ai/log" },
   { key: "mcp", href: "/settings/ai/mcp" },
   { key: "mcpServers", href: "/settings/ai/mcp-servers" },
+  { key: "virtualAgentActions", href: "/settings/ai/virtual-agent-actions" },
 ] as const;
 
 /** The pages of Settings → AI, with the current one marked. */

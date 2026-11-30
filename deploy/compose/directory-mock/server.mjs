@@ -1,6 +1,7 @@
 // Development and demo directory mock (Compose only, task X1). A fictional staff directory for the
 // demo script "Employee directory lookup", which calls it through zelvo.http:
 //   GET /people?email=<address>   (Authorization: Bearer <any token>) → { email, employeeNumber, department, costCentre, manager }
+//   POST /employees/<number>/password-reset {"email": …} → { status, sentTo } (task V2's demo action; sends nothing)
 //   GET /healthz
 // Answers for every address with made-up, stable values; no real data. Never part of an installation.
 import { createServer } from "node:http";
@@ -22,6 +23,18 @@ const json = (res, status, body) => {
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${port}`);
   if (url.pathname === "/healthz") return json(res, 200, { ok: true });
+  const reset = /^\/employees\/([A-Za-z0-9-]{1,40})\/password-reset$/.exec(url.pathname);
+  if (req.method === "POST" && reset) {
+    let body = "";
+    req.on("data", (chunk) => { body += chunk; if (body.length > 10_000) req.destroy(); });
+    req.on("end", () => {
+      let email = "";
+      try { email = String(JSON.parse(body || "{}").email ?? ""); } catch { /* not JSON */ }
+      const [name, domain] = email.split("@");
+      json(res, 200, { status: "sent", employee: reset[1], sentTo: domain ? `${name.slice(0, 1)}•••@${domain}` : "your work email" });
+    });
+    return;
+  }
   if (req.method !== "GET" || url.pathname !== "/people") return json(res, 404, { error: "not-found" });
   if (!/^Bearer \S+$/.test(req.headers.authorization ?? "")) return json(res, 401, { error: "token-required" });
   const email = (url.searchParams.get("email") ?? "").trim().toLowerCase();
