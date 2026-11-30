@@ -35,4 +35,5 @@
     <SkipType name="Zelvo.Api.Problems.ProblemSettings" skipMethods="true" />
     <SkipType name="Zelvo.Api.Changes.ChangeSettings" skipMethods="true" />
     <SkipType name="Zelvo.Api.Improvement.ImprovementSetup" skipMethods="true" />
+    <SkipType name="Zelvo.Api.StatusPage.StatusSubscriptions" skipMethods="true" />
 </Rules>

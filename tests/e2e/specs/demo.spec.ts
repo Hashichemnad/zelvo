@@ -49,15 +49,15 @@ test.describe("demo mode", () => {
     await page.goto("/en/status");
     await expect(page.getByTestId("overall-status")).toBeVisible();
     expect(await page.getByTestId("status-component").count()).toBeGreaterThan(0);
-    await expect(page.getByRole("heading", { name: "Planned maintenance" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Past 90 days" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Planned maintenance", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Past 90 days", exact: true })).toBeVisible();
     // Task N4: the subscription form.
-    await expect(page.getByRole("heading", { name: "Get updates" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Get updates", exact: true })).toBeVisible();
     await expect(page.getByLabel("Email address")).toBeVisible();
     await page.getByRole("link", { name: "Show Hijri dates" }).click();
     await expect(page).toHaveURL(/calendar=hijri/);
     await page.goto("/ar/status");
-    await expect(page.getByRole("heading", { name: "الصيانة المجدولة" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "الصيانة المجدولة", exact: true })).toBeVisible();
     const feed = await page.request.get("/status.atom?lang=ar");
     expect(feed.ok()).toBe(true);
     expect(await feed.text()).toContain("<feed");
