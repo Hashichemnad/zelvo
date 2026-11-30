@@ -884,7 +884,7 @@ internal static partial class IncidentEndpoints
     }
 
     internal static async Task<Results<Created<MajorIncidentUpdateResponse>, ValidationProblem, ProblemHttpResult>> PostUpdateAsync(
-        Guid id, PostMajorIncidentUpdateRequest request, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
+        Guid id, PostMajorIncidentUpdateRequest request, ZelvoDbContext db, CurrentUser user, IAuditLog audit, IServiceProvider services, CancellationToken cancellationToken)
     {
         var ticket = await Incidents(db).SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (ticket is null)
@@ -913,7 +913,14 @@ internal static partial class IncidentEndpoints
         db.MajorIncidentUpdates.Add(update);
         audit.Add(AuditCategory.Change, "incidents.update.posted", "ticket", ticket.Id.ToString(),
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["updateId"] = update.Id.ToString(), ["audience"] = update.Audience.ToString() });
+        var onStatusPage = request.StatusPage && update.Audience == UpdateAudience.Requesters
+            && await StatusPage.StatusPageEndpoints.PostWithMajorIncidentAsync(db, user, services, ticket.Id, body, update.Id, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        if (onStatusPage)
+        {
+            services.GetService<StatusPage.StatusPageCache>()?.Forget(ticket.TenantId);
+        }
+
         var posters = await Names(db, [update.PostedById], cancellationToken);
         return TypedResults.Created($"/api/v1/incidents/{ticket.Id}/updates", MajorIncidentUpdateResponse.From(update, ticket.Number, posters));
     }
@@ -1428,4 +1435,10 @@ public sealed class PostMajorIncidentUpdateRequest
 
     /// <summary>Internal (default) or Requesters.</summary>
     public UpdateAudience? Audience { get; init; }
+
+    /// <summary>
+    /// Task N3: also post a requesters' update to the open status incidents started from this
+    /// major incident (needs <c>statuspage.manage</c> and module 26; ignored otherwise).
+    /// </summary>
+    public bool StatusPage { get; init; }
 }

@@ -61,7 +61,8 @@
       "Demo": "Demo license",
       "Production": "Production license",
       "Test": "Test installation license"
-    }
+    },
+    "noAccess": "Only administrators see the installation's technical status."
   },
   "notFound": {
     "title": "Page not found",
@@ -418,6 +419,10 @@
       "scripts": {
         "title": "Scripts",
         "description": "Sandboxed server-side scripts: code, access, approval, test runs, secrets and schedules."
+      },
+      "statusPage": {
+        "title": "Status page",
+        "description": "The public status page: services, automatic publishing and its address."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -699,7 +704,8 @@
         "events_manage": "Set up event rules and the grouping of alerts",
         "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
         "scripts_approve": "Approve script versions written by others",
-        "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff"
+        "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
+        "statuspage_manage": "Manage the public status page and post its incidents and maintenance"
       },
       "events": {
         "user_created": "A user was created",
@@ -1892,7 +1898,8 @@
       "failed": "The update could not be posted. Please try again.",
       "empty": "Write the update in English or Arabic.",
       "from": "On {number}",
-      "postedBy": "{name}, {date}"
+      "postedBy": "{name}, {date}",
+      "statusPage": "Also post this update on the status page"
     },
     "history": {
       "heading": "History",
@@ -1969,7 +1976,10 @@
       "no-approved-version": "The script has no approved version yet.",
       "key-taken": "Another one already has this key.",
       "too-many-scripts": "The organisation has the most scripts allowed.",
-      "too-many-secrets": "The script has the most secrets allowed."
+      "too-many-secrets": "The script has the most secrets allowed.",
+      "component-exists": "This service is on the status page already.",
+      "too-many-components": "The status page has the most services it can show.",
+      "no-suggestion": "There is no suggestion to decide any more."
     },
     "languages": {
       "en": "English",
@@ -2190,7 +2200,8 @@
         "xla": "Experience targets",
         "events": "Event management",
         "scripts": "Scripts",
-        "virtualagent": "Virtual agent"
+        "virtualagent": "Virtual agent",
+        "statuspage": "Status page"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2275,7 +2286,8 @@
       "events_manage": "Set up event rules and the grouping of alerts",
       "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
       "scripts_approve": "Approve script versions written by others",
-      "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff"
+      "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
+      "statuspage_manage": "Manage the public status page and post its incidents and maintenance"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -5180,7 +5192,7 @@
   "portal": {
     "heading": "How can we help?",
     "help": "Browse the help centre",
-    "status": "System status",
+    "status": "Service status",
     "nav": {
       "myTickets": "My tickets"
     },
@@ -6867,7 +6879,8 @@
       "m25-continual-improvement": "Continual improvement and customer voice insights",
       "m22-event-management": "Event management",
       "m23-virtual-agent": "Virtual agent on every channel",
-      "m28-developer-extensions": "Developer extensions (scripts)"
+      "m28-developer-extensions": "Developer extensions (scripts)",
+      "m26-status-page": "Public status page"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -9947,5 +9960,173 @@
     "trigger": "Started by",
     "show": "Details",
     "showRun": "Show the run of {when}"
+  },
+  "statusPage": {
+    "heading": "Service status",
+    "headingOf": "{name} service status",
+    "unavailable": "The status page is not available.",
+    "options": "Status page options",
+    "showHijri": "Show Hijri dates",
+    "showGregorian": "Show Gregorian dates",
+    "feed": "Atom feed",
+    "json": "JSON summary",
+    "overall": {
+      "Operational": "All services are operating normally.",
+      "Degraded": "Some services are slower than usual.",
+      "PartialOutage": "Some services are partly unavailable.",
+      "MajorOutage": "Some services are unavailable.",
+      "Maintenance": "Some services are under planned maintenance."
+    },
+    "statuses": {
+      "Operational": "Operational",
+      "Degraded": "Degraded performance",
+      "PartialOutage": "Partial outage",
+      "MajorOutage": "Major outage",
+      "Maintenance": "Under maintenance"
+    },
+    "states": {
+      "Investigating": "Investigating",
+      "Identified": "Cause identified",
+      "Monitoring": "Monitoring",
+      "Resolved": "Resolved",
+      "Scheduled": "Scheduled",
+      "InProgress": "In progress",
+      "Completed": "Completed"
+    },
+    "updatedAt": "Last updated {date}",
+    "activeHeading": "Current incidents and maintenance",
+    "componentsHeading": "Services",
+    "noComponents": "No services are listed yet.",
+    "upcomingHeading": "Planned maintenance",
+    "historyHeading": "Past 90 days",
+    "historyEmpty": "No incidents in the past 90 days.",
+    "historyNone": "No incidents in the past {days} days.",
+    "historySome": "Incidents on {count, plural, one {# day} other {# days}} of the past {days} days.",
+    "planned": "Planned from {from} to {to}",
+    "since": "Since {date}",
+    "affects": "Affects: {components}",
+    "outages": {
+      "heading": "Known problems right now",
+      "intro": "We are already working on these. You may not need to report them again.",
+      "affected": "I am affected too",
+      "joining": "Adding you…",
+      "joined": "Thank you. You will get updates on {number}.",
+      "alreadyJoined": "You get updates on {number}.",
+      "cannotJoin": "This problem can no longer be joined. Report an incident instead.",
+      "failed": "That did not work. Try again.",
+      "signInToJoin": "Sign in to say you are affected too",
+      "statusPage": "See the status page",
+      "subscribe": "Get updates by email or SMS"
+    },
+    "admin": {
+      "pageTitle": "Status page",
+      "nav": "Status page",
+      "intro": "Publish the status of each service on the public status page and keep people informed about incidents and planned maintenance. Zelvo suggests statuses from open major incidents; a person publishes them unless automatic publishing is on.",
+      "noAccess": "You do not have permission to manage the status page.",
+      "unavailable": "The status page could not be loaded.",
+      "viewPublic": "View the public status page",
+      "settingsLink": "Settings → Status page",
+      "componentsHeading": "Services and their status",
+      "refresh": "Look for suggestions now",
+      "noComponents": "No services are on the status page yet. Add them in Settings → Status page.",
+      "since": "Published {date}",
+      "suggestion": "Zelvo suggests: {status}",
+      "accept": "Publish the suggestion",
+      "dismiss": "Dismiss",
+      "publish": "Published status",
+      "publishHint": "Visitors see it at once.",
+      "updates": "{count, plural, one {# update} other {# updates}}",
+      "fromMajor": "from the major incident",
+      "state": "State",
+      "bodyEn": "Update in English",
+      "bodyAr": "Update in Arabic",
+      "postUpdate": "Post update",
+      "newFromMajor": "New status incident for {number}",
+      "newHeading": "New status incident or maintenance notice",
+      "kind": "Kind",
+      "kinds": {
+        "Incident": "Incident",
+        "Maintenance": "Planned maintenance"
+      },
+      "titleEn": "Public title in English",
+      "titleAr": "Public title in Arabic",
+      "impact": "Impact on the services",
+      "start": "Planned start",
+      "end": "Planned end",
+      "components": "Services affected",
+      "componentsFromMajor": "Leave all unticked to use the services the major incident's configuration items affect.",
+      "post": "Post to the status page",
+      "noticesHeading": "Open incidents and maintenance",
+      "noNotices": "Nothing is open.",
+      "startFromMajor": "Post this incident on the status page",
+      "subscribersHeading": "Subscribers",
+      "subscribers": "{channel}: {active} confirmed, {pending} waiting",
+      "channels": {
+        "Email": "Email",
+        "Sms": "SMS",
+        "WhatsApp": "WhatsApp"
+      }
+    },
+    "settings": {
+      "intro": "The public status page shows each service's status in your branding and both languages, without signing in.",
+      "noAccess": "You do not have permission to change the status page.",
+      "name": "Public name",
+      "description": "Public description",
+      "group": "Group",
+      "order": "Order",
+      "shown": "Shown on the page",
+      "save": "Save",
+      "remove": "Remove from the status page",
+      "enabled": "Show the public status page",
+      "automatic": "Publish Zelvo's suggested statuses automatically",
+      "automaticHint": "Off: a person publishes each suggestion. On: statuses follow open major incidents and maintenance without waiting.",
+      "host": "The page's own address",
+      "noHost": "Only /status on the usual addresses",
+      "hostHint": "A verified custom domain (Settings → Branding) that shows the status page at its root, for example status.example.ae.",
+      "componentsHeading": "Services on the page",
+      "componentsIntro": "Business services and applications of the CMDB, each with a public name in English and Arabic.",
+      "hidden": "(hidden)",
+      "edit": "Edit",
+      "addLabel": "Add a service",
+      "choose": "Choose a business service or application",
+      "add": "Add"
+    },
+    "subscribe": {
+      "heading": "Get updates",
+      "intro": "Get a message when an incident or planned maintenance affects these services. You can unsubscribe from any message.",
+      "channel": "How",
+      "channels": {
+        "Email": "Email",
+        "Sms": "SMS",
+        "WhatsApp": "WhatsApp"
+      },
+      "email": "Email address",
+      "phone": "Mobile number",
+      "ownEmail": "Leave it empty to use your account's email address.",
+      "services": "Services",
+      "servicesHint": "Choose none to get updates about every service.",
+      "privacy": "I have read and accept the <link>privacy notice</link>.",
+      "subscribe": "Subscribe",
+      "checkEmail": "Check your email and open the link to confirm your subscription.",
+      "codeSent": "We sent you a code. Enter it to confirm your subscription.",
+      "code": "Code",
+      "confirm": "Confirm",
+      "confirmed": "Your subscription is confirmed. You will get updates.",
+      "unsubscribed": "You are unsubscribed and will get no more updates.",
+      "rateLimited": "Too many tries. Please try again later.",
+      "channelUnavailable": "Updates by this channel are not offered.",
+      "privacyRequired": "Please accept the privacy notice first.",
+      "invalid": "Please check the address and try again.",
+      "wrongCode": "The code is wrong or no longer works.",
+      "failed": "That did not work. Please try again.",
+      "linkFailed": "The link is wrong or no longer works. Subscribe again on the status page.",
+      "confirmTitle": "Confirm your subscription",
+      "confirmIntro": "Confirm that you want status updates.",
+      "confirmButton": "Confirm subscription",
+      "unsubscribeTitle": "Unsubscribe",
+      "unsubscribeIntro": "You will get no more status updates.",
+      "unsubscribeButton": "Unsubscribe",
+      "back": "Back to the status page"
+    }
   }
 }

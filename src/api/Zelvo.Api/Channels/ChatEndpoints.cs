@@ -439,6 +439,13 @@ internal static partial class ChatEndpoints
         };
         db.ChatSessions.Add(session);
         Privacy.PrivacyConsents.RecordVisitor(db, notice, $"chat:{session.Id}", Data.Privacy.ConsentChannel.Chat);
+        // Task N3: the virtual agent names active outages first, before a ticket is raised.
+        if (withAssistant && http.RequestServices.GetService<Zelvo.Licensing.ILicenseService>()?.IsModuleLicensed(Zelvo.Licensing.LicensedModules.StatusPage) != false
+            && await StatusPage.StatusPagePublicEndpoints.AssistantNoticeAsync(db, http.RequestServices.GetRequiredService<Settings.TenantSettingsStore>(), session.Language, cancellationToken) is { } outages)
+        {
+            db.ChatMessages.Add(new ChatMessage { SessionId = session.Id, Sender = ChatSender.Assistant, Body = IncidentIntake.Clean(outages, ChatMessage.BodyMaxLength), CreatedAt = now });
+        }
+
         var asked = false;
         if (request.Message is { } first && IncidentIntake.Clean(first, ChatMessage.BodyMaxLength) is { Length: > 0 } body)
         {

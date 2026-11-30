@@ -77,6 +77,19 @@ push:
 breachedPasswordCheck:
   enabled: false
 
+# Task N4 (decision 5): the status page's static copy for installations the internet cannot reach,
+# published by the api outward to an S3-compatible bucket or by HTTPS PUT (target None, S3 or Http).
+# The Secret keys statusSnapshotToken (Http) and statusSnapshotS3SecretKey (S3) hold the secrets.
+statusPage:
+  snapshot:
+    target: None
+    url: ""
+    s3Url: ""
+    s3Bucket: ""
+    s3AccessKey: ""
+    subscribeUrl: ""
+    allowedPrivateNetwork: ""
+
 # The signed release manifest of the release (from the bundle's release/ folder):
 #   --set-file release.manifest=release/release-manifest.json --set-file release.signature=release/release-manifest.json.sig
 # Every Zelvo service checks itself against it and refuses to start without it in release builds.

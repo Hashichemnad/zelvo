@@ -52,4 +52,4 @@ Traces 7 days (Tempo), logs 15 days (Loki), metrics 15 days (Prometheus), all on
 
 ## Compose services
 
-`otel-collector` (0.165.0), `prometheus` (3.16.0), `tempo` (3.1.1), `loki` (3.7.10), `grafana` (13.2.6). Only Grafana is published (127.0.0.1). The collector, Tempo and Loki images have no shell, so Compose cannot check their health; Prometheus's `up` and the dashboard show them.
+`otel-collector` (0.166.0), `prometheus` (3.16.0), `tempo` (3.1.1), `loki` (3.7.10), `grafana` (13.2.6). Only Grafana is published (127.0.0.1). The collector, Tempo and Loki images have no shell, so Compose cannot check their health; Prometheus's `up` and the dashboard show them.

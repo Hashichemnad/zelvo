@@ -162,6 +162,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("h2-problem-detection", ran);
         Assert.Contains("n1-events", ran);
         Assert.Contains("n2-maintenance", ran);
+        Assert.Contains("n3-status-page", ran);
         Assert.Contains("p2-improvement", ran);
         Assert.Contains("p3-surveys", ran);
         Assert.Contains("v1-virtual-agent", ran);
@@ -179,6 +180,10 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Equal(Data.Connectors.AlertState.Suppressed, suppressedAlert.State);
         Assert.NotNull(suppressedAlert.SuppressedByChangeId);
         Assert.True(await db.MaintenanceWindows.AnyAsync(Ct));
+        // Task N3: the status page with the H1 outage resolved, a planned maintenance and a suggestion from the open major incident.
+        Assert.True(await db.StatusIncidents.AnyAsync(i => i.State == Data.StatusPage.StatusIncidentState.Resolved && i.TicketId != null, Ct));
+        Assert.True(await db.StatusIncidents.AnyAsync(i => i.State == Data.StatusPage.StatusIncidentState.Scheduled, Ct));
+        Assert.True(await db.StatusComponents.AnyAsync(c => c.SuggestedStatus == Data.StatusPage.ComponentStatus.MajorOutage, Ct));
 
         // Task V1: a WhatsApp status check and a portal chat handed over to the queue with its summary.
         Assert.True(await db.ChatSessions.AnyAsync(c => c.Channel == Data.Channels.ConversationChannel.WhatsApp, Ct));

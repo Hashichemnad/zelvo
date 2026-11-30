@@ -470,6 +470,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureApps(modelBuilder);
         ConfigureImprovement(modelBuilder);
         ConfigureScripts(modelBuilder);
+        ConfigureStatusPage(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {

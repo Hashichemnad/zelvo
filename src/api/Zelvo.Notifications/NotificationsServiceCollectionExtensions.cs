@@ -60,6 +60,9 @@ public static class NotificationsServiceCollectionExtensions
         services.TryAddSingleton<Zelvo.Tickets.Exports.IPdfRenderer, Zelvo.Tickets.Exports.ChromiumPdfRenderer>();
         services.TryAddSingleton<ReportScheduleJob>();
         services.AddHostedService(sp => sp.GetRequiredService<ReportScheduleJob>());
+        // Task N4: messages to the status page's subscribers.
+        services.TryAddSingleton<StatusDeliveryJob>();
+        services.AddHostedService(sp => sp.GetRequiredService<StatusDeliveryJob>());
         return services;
     }
 }

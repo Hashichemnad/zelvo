@@ -31,6 +31,7 @@ export default async function IncidentPage({ params }: PageProps<"/[locale]/inci
   if (!isId(id)) notFound();
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/incidents/${id}`);
   const t = await getTranslations({ locale, namespace: "incidents" });
+  const tStatusPage = await getTranslations({ locale, namespace: "statusPage.admin" });
   const permissions = user?.permissions ?? [];
   if (!permissions.includes("incidents.read")) {
     return <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>;
@@ -87,11 +88,16 @@ export default async function IncidentPage({ params }: PageProps<"/[locale]/inci
       {(incident.state === "Resolved" || closed) && permissions.includes("knowledge.write") && (
         <CreateArticleFromIncident incidentId={incident.id} csrfToken={session.data.csrfToken} withAi={articleDraftsOn} />
       )}
+      {/* Task N3: a status incident on the public status page for this major incident. */}
+      {incident.isMajor && !closed && permissions.includes("statuspage.manage") && (
+        <p><Link href={`/status-page?ticket=${incident.id}`} className="font-semibold text-brand underline" data-testid="start-status-incident">{tStatusPage("startFromMajor")}</Link></p>
+      )}
       {(incident.isMajor || updates.length > 0) && (
         <MajorTimeline
           incidentId={incident.id}
           updates={updates}
           canPost={incident.isMajor && !closed && permissions.includes("incidents.major")}
+          canPostToStatusPage={permissions.includes("statuspage.manage")}
           staff
           csrfToken={session.data.csrfToken}
           display={display}

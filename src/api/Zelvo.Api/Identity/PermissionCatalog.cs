@@ -322,6 +322,13 @@ internal static class Permissions
     /// </summary>
     public const string SurveysManage = "surveys.manage";
 
+    /// <summary>
+    /// Task N3 (module 26; decision 7 of the Phase 3 plan): publish component statuses and Zelvo's
+    /// suggestions, post status incidents, maintenance notices and their updates, and Settings →
+    /// Status page (team leads and administrators).
+    /// </summary>
+    public const string StatusPageManage = "statuspage.manage";
+
     /// <summary>Task P3 (module 25): Settings → Experience targets, the XLAs shown beside SLAs (tenant administrators).</summary>
     public const string XlaManage = "xla.manage";
 
@@ -453,6 +460,7 @@ internal static class PermissionCatalog
         Permissions.ImprovementManage,
         Permissions.SurveysManage,
         Permissions.XlaManage,
+        Permissions.StatusPageManage,
         Permissions.ScriptsManage,
         Permissions.ScriptsApprove,
         Permissions.VirtualAgentApprove,
@@ -593,7 +601,7 @@ internal static class PermissionCatalog
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
-                Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.VirtualAgentApprove],
+                Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -640,6 +648,7 @@ internal static class PermissionCatalog
         Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
             => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
+        Permissions.StatusPageManage => Zelvo.Licensing.LicensedModules.StatusPage,
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor

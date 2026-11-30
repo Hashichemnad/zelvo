@@ -50,7 +50,7 @@ type Target = string | { from: string; link: RegExp; name: string; optional?: bo
 const pages: Record<Persona, Target[]> = {
   // Task J1: the installed app's offline page (shown online here; the audit checks its layout and wording);
   // task M2: the setup link page (without a link it says the link does not work).
-  visitor: ["", "/help", "/catalog", "/contact", "/track", "/status", "/privacy", "/sign-in-problem", "/no-such-page", "/offline", "/account-setup", "/teams/tab",
+  visitor: ["", "/help", "/catalog", "/contact", "/track", "/status", "/status/confirm", "/status/unsubscribe", "/privacy", "/sign-in-problem", "/no-such-page", "/offline", "/account-setup", "/teams/tab",
     { from: "/help", link: /\/help\/articles\/[0-9a-f-]{36}$/, name: "/help/articles/[id]" },
     { from: "/catalog", link: /\/catalog\/[0-9a-f-]{36}$/, name: "/catalog/[id]" }],
   requester: ["", "/account", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/records/leave/new", "/account/privacy", "/account/security", "/my-tickets", "/my-assets", "/my-incidents", "/my-incidents/new", "/my-requests", "/my-voice", "/surveys",
@@ -84,7 +84,7 @@ const pages: Record<Persona, Target[]> = {
     "/events", "/maintenance-windows"],
   // Task H2: the problem managers' queue of suggested problems (team leads are problem managers).
   // Task K4: the team lead's wellbeing dashboard of the groups they lead.
-  lead: ["/knowledge/review", "/reports", "/reports/agents", "/settings/canned-responses", "/problems/suggestions", "/wellbeing",
+  lead: ["/status-page", "/knowledge/review", "/reports", "/reports/agents", "/settings/canned-responses", "/problems/suggestions", "/wellbeing",
     // Task H4: the change advisory board and its planned meeting (the team lead chairs it).
     "/changes/board", { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
     // Task P2: the improvement register, customer voice themes and the improvement dashboard (team leads keep the register).
@@ -97,7 +97,7 @@ const pages: Record<Persona, Target[]> = {
   admin: ["/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
     "/settings/ai", "/settings/ai/features", "/settings/ai/log", "/settings/ai/mcp", "/settings/ai/mcp-servers", "/settings/ai/virtual-agent-actions", "/settings/ai/prices",
     "/settings/ai/usage", "/settings/assignment", "/settings/attachments", "/settings/branding", "/settings/business-calendars",
-    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
+    "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/status-page", "/system-status", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
     "/settings/customer-voice", "/settings/departments", "/settings/field-sets", "/settings/forms", "/settings/groups",
     "/settings/import-export", "/settings/incidents", "/settings/integrations", "/settings/integrations/log",
     "/settings/integrations/webhooks", "/settings/knowledge", "/settings/language", "/settings/license", "/settings/locations",

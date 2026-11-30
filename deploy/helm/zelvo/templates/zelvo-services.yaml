@@ -104,6 +104,12 @@ spec:
             {{- if $root.Values.breachedPasswordCheck.enabled }}
             {{- include "zelvo.secretEnv" (dict "root" $root "env" "Identity__BreachedPasswords__Token" "key" "passwordCheckToken") | nindent 12 }}
             {{- end }}
+            {{- if eq $root.Values.statusPage.snapshot.target "Http" }}
+            {{- include "zelvo.secretEnv" (dict "root" $root "env" "StatusPage__Snapshot__Token" "key" "statusSnapshotToken") | nindent 12 }}
+            {{- end }}
+            {{- if eq $root.Values.statusPage.snapshot.target "S3" }}
+            {{- include "zelvo.secretEnv" (dict "root" $root "env" "StatusPage__Snapshot__SecretKey" "key" "statusSnapshotS3SecretKey") | nindent 12 }}
+            {{- end }}
             {{- else }}
             - { name: HOME, value: /tmp }
             - { name: Worker__HeartbeatFile, value: /tmp/zelvo-worker.heartbeat }

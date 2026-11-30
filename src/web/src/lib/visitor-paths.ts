@@ -29,6 +29,10 @@ export function isVisitorPath(method: string, path: string[]): boolean {
     }
     return id === "track" && (sub === undefined || sub === "comments" || sub === "confirmation" || sub === "happiness");
   }
+  // Task N4: subscribing to the status page, confirming the subscription and unsubscribing (one click).
+  if (area === "public" && kind === "status" && id === "subscriptions" && subId === undefined) {
+    return method === "POST" && (sub === undefined || sub === "confirm" || sub === "unsubscribe");
+  }
   // Task M2: the first administrator's one-time setup link (check it, then choose a password).
   if (area === "identity" && kind === "account-setup" && sub === undefined) {
     return method === "POST" && (id === undefined || id === "check");

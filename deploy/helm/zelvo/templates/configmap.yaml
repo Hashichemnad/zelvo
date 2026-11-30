@@ -22,6 +22,15 @@ data:
   Notifications__Smtp__From: {{ .Values.smtp.from | quote }}
   Notifications__Push__Enabled: {{ .Values.push.enabled | quote }}
   Identity__BreachedPasswords__Enabled: {{ .Values.breachedPasswordCheck.enabled | quote }}
+  StatusPage__Snapshot__Target: {{ .Values.statusPage.snapshot.target | quote }}
+  StatusPage__Snapshot__Url: {{ .Values.statusPage.snapshot.url | quote }}
+  StatusPage__Snapshot__ServiceUrl: {{ .Values.statusPage.snapshot.s3Url | quote }}
+  StatusPage__Snapshot__Bucket: {{ .Values.statusPage.snapshot.s3Bucket | quote }}
+  StatusPage__Snapshot__AccessKey: {{ .Values.statusPage.snapshot.s3AccessKey | quote }}
+  StatusPage__Snapshot__SubscribeUrl: {{ .Values.statusPage.snapshot.subscribeUrl | quote }}
+  {{- with .Values.statusPage.snapshot.allowedPrivateNetwork }}
+  StatusPage__AllowedPrivateNetworks__0: {{ . | quote }}
+  {{- end }}
   Channels__WebUrl: "https://{{ .Values.publicHost }}/"
   Channels__PublicUrl: "https://{{ .Values.publicHost }}/"
   Payments__PublicUrl: "https://{{ .Values.publicHost }}/"

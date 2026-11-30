@@ -240,6 +240,12 @@ public static class NotificationEvents
     /// </summary>
     public const string DemoResetFinished = "demo.reset-finished";
 
+    /// <summary>Task N4: the confirmation code of a status page subscription by WhatsApp (its Meta template).</summary>
+    public const string StatusConfirm = "status.confirm";
+
+    /// <summary>Task N4: a status page update to subscribers by WhatsApp (its Meta template).</summary>
+    public const string StatusUpdate = "status.update";
+
     /// <summary>"Reset demo" stopped with an error; to the demo administrator who asked.</summary>
     public const string DemoResetFailed = "demo.reset-failed";
 
@@ -394,6 +400,9 @@ public static class NotificationEvents
     public static IReadOnlyList<NotificationEventDefinition> Internal { get; } =
     [
         new(WorkflowRule, NotificationAudience.Staff, false, [Placeholders.RuleSubject, Placeholders.RuleBody]),
+        // Task N4: status page subscribers (not users); listed so WhatsApp templates can be named for them.
+        new(StatusConfirm, NotificationAudience.Requester, false, []),
+        new(StatusUpdate, NotificationAudience.Requester, false, []),
     ];
 
     /// <summary>The event with key <paramref name="type"/>, or <see langword="null"/>.</summary>

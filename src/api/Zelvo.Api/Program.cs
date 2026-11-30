@@ -43,6 +43,7 @@ using Zelvo.Api.Security;
 using Zelvo.Api.Security.RateLimiting;
 using Zelvo.Api.Settings;
 using Zelvo.Api.Sla;
+using Zelvo.Api.StatusPage;
 using Zelvo.Api.Tenancy;
 using Zelvo.Api.Reports;
 using Zelvo.Api.Setup;
@@ -125,6 +126,8 @@ builder.Services.AddZelvoImprovement();
 builder.Services.AddZelvoVirtualAgent();
 builder.Services.AddZelvoChanges();
 builder.Services.AddZelvoEvents();
+// Task N3: the public status page (module 26).
+builder.Services.AddZelvoStatusPage();
 builder.Services.AddZelvoRecords();
 builder.Services.AddZelvoAppBuilder();
 // Task X1 (module 28): sandboxed server-side scripts, run by the script-runner service.
@@ -231,6 +234,8 @@ v1.ForModule(LicensedModules.Problems).MapZelvoProblemEndpoints();
 v1.ForModule(LicensedModules.ContinualImprovement).MapZelvoImprovementEndpoints();
 v1.ForModule(LicensedModules.Changes).MapZelvoChangeEndpoints();
 v1.ForModule(LicensedModules.EventManagement).MapZelvoEventEndpoints();
+// Task N3 (module 26): the public status page, its components and notices, and the portal's outage notice.
+v1.ForModule(LicensedModules.StatusPage).MapZelvoStatusPageEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();

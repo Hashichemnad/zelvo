@@ -160,6 +160,11 @@ internal sealed class PersonalDataEraser(
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM user_skills WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM customer_group_members WHERE user_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM report_schedule_recipients WHERE user_id = {id}", cancellationToken);
+        // Task N4: the person's status page subscriptions, by account, email or phone (deliveries go with them).
+        var phone = person.Phone;
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DELETE FROM status_subscribers WHERE user_id = {id} OR (channel = 'Email' AND address = lower({email ?? string.Empty})) OR (channel <> 'Email' AND address = {phone ?? string.Empty})",
+            cancellationToken);
         // Task J2: the person's devices for web push and their push messages.
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM push_deliveries WHERE recipient_id = {id}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM push_subscriptions WHERE user_id = {id}", cancellationToken);

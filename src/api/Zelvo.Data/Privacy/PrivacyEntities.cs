@@ -146,6 +146,9 @@ public enum ConsentChannel
 
     /// <summary>Through the API by an integration.</summary>
     Api,
+
+    /// <summary>A visitor subscribing to the status page (task N4).</summary>
+    StatusSubscription,
 }
 
 /// <summary>
