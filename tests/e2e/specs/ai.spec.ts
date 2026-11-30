@@ -14,6 +14,8 @@ const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const mockUrl = process.env.AI_MOCK_URL ?? "http://localhost:8097";
 
 async function expectAccessible(page: Page) {
+  // From the top of the page: links scrolled under the sticky top bar (UI-1) would count as covered.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }

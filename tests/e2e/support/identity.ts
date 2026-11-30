@@ -190,3 +190,14 @@ export async function signOut(page: Page, locale: "en" | "ar" = "en"): Promise<v
   await page.getByTestId("profile-menu").click();
   await page.getByRole("menuitem", { name: locale === "ar" ? "تسجيل الخروج" : "Sign out" }).click();
 }
+
+/**
+ * The session's CSRF token, for calls through the web app's API proxy from a test. It is in the
+ * sign-out form, which sits in the top bar's profile menu (UI-1), so the menu is opened and closed.
+ */
+export async function csrfToken(page: Page): Promise<string> {
+  await page.getByTestId("profile-menu").click();
+  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
+  await page.keyboard.press("Escape");
+  return csrf;
+}

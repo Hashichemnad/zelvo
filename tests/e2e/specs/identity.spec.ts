@@ -6,6 +6,7 @@ import {
   devUser,
   emailedCode,
   signInWithPassword,
+  csrfToken,
   signOut,
   startSignIn,
 } from "../support/identity";
@@ -95,13 +96,13 @@ test.describe("identity and access", () => {
     await completeSecondFactor(page, devUser("admin"));
     await expect(page).toHaveURL(/\/en\/account$/);
 
-    const result = await page.evaluate(async () => {
-      const csrf = (document.querySelector("input[name=csrf]") as HTMLInputElement).value;
+    const token = await csrfToken(page);
+    const result = await page.evaluate(async (csrf) => {
       const body = JSON.stringify({ emailCodeSignIn: "KnownUsers" });
       const put = (headers: Record<string, string>) =>
         fetch("/bff/api/v1/identity/settings", { method: "PUT", headers: { "content-type": "application/json", ...headers }, body });
       return { without: (await put({})).status, wrong: (await put({ "x-csrf-token": "wrong" })).status, right: (await put({ "x-csrf-token": csrf })).status };
-    });
+    }, token);
 
     expect(result).toEqual({ without: 403, wrong: 403, right: 200 });
   });

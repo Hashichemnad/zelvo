@@ -74,7 +74,7 @@ test.describe("knowledge base", () => {
     await visitor.goto("/en/help");
     await expectAccessible(visitor);
     await visitor.getByLabel("Search the help articles").fill("guest Wi-Fi");
-    await visitor.getByRole("button", { name: "Search" }).click();
+    await visitor.getByRole("button", { name: "Search", exact: true }).click();
     await visitor.getByRole("link", { name: title }).click();
     const article = visitor.getByTestId("published-article");
     await expect(article.getByRole("heading", { level: 1 })).toHaveText(title);

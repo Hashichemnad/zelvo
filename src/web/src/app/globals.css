@@ -110,6 +110,14 @@
   }
 }
 
+/*
+ * UI-1: the top bar stays at the top (3.5 rem). Whatever the browser scrolls to (an anchor, the
+ * element that gets focus) stops below it, so it is never covered (WCAG 2.4.11).
+ */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 /* Focus is always visible in the brand colour (WCAG 2.4.7, 2.4.11). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-brand);

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { completeSecondFactor, csrfToken, devUser, signInWithPassword } from "../support/identity";
 
 /**
  * Task F7: prepares a running installation for the load tests in tests/load (see its README).
@@ -51,7 +51,7 @@ const discoverySourceName = "Load test discovery";
 
 /** Calls the API through the web app's proxy from the page, as the signed-in person. */
 async function bff<T>(page: Page, method: string, apiPath: string, body?: unknown): Promise<T> {
-  const csrf = await page.locator('input[name="csrf"]').first().getAttribute("value");
+  const csrf = await csrfToken(page);
   return page.evaluate(
     async ({ method, apiPath, body, csrf }) => {
       const response = await fetch(`/bff/api/v1/${apiPath}`, {
@@ -73,7 +73,7 @@ async function sessionOf(context: BrowserContext, page: Page): Promise<{ cookie:
   const cookies = await context.cookies(page.url());
   const session = cookies.find((c) => /zelvo-session$/.test(c.name));
   expect(session, "the web app's session cookie").toBeTruthy();
-  const csrf = await page.locator('input[name="csrf"]').first().getAttribute("value");
+  const csrf = await csrfToken(page);
   expect(csrf).toBeTruthy();
   return { cookie: `${session!.name}=${session!.value}`, csrf: csrf! };
 }

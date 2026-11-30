@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { completeSecondFactor, devUser, signInWithPassword, signOut } from "../support/identity";
+import { completeSecondFactor, csrfToken, devUser, signInWithPassword, signOut } from "../support/identity";
 
 /**
  * Settings and localization (task A3): the Settings shell, tenant defaults for language, calendar
@@ -13,21 +13,23 @@ import { completeSecondFactor, devUser, signInWithPassword, signOut } from "../s
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectAccessible(page: Page) {
+  // From the top of the page: links scrolled under the sticky top bar (UI-1) would count as covered.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
   expect(results.violations).toEqual([]);
 }
 
 /** Saves the tenant defaults through the web app's API proxy, as the signed-in admin. */
 async function setTenantDefaults(page: Page, values: { defaultLanguage: string; defaultCalendar: string; defaultDigits: string }) {
-  const status = await page.evaluate(async (body) => {
-    const csrf = (document.querySelector("input[name=csrf]") as HTMLInputElement).value;
+  const token = await csrfToken(page);
+  const status = await page.evaluate(async ({ body, csrf }) => {
     const response = await fetch("/bff/api/v1/settings/localization", {
       method: "PUT",
       headers: { "content-type": "application/json", "x-csrf-token": csrf },
       body: JSON.stringify(body),
     });
     return response.status;
-  }, values);
+  }, { body: values, csrf: token });
   expect(status).toBe(200);
 }
 
