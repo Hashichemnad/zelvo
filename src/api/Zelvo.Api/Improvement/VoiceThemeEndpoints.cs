@@ -258,8 +258,10 @@ internal static class VoiceThemeEndpoints
 
     internal static async Task<IResult> TrendsAsync(DateOnly? from, DateOnly? to, ZelvoDbContext db, CancellationToken cancellationToken)
     {
-        var end = (to ?? DateOnly.FromDateTime(DateTime.UtcNow)).AddDays(1);
-        var start = from ?? new DateOnly(end.Year, end.Month, 1).AddMonths(-11);
+        // The 12 months up to the period's last day (not the day after it, which on a month's last day is the next month).
+        var last = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var end = last.AddDays(1);
+        var start = from ?? new DateOnly(last.Year, last.Month, 1).AddMonths(-11);
         if (start >= end || end.DayNumber - start.DayNumber > 731)
         {
             return UserEndpoints.Validation("from", "Give a period of at most 731 days with from before to.");

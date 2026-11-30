@@ -67,8 +67,11 @@ internal static class VoiceReportEndpoints
 
     private static (DateTimeOffset From, DateTimeOffset To)? Period(DateOnly? from, DateOnly? to)
     {
-        var end = (to ?? DateOnly.FromDateTime(DateTime.UtcNow)).AddDays(1);
-        var start = from ?? end.AddMonths(-12);
+        // Twelve months back from the period's last day, so the month-by-month trend always covers 13 months
+        // (counted from the day after, a month's last day started on the 1st and lost the oldest month).
+        var last = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var end = last.AddDays(1);
+        var start = from ?? last.AddMonths(-12);
         if (start >= end || end.DayNumber - start.DayNumber > MaxDays)
         {
             return null;
