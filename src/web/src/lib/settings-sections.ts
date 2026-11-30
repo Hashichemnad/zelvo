@@ -37,6 +37,7 @@ export interface SettingsSection {
     | "customerVoice"
     | "wellbeing"
     | "improvement"
+    | "reviews"
     | "surveys"
     | "experienceTargets"
     | "knowledge"
@@ -125,6 +126,8 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "wellbeing", href: "/settings/wellbeing", permission: "wellbeing.manage" },
   // Task P2: customer voice themes and the improvement register (module 25).
   { key: "improvement", href: "/settings/improvement", permission: "improvement.manage" },
+  // Task P1: post-incident reviews offered or required (module 24).
+  { key: "reviews", href: "/settings/reviews", permission: "settings.manage" },
   // Task P3: experience surveys and experience targets (XLAs) (module 25).
   { key: "surveys", href: "/settings/surveys", permission: "surveys.manage" },
   { key: "experienceTargets", href: "/settings/experience-targets", permission: "xla.manage" },

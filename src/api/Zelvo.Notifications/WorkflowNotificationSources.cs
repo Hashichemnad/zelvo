@@ -347,6 +347,22 @@ public sealed class RequestTaskNotificationSource : INotificationSource
                 continue;
             }
 
+            // Task P1: an action item of a post-incident review has its own notification.
+            if (task.ReviewId is { } reviewId)
+            {
+                var review = await db.IncidentReviews.AsNoTracking().Where(r => r.Id == reviewId).Select(r => new { r.Number, r.Title }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+                result.Add(new(NotificationEvents.ReviewActionAssigned, recipients, new Dictionary<string, PlaceholderValue>(StringComparer.Ordinal)
+                {
+                    [Placeholders.ReviewNumber] = PlaceholderValue.OfText(review?.Number),
+                    [Placeholders.ReviewTitle] = PlaceholderValue.OfText(review?.Title),
+                    [Placeholders.TicketNumber] = PlaceholderValue.OfText(ticket.Number),
+                    [Placeholders.TaskName] = PlaceholderValue.OfText(task.Name),
+                    [Placeholders.TaskDueAt] = PlaceholderValue.OfDate(task.DueAt),
+                    [Placeholders.TicketGroup] = task.GroupId is { } rg && groups.TryGetValue(rg, out var rname) ? rname : PlaceholderValue.OfText(string.Empty),
+                }, "/tasks", TicketId: ticket.Id));
+                continue;
+            }
+
             var values = new Dictionary<string, PlaceholderValue>(StringComparer.Ordinal)
             {
                 [Placeholders.TicketNumber] = PlaceholderValue.OfText(ticket.Number),

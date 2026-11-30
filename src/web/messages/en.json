@@ -423,6 +423,10 @@
       "statusPage": {
         "title": "Status page",
         "description": "The public status page: services, automatic publishing and its address."
+      },
+      "reviews": {
+        "title": "Post-incident reviews",
+        "description": "Whether major incidents need a review, who approves it, and the number prefix."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -705,7 +709,8 @@
         "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
         "scripts_approve": "Approve script versions written by others",
         "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
-        "statuspage_manage": "Manage the public status page and post its incidents and maintenance"
+        "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
+        "reviews_read": "See post-incident reviews and work on their action items"
       },
       "events": {
         "user_created": "A user was created",
@@ -966,7 +971,8 @@
         "ruleBuilder": "Rule builder",
         "changeWhatIf": "Change what-if explanation",
         "problemDetection": "Problem detection",
-        "voiceThemes": "Customer voice themes"
+        "voiceThemes": "Customer voice themes",
+        "incidentReview": "Post-incident review drafts"
       },
       "errors": {
         "provider-auth-failed": "The provider refused the API key. Check the key and the account.",
@@ -1074,7 +1080,8 @@
           "ruleBuilder": "Turns a rule described in plain English or Arabic into a draft workflow rule from your own lists. The administrator checks and approves the draft before it runs.",
           "changeWhatIf": "Explains a change's what-if simulation (blast radius, similar past changes, predicted risk) in plain English or Arabic for requesters, approvers and the board. It only explains: the prediction is Zelvo's and the decision stays with people.",
           "problemDetection": "Judges whether a group of similar incidents, found by Zelvo, shares one cause, so the problem managers get a suggested problem. Zelvo never raises a problem by itself.",
-          "voiceThemes": "Names and describes, in English and Arabic, groups of complaints and suggestions that Zelvo found by their words. People rename, merge, split or dismiss the themes."
+          "voiceThemes": "Names and describes, in English and Arabic, groups of complaints and suggestions that Zelvo found by their words. People rename, merge, split or dismiss the themes.",
+          "incidentReview": "Drafts the summary, impact, root cause, lessons and action items of a post-incident review from the timeline Zelvo builds of the incident, each statement pointing to the timeline entries it rests on. The incident manager edits and approves it."
         },
         "provider": "Provider",
         "noProvider": "None",
@@ -2201,7 +2208,8 @@
         "events": "Event management",
         "scripts": "Scripts",
         "virtualagent": "Virtual agent",
-        "statuspage": "Status page"
+        "statuspage": "Status page",
+        "reviews": "Post-incident reviews"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2287,7 +2295,8 @@
       "scripts_manage": "Write and test server-side scripts, their access, secrets and schedules, and see their runs",
       "scripts_approve": "Approve script versions written by others",
       "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
-      "statuspage_manage": "Manage the public status page and post its incidents and maintenance"
+      "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
+      "reviews_read": "See post-incident reviews and work on their action items"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -2882,7 +2891,10 @@
       "cab_cancelled": "A change advisory board meeting is called off",
       "survey_invited": "A survey you are asked to answer",
       "alert_group_opened": "New alerts that an event rule tells you about",
-      "assistant_code": "A verification code for the virtual agent"
+      "assistant_code": "A verification code for the virtual agent",
+      "review_requested": "A post-incident review waits for your approval",
+      "review_approved": "A post-incident review you wrote was approved",
+      "review_action_assigned": "An action from a post-incident review is yours or your group's"
     },
     "audiences": {
       "Requester": "Your incidents",
@@ -4240,7 +4252,7 @@
       "start": "Start",
       "startNamed": "Start {name}",
       "complete": "Mark as done",
-      "completeNamed": "Mark {name} as done",
+      "completeNamed": "Mark as done: {name}",
       "notes": "What was done (optional)",
       "markDone": "Mark as done",
       "cancel": "Cancel",
@@ -6880,7 +6892,8 @@
       "m22-event-management": "Event management",
       "m23-virtual-agent": "Virtual agent on every channel",
       "m28-developer-extensions": "Developer extensions (scripts)",
-      "m26-status-page": "Public status page"
+      "m26-status-page": "Public status page",
+      "m24-post-incident-reviews": "AI post-incident reviews"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -10127,6 +10140,178 @@
       "unsubscribeIntro": "You will get no more status updates.",
       "unsubscribeButton": "Unsubscribe",
       "back": "Back to the status page"
+    }
+  },
+  "reviews": {
+    "nav": "Reviews",
+    "title": "Post-incident reviews",
+    "intro": "Reviews of major incidents and P1 incidents: what happened, the impact, the root cause and what we do about it. Every statement points to the timeline entries it rests on. Reviews are blameless and are never shown to requesters.",
+    "noAccess": "You do not have access to post-incident reviews.",
+    "unavailable": "Post-incident reviews could not be loaded. Please try again.",
+    "empty": "No reviews yet.",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "all": "All",
+    "statusFilter": "Filter by status",
+    "number": "Number",
+    "reviewTitle": "Title",
+    "incident": "Incident",
+    "status": "Status",
+    "followUpColumn": "Follow-up",
+    "updated": "Updated",
+    "followUpCounts": "{proposed} to raise, {open} open tasks",
+    "statuses": {
+      "Draft": "Draft",
+      "InApproval": "Waiting for approval",
+      "Approved": "Approved"
+    },
+    "back": "All reviews",
+    "blameless": "A blameless review: it describes systems and teams, not people.",
+    "problems": "Problems",
+    "changes": "Changes",
+    "submittedBy": "Sent for approval by",
+    "approvedBy": "Approved by",
+    "returnedBecause": "Sent back because",
+    "draftedAt": "Last drafted with AI",
+    "impactFacts": "Impact figures",
+    "facts": {
+      "priority": "Priority",
+      "major": "major incident",
+      "duration": "Duration",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "children": "Child incidents",
+      "requesters": "Requesters affected",
+      "services": "Business services affected",
+      "people": "People affected (estimated)",
+      "alerts": "Monitoring alerts",
+      "sla": {
+        "Response": "Response SLA",
+        "Resolution": "Resolution SLA"
+      },
+      "breached": "Breached",
+      "met": "Met or not breached"
+    },
+    "sections": {
+      "summary": "Summary",
+      "impact": "Impact",
+      "rootCause": "Root cause",
+      "lessons": "Lessons learned"
+    },
+    "basedOn": "Based on",
+    "actions": "Action items",
+    "noActions": "No action items yet.",
+    "kinds": {
+      "Task": "Task",
+      "Problem": "Problem",
+      "Change": "Change",
+      "Improvement": "Improvement item"
+    },
+    "actionStates": {
+      "Proposed": "Proposed",
+      "Raised": "Raised",
+      "Dismissed": "Dismissed"
+    },
+    "taskStates": {
+      "Waiting": "Waiting",
+      "Open": "Open",
+      "InProgress": "In progress",
+      "Done": "Done",
+      "Cancelled": "Cancelled"
+    },
+    "due": "due {date}",
+    "overdue": "Overdue",
+    "byAi": "proposed by AI",
+    "timeline": "Timeline",
+    "timelineHelp": "Built from the incident's history, major-incident updates, conversation, chats, alerts, changes and child incidents.",
+    "noTimeline": "The timeline is empty.",
+    "ref": "Ref.",
+    "when": "When",
+    "what": "What happened",
+    "source": "Source",
+    "sourceTypes": {
+      "ticket": "Incident history",
+      "update": "Major-incident update",
+      "comment": "Conversation",
+      "chat": "Chat",
+      "alert": "Monitoring alert",
+      "alertGroup": "Alert group",
+      "change": "Change",
+      "child": "Child incident"
+    },
+    "entries": {
+      "created": "The incident was raised",
+      "state": "State changed to {detail}",
+      "assigned": "Assigned to an agent",
+      "unassigned": "Unassigned",
+      "group": "Moved to the group {detail}",
+      "priority": "Priority set to P{detail}",
+      "major": "Declared a major incident",
+      "update": "Major-incident update: {detail}",
+      "reply": "Public reply: {detail}",
+      "note": "Internal note: {detail}",
+      "chat": "A chat about the incident",
+      "alert": "Monitoring alert fired: {detail}",
+      "alertCleared": "Monitoring alert cleared: {detail}",
+      "alertGroup": "Alert group opened: {detail}",
+      "changeStarted": "Change started: {detail}",
+      "changeImplemented": "Change implemented: {detail}",
+      "child": "Child incident {detail} raised",
+      "childResolved": "Child incident {detail} resolved"
+    },
+    "editHeading": "Edit the draft",
+    "draftWithAi": "Draft with AI in {language}",
+    "languages": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "aiOff": "Drafting with AI is not set up (Settings → AI → Features).",
+    "rebuild": "Build the timeline again",
+    "draftHelp": "The AI writes only what the timeline supports; check every statement before sending the review for approval. A new AI draft replaces that language's texts.",
+    "hideEntries": "Hide timeline entries from the review",
+    "save": "Save the draft",
+    "submit": "Send for approval",
+    "approvalHeading": "Approval",
+    "approve": "Approve the review",
+    "returnReason": "Reason for sending it back",
+    "return": "Send back to draft",
+    "followUp": "Raise the action items",
+    "noProposed": "Every action item was raised or dismissed.",
+    "becomes": "Becomes",
+    "ownerGroup": "Owner group",
+    "noGroup": "No group",
+    "dueDate": "Due date",
+    "raiseAs": {
+      "Task": "Raise as a task",
+      "Problem": "Raise as a problem",
+      "Change": "Raise as a change",
+      "Improvement": "Add to the improvement register"
+    },
+    "dismiss": "Dismiss",
+    "taskNeedsGroup": "Choose the group that owns the task first.",
+    "newAction": "New action item",
+    "addAction": "Add the action item",
+    "panelHeading": "Post-incident review",
+    "start": "Start the review",
+    "offered": "This incident can be reviewed: Zelvo builds the timeline and impact from its records.",
+    "requiredSoon": "Your organisation requires a review of every major incident; you can start it now.",
+    "requiredLater": "Your organisation requires a review of every major incident; Zelvo starts it once the incident is resolved.",
+    "settings": {
+      "heading": "Review settings",
+      "intro": "Post-incident reviews of major incidents (module 24). Incident managers, the people who hold the major-incident permission, write and approve them.",
+      "noAccess": "Only administrators with the settings permission change these settings.",
+      "mode": "When a major incident is resolved",
+      "modes": {
+        "Offered": "Offer a review",
+        "Required": "Require a review"
+      },
+      "modeHelp": {
+        "Offered": "The incident page offers to start the review; P1 incidents can be reviewed on request.",
+        "Required": "Zelvo starts the review of every resolved major incident and drafts it with AI when that is set up."
+      },
+      "selfApproval": "Authors may approve their own reviews",
+      "selfApprovalHelp": "Off by default: another incident manager approves the review. Turn it on for organisations with a single incident manager.",
+      "numberPrefix": "Number prefix",
+      "numberPrefixHelp": "2–10 capital letters, for example PIR for PIR-000123. Numbers already given stay.",
+      "save": "Save"
     }
   }
 }

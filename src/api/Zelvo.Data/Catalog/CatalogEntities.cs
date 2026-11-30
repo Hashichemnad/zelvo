@@ -386,8 +386,14 @@ public sealed class RequestTask : ITenantOwned, IAuditedEntity
     /// <inheritdoc />
     public Guid TenantId { get; set; }
 
-    /// <summary>The request.</summary>
+    /// <summary>The request (for a post-incident review's action item, task P1: the reviewed incident).</summary>
     public Guid TicketId { get; init; }
+
+    /// <summary>
+    /// Task P1 (module 24): the post-incident review whose action item this task is. Such tasks are
+    /// open from the start, worked on with <c>reviews.read</c> and never resolve their ticket.
+    /// </summary>
+    public Guid? ReviewId { get; init; }
 
     /// <summary>The task's key in the template (steps of the journey may refer to it).</summary>
     public required string Key { get; init; }

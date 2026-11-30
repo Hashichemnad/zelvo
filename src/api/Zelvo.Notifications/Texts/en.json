@@ -232,7 +232,10 @@
     "assistant.action-done": "Done: {action}.",
     "assistant.action-failed": "That did not work: {action}. I can pass the conversation to a member of staff.",
     "assistant.action-rejected": "A member of staff did not approve \"{action}\".",
-    "assistant.action-cancelled": "I have cancelled it."
+    "assistant.action-cancelled": "I have cancelled it.",
+    "push.title.review.requested": "A post-incident review waits for approval",
+    "push.title.review.approved": "A post-incident review was approved",
+    "push.title.review.action-assigned": "An action from a post-incident review"
   },
   "templates": {
     "incident.received": {
@@ -654,6 +657,24 @@
       "inApp": "A verification code was sent to your email to confirm {{assistant.action}}.",
       "body": "Dear {{recipient.name}},\n\nYour code to confirm {{assistant.action}} in the conversation with our virtual agent is:\n\n{{assistant.code}}\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email; nothing will be done without the code.\n\nKind regards,\n{{tenant.name}}",
       "action": "Open the portal"
+    },
+    "review.requested": {
+      "subject": "Post-incident review {{review.number}} waits for your approval",
+      "inApp": "Post-incident review {{review.number}} of {{ticket.number}} was sent for approval: {{review.title}}.",
+      "body": "Dear {{recipient.name}},\n\nThe post-incident review {{review.number}} of the major incident {{ticket.number}} ({{ticket.title}}) was sent for approval.\n\nReview: {{review.title}}\n\nPlease read it, then approve it or send it back with your comments.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the review"
+    },
+    "review.approved": {
+      "subject": "Post-incident review {{review.number}} was approved",
+      "inApp": "Post-incident review {{review.number}} of {{ticket.number}} was approved: {{review.title}}.",
+      "body": "Dear {{recipient.name}},\n\nThe post-incident review {{review.number}} of the major incident {{ticket.number}} ({{ticket.title}}) was approved.\n\nReview: {{review.title}}\n\nPlease make sure its action items are raised and followed up.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the review"
+    },
+    "review.action-assigned": {
+      "subject": "Action from post-incident review {{review.number}}: {{task.name}}",
+      "inApp": "An action from post-incident review {{review.number}} ({{ticket.number}}) is yours or waits in {{ticket.group}}: {{task.name}}, due {{task.dueAt}}.",
+      "body": "Dear {{recipient.name}},\n\nThe post-incident review {{review.number}} of the major incident {{ticket.number}} raised an action for you or your group {{ticket.group}}.\n\nAction: {{task.name}}\nDue: {{task.dueAt}}\nReview: {{review.title}}\n\nPlease find it under My tasks and mark it done when it is complete.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open My tasks"
     }
   },
   "samples": {
@@ -679,6 +700,7 @@
     "survey.name": "How was our service?",
     "alert.title": "Disk space low on web01",
     "alert.source": "Prometheus",
-    "alert.item": "CI-000042 web01"
+    "alert.item": "CI-000042 web01",
+    "review.title": "E-services portal outage"
   }
 }

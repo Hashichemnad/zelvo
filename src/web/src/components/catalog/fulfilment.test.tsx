@@ -94,7 +94,7 @@ describe("TaskTable", () => {
   it("asks for notes when marking a task done", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(json(task({ state: "Done", overdue: false })));
     wrap(<TaskTable tasks={[task()]} display={display} csrfToken="csrf" showRequest={false} onChanged={vi.fn()} />, "ar");
-    fireEvent.click(screen.getByRole("button", { name: "تعيين تجهيز الحاسوب منجزة" }));
+    fireEvent.click(screen.getByRole("button", { name: "تعيينها منجزة: تجهيز الحاسوب" }));
     fireEvent.change(screen.getByLabelText("ما تم إنجازه (اختياري)"), { target: { value: "تم." } });
     fireEvent.click(screen.getByRole("button", { name: "تعيينها منجزة" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

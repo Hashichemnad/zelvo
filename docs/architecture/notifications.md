@@ -189,3 +189,5 @@ Also: `notification-preferences` items carry `push` and `pushEnabled`, input `pu
 ## Survey invitations (task P3)
 
 `survey.invited` (audience: the person asked) tells someone that a survey waits for them, with the survey's name (`{{survey.name}}`) and, after resolution, the ticket's number; in the app, by email, by web push and by WhatsApp or SMS for people who turned them on; switchable like the other events. See `continual-improvement.md`.
+
+Task P1 adds three staff events of post-incident reviews: `review.requested` (a review was sent for approval; to the other incident managers, holders of `incidents.major`), `review.approved` (to the people who wrote and sent it) and `review.action-assigned` (an action item raised as a task for a person, or opened in a group's queue; instead of `task.assigned`), with `{{review.number}}` and `{{review.title}}`, in English and formal Arabic, switchable like the others. See `post-incident-reviews.md`.

@@ -229,7 +229,7 @@ internal static class RequestTasks
     /// <summary>Cancels tasks still waiting or open (the request was resolved or closed another way).</summary>
     public static async Task CancelOpenAsync(ZelvoDbContext db, Guid ticketId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        foreach (var task in await db.RequestTasks.Where(t => t.TicketId == ticketId
+        foreach (var task in await db.RequestTasks.Where(t => t.TicketId == ticketId && t.ReviewId == null
             && (t.State == RequestTaskState.Waiting || t.State == RequestTaskState.Open || t.State == RequestTaskState.InProgress)).ToListAsync(cancellationToken))
         {
             task.State = RequestTaskState.Cancelled;

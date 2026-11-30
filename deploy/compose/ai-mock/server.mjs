@@ -1,7 +1,7 @@
 // Development AI provider mock (Compose only). Speaks the OpenAI Chat Completions API, so
 // Settings → AI can be tried and the end-to-end tests can run without a real provider or key:
 // add an "OpenAI-compatible" provider with the endpoint http://ai-mock:8097/v1. It answers
-// connection tests with "OK", the AI features of task E5 (the virtual agent also with V2's requests and actions), the K1 rule builder, H2 problem detection, the H5 what-if explanation and the P2 customer voice themes (recognised by the "Task: …" line of
+// connection tests with "OK", the AI features of task E5 (the virtual agent also with V2's requests and actions), the K1 rule builder, H2 problem detection, the H5 what-if explanation, the P2 customer voice themes and the P1 post-incident review drafts (recognised by the "Task: …" line of
 // their instructions) with fixed answers of the shape each one needs, and anything else with a
 // fixed sentence; counts tokens roughly, and records what it received (GET /received) so tests can
 // check that personal data was masked. Never part of an installation.
@@ -137,6 +137,22 @@ function featureAnswer(system, prompt) {
         description: { en: "Development mock: the records describe the same experience.", ar: "خدمة تجريبية: تصف السجلات التجربة نفسها." },
         exclude: [],
       });
+    case "incidentReview": {
+      // Task P1: a draft in the requested language, pointing to the first timeline entries.
+      const refs = [...new Set((block("timeline").match(/\be\d+\b/g) ?? []).slice(0, 3))];
+      const text = (en, ar) => ({ text: arabic ? ar : en, sources: refs });
+      return JSON.stringify({
+        title: arabic ? "مراجعة ما بعد الحادث (خدمة تجريبية)" : "Post-incident review (development mock)",
+        summary: text("Development mock: the incident was resolved after the cause was found.", "خدمة تجريبية: حُلّ البلاغ بعد تحديد السبب."),
+        impact: text("Development mock: the services on the timeline were affected.", "خدمة تجريبية: تأثرت الخدمات الواردة في التسلسل الزمني."),
+        rootCause: text("Development mock: see the updates on the timeline.", "خدمة تجريبية: راجع التحديثات في التسلسل الزمني."),
+        lessons: text("Development mock: alert earlier.", "خدمة تجريبية: التنبيه في وقت أبكر."),
+        actions: [
+          { title: arabic ? "إضافة تنبيه مبكر (خدمة تجريبية)" : "Add an early alert (development mock)", kind: "Task", sources: refs },
+          { title: arabic ? "مراجعة الإجراء (خدمة تجريبية)" : "Review the procedure (development mock)", kind: "Improvement", sources: refs },
+        ],
+      });
+    }
     case "articleDraft":
       return JSON.stringify({
         title: { en: "How to fix the reported problem", ar: "طريقة حل المشكلة المبلّغ عنها" },

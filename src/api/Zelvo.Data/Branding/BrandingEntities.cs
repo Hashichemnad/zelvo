@@ -198,6 +198,9 @@ public enum ExportKind
 
     /// <summary>The continual improvement register (task P2), as ISO/IEC 20000 evidence: its rows are the export's parameters.</summary>
     ImprovementRegister,
+
+    /// <summary>A post-incident review (task P1): its texts, written by the API in the export's language, are the export's parameters.</summary>
+    IncidentReview,
 }
 
 /// <summary>Where an export is.</summary>

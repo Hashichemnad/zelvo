@@ -53,6 +53,7 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoScriptsSeeder>();
         services.AddDemoSeeder<DemoVirtualAgentSeeder>();
         services.AddDemoSeeder<DemoVirtualAgentActionsSeeder>();
+        services.AddDemoSeeder<DemoReviewsSeeder>();
         return services;
     }
 

@@ -52,12 +52,16 @@ internal static class RequestTaskEndpoints
     {
         var me = user.Account?.Id;
         var types = ReadableTypes(user);
-        if (types.Count == 0)
+        // Task P1: action items of post-incident reviews, for holders of reviews.read.
+        var reviews = user.Has(Permissions.ReviewsRead);
+        if (types.Count == 0 && !reviews)
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "You do not have permission to do this.");
         }
 
-        var tasks = db.RequestTasks.AsNoTracking().Where(t => db.Tickets.Any(k => k.Id == t.TicketId && types.Contains(k.Type)));
+        var tasks = db.RequestTasks.AsNoTracking().Where(t => t.ReviewId == null
+            ? db.Tickets.Any(k => k.Id == t.TicketId && types.Contains(k.Type))
+            : reviews);
         tasks = query.State is { } state
             ? tasks.Where(t => t.State == state)
             : tasks.Where(t => t.State == RequestTaskState.Open || t.State == RequestTaskState.InProgress);
@@ -110,7 +114,7 @@ internal static class RequestTaskEndpoints
         }
 
         var me = user.Account!.Id;
-        if (!user.Has(EditPermission(ticket!)) || !await MayWorkOnAsync(db, user, task!, cancellationToken))
+        if (!user.Has(EditPermission(ticket!, task!)) || !await MayWorkOnAsync(db, user, task!, cancellationToken))
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Only members of the task's group work on it.");
         }
@@ -127,7 +131,8 @@ internal static class RequestTaskEndpoints
 
         // Starting work on a task is starting work on the request (it stops the ownership clock).
         // Task H3: a change is already being implemented when its tasks are open.
-        if (ticket!.Type == TicketType.Change)
+        // Task P1: a review's action item never moves the reviewed incident.
+        if (ticket!.Type == TicketType.Change || task.ReviewId is not null)
         {
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -162,7 +167,7 @@ internal static class RequestTaskEndpoints
             return problem;
         }
 
-        if (!user.Has(EditPermission(ticket!)) || !await MayWorkOnAsync(db, user, task!, cancellationToken))
+        if (!user.Has(EditPermission(ticket!, task!)) || !await MayWorkOnAsync(db, user, task!, cancellationToken))
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Only members of the task's group work on it.");
         }
@@ -181,6 +186,12 @@ internal static class RequestTaskEndpoints
         task.AssigneeId ??= me;
         task.StartedAt ??= now;
         await db.SaveChangesAsync(cancellationToken);
+        if (task.ReviewId is not null)
+        {
+            // Task P1: a review's action item is done on its own.
+            await transaction.CommitAsync(cancellationToken);
+            return TypedResults.Ok((await ResponsesAsync(db, user, [task], cancellationToken)).Single());
+        }
 
         await RequestTasks.AdvanceAsync(db, approvals, ticket!, me, now, cancellationToken);
         ticket!.UpdatedAt = now;
@@ -203,7 +214,7 @@ internal static class RequestTaskEndpoints
 
         var me = user.Account!.Id;
         var lead = task!.GroupId is { } g && await db.SupportGroupMembers.AnyAsync(m => m.GroupId == g && m.UserId == me && m.IsLead, cancellationToken);
-        if (!user.Has(EditPermission(ticket!)) || (!user.Has(AssignPermission(ticket!)) && !lead))
+        if (!user.Has(EditPermission(ticket!, task)) || (!user.Has(AssignPermission(ticket!, task)) && !lead))
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Only team leads of the task's group or holders of requests.assign give tasks to people.");
         }
@@ -244,17 +255,27 @@ internal static class RequestTaskEndpoints
         return types;
     }
 
-    private static string EditPermission(Ticket ticket) => ticket.Type == TicketType.Change ? Permissions.ChangesEdit : Permissions.RequestsEdit;
+    private static string EditPermission(Ticket ticket, RequestTask task) =>
+        task.ReviewId is not null ? Permissions.ReviewsRead : ticket.Type == TicketType.Change ? Permissions.ChangesEdit : Permissions.RequestsEdit;
 
-    private static string AssignPermission(Ticket ticket) => ticket.Type == TicketType.Change ? Permissions.ChangesManage : Permissions.RequestsAssign;
+    private static string AssignPermission(Ticket ticket, RequestTask task) =>
+        task.ReviewId is not null ? Permissions.IncidentsMajor : ticket.Type == TicketType.Change ? Permissions.ChangesManage : Permissions.RequestsAssign;
 
     /// <summary>The task and its request, with the request's row locked so that tasks finishing at the same time advance the stages once.</summary>
     private static async Task<(RequestTask? Task, Ticket? Ticket, IResult? Problem)> LockAsync(ZelvoDbContext db, Guid id, CancellationToken cancellationToken)
     {
-        var ticketId = await db.RequestTasks.Where(t => t.Id == id).Select(t => (Guid?)t.TicketId).SingleOrDefaultAsync(cancellationToken);
-        if (ticketId is not { } tid)
+        var found = await db.RequestTasks.Where(t => t.Id == id).Select(t => new { t.TicketId, t.ReviewId }).SingleOrDefaultAsync(cancellationToken);
+        if (found is null)
         {
             return (null, null, FormsCommon.NotFound("request-task"));
+        }
+
+        var tid = found.TicketId;
+        if (found.ReviewId is { } reviewId)
+        {
+            // Task P1: a review's action items are locked by their review; the incident may be closed.
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM incident_reviews WHERE id = {reviewId} FOR UPDATE", cancellationToken);
+            return (await db.RequestTasks.SingleAsync(t => t.Id == id, cancellationToken), await db.Tickets.Include(t => t.Incident).SingleAsync(t => t.Id == tid, cancellationToken), null);
         }
 
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM tickets WHERE id = {tid} FOR UPDATE", cancellationToken);
@@ -287,6 +308,8 @@ internal static class RequestTaskEndpoints
         var groupIds = tasks.Select(t => t.GroupId).OfType<Guid>().Distinct().ToList();
         var groups = await db.SupportGroups.AsNoTracking().Where(g => groupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
         var names = await IncidentEndpoints.Names(db, tasks.Select(t => t.AssigneeId ?? Guid.Empty).Concat(tasks.Select(t => t.CompletedById ?? Guid.Empty)), cancellationToken);
+        var reviewIds = tasks.Select(t => t.ReviewId).OfType<Guid>().Distinct().ToList();
+        var reviews = reviewIds.Count == 0 ? [] : await db.IncidentReviews.AsNoTracking().Where(r => reviewIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Number, cancellationToken);
         var me = user.Account?.Id;
         var mine = await db.SupportGroupMembers.AsNoTracking().Where(m => m.UserId == me).Select(m => m.GroupId).ToListAsync(cancellationToken);
         var leads = await db.SupportGroupMembers.AsNoTracking().Where(m => m.UserId == me && m.IsLead).Select(m => m.GroupId).ToListAsync(cancellationToken);
@@ -295,9 +318,10 @@ internal static class RequestTaskEndpoints
         {
             var ticket = tickets.GetValueOrDefault(t.TicketId);
             var change = ticket?.Type == TicketType.Change;
-            var mayWork = user.Has(change ? Permissions.ChangesEdit : Permissions.RequestsEdit) && (t.AssigneeId == me || (t.GroupId is { } g && mine.Contains(g)));
-            var mayAssign = user.Has(change ? Permissions.ChangesEdit : Permissions.RequestsEdit)
-                && (user.Has(change ? Permissions.ChangesManage : Permissions.RequestsAssign) || (t.GroupId is { } lg && leads.Contains(lg)));
+            var edit = t.ReviewId is not null ? Permissions.ReviewsRead : change ? Permissions.ChangesEdit : Permissions.RequestsEdit;
+            var assign = t.ReviewId is not null ? Permissions.IncidentsMajor : change ? Permissions.ChangesManage : Permissions.RequestsAssign;
+            var mayWork = user.Has(edit) && (t.AssigneeId == me || (t.GroupId is { } g && mine.Contains(g)));
+            var mayAssign = user.Has(edit) && (user.Has(assign) || (t.GroupId is { } lg && leads.Contains(lg)));
             return new RequestTaskResponse(
                 t.Id, t.TicketId, ticket?.Type ?? TicketType.ServiceRequest, ticket?.Number ?? string.Empty, ticket?.Title ?? string.Empty, t.Key, LocalizedTextDto.From(t.Name), LocalizedTextDto.From(t.Description),
                 t.Position, t.Stage, t.State,
@@ -307,7 +331,7 @@ internal static class RequestTaskEndpoints
                 t.Notes, t.OpenedAt, t.StartedAt, t.CompletedAt,
                 t.CompletedById is { } c ? new PersonResponse(c, names.GetValueOrDefault(c)) : null,
                 mayWork && t.State is RequestTaskState.Open or RequestTaskState.InProgress, mayAssign && t.State is not (RequestTaskState.Done or RequestTaskState.Cancelled),
-                $"\"{t.Version}\"");
+                $"\"{t.Version}\"", t.ReviewId, t.ReviewId is { } rid ? reviews.GetValueOrDefault(rid) : null);
         })];
     }
 }
@@ -349,4 +373,5 @@ internal sealed class AssignTaskRequest
 internal sealed record RequestTaskResponse(
     Guid Id, Guid RequestId, TicketType RequestType, string RequestNumber, string RequestTitle, string Key, LocalizedTextDto Name, LocalizedTextDto Description, int Position, int Stage,
     RequestTaskState State, NamedRef? Group, PersonResponse? Assignee, int? TargetMinutes, DateTimeOffset? DueAt, bool Overdue, string? Notes,
-    DateTimeOffset? OpenedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, PersonResponse? CompletedBy, bool MayWork, bool MayAssign, string Etag);
+    DateTimeOffset? OpenedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, PersonResponse? CompletedBy, bool MayWork, bool MayAssign, string Etag,
+    Guid? ReviewId = null, string? ReviewNumber = null);
