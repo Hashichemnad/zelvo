@@ -199,7 +199,9 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Your preferences are saved.",
-    "failed": "Your preferences could not be saved. Please try again."
+    "failed": "Your preferences could not be saved. Please try again.",
+    "theme": "Theme",
+    "colourScheme": "Light or dark"
   },
   "settings": {
     "title": "Settings",
@@ -1480,7 +1482,9 @@
         "lightPicker": "Pick the light mode colour",
         "darkPicker": "Pick the dark mode colour",
         "colourHelp": "Six-digit colour such as #0f5c8a.",
-        "font": "Font"
+        "font": "Font",
+        "theme": "Default theme",
+        "themeHint": "Everyone sees this theme unless they choose another in their account. Every theme keeps your logo and brand colour and passes WCAG 2.2 AA contrast."
       },
       "checks": {
         "title": "Contrast checks (WCAG 2.2 AA, at least 4.5:1)",
@@ -10440,5 +10444,124 @@
       "refresh": "Read again now",
       "clear": "Keep the list by hand"
     }
+  },
+  "shell": {
+    "menu": "Menu",
+    "closeMenu": "Close the menu",
+    "navLabel": "Main",
+    "search": "Search or jump to…",
+    "groups": {
+      "home": "Home",
+      "selfService": "Self-service",
+      "serviceDesk": "Service desk",
+      "requests": "Requests",
+      "knowledge": "Knowledge",
+      "problemsChanges": "Problems and changes",
+      "operations": "Operations",
+      "cmdbAssets": "CMDB and assets",
+      "reports": "Reports and insight",
+      "administration": "Administration"
+    },
+    "create": {
+      "label": "Create",
+      "reportProblem": "Report a problem",
+      "requestService": "Request a service",
+      "contactUs": "Send a complaint, inquiry or suggestion",
+      "logIncident": "Log an incident",
+      "problem": "Problem",
+      "change": "Change",
+      "configurationItem": "Configuration item",
+      "asset": "Asset",
+      "improvementItem": "Improvement item"
+    },
+    "sideNav": {
+      "favourites": "Favourites",
+      "recent": "Recent",
+      "collapse": "Collapse the menu",
+      "expand": "Expand the menu"
+    },
+    "breadcrumbs": {
+      "home": "Home",
+      "label": "Breadcrumb",
+      "favourite": "Favourite"
+    },
+    "palette": {
+      "label": "Search and commands",
+      "placeholder": "Search pages, services, articles and your tickets",
+      "searching": "Searching…",
+      "empty": "Nothing found.",
+      "favourites": "Favourites",
+      "pages": "Go to",
+      "create": "Create",
+      "recent": "Recent",
+      "results": {
+        "services": "Services",
+        "articles": "Articles",
+        "tickets": "Your tickets"
+      }
+    },
+    "profile": {
+      "account": "Account",
+      "theme": "Theme",
+      "mode": "Appearance",
+      "display": "Appearance",
+      "organisationTheme": "Organisation default ({theme})",
+      "saveFailed": "Your choice could not be saved. Please try again."
+    },
+    "nav": {
+      "home": "Home",
+      "catalog": "Services",
+      "myTickets": "My tickets",
+      "contact": "Contact us",
+      "approvals": "My approvals",
+      "workspace": "Workspace",
+      "incidents": "Incidents",
+      "chats": "Chats",
+      "customerVoice": "Customer voice",
+      "records": "Records",
+      "apps": "Apps",
+      "aiApprovals": "AI approvals",
+      "requests": "Requests",
+      "tasks": "My tasks",
+      "payments": "Payments",
+      "help": "Help",
+      "knowledge": "Knowledge",
+      "problems": "Problems",
+      "changes": "Changes",
+      "reviews": "Reviews",
+      "events": "Events",
+      "statusPage": "Status page",
+      "cmdb": "CMDB",
+      "assets": "Assets",
+      "reports": "Reports",
+      "myPerformance": "My performance",
+      "improvement": "Improvement",
+      "wellbeing": "Wellbeing",
+      "settings": "Settings",
+      "privacyRequests": "Privacy requests",
+      "knownErrors": "Known error database"
+    }
+  },
+  "themes": {
+    "names": {
+      "classic": "Zelvo Classic",
+      "enterprise": "Enterprise",
+      "modern": "Modern"
+    },
+    "descriptions": {
+      "classic": "Zelvo's familiar colours in the new layout.",
+      "enterprise": "Calm and compact: a light grey background, white cards and dense tables.",
+      "modern": "Generous spacing, soft depth, rounded cards and subtle motion."
+    },
+    "modes": {
+      "system": "Same as this device",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "ui": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "loading": "Loading…"
   }
 }

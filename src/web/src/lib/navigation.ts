@@ -1,0 +1,165 @@
+/**
+ * The side navigation's model (UI-1, UI redesign task U1): areas, their entries, and who sees
+ * each entry. The same rules the top menu had (permissions, licensed modules, apps with entries)
+ * decide; nothing here grants access, the pages and the API still check it.
+ */
+
+import { hasRecordPermission } from "./records";
+import { isKnowledgeStaff } from "./knowledge";
+import { canDecideAiActions } from "./mcp";
+import { canSeeReports, seesDashboards } from "./reports";
+import { moduleShown, modules } from "./license";
+
+/** Icons the shell knows (Lucide names, mapped in components/shell/icons.tsx). */
+export type NavIcon =
+  | "home" | "catalog" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "voice" | "records" | "apps"
+  | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
+  | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy";
+
+export type NavGroupKey =
+  | "home" | "selfService" | "serviceDesk" | "requests" | "knowledge" | "problemsChanges" | "operations" | "cmdbAssets" | "reports" | "administration";
+
+export interface NavEntry {
+  /** Unique key, also the label's translation key under `shell.nav`. */
+  key: string;
+  /** Path below the locale (`/workspace`). */
+  href: string;
+  icon: NavIcon;
+  /** The visible label (already translated by the server). */
+  label: string;
+  /** Kept from the old header for the e2e tests. */
+  testId?: string;
+}
+
+export interface NavGroup {
+  key: NavGroupKey;
+  label: string;
+  entries: NavEntry[];
+}
+
+export interface NavContext {
+  /** The signed-in person's permissions, or null for visitors. */
+  permissions: string[] | null;
+  /** Licensed modules (undefined: unknown, everything shown). */
+  licensed: readonly string[] | undefined;
+  /** Active apps the person may use (task K3). */
+  appCount: number;
+  /** Whether the person may open at least one Settings section. */
+  settings: boolean;
+}
+
+interface EntryRule {
+  key: string;
+  group: NavGroupKey;
+  href: string;
+  icon: NavIcon;
+  testId?: string;
+  /** Who sees it. */
+  shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"] }) => boolean;
+  /** A different label key for some people. */
+  labelKey?: (p: string[]) => string;
+}
+
+const rules: EntryRule[] = [
+  { key: "home", group: "home", href: "/", icon: "home", shown: () => true },
+  // Self-service: what everyone uses (requesters first, staff for their own needs too).
+  { key: "catalog", group: "selfService", href: "/catalog", icon: "catalog", shown: (c) => moduleShown(c.licensed, modules.serviceCatalog) },
+  { key: "myTickets", group: "selfService", href: "/my-tickets", icon: "tickets", shown: (c) => c.p !== null && moduleShown(c.licensed, modules.portal) },
+  { key: "contact", group: "selfService", href: "/contact", icon: "contact", shown: (c) => moduleShown(c.licensed, modules.customerVoice) },
+  { key: "approvals", group: "selfService", href: "/approvals", icon: "approvals", shown: (c) => c.p !== null },
+  // Service desk.
+  { key: "workspace", group: "serviceDesk", href: "/workspace", icon: "workspace", shown: (c) => c.has("incidents.read") },
+  { key: "incidents", group: "serviceDesk", href: "/incidents", icon: "incidents", shown: (c) => c.has("incidents.read") },
+  { key: "chats", group: "serviceDesk", href: "/chats", icon: "chats", shown: (c) => c.has("chat.handle") },
+  { key: "customerVoice", group: "serviceDesk", href: "/customer-voice", icon: "voice", shown: (c) => c.has("voice.read") },
+  { key: "records", group: "serviceDesk", href: "/records", icon: "records", testId: "nav-records", shown: (c) => c.p !== null && hasRecordPermission(c.p) },
+  { key: "apps", group: "serviceDesk", href: "/apps", icon: "apps", testId: "nav-apps", shown: (c) => c.appCount > 0 },
+  { key: "aiApprovals", group: "serviceDesk", href: "/ai-approvals", icon: "aiApprovals", shown: (c) => c.p !== null && canDecideAiActions(c.p) },
+  // Requests.
+  { key: "requests", group: "requests", href: "/requests", icon: "requests", shown: (c) => c.has("requests.read") },
+  { key: "tasks", group: "requests", href: "/tasks", icon: "tasks", shown: (c) => c.has("requests.edit") },
+  { key: "payments", group: "requests", href: "/payments", icon: "payments", shown: (c) => c.has("payments.read") },
+  // Knowledge.
+  { key: "help", group: "knowledge", href: "/help", icon: "help", shown: (c) => moduleShown(c.licensed, modules.knowledge) },
+  { key: "knowledge", group: "knowledge", href: "/knowledge", icon: "knowledge", shown: (c) => c.p !== null && isKnowledgeStaff(c.p) },
+  { key: "knownErrors", group: "knowledge", href: "/known-errors", icon: "knownErrors", shown: (c) => c.has("problems.read") },
+  // Problems and changes.
+  { key: "problems", group: "problemsChanges", href: "/problems", icon: "problems", testId: "nav-problems", shown: (c) => c.has("problems.read") },
+  { key: "changes", group: "problemsChanges", href: "/changes", icon: "changes", testId: "nav-changes", shown: (c) => c.has("changes.read") },
+  { key: "reviews", group: "problemsChanges", href: "/reviews", icon: "reviews", testId: "nav-reviews", shown: (c) => c.has("reviews.read") },
+  // Operations.
+  { key: "events", group: "operations", href: "/events", icon: "events", testId: "nav-events", shown: (c) => c.has("events.read") },
+  { key: "statusPage", group: "operations", href: "/status-page", icon: "statusPage", testId: "nav-status-page", shown: (c) => c.has("statuspage.manage") },
+  // CMDB and assets.
+  { key: "cmdb", group: "cmdbAssets", href: "/cmdb", icon: "cmdb", testId: "nav-cmdb", shown: (c) => c.has("cmdb.read") },
+  { key: "assets", group: "cmdbAssets", href: "/assets", icon: "assets", testId: "nav-assets", shown: (c) => c.has("assets.read") || c.has("assets.manage") },
+  // Reports and insight.
+  {
+    key: "reports", group: "reports", href: "/reports", icon: "reports", testId: "nav-reports", shown: (c) => c.p !== null && canSeeReports(c.p),
+    labelKey: (p) => (seesDashboards(p) ? "reports" : "myPerformance"),
+  },
+  { key: "improvement", group: "reports", href: "/improvement", icon: "improvement", testId: "nav-improvement", shown: (c) => c.has("improvement.read") },
+  { key: "wellbeing", group: "reports", href: "/wellbeing", icon: "wellbeing", testId: "nav-wellbeing", shown: (c) => c.has("wellbeing.read") },
+  // Administration.
+  { key: "settings", group: "administration", href: "/settings", icon: "settings", shown: (c) => c.settings },
+  { key: "privacyRequests", group: "administration", href: "/privacy-requests", icon: "privacy", testId: "nav-privacy-requests", shown: (c) => c.has("privacy.requests") },
+];
+
+export const groupOrder: NavGroupKey[] = [
+  "home", "selfService", "serviceDesk", "requests", "knowledge", "problemsChanges", "operations", "cmdbAssets", "reports", "administration",
+];
+
+/**
+ * The groups and entries a person sees, in order; empty groups are left out. `label` turns a key
+ * (`nav.<key>` or `groups.<key>`) into the person's language.
+ */
+export function navigationFor(context: NavContext, label: (key: string) => string): NavGroup[] {
+  const p = context.permissions;
+  const c = {
+    p, licensed: context.licensed, appCount: context.appCount, settings: context.settings,
+    has: (permission: string) => p !== null && p.includes(permission),
+  };
+  return groupOrder
+    .map((group) => ({
+      key: group,
+      label: label(`groups.${group}`),
+      entries: rules
+        .filter((r) => r.group === group && r.shown(c))
+        .map((r) => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) })),
+    }))
+    .filter((g) => g.entries.length > 0);
+}
+
+/** The entry a path belongs to: the longest matching `href` (so `/changes/calendar` is Changes). */
+export function entryForPath(groups: NavGroup[], path: string): NavEntry | null {
+  let best: NavEntry | null = null;
+  for (const entry of groups.flatMap((g) => g.entries)) {
+    const matches = entry.href === "/" ? path === "/" : path === entry.href || path.startsWith(`${entry.href}/`);
+    if (matches && (!best || entry.href.length > best.href.length)) best = entry;
+  }
+  return best;
+}
+
+/** What a person may create from the top bar's Create menu (UI-1). */
+export interface CreateAction {
+  key: string;
+  href: string;
+  label: string;
+}
+
+export function createActionsFor(context: NavContext, label: (key: string) => string): CreateAction[] {
+  const p = context.permissions;
+  const has = (permission: string) => p !== null && p.includes(permission);
+  const actions: { key: string; href: string; shown: boolean }[] = [
+    { key: "reportProblem", href: "/my-incidents/new", shown: p !== null && moduleShown(context.licensed, modules.portal) },
+    { key: "requestService", href: "/catalog", shown: moduleShown(context.licensed, modules.serviceCatalog) },
+    { key: "contactUs", href: "/contact", shown: moduleShown(context.licensed, modules.customerVoice) },
+    { key: "logIncident", href: "/incidents/new", shown: has("incidents.create") },
+    { key: "problem", href: "/problems/new", shown: has("problems.edit") },
+    { key: "change", href: "/changes/new", shown: has("changes.edit") },
+    { key: "configurationItem", href: "/cmdb/new", shown: has("cmdb.manage") },
+    { key: "asset", href: "/assets/new", shown: has("assets.manage") },
+    { key: "improvementItem", href: "/improvement/new", shown: has("improvement.manage") },
+  ];
+  return actions.filter((a) => a.shown).map((a) => ({ key: a.key, href: a.href, label: label(`create.${a.key}`) }));
+}

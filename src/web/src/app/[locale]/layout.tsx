@@ -6,13 +6,16 @@ import { PortalChatLauncher } from "@/components/channels/PortalChatLauncher";
 import { PoweredByFooter } from "@/components/PoweredByFooter";
 import { PrivacyBanner } from "@/components/privacy/PrivacyBanner";
 import { AppRuntime } from "@/components/pwa/AppRuntime";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AppShell } from "@/components/shell/AppShell";
+import { ToastProvider } from "@/components/ui/Toast";
 import { getDirection, routing } from "@/i18n/routing";
 import { getAppInfo, getBranding, getCurrentUser, getPublishedPrivacyNotice } from "@/lib/api";
 import { getSession } from "@/lib/auth/session";
 import { appIconPath, productNameIn } from "@/lib/pwa/manifest";
 import { getRequestAuthConfig } from "@/lib/auth/config";
-import { brandingCss, brandingImagePath, defaultDarkColour, defaultLightColour, isColour } from "@/lib/branding";
+import { brandingFonts, brandingImagePath, defaultDarkColour, defaultLightColour, isColour } from "@/lib/branding";
+import { modeCookie, resolveTheme, themeCss } from "@/lib/themes";
+import { cookies } from "next/headers";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -73,12 +76,20 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const session = await getSession(config).catch(() => null);
   const user = session ? await getCurrentUser(session.data.accessToken, tenant) : null;
   const app = await getAppInfo(tenant);
+  // UI-3: the person's theme and mode, else the tenant's theme and (for visitors) the mode chosen on
+  // this device, else the device's own light or dark setting.
+  const published = branding?.publishedAt ? branding : null;
+  const deviceMode = user ? null : (await cookies()).get(modeCookie)?.value;
+  const { theme, mode } = resolveTheme(user?.preferences, published?.theme, deviceMode);
+  const fontFamily = published ? brandingFonts[published.font] ?? null : null;
+  const css = themeCss({ theme, mode, lightColour: published?.lightColour ?? null, darkColour: published?.darkColour ?? null })
+    + (fontFamily ? `:root{--font-sans:"${fontFamily}", ui-sans-serif, system-ui, sans-serif;}` : "");
 
   return (
-    <html lang={locale} dir={getDirection(locale)}>
-      {/* Task F1: the tenant's published colours and font; only checked values reach the style sheet. */}
-      {branding?.publishedAt && <head><style data-testid="branding-style">{brandingCss(branding)}</style></head>}
-      <body className="flex min-h-screen flex-col font-sans antialiased">
+    <html lang={locale} dir={getDirection(locale)} data-theme={theme} data-mode={mode ?? "system"}>
+      {/* UI-3 and task F1: the theme's tokens with the tenant's published colours and font; only checked values reach the style sheet. */}
+      <head><style data-testid="branding-style">{css}</style></head>
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-10 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
@@ -86,14 +97,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {t("skipToContent")}
         </a>
         <NextIntlClientProvider>
-          <SiteHeader />
-          <AppRuntime userId={user?.id ?? null} csrfToken={session?.data.csrfToken ?? null} offlineData={app?.offlineData ?? true} />
-          <PrivacyBanner notice={notice} />
-          <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 has-[[data-layout=wide]]:max-w-none has-[[data-layout=wide]]:py-4">
-            {children}
-          </main>
-          <PortalChatLauncher />
-          <PoweredByFooter privacyNotice={notice !== null} />
+          <ToastProvider>
+            <AppShell mode={mode}>
+              <AppRuntime userId={user?.id ?? null} csrfToken={session?.data.csrfToken ?? null} offlineData={app?.offlineData ?? true} />
+              <PrivacyBanner notice={notice} />
+              <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none lg:px-(--space-page) has-[[data-layout=wide]]:max-w-none has-[[data-layout=wide]]:py-4">
+                {children}
+              </main>
+              <PortalChatLauncher />
+              <PoweredByFooter privacyNotice={notice !== null} />
+            </AppShell>
+          </ToastProvider>
         </NextIntlClientProvider>
       </body>
     </html>

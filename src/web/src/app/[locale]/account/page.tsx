@@ -3,13 +3,14 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection, otherLocale, type Locale } from "@/i18n/routing";
 import { PreferencesForm } from "@/components/PreferencesForm";
+import { isThemeKey } from "@/lib/themes";
 import { AvailabilitySwitch } from "@/components/directory/AvailabilitySwitch";
 import { NotificationPreferencesForm } from "@/components/notifications/NotificationPreferencesForm";
 import { NotificationChannelsForm } from "@/components/notifications/NotificationChannelsForm";
 import { PushDevicesPanel } from "@/components/notifications/PushDevicesPanel";
 import type { PushStatus } from "@/lib/pwa/push";
 import type { MyNotificationChannels } from "@/lib/messaging";
-import { getCurrentUser, getJsonAs, getLocalizationSettings, type LocalizedText } from "@/lib/api";
+import { getBranding, getCurrentUser, getJsonAs, getLocalizationSettings, type LocalizedText } from "@/lib/api";
 import type { NotificationPreference } from "@/lib/notifications";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
@@ -40,7 +41,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
     redirect(`/auth/login?${new URLSearchParams({ locale, returnTo: `/${locale}/account` })}`);
   }
   const tenant = (await getRequestAuthConfig()).tenant;
-  const [user, tenantSettings, t, tPreferences, tNotifications, notificationPreferences, notificationChannels, push] = await Promise.all([
+  const [branding, user, tenantSettings, t, tPreferences, tNotifications, notificationPreferences, notificationChannels, push] = await Promise.all([
+    getBranding(tenant),
     getCurrentUser(session.data.accessToken, tenant),
     getLocalizationSettings(tenant),
     getTranslations({ locale, namespace: "account" }),
@@ -52,6 +54,9 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
     // Task J2: web push devices.
     getJsonAs<PushStatus>("/api/v1/me/push", session.data.accessToken, tenant),
   ]);
+
+  // UI-3: the organisation's theme, named in "Organisation default (…)".
+  const tenantTheme = branding?.publishedAt && isThemeKey(branding.theme) ? branding.theme : "classic";
 
   if (!user) {
     return (
@@ -99,8 +104,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
           csrfToken={session.data.csrfToken}
           defaults={
             tenantSettings
-              ? { language: tenantSettings.defaultLanguage, calendar: tenantSettings.defaultCalendar, digits: tenantSettings.defaultDigits }
-              : { language: "en", calendar: "Gregorian", digits: "Western" }
+              ? { language: tenantSettings.defaultLanguage, calendar: tenantSettings.defaultCalendar, digits: tenantSettings.defaultDigits, theme: tenantTheme }
+              : { language: "en", calendar: "Gregorian", digits: "Western", theme: tenantTheme }
           }
         />
       </section>

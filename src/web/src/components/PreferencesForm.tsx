@@ -5,12 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import type { Preferences } from "@/lib/api";
 import { ApiError, putJson } from "@/lib/client-api";
+import { themeKeys, type ColourScheme, type ThemeKey } from "@/lib/themes";
 import { formatLongDate, formatNumber, toCalendarSystem, toDigitSystem, type ApiCalendar, type ApiDigits } from "@/lib/format";
 
 export interface PreferencesFormProps {
   initial: Preferences;
   /** The tenant defaults, shown as "Organisation default (…)". */
-  defaults: { language: "en" | "ar"; calendar: ApiCalendar; digits: ApiDigits };
+  defaults: { language: "en" | "ar"; calendar: ApiCalendar; digits: ApiDigits; theme?: ThemeKey };
   csrfToken: string;
 }
 
@@ -34,6 +35,10 @@ export function PreferencesForm({ initial, defaults, csrfToken }: PreferencesFor
   const [language, setLanguage] = useState<Choice<"en" | "ar">>(initial.language ?? "default");
   const [calendar, setCalendar] = useState<Choice<ApiCalendar>>(initial.calendar ?? "default");
   const [digits, setDigits] = useState<Choice<ApiDigits>>(initial.digits ?? "default");
+  // UI-3: the theme (else the organisation's) and light or dark (else the device's setting).
+  const [theme, setTheme] = useState<Choice<ThemeKey>>(initial.theme ?? "default");
+  const [scheme, setScheme] = useState<Choice<ColourScheme>>(initial.colourScheme ?? "default");
+  const tThemes = useTranslations("themes");
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed" | "rateLimited">("idle");
 
   const effectiveCalendar = calendar === "default" ? defaults.calendar : calendar;
@@ -50,6 +55,8 @@ export function PreferencesForm({ initial, defaults, csrfToken }: PreferencesFor
           language: language === "default" ? null : language,
           calendar: calendar === "default" ? null : calendar,
           digits: digits === "default" ? null : digits,
+          theme: theme === "default" ? null : theme,
+          colourScheme: scheme === "default" ? null : scheme,
         },
         csrfToken,
       );
@@ -106,6 +113,30 @@ export function PreferencesForm({ initial, defaults, csrfToken }: PreferencesFor
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label htmlFor={`${id}-theme`} className="block font-semibold">
+            {t("theme")}
+          </label>
+          <select id={`${id}-theme`} name="theme" value={theme} onChange={changed(setTheme)} className={selectClass} data-testid="preference-theme">
+            <option value="default">{t("useDefault", { value: tThemes(`names.${defaults.theme ?? "classic"}`) })}</option>
+            {themeKeys.map((key) => (
+              <option key={key} value={key}>{tThemes(`names.${key}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-scheme`} className="block font-semibold">
+            {t("colourScheme")}
+          </label>
+          <select id={`${id}-scheme`} name="colourScheme" value={scheme} onChange={changed(setScheme)} className={selectClass} data-testid="preference-mode">
+            <option value="default">{tThemes("modes.system")}</option>
+            <option value="Light">{tThemes("modes.light")}</option>
+            <option value="Dark">{tThemes("modes.dark")}</option>
+          </select>
+        </div>
+      </div>
+
       <section aria-labelledby={`${id}-preview`} className="rounded-lg border border-line bg-surface-muted p-4">
         <h3 id={`${id}-preview`} className="mb-2 font-semibold">
           {t("preview")}
@@ -133,7 +164,7 @@ export function PreferencesForm({ initial, defaults, csrfToken }: PreferencesFor
         <button
           type="submit"
           disabled={status === "saving"}
-          className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+          className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
         >
           {status === "saving" ? t("saving") : t("save")}
         </button>

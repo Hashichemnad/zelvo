@@ -1,0 +1,45 @@
+import {
+  Activity, BadgeCheck, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileStack, GitPullRequestArrow, Headset,
+  HeartPulse, House, LayoutGrid, Laptop, LifeBuoy, ListChecks, Megaphone, MessageSquareText, MessagesSquare, Network, NotebookPen,
+  Radio, SearchCode, Settings, ShieldCheck, Siren, Ticket, TrendingUp, type LucideIcon,
+} from "lucide-react";
+import type { NavIcon } from "@/lib/navigation";
+
+/** Lucide icons (ISC) for the navigation's entries; decorative, the label always names the entry. */
+export const navIcons: Record<NavIcon, LucideIcon> = {
+  home: House,
+  catalog: LayoutGrid,
+  tickets: Ticket,
+  contact: MessageSquareText,
+  approvals: BadgeCheck,
+  workspace: Headset,
+  incidents: Siren,
+  chats: MessagesSquare,
+  voice: Megaphone,
+  records: FileStack,
+  apps: Blocks,
+  tasks: ListChecks,
+  aiApprovals: Bot,
+  requests: ClipboardList,
+  payments: CreditCard,
+  help: LifeBuoy,
+  knowledge: BookOpen,
+  knownErrors: SearchCode,
+  problems: Bug,
+  changes: GitPullRequestArrow,
+  reviews: NotebookPen,
+  events: Activity,
+  statusPage: Radio,
+  cmdb: Network,
+  assets: Laptop,
+  reports: ChartColumn,
+  improvement: TrendingUp,
+  wellbeing: HeartPulse,
+  settings: Settings,
+  privacy: ShieldCheck,
+};
+
+export function NavIconOf({ icon, className = "size-5" }: { icon: NavIcon; className?: string }) {
+  const Icon = navIcons[icon];
+  return <Icon aria-hidden="true" focusable="false" className={`shrink-0 ${className}`} />;
+}

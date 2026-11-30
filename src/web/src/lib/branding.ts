@@ -28,6 +28,8 @@ export interface PublicBranding {
   /** Image addresses on the API (camel-case slots), or null. */
   images: Record<string, string | null>;
   publishedAt: string | null;
+  /** The tenant's default theme (UI-3). */
+  theme?: string;
 }
 
 export interface BrandingDraft {
@@ -35,6 +37,8 @@ export interface BrandingDraft {
   lightColour: string;
   darkColour: string;
   font: string;
+  /** The tenant's default theme (UI-3): classic, enterprise or modern. */
+  theme?: string;
 }
 
 export interface ContrastCheck {
@@ -64,6 +68,8 @@ export interface BrandingSettings {
   problems: string[];
   images: Record<string, BrandingImage | null>;
   fonts: { key: string; family: string }[];
+  /** Themes that can be chosen (UI-3). */
+  themes?: string[];
 }
 
 export type DnsCheck = "Unknown" | "Passed" | "Missing" | "Wrong";

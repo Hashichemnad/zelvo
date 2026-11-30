@@ -19,7 +19,7 @@ import {
 } from "@/lib/branding";
 
 const input = "block w-full rounded-md border border-line bg-surface px-3 py-2";
-const primary = "rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60";
+const primary = "rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60";
 const secondary = "rounded-md border border-line px-4 py-2 font-semibold disabled:opacity-60";
 const camel = (slot: BrandingSlot) => slot[0]!.toLowerCase() + slot.slice(1);
 
@@ -82,6 +82,8 @@ function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSet
   const [light, setLight] = useState(settings.draft.lightColour);
   const [dark, setDark] = useState(settings.draft.darkColour);
   const [font, setFont] = useState(settings.draft.font);
+  const [theme, setTheme] = useState(settings.draft.theme ?? "classic");
+  const tThemes = useTranslations("themes");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const valid = isColour(light.toLowerCase()) && isColour(dark.toLowerCase());
   const checks = valid ? contrastChecks(light.toLowerCase(), dark.toLowerCase()) : [];
@@ -95,6 +97,7 @@ function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSet
         lightColour: light.toLowerCase(),
         darkColour: dark.toLowerCase(),
         font,
+        theme,
       }, csrfToken));
       setMessage({ ok: true, text: t("draftSaved") });
     } catch (error) {
@@ -137,6 +140,14 @@ function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSet
             <select id={`${id}-font`} value={font} onChange={(e) => setFont(e.target.value)} className={input}>
               {settings.fonts.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>{f.family}</option>)}
             </select>
+          </div>
+          {/* UI-3: the organisation's default theme; people may choose another under Account. */}
+          <div>
+            <label htmlFor={`${id}-theme`} className="font-semibold">{t("look.theme")}</label>
+            <select id={`${id}-theme`} value={theme} onChange={(e) => setTheme(e.target.value)} className={input} aria-describedby={`${id}-theme-hint`} data-testid="branding-theme">
+              {(settings.themes ?? ["classic", "enterprise", "modern"]).map((key) => <option key={key} value={key}>{tThemes(`names.${key}`)}</option>)}
+            </select>
+            <p id={`${id}-theme-hint`} className="text-sm text-ink-muted">{tThemes(`descriptions.${theme}`)} {t("look.themeHint")}</p>
           </div>
           <div aria-live="polite" data-testid="contrast-checks">
             <h3 className="font-semibold">{t("checks.title")}</h3>

@@ -95,6 +95,10 @@ export interface Preferences {
   calendar: ApiCalendar | null;
   digits: ApiDigits | null;
   effective: DisplaySettings;
+  /** Own theme (UI-3), or null for the tenant's. */
+  theme?: import("./themes").ThemeKey | null;
+  /** Own light or dark mode, or null to follow the device. */
+  colourScheme?: import("./themes").ColourScheme | null;
 }
 
 /** The tenant's language and region defaults (GET /api/v1/settings/localization). */
