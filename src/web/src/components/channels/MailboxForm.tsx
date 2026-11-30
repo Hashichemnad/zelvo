@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, patchJson, postJson } from "@/lib/client-api";
-import type { Mailbox, MailboxAuth, MailboxProvider, MailSecurity, NewSenderPolicy } from "@/lib/channels";
+import type { Mailbox, MailboxAuth, MailboxProvider, MailboxPurpose, MailSecurity, NewSenderPolicy } from "@/lib/channels";
 import { selectableNodes, textOf, type GroupSummary, type TreeNode } from "@/lib/directory";
 import type { Locale } from "@/i18n/routing";
 import { inputClass, primaryButton } from "../settings/integrations/ui";
@@ -51,6 +51,7 @@ export function MailboxForm({
   const [directoryId, setDirectoryId] = useState(mailbox?.directoryId ?? "");
   const [credential, setCredential] = useState("");
   const [newSenders, setNewSenders] = useState<NewSenderPolicy>(mailbox?.newSenders ?? "Anyone");
+  const [purpose, setPurpose] = useState<MailboxPurpose>(mailbox?.purpose ?? "Tickets");
   const [domains, setDomains] = useState((mailbox?.allowedDomains ?? []).join(", "));
   const [categoryId, setCategoryId] = useState(mailbox?.categoryId ?? "");
   const [groupId, setGroupId] = useState(mailbox?.groupId ?? "");
@@ -85,6 +86,7 @@ export function MailboxForm({
       directoryId: provider === "Microsoft365" ? directoryId.trim() : "",
       credential: credential ? credential : undefined,
       newSenders,
+      purpose,
       allowedDomains: domains.split(/[\s,;]+/).map((d) => d.trim()).filter(Boolean),
       categoryId: categoryId || null,
       clearCategory: !categoryId,
@@ -190,6 +192,18 @@ export function MailboxForm({
         <p id={`${id}-credential-help`} className="text-sm text-ink-muted">{credentialHelp}</p>
       </div>
 
+      {/* Task N1: an Alerts mailbox feeds a monitoring source; it never makes accounts or replies. */}
+      <fieldset className="space-y-2 rounded-md border border-line p-3">
+        <legend className="px-1 font-semibold">{t("fields.purpose")}</legend>
+        {(["Tickets", "Alerts"] as const).map((p) => (
+          <div key={p} className="flex items-start gap-2">
+            <input type="radio" id={`${id}-purpose-${p}`} name={`${id}-purpose`} checked={purpose === p} onChange={() => setPurpose(p)} className="mt-1" />
+            <label htmlFor={`${id}-purpose-${p}`}>{t(`purposes.${p}`)}</label>
+          </div>
+        ))}
+      </fieldset>
+
+      {purpose === "Tickets" && (
       <fieldset className="space-y-2 rounded-md border border-line p-3">
         <legend className="px-1 font-semibold">{t("fields.newSenders")}</legend>
         {(["Anyone", "AllowedDomains", "KnownUsers"] as const).map((policy) => (
@@ -201,6 +215,7 @@ export function MailboxForm({
         {newSenders === "AllowedDomains" && field("allowedDomains", t("fields.allowedDomains"), domains, setDomains, { ltr: true, help: t("domainsHelp") })}
         <p className="text-sm text-ink-muted">{t("rejectedHelp")}</p>
       </fieldset>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

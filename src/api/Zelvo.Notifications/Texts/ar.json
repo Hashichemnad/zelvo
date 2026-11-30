@@ -191,7 +191,16 @@
     "wellbeing.kind.Workload": "عبء العمل المفتوح",
     "wellbeing.kind.NewAssignments": "عدد الإسنادات الجديدة يوميًا",
     "wellbeing.kind.AfterHours": "ساعات العمل خارج أوقات الدوام خلال الأيام السبعة الماضية",
-    "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)"
+    "wellbeing.kind.Difficult": "نسبة الطلبات الغاضبة أو المصعَّدة (%)",
+    "monitoring.related": "انضم إلى هذا البلاغ تنبيه مرتبط",
+    "monitoring.flapping": "تكرر التنبيه بعد زواله بوقت قصير (تذبذب، {count} مرات)",
+    "monitoring.group-cleared": "زالت جميع تنبيهات المجموعة",
+    "alert.severity.Critical": "حرج",
+    "alert.severity.High": "مرتفع",
+    "alert.severity.Medium": "متوسط",
+    "alert.severity.Low": "منخفض",
+    "alert.severity.Info": "معلوماتي",
+    "push.title.alert.group-opened": "تنبيهات جديدة تستدعي الاهتمام"
   },
   "templates": {
     "incident.received": {
@@ -595,6 +604,12 @@
       "inApp": "بلغ مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد وهو {{wellbeing.threshold}}.",
       "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مؤشر {{wellbeing.kind}} للموظف {{wellbeing.agent}} في {{wellbeing.group}} بلغ القيمة {{wellbeing.value}}، متجاوزًا الحد المحدد للمجموعة وهو {{wellbeing.threshold}}.\n\nيهدف هذا التنبيه إلى المساعدة في موازنة العمل قبل أن يتحمّل أي موظف عبئًا زائدًا، وليس تقييمًا للأداء. ويمكن لقائد الفريق الاطلاع على اقتراحات إعادة الإسناد في لوحة رفاهية الموظفين، كما يمكن للموظف الاطلاع على مؤشراته في الحساب ← عبء عملي.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
       "action": "فتح عبء العمل"
+    },
+    "alert.group-opened": {
+      "subject": "تنبيه {{alert.severity}}: {{alert.title}}",
+      "inApp": "تنبيه جديد بدرجة {{alert.severity}} من {{alert.source}}: {{alert.title}} ({{alert.item}}).",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بفتح مجموعة جديدة من التنبيهات واردة من {{alert.source}}.\n\nالتنبيه: {{alert.title}}\nالدرجة: {{alert.severity}}\nعنصر التهيئة: {{alert.item}}\n\nيُرجى مراجعتها في وحدة متابعة الأحداث.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح وحدة متابعة الأحداث"
     }
   },
   "samples": {
@@ -616,6 +631,9 @@
     "privacyRequest.resolution": "أُتيحت لكم نسخة من بياناتكم يمكنكم تنزيلها من صفحة الحساب ← الخصوصية.",
     "knownError.title": "تعذر الدخول إلى بوابة الموارد البشرية بعد تغيير كلمة المرور",
     "wellbeing.agent": "عمر الهاشمي",
-    "wellbeing.group": "مكتب خدمات تقنية المعلومات"
+    "wellbeing.group": "مكتب خدمات تقنية المعلومات",
+    "alert.title": "مساحة القرص منخفضة على web01",
+    "alert.source": "Prometheus",
+    "alert.item": "CI-000042 web01"
   }
 }

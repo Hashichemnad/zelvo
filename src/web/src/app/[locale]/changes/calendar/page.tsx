@@ -5,6 +5,8 @@ import { cellClass, tableClass } from "@/components/settings/integrations/ui";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { ChangeCalendar } from "@/lib/changes";
+import { MaintenanceWindowLine } from "@/components/events/MaintenanceWindows";
+import type { MaintenanceWindow } from "@/lib/events";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
@@ -47,10 +49,13 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
   const from = monthOf(typeof raw === "string" ? raw : undefined);
   const to = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1));
   const previous = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() - 1, 1));
-  const [calendar, format] = await Promise.all([
+  const [calendar, format, windows] = await Promise.all([
     getJsonAs<ChangeCalendar>(`/api/v1/changes/calendar?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`, session.data.accessToken, tenant),
     getDisplayFormat(),
+    // Task N2: the month's maintenance windows (module 22; none when it is not licensed).
+    getJsonAs<MaintenanceWindow[]>(`/api/v1/maintenance-windows?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`, session.data.accessToken, tenant),
   ]);
+  const tWindows = await getTranslations({ locale, namespace: "events.maintenance" });
   const display = { locale, ...format };
   const monthName = new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC", calendar: format.calendar, numberingSystem: format.digits }).format(from);
   const l = locale as Locale;
@@ -112,6 +117,16 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
                 </li>
               ))}
             </ul>
+          )}
+          {windows && (
+            <>
+              <h2 className="text-xl font-semibold">{tWindows("calendarTitle")}</h2>
+              {windows.filter((w) => w.changeId === null).length === 0 ? <p>{tWindows("noWindows")}</p> : (
+                <ul className="space-y-1" data-testid="calendar-maintenance">
+                  {windows.filter((w) => w.changeId === null).map((w) => <li key={w.id}><MaintenanceWindowLine window={w} display={display} /></li>)}
+                </ul>
+              )}
+            </>
           )}
         </>
       )}

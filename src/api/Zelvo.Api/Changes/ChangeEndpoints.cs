@@ -529,7 +529,7 @@ internal static class ChangeEndpoints
     }
 
     internal static async Task<IResult> ReviewAsync(
-        Guid id, ChangeReviewRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, ISearchIndexer indexer, CancellationToken cancellationToken)
+        Guid id, ChangeReviewRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, ISearchIndexer indexer, Events.EventEngine events, CancellationToken cancellationToken)
     {
         var (ticket, problem) = await LoadAsync(http, db, id, cancellationToken);
         if (problem is not null)
@@ -557,7 +557,15 @@ internal static class ChangeEndpoints
         change.Closure = ChangeClosure.Completed;
         TicketWorkflow.Apply(ticket, TicketState.Closed, null, null, now);
         ticket.UpdatedAt = now;
-        return await ChangeCore.SaveAsync(http, db, user, indexer, ticket, cancellationToken);
+        var result = await ChangeCore.SaveAsync(http, db, user, indexer, ticket, cancellationToken);
+        // Task N2 (decision 12): a change that failed or was backed out lifts its maintenance window at once.
+        if (outcome is ChangeOutcome.Failed or ChangeOutcome.BackedOut
+            && http.RequestServices.GetService<Zelvo.Licensing.ILicenseService>()?.IsModuleLicensed(Zelvo.Licensing.LicensedModules.EventManagement) != false)
+        {
+            await events.ReleaseEndedAsync(cancellationToken);
+        }
+
+        return result;
     }
 
     internal static async Task<IResult> AssignAsync(

@@ -27,7 +27,8 @@ public static class LicensedModules
     public const string WorkflowAutomation = "m20-workflow-automation";
     public const string Wellbeing = "m21-wellbeing";
 
-    // Phase 3 modules are licensed separately in their own tasks (decision 22 of the Phase 3 plan).
+    // Phase 3 modules, each gated in its own task (decision 22 of the Phase 3 plan).
+    public const string EventManagement = "m22-event-management";
     /// <summary>Task X1 (module 28): sandboxed server-side scripts.</summary>
     public const string DeveloperExtensions = "m28-developer-extensions";
 
@@ -42,7 +43,7 @@ public static class LicensedModules
     public static IReadOnlyList<string> Phase2 { get; } = [Problems, Changes, CmdbAssets, InstallableApp, WorkflowAutomation, Wellbeing];
 
     /// <summary>The Phase 3 modules built so far (each task adds its own).</summary>
-    public static IReadOnlyList<string> Phase3 { get; } = [DeveloperExtensions];
+    public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, DeveloperExtensions];
 
     /// <summary>Every module a license can name: the development, demo and test licenses include all of them.</summary>
     public static IReadOnlyList<string> All { get; } = [.. Phase1, .. Phase2, .. Phase3];

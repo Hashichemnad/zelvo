@@ -32,7 +32,12 @@ internal sealed class LiveHub : Hub
     /// <summary>Message: a live chat changed (task E2). Argument: <c>{ chatId }</c>. Sent to people who answer chats.</summary>
     public const string ChatChanged = "chatChanged";
 
+    /// <summary>Message: alert groups changed (task N1). Argument: <c>{ groupId }</c> (null when several did). Sent to holders of events.read.</summary>
+    public const string EventsChanged = "eventsChanged";
+
     public static string StaffGroup(Guid tenant) => $"staff:{tenant:N}";
+
+    public static string EventsGroup(Guid tenant) => $"events:{tenant:N}";
 
     public static string ChatAgentsGroup(Guid tenant) => $"chat:{tenant:N}";
 
@@ -56,6 +61,11 @@ internal sealed class LiveHub : Hub
         if (user.Has(Permissions.IncidentsRead))
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroup(tenantId)).ConfigureAwait(false);
+        }
+
+        if (user.Has(Permissions.EventsRead))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, EventsGroup(tenantId)).ConfigureAwait(false);
         }
 
         if (user.Has(Permissions.ChatHandle))
@@ -131,6 +141,7 @@ internal sealed partial class LiveListener(IHubContext<LiveHub> hub, IConfigurat
             LiveEvent.RefreshAll => hub.Clients.Group(LiveHub.StaffGroup(live.Tenant)).SendAsync(LiveHub.Refresh),
             LiveEvent.Notifications when live.Id is { } user => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, user)).SendAsync(LiveHub.NotificationsChanged),
             LiveEvent.Chat => hub.Clients.Group(LiveHub.ChatAgentsGroup(live.Tenant)).SendAsync(LiveHub.ChatChanged, new { chatId = live.Id }),
+            LiveEvent.Events => hub.Clients.Group(LiveHub.EventsGroup(live.Tenant)).SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             _ => Task.CompletedTask,
         };
         _ = send.ContinueWith(t => LogSendFailed(logger, t.Exception!), TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
