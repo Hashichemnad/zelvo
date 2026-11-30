@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
+import { completeSecondFactor, devUser, signInWithPassword, signOut } from "../support/identity";
 
 /**
  * Settings and localization (task A3): the Settings shell, tenant defaults for language, calendar
@@ -139,7 +139,7 @@ test.describe("settings and localization", () => {
       await expect(page).toHaveURL(/\/en$/);
 
       // ...and the next sign-in opens in the profile language again.
-      await page.getByRole("button", { name: "Sign out" }).click();
+      await signOut(page);
       await signInWithPassword(page, devUser("requester"), "en");
       await expect(page).toHaveURL(/\/ar\/account$/);
     } finally {

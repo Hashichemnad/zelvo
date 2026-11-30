@@ -24,8 +24,9 @@ export interface ProfileMenuProps {
   mode: "light" | "dark" | null;
 }
 
-const trigger =
-  "inline-flex items-center gap-2 rounded-control border border-line px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted";
+const triggerLook =
+  "items-center gap-2 rounded-control border border-line px-2 py-1.5 sm:px-2.5 text-sm font-semibold text-ink hover:bg-surface-muted";
+const trigger = `inline-flex ${triggerLook}`;
 const itemClass =
   "flex cursor-pointer select-none items-center gap-2 rounded-control px-3 py-2 text-sm text-ink outline-none data-[highlighted]:bg-brand-soft data-[highlighted]:text-brand";
 
@@ -98,9 +99,10 @@ export function ProfileMenu({ userName, csrfToken, showSettings, preferences, te
   if (!userName || !csrfToken) {
     const params = new URLSearchParams({ locale, returnTo: `/${locale}/account` });
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <Menu.Root>
-          <Menu.Trigger className={trigger} aria-label={t("display")}>
+          {/* Visitors on the narrowest phones follow the device's mode; the bar keeps sign-in in view. */}
+          <Menu.Trigger className={`${triggerLook} hidden min-[360px]:inline-flex`} aria-label={t("display")}>
             {mode === "dark" ? <Moon aria-hidden="true" className="size-4" /> : mode === "light" ? <Sun aria-hidden="true" className="size-4" /> : <Monitor aria-hidden="true" className="size-4" />}
           </Menu.Trigger>
           <Menu.Portal>
@@ -118,8 +120,8 @@ export function ProfileMenu({ userName, csrfToken, showSettings, preferences, te
         <span aria-hidden="true" className="grid size-7 place-items-center rounded-pill bg-brand text-xs text-on-brand">{initials(userName)}</span>
         {/* The accessible name contains the visible name (WCAG 2.5.3). */}
         <span className="sr-only">{tAuth("accountOf")} </span>
-        <span className="hidden max-w-40 truncate md:inline">{userName}</span>
-        <ChevronDown aria-hidden="true" className="size-4 text-ink-muted" />
+        <span className="sr-only md:not-sr-only md:max-w-40 md:truncate">{userName}</span>
+        <ChevronDown aria-hidden="true" className="hidden size-4 text-ink-muted sm:block" />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={6} className={content}>

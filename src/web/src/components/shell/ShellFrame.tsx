@@ -47,8 +47,8 @@ function usePages(person: string | null, read: (person: string) => PageRef[]): P
   return useSyncExternalStore(onShellStorage, snapshot, () => emptyPages);
 }
 
-const topButton =
-  "inline-flex items-center gap-2 rounded-control border border-line bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted";
+const topButtonLook = "items-center gap-2 rounded-control border border-line bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-surface-muted";
+const topButton = `inline-flex ${topButtonLook}`;
 
 /**
  * The app shell (UI-1, UI redesign task U1): a slim top bar (menu on phones, product, search with
@@ -82,7 +82,8 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
 
   // Recent pages: each page once its title is known.
   useEffect(() => {
-    if (!personId) return;
+    // The home page is always one click away (the product name, the navigation's first entry).
+    if (!personId || pathname === "/") return;
     const timer = window.setTimeout(() => rememberPage(personId, { path: pathname, title: pageTitle(document.title, product) }), 800);
     return () => window.clearTimeout(timer);
   }, [personId, pathname, product]);
@@ -106,11 +107,11 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85" data-testid="top-bar">
-        <div className="flex h-14 items-center gap-2 px-3 lg:px-4">
+        <div className="flex h-14 items-center gap-1 px-2 sm:gap-2 sm:px-3 lg:px-4">
           <Dialog.Root open={drawerOpen} onOpenChange={(open) => setDrawerOn(open ? pathname : null)}>
             <Dialog.Trigger className={`${topButton} lg:hidden`} data-testid="menu-button">
               <MenuIcon aria-hidden="true" className="size-4" />
-              <span>{t("menu")}</span>
+              <span className="sr-only sm:not-sr-only">{t("menu")}</span>
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
@@ -126,15 +127,30 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
                     <span className="sr-only">{t("closeMenu")}</span>
                   </Dialog.Close>
                 </div>
+                <div className="border-b border-line/40 p-2 sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => { setDrawerOn(null); setPaletteOpen(true); }}
+                    className="flex w-full items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink-muted"
+                    aria-haspopup="dialog"
+                  >
+                    <Search aria-hidden="true" className="size-4" />
+                    <span>{t("search")}</span>
+                  </button>
+                </div>
                 <nav aria-label={t("navLabel")} className="min-h-0 flex-1">{nav(true)}</nav>
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
 
           {/* Task D2: the product name leads to the home page. */}
-          <Link href="/" className="flex min-w-0 items-center gap-2 text-lg font-bold text-brand" data-testid="product-name">
-            {logo}
-            <span className="truncate">{product}</span>
+          <Link href="/" className="flex shrink-0 items-center gap-2 text-lg font-bold text-brand sm:min-w-0 sm:shrink" data-testid="product-name">
+            {logo ?? (
+              // Phones without a logo: the name's first letter, so the link always shows something.
+              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-control bg-brand text-on-brand sm:hidden">{Array.from(product)[0]}</span>
+            )}
+            {/* On phones the name is read out but not shown, so the top bar fits a 320 px screen (WCAG 1.4.10). */}
+            <span className="sr-only sm:not-sr-only sm:truncate">{product}</span>
           </Link>
 
           <button
@@ -149,15 +165,16 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
             <span className="flex-1 truncate text-start">{t("search")}</span>
             <kbd className="hidden rounded border border-line px-1.5 text-xs md:inline" dir="ltr">Ctrl K</kbd>
           </button>
-          <button type="button" onClick={() => setPaletteOpen(true)} className={`${topButton} sm:hidden`} aria-haspopup="dialog" title={t("search")}>
+          {/* On the narrowest phones (320 px) search moves into the drawer, so the bar fits (WCAG 1.4.10). */}
+          <button type="button" onClick={() => setPaletteOpen(true)} className={`${topButtonLook} hidden min-[360px]:inline-flex sm:hidden`} aria-haspopup="dialog" title={t("search")}>
             <Search aria-hidden="true" className="size-4" />
             <span className="sr-only">{t("search")}</span>
           </button>
 
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {createActions.length > 0 && (
               <Menu.Root>
-                <Menu.Trigger className="inline-flex items-center gap-1.5 rounded-control bg-brand px-3 py-1.5 text-sm font-semibold text-on-brand hover:brightness-110" data-testid="create-button">
+                <Menu.Trigger className="hidden items-center gap-1.5 rounded-control bg-brand px-2 py-1.5 min-[360px]:inline-flex sm:px-3 text-sm font-semibold text-on-brand hover:brightness-110" data-testid="create-button">
                   <Plus aria-hidden="true" className="size-4" />
                   <span className="sr-only sm:not-sr-only">{t("create.label")}</span>
                 </Menu.Trigger>

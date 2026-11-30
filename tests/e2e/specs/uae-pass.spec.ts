@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { completeSecondFactor, deleteEmailsTo, devPassword, devUser, mailpitUrl, readEnv, signInWithPassword, startSignIn } from "../support/identity";
+import { completeSecondFactor, deleteEmailsTo, devPassword, devUser, mailpitUrl, readEnv, signInWithPassword, startSignIn, signOut } from "../support/identity";
 
 /**
  * Sign-in with UAE PASS (task D3, GOV-1) against the UAE PASS mock in Docker Compose
@@ -124,7 +124,7 @@ test.describe("UAE PASS sign-in", () => {
     await expect(page.getByText("mariam.citizen@uaepass.test")).toBeVisible();
 
     const uaePassSignOut = page.waitForRequest((request) => request.url().startsWith(`${mockUrl}/idshub/logout`));
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     const request = await uaePassSignOut;
     expect(new URL(request.url()).searchParams.get("redirect_uri")).toMatch(/\/en$/);
     await expect(page).toHaveURL(/\/en$/);

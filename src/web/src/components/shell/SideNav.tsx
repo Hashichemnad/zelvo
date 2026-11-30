@@ -63,7 +63,7 @@ export function SideNav({ groups, pathname, favourites, recent, collapsed = fals
           <div key={group.key} className="space-y-1">
             <p
               id={`${idPrefix}-${id}-${group.key}`}
-              className={collapsed ? "sr-only" : "px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-nav-ink-muted"}
+              className={collapsed || group.key === "home" ? "sr-only" : "px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-nav-ink-muted"}
             >
               {group.label}
             </p>

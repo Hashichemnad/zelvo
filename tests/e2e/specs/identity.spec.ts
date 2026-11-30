@@ -6,6 +6,7 @@ import {
   devUser,
   emailedCode,
   signInWithPassword,
+  signOut,
   startSignIn,
 } from "../support/identity";
 
@@ -28,7 +29,7 @@ test.describe("identity and access", () => {
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations).toEqual([]);
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/en$/);
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     expect((await page.request.get("/bff/api/v1/me")).status()).toBe(401);
