@@ -192,7 +192,7 @@ Errors have stable codes: `address-not-allowed`, `connection-failed`, `timeout`,
 - Sign-in by a person on an agent's behalf (OAuth authorization code with PKCE, protected resource metadata, dynamic client registration), needed for claude.ai and ChatGPT connectors.
 - Catalog request tools (C4). Tools for other modules are added as those modules arrive.
 - Email or in-app notice of waiting approvals (B5).
-- (Done in E5: the virtual agent uses customers' read-only tools; approving changes inside the conversation comes with module 23.)
+- (Done in E5: the virtual agent uses customers' read-only tools. Done in V2: the virtual agent's approved actions, which administrators list (Zelvo tools run as a chosen AI agent, customers' MCP tools, REST connector operations and scripts), recorded as `mcp_actions` for the person and decided in AI approvals when they need staff; see `virtual-agent.md`.)
 - Native tool calling of each provider. The JSON protocol works with all of them; native calling can be added behind `IAiToolRunner` later.
 
 ## Catalog request tools (task C4)

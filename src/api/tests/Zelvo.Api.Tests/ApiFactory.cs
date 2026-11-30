@@ -40,6 +40,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["Cmdb:Discovery:Jobs:Enabled"] = "false",
         // Task G3: tests run the asset jobs themselves.
         ["Assets:Jobs:Enabled"] = "false",
+        // Task V1: tests answer WhatsApp, SMS and Teams conversations themselves.
+        ["VirtualAgent:Jobs:Enabled"] = "false",
+        // Task N1: tests run the event job themselves (the background one could hold its lock or take the inbox first).
+        ["Events:Jobs:Enabled"] = "false",
     };
 
     private readonly List<Action<IServiceCollection>> _services = [];

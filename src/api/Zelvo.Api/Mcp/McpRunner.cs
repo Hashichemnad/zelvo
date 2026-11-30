@@ -147,7 +147,13 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
             return McpActionDecision.NotPending;
         }
 
-        var agent = await LoadAgentAsync(db, action.ApiClientId, cancellationToken).ConfigureAwait(false);
+        // Task V2: an action of the virtual agent is carried out by its own runner, for the person who asked.
+        if (action.VirtualAgentActionId is { } virtualAgentActionId)
+        {
+            return await ApproveVirtualAgentActionAsync(scope, db, action, virtualAgentActionId, approver, note, now, cancellationToken).ConfigureAwait(false);
+        }
+
+        var agent = action.ApiClientId is { } clientId ? await LoadAgentAsync(db, clientId, cancellationToken).ConfigureAwait(false) : null;
         var tool = McpTools.Find(action.Tool);
 
         // The decision is saved first: the row version stops a second approver from running it again.
@@ -179,6 +185,30 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
         }
 
         await RecordResultAsync(agent, action, result, cancellationToken).ConfigureAwait(false);
+        return result.Succeeded ? McpActionDecision.Done : McpActionDecision.Failed;
+    }
+
+    // Task V2: approving a virtual agent action runs it for the person and tells them in their conversation.
+    private static async Task<McpActionDecision> ApproveVirtualAgentActionAsync(
+        AsyncServiceScope scope, ZelvoDbContext db, McpAction action, Guid actionId, UserAccount approver, string? note, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        action.DecidedById = approver.Id;
+        action.DecidedAt = now;
+        action.DecisionNote = Note(note);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return McpActionDecision.NotPending;
+        }
+
+        var definition = await db.VirtualAgentActions.AsNoTracking().SingleAsync(a => a.Id == actionId, cancellationToken).ConfigureAwait(false);
+        var person = action.OnBehalfOfId is { } personId ? await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == personId, cancellationToken).ConfigureAwait(false) : null;
+        var inputs = JsonSerializer.Deserialize<Dictionary<string, string>>(action.Arguments) ?? [];
+        var result = await scope.ServiceProvider.GetRequiredService<Conversations.VirtualAgentActions>().RunAsync(definition, action, person, inputs, approver, cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<Conversations.VirtualAgentConversations>().ToldAsync(action, definition, result, cancellationToken).ConfigureAwait(false);
         return result.Succeeded ? McpActionDecision.Done : McpActionDecision.Failed;
     }
 
@@ -215,6 +245,12 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
         }
 
         McpTelemetry.Record(action.Tool, "rejected");
+        if (action.VirtualAgentActionId is { } rejectedAction)
+        {
+            var definition = await db.VirtualAgentActions.AsNoTracking().SingleAsync(a => a.Id == rejectedAction, cancellationToken).ConfigureAwait(false);
+            await scope.ServiceProvider.GetRequiredService<Conversations.VirtualAgentConversations>().ToldAsync(action, definition, null, cancellationToken).ConfigureAwait(false);
+        }
+
         return McpActionDecision.Done;
     }
 

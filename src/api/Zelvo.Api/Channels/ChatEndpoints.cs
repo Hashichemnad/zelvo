@@ -6,6 +6,7 @@ using Zelvo.Ai;
 using Zelvo.Ai.Features;
 using Zelvo.Api.Catalog;
 using Zelvo.Api.Conventions;
+using Zelvo.Api.Conversations;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Incidents;
 using Zelvo.Api.Integrations;
@@ -105,6 +106,20 @@ internal static partial class ChatEndpoints
             .AllowAnonymousAccess()
             .Produces<VisitorChatResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict);
+        sessions.MapPost("/{id:guid}/files", UploadFileAsync)
+            .WithName("SendChatFile")
+            .WithSummary("Task V1: the visitor sends a file or a photo from the device's camera (multipart field 'file'): within the tenant's size limit and file types, content checked against its type and scanned for malware before anyone can download it. It moves to the ticket the chat becomes. The chat's token or the signed-in visitor; 10 per chat in 10 minutes; audited.")
+            .AllowAnonymousAccess()
+            .DisableAntiforgery()
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(IncidentAttachmentEndpoints.RequestLimit))
+            .Accepts<IFormFile>("multipart/form-data")
+            .Produces<ChatMessageResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem();
+        sessions.MapGet("/{id:guid}/files/{fileId:guid}", VisitorFileAsync)
+            .WithName("GetChatFile")
+            .WithSummary("Task V1: a file sent in the chat, once scanned clean (409 attachment-not-available before). The chat's token or the signed-in visitor.")
+            .AllowAnonymousAccess()
+            .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream");
         sessions.MapPost("/{id:guid}/end", VisitorEndAsync)
             .WithName("EndChat")
             .WithSummary("The visitor ends the chat. The chat's token or the signed-in visitor; audited.")
@@ -122,6 +137,11 @@ internal static partial class ChatEndpoints
             .WithSummary("A chat of the caller's groups with the visitor's details and messages after the given sequence number. Needs chat.handle; the visitor's email is audited as a view of personal data.")
             .RequirePermission(Permissions.ChatHandle)
             .Produces<AgentChatResponse>();
+        agent.MapGet("/sessions/{id:guid}/agent/files/{fileId:guid}", AgentFileAsync)
+            .WithName("GetChatFileForAgent")
+            .WithSummary("Task V1: a file the visitor sent, once scanned clean. Needs chat.handle and a chat of the caller's groups; audited as a view.")
+            .RequirePermission(Permissions.ChatHandle)
+            .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream");
         agent.MapPost("/sessions/{id:guid}/accept", AcceptAsync)
             .WithName("AcceptChat")
             .WithSummary("Accepts a waiting chat of one of the caller's groups, while the caller is available and under the group's limit. Only one agent wins. Needs chat.handle; audited.")
@@ -429,7 +449,7 @@ internal static partial class ChatEndpoints
         await db.SaveChangesAsync(cancellationToken);
         if (withAssistant && asked)
         {
-            await AssistantAnswerAsync(db, user, http.RequestServices.GetRequiredService<VirtualAgent>(), session, cancellationToken);
+            await http.RequestServices.GetRequiredService<VirtualAgentConversations>().AnswerAsync(session, cancellationToken);
         }
 
         return TypedResults.Created($"/api/v1/chat/sessions/{session.Id}", new StartChatResponse(session.Id, token));
@@ -541,7 +561,7 @@ internal static partial class ChatEndpoints
         await db.SaveChangesAsync(cancellationToken);
         if (session.State == ChatState.Assistant)
         {
-            await AssistantAnswerAsync(db, user, http.RequestServices.GetRequiredService<VirtualAgent>(), session, cancellationToken);
+            await http.RequestServices.GetRequiredService<VirtualAgentConversations>().AnswerAsync(session, cancellationToken);
         }
 
         return TypedResults.Created($"/api/v1/chat/sessions/{id}", ChatMessageResponse.From(message, null));
@@ -564,15 +584,16 @@ internal static partial class ChatEndpoints
 
         if (session.State == ChatState.Assistant)
         {
-            if (await OnlineAsync(db, session.GroupId, cancellationToken))
+            var conversations = http.RequestServices.GetRequiredService<VirtualAgentConversations>();
+            if (await OnlineAsync(db, session.GroupId!.Value, cancellationToken))
             {
-                HandOver(db, session);
+                conversations.QueueWithSummary(session, ConversationState.Read(session.Collected));
             }
             else if (request?.LeaveMessage == true)
             {
                 // Routing locks the group until the commit (task B2).
                 await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-                await LeaveConversationAsync(db, user, intake, tenant, audit, session, cancellationToken);
+                await LeaveConversationAsync(db, user, intake, tenant, audit, conversations, session, cancellationToken);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
@@ -608,63 +629,11 @@ internal static partial class ChatEndpoints
             : Ai.AiFeatureEndpoints.AiProblem(outcome.ErrorCode, outcome.Error);
     }
 
-    /// <summary>
-    /// The virtual agent answers the visitor's newest message (task E5). It hands the chat over when
-    /// it says so and someone is online; when the AI cannot answer, the chat goes to the queue, or
-    /// stays with a short note offering a message when nobody is online.
-    /// </summary>
-    private static async Task AssistantAnswerAsync(ZelvoDbContext db, CurrentUser user, VirtualAgent assistant, ChatSession session, CancellationToken cancellationToken)
-    {
-        var history = await db.ChatMessages.AsNoTracking().Where(m => m.SessionId == session.Id && (m.Sender == ChatSender.Visitor || m.Sender == ChatSender.Assistant))
-            .OrderByDescending(m => m.Sequence).Take(VirtualAgent.HistoryTurns).ToListAsync(cancellationToken);
-        history.Reverse();
-        var readers = (await CatalogScope.OfAsync(db, user, cancellationToken)).Readers;
-        var (answer, _) = await assistant.AnswerAsync(
-            [.. history.Select(m => new VirtualAgentTurn(m.Sender == ChatSender.Visitor, m.Body))], session.Language, readers, user.Account is not null,
-            [session.VisitorName, session.VisitorEmail], session.Id.ToString(), cancellationToken);
-        var tracked = await db.ChatSessions.SingleAsync(c => c.Id == session.Id, cancellationToken);
-        if (answer is not null)
-        {
-            db.ChatMessages.Add(new ChatMessage
-            {
-                SessionId = tracked.Id,
-                Sender = ChatSender.Assistant,
-                Body = IncidentIntake.Clean(answer.Text, ChatMessage.BodyMaxLength),
-                Citations = answer.Articles.Count == 0 ? null : [.. answer.Articles.Select(a => a.Id)],
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-        }
-
-        if ((answer is null || answer.Handover) && await OnlineAsync(db, tracked.GroupId, cancellationToken))
-        {
-            HandOver(db, tracked);
-        }
-        else if (answer is null)
-        {
-            db.ChatMessages.Add(new ChatMessage
-            {
-                SessionId = tracked.Id,
-                Sender = ChatSender.Assistant,
-                Body = tracked.Language == LocalizedText.Arabic
-                    ? "عذرًا، لا أستطيع الإجابة الآن، ولا يوجد موظف متاح حاليًا. يمكنكم ترك رسالة وسنعاود التواصل معكم."
-                    : "Sorry, I cannot answer right now, and nobody is available at the moment. You can leave a message and we will get back to you.",
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    // The chat joins the group's queue, with the whole conversation, for the agent who accepts it.
-    private static void HandOver(ZelvoDbContext db, ChatSession session)
-    {
-        session.State = ChatState.Waiting;
-        db.ChatMessages.Add(new ChatMessage { SessionId = session.Id, Sender = ChatSender.System, Body = string.Empty, Event = ChatEvents.Handover, CreatedAt = DateTimeOffset.UtcNow });
-    }
-
     // Nobody online: the conversation with the virtual agent becomes an incident (E2: a message left while nobody is online always does).
+    // Task V1: with the virtual agent's summary first, and the chat's files.
     private static async Task LeaveConversationAsync(
-        ZelvoDbContext db, CurrentUser user, IncidentIntake intake, ITenantContext tenant, IAuditLog audit, ChatSession session, CancellationToken cancellationToken)
+        ZelvoDbContext db, CurrentUser user, IncidentIntake intake, ITenantContext tenant, IAuditLog audit, VirtualAgentConversations conversations, ChatSession session,
+        CancellationToken cancellationToken)
     {
         var widget = await db.ChatWidgets.AsNoTracking().SingleAsync(w => w.Id == session.WidgetId, cancellationToken);
         var requester = session.VisitorUserId is { } known
@@ -673,16 +642,155 @@ internal static partial class ChatEndpoints
         var transcript = await db.ChatMessages.AsNoTracking().Where(m => m.SessionId == session.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
         var first = transcript.FirstOrDefault(m => m.Sender == ChatSender.Visitor)?.Body.Split('\n')[0].Trim();
         var title = first is { Length: >= 3 } line ? line : session.VisitorName;
-        var description = string.Join("\n\n", transcript.Where(m => m.Sender is ChatSender.Visitor or ChatSender.Assistant && m.Body.Length > 0)
-            .Select(m => (m.Sender == ChatSender.Visitor ? session.VisitorName : session.Language == LocalizedText.Arabic ? "المساعد الافتراضي" : "Virtual agent") + ": " + m.Body));
+        var description = conversations.DescriptionOf(session, ConversationState.Read(session.Collected), transcript);
         var now = DateTimeOffset.UtcNow;
         var ticket = await intake.CreateAsync(tenant.TenantId!.Value, new IncidentIntakeRequest(
             title.Length <= 120 ? title : $"{title[..119]}…", IncidentIntake.Clean(description, Ticket.DescriptionMaxLength), TicketChannel.Chat, requester.Id,
             CreatedById: user.Account?.Id, CategoryId: widget.CategoryId, GroupId: session.GroupId), now, cancellationToken);
         session.TicketId = ticket.Id;
         session.VisitorUserId ??= requester.Id;
+        await conversations.MoveFilesAsync(session, ticket, cancellationToken);
         db.ChatMessages.Add(new ChatMessage { SessionId = session.Id, Sender = ChatSender.System, Body = ticket.Number, Event = ChatEvents.Ticket, CreatedAt = now });
         End(db, session, ChatEndedBy.Visitor, null);
+    }
+
+    internal static async Task<IResult> UploadFileAsync(
+        Guid id, IFormFile? file, HttpContext http, ZelvoDbContext db, CurrentUser user, IRateLimitStore limits, TenantSettingsStore settings, IAttachmentStore store,
+        IAuditLog audit, Microsoft.Extensions.Options.IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken)
+    {
+        var session = await VisitorSessionAsync(db, http, user, id, cancellationToken, track: true);
+        if (session is null)
+        {
+            return ChatNotFound();
+        }
+
+        if (session.State == ChatState.Ended)
+        {
+            return Ended();
+        }
+
+        if (await LimitedAsync(limits, http, "chat-file", session.Id.ToString(), 10, TimeSpan.FromMinutes(10), cancellationToken) is { } limited)
+        {
+            return limited;
+        }
+
+        if (file is null || file.Length == 0)
+        {
+            return UserEndpoints.Validation("file", "Choose a file to send.");
+        }
+
+        var policy = await settings.GetAsync(IncidentSettings.Attachments, cancellationToken);
+        if (file.Length > policy.MaxBytes)
+        {
+            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-too-large", $"Files can be at most {policy.MaxSizeMb} MB.");
+        }
+
+        var name = FileTypes.CleanFileName(file.FileName);
+        var type = FileTypes.Find(FileTypes.ExtensionOf(name));
+        if (name.Length == 0 || type is null || !policy.AllowedExtensions.Contains(type.Extension, StringComparer.Ordinal))
+        {
+            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-type-not-allowed", $"This type of file is not accepted. Accepted: {string.Join(", ", policy.AllowedExtensions)}.");
+        }
+
+        byte[] content;
+        await using (var stream = file.OpenReadStream())
+        using (var buffer = new MemoryStream((int)file.Length))
+        {
+            await stream.CopyToAsync(buffer, cancellationToken);
+            content = buffer.ToArray();
+        }
+
+        if (!type.Check(content))
+        {
+            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-content-mismatch", "The file's content does not match its type.");
+        }
+
+        var attachment = new TicketAttachment
+        {
+            ChatSessionId = session.Id,
+            // Once the chat has its ticket, files go straight to it.
+            TicketId = session.TicketId,
+            FileName = name,
+            ContentType = type.ContentType,
+            Size = content.LongLength,
+            Sha256 = Convert.ToHexStringLower(SHA256.HashData(content)),
+            ScanStatus = scanning.Value.Enabled ? AttachmentScanStatus.Pending : AttachmentScanStatus.NotScanned,
+            UploadedById = user.Account?.Id ?? session.VisitorUserId,
+        };
+        db.TicketAttachments.Add(attachment);
+        store.Add(attachment.Id, content);
+        var now = DateTimeOffset.UtcNow;
+        var message = new ChatMessage { SessionId = session.Id, Sender = ChatSender.Visitor, Body = name, AttachmentId = attachment.Id, CreatedAt = now };
+        db.ChatMessages.Add(message);
+        session.LastVisitorActivityAt = now;
+        var state = ConversationState.Read(session.Collected);
+        state.Files++;
+        // Task V2: a document or file the virtual agent is asking for in a request by conversation.
+        if (session.State == ChatState.Assistant && session.VisitorUserId is not null && user.Account?.Id == session.VisitorUserId)
+        {
+            await http.RequestServices.GetRequiredService<ConversationFlows>()
+                .TakeFileAsync(http.RequestServices.GetRequiredService<VirtualAgentConversations>(), session, state, attachment, cancellationToken);
+        }
+
+        session.Collected = state.Write();
+        audit.Add(AuditCategory.Change, "channels.chat.file-sent", "chat_session", session.Id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["attachmentId"] = attachment.Id.ToString(), ["fileName"] = attachment.FileName, ["size"] = attachment.Size, ["sha256"] = attachment.Sha256,
+            },
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        var refs = await CitationsAsync(db, [message], cancellationToken);
+        return TypedResults.Created($"/api/v1/chat/sessions/{id}/files/{attachment.Id}", ChatMessageResponse.From(message, null, refs));
+    }
+
+    internal static async Task<IResult> VisitorFileAsync(
+        Guid id, Guid fileId, HttpContext http, ZelvoDbContext db, CurrentUser user, IAttachmentStore store, CancellationToken cancellationToken)
+    {
+        var session = await VisitorSessionAsync(db, http, user, id, cancellationToken);
+        return session is null ? ChatNotFound() : await FileAsync(http, db, store, null, session, fileId, cancellationToken);
+    }
+
+    internal static async Task<IResult> AgentFileAsync(
+        Guid id, Guid fileId, HttpContext http, ZelvoDbContext db, CurrentUser user, IAttachmentStore store, IAuditLog audit, CancellationToken cancellationToken)
+    {
+        var session = await AgentSessionAsync(db, user, id, cancellationToken);
+        return session is null ? ChatNotFound() : await FileAsync(http, db, store, audit, session, fileId, cancellationToken);
+    }
+
+    private static async Task<IResult> FileAsync(
+        HttpContext http, ZelvoDbContext db, IAttachmentStore store, IAuditLog? audit, ChatSession session, Guid fileId, CancellationToken cancellationToken)
+    {
+        var attachment = await db.TicketAttachments.AsNoTracking().SingleOrDefaultAsync(a => a.Id == fileId && a.ChatSessionId == session.Id, cancellationToken);
+        if (attachment is null)
+        {
+            return ApiProblem.Create(StatusCodes.Status404NotFound, "attachment-not-found", "The file does not exist.");
+        }
+
+        if (!IncidentAttachmentEndpoints.IsDownloadable(attachment))
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "attachment-not-available",
+                attachment.ScanStatus == AttachmentScanStatus.Infected ? "The file was rejected: malware was found in it." : "The file is still being checked for malware. Try again in a moment.");
+        }
+
+        var content = await store.ReadAsync(attachment.Id, cancellationToken);
+        if (content is null)
+        {
+            return ApiProblem.Create(StatusCodes.Status404NotFound, "attachment-not-found", "The file does not exist.");
+        }
+
+        if (audit is not null)
+        {
+            await audit.RecordAsync(AuditCategory.View, "channels.chat.file-downloaded", "chat_session", session.Id.ToString(),
+                new Dictionary<string, object?>(StringComparer.Ordinal) { ["attachmentId"] = attachment.Id.ToString() }, cancellationToken);
+        }
+
+        // Never shown inline: the browser saves it, and nothing in it can run in Zelvo's origin.
+        http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        http.Response.Headers.CacheControl = "private, no-store";
+        return TypedResults.File(content, attachment.ContentType, attachment.FileName);
     }
 
     internal static async Task<IResult> VisitorEndAsync(Guid id, HttpContext http, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
@@ -713,7 +821,7 @@ internal static partial class ChatEndpoints
         }
 
         var groups = await db.SupportGroupMembers.AsNoTracking().Where(m => m.UserId == me).Select(m => m.GroupId).ToListAsync(cancellationToken);
-        var waiting = await db.ChatSessions.AsNoTracking().Where(c => c.State == ChatState.Waiting && groups.Contains(c.GroupId))
+        var waiting = await db.ChatSessions.AsNoTracking().Where(c => c.State == ChatState.Waiting && c.GroupId != null && groups.Contains(c.GroupId.Value))
             .OrderBy(c => c.StartedAt).Take(100).ToListAsync(cancellationToken);
         var mine = await db.ChatSessions.AsNoTracking().Where(c => c.State == ChatState.Active && c.AgentId == me)
             .OrderBy(c => c.AcceptedAt).ToListAsync(cancellationToken);
@@ -723,7 +831,7 @@ internal static partial class ChatEndpoints
             : await db.SupportGroups.AsNoTracking().Where(g => groups.Contains(g.Id)).MaxAsync(g => g.ChatLimit, cancellationToken);
         var available = await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.AvailableForAssignment).SingleAsync(cancellationToken);
         var all = waiting.Concat(mine).Concat(recent).ToList();
-        var names = await GroupNamesAsync(db, all.Select(c => c.GroupId), cancellationToken);
+        var names = await GroupNamesAsync(db, all.Select(c => c.GroupId).OfType<Guid>(), cancellationToken);
         var lastMessages = await LastMessagesAsync(db, [.. all.Select(c => c.Id)], cancellationToken);
         return TypedResults.Ok(new ChatQueueResponse(
             [.. waiting.Select(c => ChatSummaryResponse.From(c, names, lastMessages))],
@@ -846,7 +954,7 @@ internal static partial class ChatEndpoints
         var now = DateTimeOffset.UtcNow;
         if (request.UserId is { } colleague)
         {
-            if (!await ChatAgents(db, session.GroupId).AnyAsync(u => u.Id == colleague, cancellationToken))
+            if (session.GroupId is not { } chatGroup || !await ChatAgents(db, chatGroup).AnyAsync(u => u.Id == colleague, cancellationToken))
             {
                 return UserEndpoints.Validation("userId", "Choose a colleague who handles chats in this group.");
             }
@@ -930,7 +1038,7 @@ internal static partial class ChatEndpoints
             CategoryId: widget.CategoryId, GroupId: session.GroupId, AssigneeId: assignee), now, cancellationToken);
         // The new ticket's clocks exist once saved; the transcript's response then moves them.
         await db.SaveChangesAsync(cancellationToken);
-        CopyTranscript(db, ticket, session, requester.Id, transcript);
+        await CopyTranscriptAsync(db, ticket, session, requester.Id, transcript, cancellationToken);
         await intake.UpdateClocksAsync([ticket], now, cancellationToken);
         session.TicketId = ticket.Id;
         session.VisitorUserId ??= requester.Id;
@@ -973,7 +1081,7 @@ internal static partial class ChatEndpoints
         }
 
         var transcript = await db.ChatMessages.AsNoTracking().Where(m => m.SessionId == session.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
-        CopyTranscript(db, ticket, session, ticket.RequesterId, transcript);
+        await CopyTranscriptAsync(db, ticket, session, ticket.RequesterId, transcript, cancellationToken);
         ticket.UpdatedAt = DateTimeOffset.UtcNow;
         await intake.UpdateClocksAsync([ticket], ticket.UpdatedAt, cancellationToken);
         session.TicketId = ticket.Id;
@@ -1073,12 +1181,14 @@ internal static partial class ChatEndpoints
     /// with the chat's language. They raise no reply notifications: both sides saw them live. A
     /// chat answered by an agent counts as the ticket's response.
     /// </summary>
-    private static void CopyTranscript(ZelvoDbContext db, Ticket ticket, ChatSession session, Guid requesterId, List<ChatMessage> transcript)
+    private static async Task CopyTranscriptAsync(ZelvoDbContext db, Ticket ticket, ChatSession session, Guid requesterId, List<ChatMessage> transcript, CancellationToken cancellationToken)
     {
+        // Task V1: the chat's files move to the ticket, each with the comment of its message.
+        var files = await db.TicketAttachments.Where(a => a.ChatSessionId == session.Id && a.TicketId == null).ToDictionaryAsync(a => a.Id, cancellationToken);
         foreach (var message in transcript.Where(m => m.Sender != ChatSender.System && m.Body.Length > 0))
         {
             var byAgent = message.Sender == ChatSender.Agent && message.AuthorId is not null;
-            db.TicketComments.Add(new TicketComment
+            var comment = new TicketComment
             {
                 TicketId = ticket.Id,
                 Visibility = CommentVisibility.Public,
@@ -1089,7 +1199,18 @@ internal static partial class ChatEndpoints
                 Source = CommentSource.Chat,
                 ChatSessionId = session.Id,
                 CreatedAt = message.CreatedAt,
-            });
+            };
+            db.TicketComments.Add(comment);
+            if (message.AttachmentId is { } fileId && files.Remove(fileId, out var file))
+            {
+                file.TicketId = ticket.Id;
+                file.CommentId = comment.Id;
+            }
+        }
+
+        foreach (var file in files.Values)
+        {
+            file.TicketId = ticket.Id;
         }
 
         if (transcript.FirstOrDefault(m => m.Sender == ChatSender.Agent) is { } answered && ticket.RespondedAt is null)
@@ -1112,7 +1233,9 @@ internal static partial class ChatEndpoints
 
     private static async Task<VisitorChatResponse> VisitorViewAsync(ZelvoDbContext db, ChatSession session, long? after, CancellationToken cancellationToken)
     {
-        var (messages, names) = await MessagesAsync(db, session.Id, after, cancellationToken);
+        var (all, names) = await MessagesAsync(db, session.Id, after, cancellationToken);
+        // Task V1: the summary is for the agent who takes over.
+        var messages = all.Where(m => m.Event != ChatEvents.Summary).ToList();
         var numbers = await CitationsAsync(db, messages, cancellationToken);
         var agentName = session.AgentId is { } agent ? names.GetValueOrDefault(agent) ?? await db.Users.AsNoTracking().Where(u => u.Id == agent).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken) : null;
         return new VisitorChatResponse(session.Id, session.State, agentName, session.EndedBy, [.. messages.Select(m => ChatMessageResponse.From(m, m.AuthorId is { } a ? names.GetValueOrDefault(a) : null, numbers))]);
@@ -1122,11 +1245,11 @@ internal static partial class ChatEndpoints
     {
         var (messages, names) = await MessagesAsync(db, session.Id, after, cancellationToken);
         var numbers = await CitationsAsync(db, messages, cancellationToken);
-        var groups = await GroupNamesAsync(db, [session.GroupId], cancellationToken);
+        var groups = await GroupNamesAsync(db, session.GroupId is { } g ? [g] : [], cancellationToken);
         var number = session.TicketId is { } ticketId ? await db.Tickets.AsNoTracking().Where(t => t.Id == ticketId).Select(t => t.Number).FirstOrDefaultAsync(cancellationToken) : null;
         var agentName = session.AgentId is { } agent ? await db.Users.AsNoTracking().Where(u => u.Id == agent).Select(u => u.DisplayName ?? u.Email).FirstOrDefaultAsync(cancellationToken) : null;
         return new AgentChatResponse(session.Id, session.State, session.VisitorName, session.VisitorEmail, session.VisitorUserId, session.Language, session.Origin,
-            new NamedRef(session.GroupId, groups.GetValueOrDefault(session.GroupId) ?? LocalizedTextDto.From(new LocalizedText(null, null))),
+            new NamedRef(session.GroupId ?? Guid.Empty, (session.GroupId is { } sg ? groups.GetValueOrDefault(sg) : null) ?? LocalizedTextDto.From(new LocalizedText(null, null))),
             session.AgentId is { } agentId ? new PersonResponse(agentId, agentName) : null,
             session.TicketId, number, session.StartedAt, session.AcceptedAt, session.EndedAt, session.EndedBy,
             [.. messages.Select(m => ChatMessageResponse.From(m, m.AuthorId is { } a ? names.GetValueOrDefault(a) : null, numbers))]);
@@ -1140,12 +1263,21 @@ internal static partial class ChatEndpoints
         return (messages, names);
     }
 
-    // Numbers of the articles virtual agent answers cite, while they are still published.
-    private static async Task<Dictionary<Guid, string>> CitationsAsync(ZelvoDbContext db, List<ChatMessage> messages, CancellationToken cancellationToken)
+    // Numbers of the articles virtual agent answers cite, while they are still published; task V1:
+    // the services they cite while still listed, and the files sent in the chat.
+    private static async Task<ChatRefs> CitationsAsync(ZelvoDbContext db, List<ChatMessage> messages, CancellationToken cancellationToken)
     {
         var ids = messages.SelectMany(m => m.Citations ?? []).Distinct().ToList();
-        return ids.Count == 0 ? [] : await db.KbArticles.AsNoTracking().Where(a => ids.Contains(a.Id) && a.State == Data.Knowledge.ArticleState.Published)
+        var articles = ids.Count == 0 ? [] : await db.KbArticles.AsNoTracking().Where(a => ids.Contains(a.Id) && a.State == Data.Knowledge.ArticleState.Published)
             .ToDictionaryAsync(a => a.Id, a => a.Number, cancellationToken);
+        var serviceIds = messages.SelectMany(m => m.ServiceCitations ?? []).Distinct().ToList();
+        var services = serviceIds.Count == 0 ? [] : await db.CatalogServices.AsNoTracking()
+            .Where(s => serviceIds.Contains(s.Id) && (s.State == Data.Catalog.ServiceState.Active || s.State == Data.Catalog.ServiceState.Suspended))
+            .ToDictionaryAsync(s => s.Id, s => new ChatServiceCitation(s.Id, s.Code, LocalizedTextDto.From(s.Name)), cancellationToken);
+        var fileIds = messages.Where(m => m.AttachmentId is not null).Select(m => m.AttachmentId!.Value).ToList();
+        var files = fileIds.Count == 0 ? [] : await db.TicketAttachments.AsNoTracking().Where(a => fileIds.Contains(a.Id))
+            .ToDictionaryAsync(a => a.Id, a => new ChatFileResponse(a.Id, a.FileName, a.ContentType, a.Size, a.ScanStatus, IncidentAttachmentEndpoints.IsDownloadable(a)), cancellationToken);
+        return new ChatRefs(articles, services, files);
     }
 
     private static async Task<Dictionary<Guid, LocalizedTextDto>> GroupNamesAsync(ZelvoDbContext db, IEnumerable<Guid> ids, CancellationToken cancellationToken)
@@ -1342,12 +1474,28 @@ internal sealed record LeftMessageResponse(string Number);
 
 /// <summary>A chat message.</summary>
 /// <param name="Citations">Virtual agent answers: the knowledge articles it answered from.</param>
-internal sealed record ChatMessageResponse(Guid Id, long Sequence, ChatSender Sender, string? AuthorName, string Body, string? Event, DateTimeOffset CreatedAt, IReadOnlyList<ChatCitation> Citations)
+/// <param name="Services">Task V1: virtual agent answers: the services (cards and FAQs) it answered from.</param>
+/// <param name="File">Task V1: the file the visitor sent.</param>
+internal sealed record ChatMessageResponse(
+    Guid Id, long Sequence, ChatSender Sender, string? AuthorName, string Body, string? Event, DateTimeOffset CreatedAt, IReadOnlyList<ChatCitation> Citations,
+    IReadOnlyList<ChatServiceCitation> Services, ChatFileResponse? File)
 {
-    public static ChatMessageResponse From(ChatMessage m, string? authorName, IReadOnlyDictionary<Guid, string>? numbers = null) =>
+    public static ChatMessageResponse From(ChatMessage m, string? authorName, ChatRefs? refs = null) =>
         new(m.Id, m.Sequence, m.Sender, authorName, m.Body, m.Event, m.CreatedAt,
-            [.. (m.Citations ?? []).Where(id => numbers is null || numbers.ContainsKey(id)).Select(id => new ChatCitation(id, numbers?.GetValueOrDefault(id) ?? string.Empty))]);
+            [.. (m.Citations ?? []).Where(id => refs is null || refs.Articles.ContainsKey(id)).Select(id => new ChatCitation(id, refs?.Articles.GetValueOrDefault(id) ?? string.Empty))],
+            [.. (m.ServiceCitations ?? []).Select(id => refs?.Services.GetValueOrDefault(id)).OfType<ChatServiceCitation>()],
+            m.AttachmentId is { } file ? refs?.Files.GetValueOrDefault(file) : null);
 }
+
+/// <summary>What chat messages refer to (articles, services, files), loaded once per page.</summary>
+internal sealed record ChatRefs(
+    IReadOnlyDictionary<Guid, string> Articles, IReadOnlyDictionary<Guid, ChatServiceCitation> Services, IReadOnlyDictionary<Guid, ChatFileResponse> Files);
+
+/// <summary>A service a virtual agent answer used (task V1); its page is /catalog/{id}.</summary>
+internal sealed record ChatServiceCitation(Guid Id, string Code, LocalizedTextDto Name);
+
+/// <summary>A file sent in a chat (task V1). Downloadable once scanned clean.</summary>
+internal sealed record ChatFileResponse(Guid Id, string FileName, string ContentType, long Size, AttachmentScanStatus ScanStatus, bool Downloadable);
 
 /// <summary>A knowledge article a virtual agent answer used.</summary>
 /// <param name="Id">The article (its page is /help/articles/{id}).</param>
@@ -1384,7 +1532,7 @@ internal sealed record ChatSummaryResponse(
     DateTimeOffset? AcceptedAt, DateTimeOffset? EndedAt)
 {
     public static ChatSummaryResponse From(ChatSession c, Dictionary<Guid, LocalizedTextDto> groups, Dictionary<Guid, string> last) => new(
-        c.Id, c.State, c.VisitorName, c.Language, groups.GetValueOrDefault(c.GroupId) ?? LocalizedTextDto.From(new LocalizedText(null, null)),
+        c.Id, c.State, c.VisitorName, c.Language, (c.GroupId is { } g ? groups.GetValueOrDefault(g) : null) ?? LocalizedTextDto.From(new LocalizedText(null, null)),
         last.GetValueOrDefault(c.Id), c.TicketId, c.StartedAt, c.AcceptedAt, c.EndedAt);
 }
 

@@ -271,8 +271,14 @@ function ChatPanel({
       </header>
       <ol className="max-h-96 space-y-2 overflow-y-auto" aria-live="polite" aria-label={tChat("messages")}>
         {messages.map((message) => (
-          <li key={message.id} className={message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-md bg-surface-muted p-2" : "me-8 rounded-md border border-line p-2"}>
-            {message.sender === "System" ? (
+          <li key={message.id} className={message.event === "summary" ? "rounded-md border border-brand p-2" : message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-md bg-surface-muted p-2" : "me-8 rounded-md border border-line p-2"}>
+            {message.event === "summary" ? (
+              // Task V1: what the virtual agent collected, for the agent who takes over.
+              <>
+                <span className="block text-xs font-semibold">{t("summary")}</span>
+                <span dir="auto" className="whitespace-pre-wrap break-words">{message.body}</span>
+              </>
+            ) : message.sender === "System" ? (
               tChat(`events.${["accepted", "transferred", "ended", "ticket", "handover"].includes(message.event ?? "") ? message.event : "other"}`, { agent: message.authorName ?? "", number: message.body })
             ) : (
               <>
@@ -280,8 +286,23 @@ function ChatPanel({
                   {message.sender === "Visitor" ? chat.visitorName : message.sender === "Assistant" ? tChat("assistant") : message.authorName ?? tChat("agent")} ·{" "}
                   <time dateTime={message.createdAt}>{formatDateTime(new Date(message.createdAt), display)}</time>
                 </span>
-                <span dir="auto" className="whitespace-pre-wrap break-words">{message.body}</span>
-                {canTranslate && message.sender === "Visitor" && (
+                {message.file ? (
+                  message.file.downloadable ? (
+                    <a href={`/bff/api/v1/chat/sessions/${sessionId}/agent/files/${message.file.id}`} className="font-semibold text-brand underline" dir="auto" download>
+                      {tChat("fileDownload", { name: message.file.fileName })}
+                    </a>
+                  ) : (
+                    <span dir="auto">{tChat(message.file.scanStatus === "Infected" ? "fileRejected" : "fileChecking", { name: message.file.fileName })}</span>
+                  )
+                ) : (
+                  <span dir="auto" className="whitespace-pre-wrap break-words">{message.body}</span>
+                )}
+                {message.sender === "Assistant" && message.services && message.services.length > 0 && (
+                  <span className="mt-1 block text-xs text-ink-muted">
+                    {tChat("services")} {message.services.map((s) => textIn(s.name, locale) || s.code).join(locale === "ar" ? "، " : ", ")}
+                  </span>
+                )}
+                {canTranslate && message.sender === "Visitor" && !message.file && (
                   <TranslateButton path={`/chat/sessions/${sessionId}/messages/${message.id}/translation`} language={locale === "ar" ? "ar" : "en"} csrfToken={csrfToken} />
                 )}
               </>

@@ -45,7 +45,7 @@ public sealed record InboundMessage(
 /// </summary>
 public sealed partial class MessagingIntake(
     ZelvoDbContext db, IncidentIntake incidents, IAttachmentStore attachments, IAuditLog audit, IOptions<AttachmentScanningOptions> scanning,
-    IMessagingClients clients, TimeProvider time)
+    IMessagingClients clients, TimeProvider time, IEnumerable<IVirtualAgentInbox> inboxes)
 {
     /// <summary>Feature key of voice-note transcription in Settings → AI (task E3).</summary>
     public const string TranscriptionFeature = "transcription";
@@ -103,6 +103,21 @@ public sealed partial class MessagingIntake(
         if (string.IsNullOrEmpty(text) && message.Media is null)
         {
             return await FinishAsync(entry, ChannelMessageStatus.Ignored, message.Kind == ChannelMessageKind.Event ? "event" : "empty", cancellationToken).ConfigureAwait(false);
+        }
+
+        // Task V1 (module 23, decision 14): with the channel's switch on, the virtual agent answers
+        // first. It takes only senders the channel accepts (known people, or anyone when it
+        // accepts anyone); a conversation it hands over becomes the ticket that continues below.
+        if (channel.VirtualAgent && inboxes.FirstOrDefault() is { } inbox)
+        {
+            var (known, email) = await FindSenderAsync(channel, secrets, contact, message, cancellationToken).ConfigureAwait(false);
+            var allowed = known is null
+                ? channel.NewSenders == MessagingSenders.Anyone && (channel.Kind != MessagingKind.Teams || email is not null)
+                : known.Status == UserStatus.Active;
+            if (allowed && await inbox.TakeAsync(channel, contact, known, email, message, text, cancellationToken).ConfigureAwait(false) == VirtualAgentTake.Taken)
+            {
+                return await FinishAsync(entry, ChannelMessageStatus.Received, "virtual-agent", cancellationToken).ConfigureAwait(false);
+            }
         }
 
         var sender = await SenderAsync(channel, secrets, contact, message, cancellationToken).ConfigureAwait(false);
@@ -209,26 +224,9 @@ public sealed partial class MessagingIntake(
     // Who wrote: the contact's account, else found by phone or Teams email, else made (when allowed).
     private async Task<UserAccount?> SenderAsync(MessagingChannel channel, MessagingSecrets secrets, MessagingContact contact, InboundMessage message, CancellationToken cancellationToken)
     {
-        if (contact.UserId is { } known && await db.Users.FirstOrDefaultAsync(u => u.Id == known, cancellationToken).ConfigureAwait(false) is { } user)
-        {
-            return user;
-        }
-
-        UserAccount? found;
-        string? email = null;
-        if (channel.Kind == MessagingKind.Teams)
-        {
-            (found, email) = message.Teams is { } teams ? await TeamsAccountAsync(channel, secrets, teams, cancellationToken).ConfigureAwait(false) : (null, null);
-        }
-        else
-        {
-            found = await ContactAccounts.FindByPhoneAsync(db, message.Address, cancellationToken).ConfigureAwait(false);
-        }
-
+        var (found, email) = await FindSenderAsync(channel, secrets, contact, message, cancellationToken).ConfigureAwait(false);
         if (found is not null)
         {
-            audit.Add(AuditCategory.Change, "channels.messaging.contact-linked", "user", found.Id.ToString(),
-                new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
             return found;
         }
 
@@ -244,6 +242,36 @@ public sealed partial class MessagingIntake(
         audit.Add(AuditCategory.Create, "channels.messaging.requester-created", "user", account.Id.ToString(),
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
         return account;
+    }
+
+    // The sender's existing account (the contact's, else found by phone or Teams email and linked once), and the Teams email.
+    private async Task<(UserAccount? User, string? Email)> FindSenderAsync(
+        MessagingChannel channel, MessagingSecrets secrets, MessagingContact contact, InboundMessage message, CancellationToken cancellationToken)
+    {
+        if (contact.UserId is { } known && await db.Users.FirstOrDefaultAsync(u => u.Id == known, cancellationToken).ConfigureAwait(false) is { } user)
+        {
+            return (user, user.Email);
+        }
+
+        UserAccount? found;
+        string? email = null;
+        if (channel.Kind == MessagingKind.Teams)
+        {
+            (found, email) = message.Teams is { } teams ? await TeamsAccountAsync(channel, secrets, teams, cancellationToken).ConfigureAwait(false) : (null, null);
+        }
+        else
+        {
+            found = await ContactAccounts.FindByPhoneAsync(db, message.Address, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (found is not null)
+        {
+            contact.UserId = found.Id;
+            audit.Add(AuditCategory.Change, "channels.messaging.contact-linked", "user", found.Id.ToString(),
+                new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
+        }
+
+        return (found, email);
     }
 
     /// <summary>
@@ -417,6 +445,41 @@ public sealed partial class MessagingIntake(
 
     private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
 
+    /// <summary>The ticket number <paramref name="text"/> starts with (<c>INC-000123 …</c>), if any (task V1: such messages go to the ticket, not the virtual agent).</summary>
+    public static string? LeadingTicketNumber(string? text) =>
+        text is { Length: > 0 } && LeadingNumber().Match(text) is { Success: true } match ? match.Groups[1].Value : null;
+
     [GeneratedRegex(@"^\s*\[?([A-Z][A-Z0-9]{0,9}-\d{6,})\]?", RegexOptions.CultureInvariant)]
     private static partial Regex LeadingNumber();
+}
+
+/// <summary>What the virtual agent did with a message (task V1).</summary>
+public enum VirtualAgentTake
+{
+    /// <summary>It took the message into its conversation; nothing else happens with it.</summary>
+    Taken,
+
+    /// <summary>It handed its conversation over: the message goes to the ticket that was made (E3).</summary>
+    HandedOver,
+
+    /// <summary>It does not take the message: E3 handles it as before.</summary>
+    Declined,
+}
+
+/// <summary>
+/// The virtual agent's side of WhatsApp, SMS and Teams intake (task V1), implemented by the API.
+/// Called only for channels with the virtual agent switched on and senders the channel accepts.
+/// </summary>
+public interface IVirtualAgentInbox
+{
+    /// <summary>Takes <paramref name="message"/> into the contact's conversation with the virtual agent, or declines it.</summary>
+    /// <param name="channel">The channel.</param>
+    /// <param name="contact">The person's number or Teams account on the channel.</param>
+    /// <param name="sender">Their account, when they are known.</param>
+    /// <param name="email">Teams: the email Teams reports for them.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="text">Its text, cleaned.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<VirtualAgentTake> TakeAsync(
+        MessagingChannel channel, MessagingContact contact, UserAccount? sender, string? email, InboundMessage message, string? text, CancellationToken cancellationToken);
 }

@@ -31,7 +31,7 @@ const whatsApp: MessagingChannel = {
   credentialSet: true, credentialSetAt: "2026-11-25T08:00:00Z", appSecretSet: true,
   webhookUrl: "https://zelvo.entity.gov.ae/hooks/entity/whatsapp/c1", verifyToken: "verify-made-by-zelvo",
   gateway: null, whatsApp: { defaultTemplate: "ticket_update", templates: {}, englishCode: "en", arabicCode: "ar" },
-  newSenders: "Anyone", categoryId: null, groupId: null, active: true, lastInboundAt: null, lastError: null, lastErrorAt: null,
+  newSenders: "Anyone", categoryId: null, groupId: null, active: true, virtualAgent: false, lastInboundAt: null, lastError: null, lastErrorAt: null,
   createdAt: "2026-11-25T08:00:00Z", updatedAt: "2026-11-25T08:00:00Z",
 };
 
@@ -67,6 +67,8 @@ describe("Settings → Messaging (task E3)", () => {
     const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
     expect(body).toMatchObject({ kind: "Sms", provider: "GenericHttp", credential: "s3", gateway: { url: "https://sms.operator.example.ae/send", auth: "Bearer" } });
     expect(body.gateway.bodyTemplate).toContain("{{to}}");
+    // Task V1: the virtual agent stays off unless switched on.
+    expect(body.virtualAgent).toBe(false);
   });
 });
 

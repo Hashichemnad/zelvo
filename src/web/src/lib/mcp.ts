@@ -53,6 +53,9 @@ export interface McpAction {
   completedAt: string | null;
   errorCode: string | null;
   error: string | null;
+  /** Task V2: an action of the virtual agent, for the person in `onBehalfOf`. */
+  virtualAgent?: boolean;
+  onBehalfOf?: McpReference | null;
 }
 
 export interface McpServerTool {
@@ -82,7 +85,7 @@ export interface McpServerConnection {
 }
 
 /** Permissions of the MCP tools that change data: people holding one may decide AI agents' changes. */
-export const aiApprovalPermissions = ["incidents.create", "incidents.edit"] as const;
+export const aiApprovalPermissions = ["incidents.create", "incidents.edit", "virtualagent.approve"] as const;
 
 /** Whether the AI approvals page is worth showing to someone with these permissions. */
 export function canDecideAiActions(permissions: readonly string[]): boolean {

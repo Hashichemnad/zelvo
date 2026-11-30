@@ -333,6 +333,13 @@ internal static class Permissions
 
     /// <summary>Task X1 (decision 3): approve a script version written by someone else (four-eyes rule).</summary>
     public const string ScriptsApprove = "scripts.approve";
+
+    /// <summary>
+    /// Task V2 (module 23, decision 15): approve the virtual agent's actions that need a member of
+    /// staff in AI approvals (customers' MCP tools, REST connector operations and scripts; Zelvo tools
+    /// need the tool's own permission).
+    /// </summary>
+    public const string VirtualAgentApprove = "virtualagent.approve";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -448,6 +455,7 @@ internal static class PermissionCatalog
         Permissions.XlaManage,
         Permissions.ScriptsManage,
         Permissions.ScriptsApprove,
+        Permissions.VirtualAgentApprove,
     ];
 
     /// <summary>
@@ -513,6 +521,8 @@ internal static class PermissionCatalog
         // and reach outside hosts; writing and approving them stays with people.
         Permissions.ScriptsManage,
         Permissions.ScriptsApprove,
+        // Task V2, for the product owner's approval: approving the virtual agent's actions stays with people.
+        Permissions.VirtualAgentApprove,
     };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
@@ -583,7 +593,7 @@ internal static class PermissionCatalog
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.VoiceReport, Permissions.ReportsRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead,
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
-                Permissions.ImprovementRead, Permissions.ImprovementManage],
+                Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.VirtualAgentApprove],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -630,6 +640,7 @@ internal static class PermissionCatalog
         Permissions.ImprovementRead or Permissions.ImprovementManage or Permissions.SurveysManage or Permissions.XlaManage
             => Zelvo.Licensing.LicensedModules.ContinualImprovement,
         Permissions.ScriptsManage or Permissions.ScriptsApprove => Zelvo.Licensing.LicensedModules.DeveloperExtensions,
+        Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

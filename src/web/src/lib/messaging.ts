@@ -55,6 +55,8 @@ export interface MessagingChannel {
   categoryId: string | null;
   groupId: string | null;
   active: boolean;
+  /** Task V1: the virtual agent answers first (off by default). */
+  virtualAgent: boolean;
   lastInboundAt: string | null;
   lastError: string | null;
   lastErrorAt: string | null;

@@ -1,7 +1,7 @@
 // Development AI provider mock (Compose only). Speaks the OpenAI Chat Completions API, so
 // Settings → AI can be tried and the end-to-end tests can run without a real provider or key:
 // add an "OpenAI-compatible" provider with the endpoint http://ai-mock:8097/v1. It answers
-// connection tests with "OK", the AI features of task E5, the K1 rule builder, H2 problem detection, the H5 what-if explanation and the P2 customer voice themes (recognised by the "Task: …" line of
+// connection tests with "OK", the AI features of task E5 (the virtual agent also with V2's requests and actions), the K1 rule builder, H2 problem detection, the H5 what-if explanation and the P2 customer voice themes (recognised by the "Task: …" line of
 // their instructions) with fixed answers of the shape each one needs, and anything else with a
 // fixed sentence; counts tokens roughly, and records what it received (GET /received) so tests can
 // check that personal data was masked. Never part of an installation.
@@ -62,6 +62,13 @@ function featureAnswer(system, prompt) {
     case "virtualAgent": {
       const last = data.filter((b) => b.label === "message").at(-1)?.text ?? "";
       const handover = /person|human|agent|staff|موظف|شخص/i.test(last);
+      // Task V2: a listed action the person asks for, or a requestable service they want.
+      const action = block("actions").split("\n").find((line) => /password|كلمة المرور|كلمة السر/i.test(line) && /password|كلمة|reset|نسيت|forgot/i.test(last));
+      if (!handover && action) return JSON.stringify({ answer: "", action: action.split(":")[0].trim(), handover: false });
+      const requestable = /^s1: .*\(requestable\)/m.test(block("services"));
+      if (!handover && requestable && /request|need|apply|want|طلب|أحتاج|احتاج|ابي|أبي|أريد|اريد/i.test(last)) {
+        return JSON.stringify({ answer: "", services: ["s1"], request: "s1", handover: false });
+      }
       return JSON.stringify({
         answer: handover
           ? (arabic ? "سأحوّل المحادثة إلى أحد الموظفين." : "I will pass you to a member of staff.")

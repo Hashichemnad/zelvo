@@ -118,6 +118,20 @@ export interface ChatMessage {
   createdAt: string;
   /** Virtual agent answers: the knowledge articles it answered from. */
   citations?: { id: string; number: string }[];
+  /** Task V1: virtual agent answers: the services whose cards and FAQs it answered from. */
+  services?: { id: string; code: string; name: LocalizedValue }[];
+  /** Task V1: a file the visitor sent. */
+  file?: ChatFile | null;
+}
+
+/** Task V1: a file sent in a chat, downloadable once scanned clean. */
+export interface ChatFile {
+  id: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+  scanStatus: "Pending" | "Clean" | "Infected" | "NotScanned";
+  downloadable: boolean;
 }
 
 export interface VisitorChat {
