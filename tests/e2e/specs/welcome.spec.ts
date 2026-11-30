@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { devUser, signInWithPassword } from "../support/identity";
+import { completeSecondFactor, devUser, signInWithPassword } from "../support/identity";
 
 test.describe("portal home and system status", () => {
   test("opens in English by default, left to right", async ({ page }) => {
@@ -49,6 +49,8 @@ test.describe("portal home and system status", () => {
   // Task N3 (decision 6): the technical status moved to /system-status, for administrators; /status is the public status page.
   test("shows every service running to administrators", async ({ page }) => {
     await signInWithPassword(page, devUser("admin"));
+    await completeSecondFactor(page, devUser("admin"));
+    await expect(page).toHaveURL(/\/(en|ar)\/account$/);
     await page.goto("/en/system-status");
 
     for (const service of ["api", "postgres", "redis", "rabbitmq", "opensearch", "keycloak", "keyVault"]) {

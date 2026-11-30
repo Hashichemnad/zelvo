@@ -18,8 +18,7 @@ export default async function SystemStatusPage({ params }: PageProps<"/[locale]/
   setRequestLocale(locale);
   const { user } = await requireSignedIn(locale, `/${locale}/system-status`);
   const t = await getTranslations({ locale, namespace: "status" });
-  // Administrators, also while their second factor is still to be asked (the same health is open at the API's /health).
-  const allowed = [...(user?.permissions ?? []), ...(user?.pendingPermissions ?? [])].some((p) => p === "settings.manage" || p === "installation.manage");
+  const allowed = (user?.permissions ?? []).some((p) => p === "settings.manage" || p === "installation.manage");
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-brand">{t("heading")}</h1>
