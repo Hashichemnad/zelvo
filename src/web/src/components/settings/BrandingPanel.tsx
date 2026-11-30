@@ -226,10 +226,10 @@ function Preview({ themeKey, language, mode, colour, family, name, logo }: { the
           {logo && <img src={logo} alt="" className="h-6 w-auto" />}
           <span lang={language}>{name}</span>
         </p>
-        <p className="text-sm">{t("text")}</p>
-        <p className="text-sm" style={{ color: palette.inkMuted }}>{t("muted")}</p>
-        <p className="text-sm font-semibold underline" style={{ color: brand.brand }}>{t("link")}</p>
-        <span className="inline-block px-3 py-1 text-sm font-semibold" style={{ background: brand.brand, color: brand.onBrand, borderRadius: theme.radius.control }}>{t("button")}</span>
+        <p className="text-sm"><bdi>{t("text")}</bdi></p>
+        <p className="text-sm" style={{ color: palette.inkMuted }}><bdi>{t("muted")}</bdi></p>
+        <p className="text-sm font-semibold underline" style={{ color: brand.brand }}><bdi>{t("link")}</bdi></p>
+        <span className="inline-block px-3 py-1 text-sm font-semibold" style={{ background: brand.brand, color: brand.onBrand, borderRadius: theme.radius.control }}><bdi>{t("button")}</bdi></span>
         {adjusted && <p className="text-xs" style={{ color: palette.inkMuted }} data-testid="preview-adjusted">{t("adjusted", { colour: brand.brand })}</p>}
       </div>
     </div>

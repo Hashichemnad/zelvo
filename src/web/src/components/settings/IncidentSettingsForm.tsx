@@ -198,7 +198,7 @@ export function IncidentSettingsForm({ initial, csrfToken }: { initial: Incident
         busy={status === "saving"}
         saveLabel={t("save")}
         busyLabel={t("saving")}
-        statusTone={status === "saved" ? "ok" : "bad"}
+        statusTone={status === "saved" ? "ok" : status === "idle" || status === "saving" ? "muted" : "bad"}
         status={status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "inUse" ? t("inUse") : status === "rateLimited" ? tCommon("rateLimited") : null}
       />
     </form>

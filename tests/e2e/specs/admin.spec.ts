@@ -166,6 +166,7 @@ test.describe("Settings and administration (U4)", () => {
           await axe(page, `${name} ${language} branding`);
           if (screenshots) {
             const preview = page.getByRole("group", { name: language === "ar" ? /معاينة/ : /preview/i }).first();
+            await preview.getByRole("tab").nth(themes.indexOf(theme)).click();
             await preview.scrollIntoViewIfNeeded();
             await preview.screenshot({ path: path.join(screenshotDir, `u4-branding-preview-${name}-${language}.png`) });
           }

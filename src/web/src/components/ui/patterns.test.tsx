@@ -58,3 +58,10 @@ describe("settings patterns (U4)", () => {
     await waitFor(() => expect(done).toHaveBeenCalled());
   });
 });
+
+describe("save bar tones (U4)", () => {
+  it("says there are unsaved changes before anything was saved", () => {
+    wrap(<form><SaveBar dirty statusTone="muted" status={null} /></form>);
+    expect(screen.getByRole("status")).toHaveTextContent("You have unsaved changes.");
+  });
+});

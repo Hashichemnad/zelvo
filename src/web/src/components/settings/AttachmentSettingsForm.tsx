@@ -74,7 +74,7 @@ export function AttachmentSettingsForm({ initial, csrfToken }: { initial: Attach
         busy={status === "saving"}
         saveLabel={t("save")}
         busyLabel={t("saving")}
-        statusTone={status === "saved" ? "ok" : "bad"}
+        statusTone={status === "saved" ? "ok" : status === "failed" || status === "rateLimited" ? "bad" : "muted"}
         status={status === "saved" ? t("saved") : status === "failed" ? t("failed") : status === "rateLimited" ? tCommon("rateLimited") : null}
         onDiscard={() => { setMaxSizeMb(saved.maxSizeMb); setAllowed(new Set(saved.allowed ? saved.allowed.split(",") : [])); setStatus("idle"); }}
       />
