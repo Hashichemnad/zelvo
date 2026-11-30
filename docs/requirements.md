@@ -605,6 +605,17 @@ Phase 4 adds automated fixing, multi-client operation, richer user diagnostics a
 - Built-in ISO/IEC 20000 evidence reports (process records, reviews, improvement register).
 - Company-side: ISO 27001 and SOC 2 for the Zelvo business.
 
+## UI/UX and design system (cross-cutting, product owner request 2026-11-30)
+
+A full redesign of Zelvo's user interface before Phase 4, planned in [ui-redesign-plan.md](ui-redesign-plan.md). It follows the layouts and patterns of leading ITSM and CRM tools (for example ServiceNow and Salesforce) but never their logos, icons, fonts or exact look.
+
+- **UI-1 Navigation.** A side navigation instead of the top menu: collapsible, grouped by area (for example Service desk, Requests, Knowledge, Problems and changes, CMDB and assets, Reports, Settings), showing only what the person's roles and the license allow, with favourites and recent items. A slim top bar: global search with a command palette (Ctrl+K, ⌘K on Mac), a "Create" button for what the person may raise, notifications, the language switch and the profile menu. Breadcrumbs on every page below the home. Mirrored to the right in Arabic. A drawer on phones and in the installed web app.
+- **UI-2 Design system.** Design tokens (colours, type, spacing, radius, shadow, motion) as CSS variables, so themes change tokens only. Consistent components for lists and tables, forms, record pages, empty states, loading skeletons, toasts and dialogs, built on MIT-licensed headless primitives (Radix UI) and an open icon set (Lucide).
+- **UI-3 Themes.** Three themes, each with a light and a dark mode: *Zelvo Classic* (today's colours in the new layout), *Enterprise* (calm, structured and compact: light grey background, white cards, blue accents, dense tables) and *Modern* (premium: generous spacing, soft depth, rounded cards, subtle motion that stops when the person prefers reduced motion). The tenant's administrator sets the default theme in Settings → Branding; each person can choose another theme and light, dark or the device's setting in their profile. Every theme shows the tenant's logo and brand colour, and passes WCAG 2.2 AA contrast in English and Arabic, checked automatically (the brand colour is adjusted to the nearest passing shade on a theme where it would fail).
+- **UI-4 Home pages per role.** Requesters: search first, their open items, popular services. Agents: their work, their queues, SLA alerts. Team leads: team load (never a ranking, module 21), approvals waiting, breaches. Administrators: setup status and installation health.
+- **UI-5 Quality.** Visual-regression screenshot tests for every theme in light and dark, English and Arabic; the WCAG 2.2 AA audit runs in every theme.
+- *Story:* As an agent, I want to reach any queue, record or action from one side menu or the keyboard, so that I spend my time on the customer rather than on finding the screen.
+
 ## UAE and government requirements
 
 These requirements make the platform ready for UAE government tenders; they are configurable, so private-sector tenants can switch them off.
