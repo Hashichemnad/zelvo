@@ -386,7 +386,12 @@ test.describe("on a phone", () => {
           problems.push(`${language}: no Menu button in the header on a phone`);
         } else {
           await menu.first().click();
-          await expect(menu.first()).toHaveAttribute("aria-expanded", "true");
+          // UI-1: the navigation opens as a modal drawer, which hides the rest of the page from
+          // assistive technology (so the button is found by its test id now).
+          await expect(page.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "true");
+          await expect(page.getByRole("dialog", { name: language === "ar" ? "القائمة الرئيسية" : "Main" })).toBeVisible();
+          await page.keyboard.press("Escape");
+          await expect(page.getByTestId("menu-button")).toHaveAttribute("aria-expanded", "false");
         }
       }
       mkdirSync(reportDir, { recursive: true });
