@@ -651,7 +651,7 @@ services:
   otel-collector:
     <<: *hardened
     profiles: [observability]
-    image: otel/opentelemetry-collector:0.165.0
+    image: otel/opentelemetry-collector:0.166.0
     read_only: true
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
@@ -717,7 +717,7 @@ services:
   grafana:
     <<: *hardened
     profiles: [observability]
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     read_only: true
     tmpfs: [/tmp]
     environment:

@@ -738,7 +738,7 @@ services:
   # The collector receives OTLP from Zelvo's services and fans it out.
   otel-collector:
     <<: *restart
-    image: otel/opentelemetry-collector:0.165.0
+    image: otel/opentelemetry-collector:0.166.0
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
@@ -786,7 +786,7 @@ services:
   # Dashboards and alerts: http://localhost:3001 (GRAFANA_ADMIN_USER / GRAFANA_ADMIN_PASSWORD).
   grafana:
     <<: *restart
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
