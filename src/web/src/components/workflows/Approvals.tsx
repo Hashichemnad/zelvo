@@ -8,17 +8,18 @@ import { postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import type { ApprovalDetail, ApprovalProcessView, ApprovalSummary } from "@/lib/workflows";
+import { Badge, EmptyState } from "@/components/ui";
 
 /** Decisions asked of the signed-in person, newest first. */
 export function ApprovalList({ approvals, display }: { approvals: ApprovalSummary[]; display: DateDisplayOptions }) {
   const t = useTranslations("approvals");
   const locale = useLocale() as Locale;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
-  if (approvals.length === 0) return <p>{t("none")}</p>;
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
+  if (approvals.length === 0) return <EmptyState title={t("none")} />;
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface text-ink shadow-card">
       <table className="w-full border-collapse" data-testid="approval-table">
-        <thead>
+        <thead className="bg-surface-muted text-sm">
           <tr>
             <th scope="col" className={cell}>{t("request")}</th>
             <th scope="col" className={cell}>{t("service")}</th>
@@ -30,12 +31,12 @@ export function ApprovalList({ approvals, display }: { approvals: ApprovalSummar
         </thead>
         <tbody>
           {approvals.map((a) => (
-            <tr key={a.id}>
+            <tr key={a.id} className="hover:bg-surface-muted">
               <td className={cell}><Link href={`/approvals/${a.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{a.ticket.number}</Link></td>
               <td className={cell}>{a.ticket.service ? <Localized text={a.ticket.service.name} locale={locale} /> : <span dir="auto">{a.ticket.title}</span>}</td>
               <td className={cell}>{a.ticket.requester.displayName}</td>
               <td className={cell}><Localized text={a.levelName} locale={locale} /></td>
-              <td className={cell}>{t(`decisionStates.${a.state}`)}</td>
+              <td className={cell}><Badge tone={a.state === "Approved" ? "ok" : a.state === "Rejected" ? "bad" : a.state === "Pending" ? "warn" : "neutral"} dot>{t(`decisionStates.${a.state}`)}</Badge></td>
               <td className={cell}>{formatDateTime(new Date(a.createdAt), display)}</td>
             </tr>
           ))}

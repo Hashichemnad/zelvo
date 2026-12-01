@@ -13,6 +13,9 @@ import { requireSignedIn } from "@/lib/signed-in";
 import { getAppInfo } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { RememberTicket } from "@/components/pwa/RememberTicket";
+import { RecordHeader, WithSidePanel } from "@/components/portal/PortalLayout";
+import { StateBadge } from "@/components/incidents/StateBadge";
+import { Card } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-requests/[id]">) {
   const { locale } = await params;
@@ -52,21 +55,18 @@ export default async function MyRequestPage({ params }: PageProps<"/[locale]/my-
     updated: formatDateTime(new Date(request.updatedAt), display),
   };
   return (
-    <article aria-labelledby="request-heading" className="space-y-8">
+    <article aria-labelledby="request-heading" className="space-y-(--space-gap)">
       <RememberTicket ticket={offline} enabled={app?.offlineData ?? true} />
-      <Link href="/my-requests" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("backToMine")}</Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{request.number}</p>
-        <h1 id="request-heading" className="text-3xl font-bold text-brand" dir="auto">{request.title}</h1>
-      </header>
-      {/* Task F1: a branded PDF in the page's language. */}
-      <ExportPdfButton path={`/service-requests/${request.id}`} csrfToken={session.data.csrfToken} />
-      {request.awaitingApproval && <p role="status" className="rounded-md border border-line bg-surface-muted p-3 font-semibold">{tApprovals("awaitingRequester")}</p>}
+      <RecordHeader id="request-heading" backHref="/my-requests" backLabel={t("backToMine")} number={request.number} title={request.title}
+        meta={<StateBadge state={request.state} />}
+        // Task F1: a branded PDF in the page's language.
+        actions={<ExportPdfButton path={`/service-requests/${request.id}`} csrfToken={session.data.csrfToken} />} />
+      {request.awaitingApproval && <p role="status" className="rounded-card border border-line border-s-4 border-s-warn bg-surface p-3 font-semibold">{tApprovals("awaitingRequester")}</p>}
       <BundleLink request={request} basePath="/my-requests" />
-      <RequestProgress request={request} />
+      <WithSidePanel aside={<Card><RequestFacts request={request} display={display} settings={settings} basePath="/my-requests" /></Card>}>
+      <Card><RequestProgress request={request} /></Card>
       <BundleParts request={request} basePath="/my-requests" />
       <PaymentPanel payments={payments} mayPay={true} mayRefund={false} display={display} csrfToken={session.data.csrfToken} />
-      <RequestFacts request={request} display={display} settings={settings} basePath="/my-requests" />
       {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/service-requests/${request.id}/attachments`} />}
       <RequestAttachments requestId={request.id} attachments={attachments} documentNames={documentNames} />
       <RequestApprovals processes={approvals} display={display} />
@@ -77,6 +77,7 @@ export default async function MyRequestPage({ params }: PageProps<"/[locale]/my-
         <TicketRatingBlock ticketId={request.id} accessToken={session.data.accessToken} tenant={tenant} csrfToken={session.data.csrfToken} />
       )}
       {request.nextStates.includes("Reopened") && <ReopenRequestButton requestId={request.id} etag={request.etag} csrfToken={session.data.csrfToken} />}
+      </WithSidePanel>
     </article>
   );
 }

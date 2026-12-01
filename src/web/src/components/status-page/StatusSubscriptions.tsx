@@ -78,7 +78,7 @@ export function StatusSubscribeForm({ channels, components, privacyNotice, signe
   }
 
   return (
-    <section id="subscribe" aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="status-subscribe">
+    <section id="subscribe" aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="status-subscribe">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("heading")}</h2>
       {stage.kind === "link" && <p role="status" className="text-ok">{t("checkEmail")}</p>}
       {stage.kind === "done" && <p role="status" className="text-ok">{t("confirmed")}</p>}

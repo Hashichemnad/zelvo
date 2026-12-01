@@ -6,6 +6,7 @@ import { usePolling } from "@/lib/use-polling";
 import { PrivacyNoticeCheckbox, usePrivacyNoticePublished } from "@/components/privacy/PrivacyNoticeCheckbox";
 import { CameraButtons } from "@/components/pwa/CameraButtons";
 import { mergeMessages, textIn, type ChatFile, type ChatMessage, type PublicChatWidget, type VisitorChat } from "@/lib/channels";
+import { MessagesSquare } from "lucide-react";
 
 type Stage = "start" | "offline" | "left" | "chat";
 
@@ -320,10 +321,12 @@ export function ChatWindow({
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex h-full flex-col gap-3 bg-surface p-4 text-ink" data-testid="chat-window">
-      <header className="flex items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-lg font-semibold">{textIn(widget.name, locale)}</h2>
+      <header className="-mx-4 -mt-4 flex items-center justify-between gap-2 bg-brand px-4 py-3 text-on-brand">
+        <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-semibold">
+          <MessagesSquare aria-hidden="true" className="size-5 shrink-0" />{textIn(widget.name, locale)}
+        </h2>
         {onClose && (
-          <button type="button" onClick={onClose} className="rounded px-2 py-1 font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+          <button type="button" onClick={onClose} className="rounded-control border border-current px-2 py-1 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand">
             {t("close")}
           </button>
         )}
@@ -336,25 +339,25 @@ export function ChatWindow({
             <>
               <div>
                 <label htmlFor={`${id}-name`} className="font-semibold">{t("name")}</label>
-                <input id={`${id}-name`} autoComplete="name" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
+                <input id={`${id}-name`} autoComplete="name" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
               </div>
               <div>
                 <label htmlFor={`${id}-email`} className="font-semibold">{t("email")}</label>
-                <input id={`${id}-email`} type="email" dir="ltr" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" aria-describedby={`${id}-email-help`} />
+                <input id={`${id}-email`} type="email" dir="ltr" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" aria-describedby={`${id}-email-help`} />
                 <p id={`${id}-email-help`} className="text-sm text-ink-muted">{t("emailHelp")}</p>
               </div>
             </>
           )}
           <div>
             <label htmlFor={`${id}-first`} className="font-semibold">{stage === "start" ? t("firstMessage") : t("offlineMessage")}</label>
-            <textarea id={`${id}-first`} dir="auto" rows={3} maxLength={4000} required={stage === "offline"} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
+            <textarea id={`${id}-first`} dir="auto" rows={3} maxLength={4000} required={stage === "offline"} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
           </div>
           {!signedIn && noticePublished && <PrivacyNoticeCheckbox locale={locale} checked={noticeAccepted} onChange={setNoticeAccepted} />}
           {error && <p role="alert" className="text-bad">{error}</p>}
           <button
             type="submit"
             disabled={busy || (detailsNeeded && (!name.trim() || !email.trim())) || (stage === "offline" && text.trim().length < 3) || (!signedIn && noticePublished === true && !noticeAccepted)}
-            className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60"
+            className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
           >
             {stage === "start" ? t("start") : t("send")}
           </button>
@@ -375,7 +378,7 @@ export function ChatWindow({
           </p>
           <ol ref={list} className="flex-1 space-y-2 overflow-y-auto" aria-live="polite" aria-label={t("messages")}>
             {messages.map((message) => (
-              <li key={message.id} className={message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Visitor" ? "ms-8 rounded-md bg-surface-muted p-2" : "me-8 rounded-md border border-line p-2"}>
+              <li key={message.id} className={message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Visitor" ? "ms-8 rounded-card rounded-ee-none bg-brand-soft p-3 text-ink" : "me-8 rounded-card rounded-es-none border border-line bg-surface-muted p-3 text-ink"}>
                 {message.sender === "System" ? (
                   t(`events.${message.event === "accepted" || message.event === "transferred" || message.event === "ended" || message.event === "ticket" || message.event === "handover" ? message.event : "other"}`, {
                     agent: message.authorName ?? "",
@@ -435,18 +438,18 @@ export function ChatWindow({
           ) : (
             <form onSubmit={write} className="space-y-2" noValidate>
               <label htmlFor={`${id}-text`} className="sr-only">{t("yourMessage")}</label>
-              <textarea id={`${id}-text`} dir="auto" rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("yourMessage")} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
+              <textarea id={`${id}-text`} dir="auto" rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("yourMessage")} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
               {error && <p role="alert" className="text-bad">{error}</p>}
               {offlineHandover && (
-                <div role="alert" className="space-y-2 rounded-md border border-warn p-2 text-sm">
+                <div role="alert" className="space-y-2 rounded-control border border-warn p-2 text-sm">
                   <p>{t("handoverOffline")}</p>
-                  <button type="button" disabled={busy} onClick={() => void handover(true)} className="rounded-md bg-brand px-3 py-1 font-semibold text-surface disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => void handover(true)} className="rounded-control bg-brand px-3 py-1 font-semibold text-on-brand disabled:opacity-60">
                     {t("leaveConversation")}
                   </button>
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => filePicker.current?.click()} className="rounded-md border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60">
+                <button type="button" disabled={busy} onClick={() => filePicker.current?.click()} className="rounded-control border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60">
                   {t("attach")}
                 </button>
                 <input
@@ -464,13 +467,13 @@ export function ChatWindow({
                 <CameraButtons onFile={(file) => void send(file)} disabled={busy} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={busy || !text.trim()} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">{t("send")}</button>
+                <button type="submit" disabled={busy || !text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60">{t("send")}</button>
                 {chat?.state === "Assistant" && (
-                  <button type="button" disabled={busy} onClick={() => void handover(false)} className="rounded-md border border-brand px-4 py-2 font-semibold text-brand disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => void handover(false)} className="rounded-control border border-brand px-4 py-2 font-semibold text-brand disabled:opacity-60">
                     {t("talkToPerson")}
                   </button>
                 )}
-                <button type="button" onClick={end} className="rounded-md border border-line px-4 py-2 font-semibold">{t("end")}</button>
+                <button type="button" onClick={end} className="rounded-control border border-line px-4 py-2 font-semibold">{t("end")}</button>
               </div>
             </form>
           )}

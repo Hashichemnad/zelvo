@@ -5,6 +5,8 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { IncidentPage, IncidentSettings } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-incidents">) {
   const { locale } = await params;
@@ -27,26 +29,18 @@ export default async function MyIncidentsPage({ params, searchParams }: PageProp
   ]);
 
   return (
-    <section aria-labelledby="my-incidents-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="my-incidents-heading" className="text-3xl font-bold text-brand">
-          {t("myTitle")}
-        </h1>
-        <Link href="/my-incidents/new" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">
-          {t("report")}
-        </Link>
-      </div>
-      <p>{t("myIntro")}</p>
+    <PortalPage>
+      <PageHeader title={t("myTitle")} description={t("myIntro")} actions={<Link href="/my-incidents/new" className={buttonClass("primary")}>{t("report")}</Link>} />
       {!incidents ? (
         <p role="alert">{t("unavailable")}</p>
       ) : incidents.items.length === 0 ? (
-        <p>{t("myEmpty")}</p>
+        <EmptyState title={t("myEmpty")} />
       ) : (
         <>
-          <IncidentTable incidents={incidents.items} settings={settings} basePath="/my-incidents" staff={false} display={{ locale, ...format }} />
+<div className="overflow-hidden rounded-card border border-line bg-surface text-ink shadow-card"><IncidentTable incidents={incidents.items} settings={settings} basePath="/my-incidents" staff={false} display={{ locale, ...format }} /></div>
           <Pagination page={incidents.page} pageSize={incidents.pageSize} totalCount={incidents.totalCount} query={{}} basePath="/my-incidents" />
         </>
       )}
-    </section>
+    </PortalPage>
   );
 }

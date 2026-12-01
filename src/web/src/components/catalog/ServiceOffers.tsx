@@ -21,7 +21,7 @@ export function ServiceOffers({ offers, display, csrfToken }: { offers: ServiceO
   const [message, setMessage] = useState("");
   if (offers.length === 0) return null;
   return (
-    <section aria-labelledby="service-offers" className="space-y-3 rounded-lg border border-brand p-4" data-testid="service-offers">
+    <section aria-labelledby="service-offers" className="space-y-3 rounded-card border border-brand p-4" data-testid="service-offers">
       <h2 id="service-offers" className="text-xl font-semibold">{t("title")}</h2>
       <p>{t("intro")}</p>
       <ul className="space-y-3">
@@ -33,7 +33,7 @@ export function ServiceOffers({ offers, display, csrfToken }: { offers: ServiceO
               {offer.expiresAt && <p className="text-sm text-ink-muted">{t("expires", { date: formatLongDate(new Date(offer.expiresAt), display) })}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/catalog/${offer.service.id}/request?offer=${offer.id}`} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("open")}</Link>
+              <Link href={`/catalog/${offer.service.id}/request?offer=${offer.id}`} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand">{t("open")}</Link>
               <button type="button" className={fieldButton}
                 onClick={() => void postJson(`/v1/me/offers/${offer.id}/decline`, undefined, csrfToken)
                   .then(() => { setItems((list) => list.filter((x) => x.id !== offer.id)); setMessage(t("declined")); })

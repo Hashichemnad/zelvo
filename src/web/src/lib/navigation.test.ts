@@ -41,4 +41,13 @@ describe("navigation model (UI-1)", () => {
     expect(entryForPath(groups, "/")?.key).toBe("home");
     expect(entryForPath(groups, "/incidents-x")).toBeNull();
   });
+
+  it("gives requesters their few entries, with My tickets covering their own pages (U3, decision 6)", () => {
+    const groups = navigationFor({ permissions: ["requests.create"], licensed: undefined, appCount: 0, settings: false }, label);
+    expect(keys(groups)).toEqual(["home", "catalog", "reportProblem", "myTickets", "contact", "approvals", "help"]);
+    expect(entryForPath(groups, "/my-requests/123")?.key).toBe("myTickets");
+    expect(entryForPath(groups, "/surveys")?.key).toBe("myTickets");
+    expect(entryForPath(groups, "/my-incidents/new")?.key).toBe("reportProblem");
+    expect(entryForPath(groups, "/my-incidents/abc")?.key).toBe("myTickets");
+  });
 });

@@ -4054,7 +4054,8 @@
       "requestedOnBehalf": "تم تقديم الطلب رقم {number}.",
       "bundleItems": "ما تتضمنه الباقة",
       "bundleHint": "طلب واحد بنموذج واحد، يتولى كل فريق الخدمة الخاصة به، ويمكنكم متابعتها جميعاً في صفحة واحدة.",
-      "bundleStage": "المرحلة {number}"
+      "bundleStage": "المرحلة {number}",
+      "facts": "تفاصيل الخدمة"
     },
     "request": {
       "heading": "طلب",
@@ -10549,6 +10550,7 @@
     "nav": {
       "home": "الرئيسية",
       "catalog": "الخدمات",
+      "reportProblem": "الإبلاغ عن مشكلة",
       "myTickets": "طلباتي",
       "contact": "تواصل معنا",
       "approvals": "اعتماداتي",

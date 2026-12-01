@@ -49,7 +49,7 @@ export function PublishedArticleView({ article, display, csrfToken }: { article:
         )}
       </header>
       {body.lang && (
-        <p role="note" className="rounded-md border border-line bg-surface-muted p-3 text-sm" data-testid="other-language-note">
+        <p role="note" className="rounded-control border border-line bg-surface-muted p-3 text-sm" data-testid="other-language-note">
           {t("otherLanguage")}
         </p>
       )}
@@ -96,14 +96,14 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-md border border-line p-4" data-testid="feedback-box">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-control border border-line p-4" data-testid="feedback-box">
       <h2 id={`${id}-title`} className="text-lg font-semibold">{t("question")}</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`${id}-title`}>
         <button
           type="button"
           aria-pressed={helpful === true}
           onClick={() => send(true)}
-          className={`rounded-md border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === true ? "border-brand bg-brand text-surface" : "border-line"}`}
+          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === true ? "border-brand bg-brand text-surface" : "border-line"}`}
         >
           {t("yes")}
         </button>
@@ -111,7 +111,7 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
           type="button"
           aria-pressed={helpful === false}
           onClick={() => send(false)}
-          className={`rounded-md border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === false ? "border-brand bg-brand text-surface" : "border-line"}`}
+          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === false ? "border-brand bg-brand text-surface" : "border-line"}`}
         >
           {t("no")}
         </button>
@@ -119,8 +119,8 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
       {helpful !== null && (
         <form onSubmit={(e) => send(helpful, e)} className="space-y-2">
           <label htmlFor={`${id}-comment`} className="font-semibold">{t(helpful ? "commentYes" : "commentNo")}</label>
-          <textarea id={`${id}-comment`} maxLength={1000} rows={3} value={comment} onChange={(e) => setComment(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
-          <button type="submit" className="rounded-md border border-line px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("sendComment")}</button>
+          <textarea id={`${id}-comment`} maxLength={1000} rows={3} value={comment} onChange={(e) => setComment(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
+          <button type="submit" className="rounded-control border border-line px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("sendComment")}</button>
         </form>
       )}
       <p role="status" aria-live="polite" className={status === "failed" ? "text-bad" : "text-ok"}>

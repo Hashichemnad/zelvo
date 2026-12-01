@@ -5,7 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { FormRenderer } from "@/components/forms/FormRenderer";
-import { fieldButton, primaryAction } from "@/components/forms/ui";
+import { fieldButton, primaryAction, formSection } from "@/components/forms/ui";
 import { Localized } from "@/components/directory/common";
 import { ApiError, deleteRequest, postForm, postJson } from "@/lib/client-api";
 import { checkAnswers } from "@/lib/forms/check";
@@ -145,8 +145,8 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
   }
 
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-5" noValidate data-testid="request-bundle">
-      <fieldset className="space-y-2 rounded-lg border border-line p-4">
+    <form onSubmit={submit} className="space-y-(--space-gap)" noValidate data-testid="request-bundle">
+      <fieldset className={`${formSection} min-w-0 space-y-2`}>
         <legend className="font-semibold">{tb("parts")}</legend>
         <p className="text-sm text-ink-muted">{tb("partsHint")}</p>
         <ul className="space-y-2">
@@ -176,14 +176,14 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
           })}
         </ul>
       </fieldset>
-      {offer && <p role="note" className="rounded-md border border-line p-2">{tOffers("filling")}</p>}
+      {offer && <p role="note" className="rounded-control border border-line bg-brand-soft p-3 text-ink">{tOffers("filling")}</p>}
       <p className="text-sm text-ink-muted">{tb("sharedHint")}</p>
       {forms.map((form, i) => {
         const fields = fieldsPerForm[i] ?? [];
         if (!form?.form || fields.length === 0) return null;
         const part = i === 0 ? null : included[i - 1];
         return (
-          <section key={form.form.versionId} aria-labelledby={`${id}-form-${i}`} className="space-y-3 rounded-lg border border-line p-4">
+          <section key={form.form.versionId} aria-labelledby={`${id}-form-${i}`} className={formSection}>
             <h2 id={`${id}-form-${i}`} className="text-lg font-semibold">
               {part?.name ? <Localized text={part.name} locale={locale} /> : <Localized text={form.form.name} locale={locale} />}
             </h2>
@@ -193,7 +193,7 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
         );
       })}
       {included.filter((p) => p.documents.length > 0).map((p) => (
-        <section key={p.serviceId} aria-labelledby={`${id}-docs-${p.serviceId}`} className="space-y-3 rounded-lg border border-line p-4">
+        <section key={p.serviceId} aria-labelledby={`${id}-docs-${p.serviceId}`} className={formSection}>
           <h2 id={`${id}-docs-${p.serviceId}`} className="text-lg font-semibold">
             {t("documents")}: {p.name ? <Localized text={p.name} locale={locale} /> : p.code}
           </h2>
@@ -207,7 +207,7 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
                   <Localized text={d.name} locale={locale} /> <span className="text-sm font-normal text-ink-muted">({d.required ? t("mandatory") : t("optional")})</span>
                 </label>
                 <input id={`${id}-doc-${key}`} type="file" accept={d.fileTypes.length ? d.fileTypes.map((x) => `.${x}`).join(",") : undefined}
-                  aria-invalid={errs.length > 0 ? true : undefined} aria-describedby={errs.length > 0 ? errorId : undefined} className="block text-sm"
+                  aria-invalid={errs.length > 0 ? true : undefined} aria-describedby={errs.length > 0 ? errorId : undefined} className="block w-full max-w-full text-sm"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = "";
@@ -234,7 +234,7 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
         </section>
       ))}
       <p role="status" aria-live="polite" className="text-sm">{uploadMessage}</p>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface-muted p-(--space-card)">
         <button type="submit" className={primaryAction} disabled={status === "saving"}>{status === "saving" ? t("submitting") : t("submit")}</button>
         <p role="status" aria-live="polite" className="text-bad">{status === "saving" ? "" : messages[status]}</p>
       </div>

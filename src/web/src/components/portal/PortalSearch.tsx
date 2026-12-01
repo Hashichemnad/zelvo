@@ -9,6 +9,8 @@ import type { DateDisplayOptions } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import type { PortalSearchResult } from "@/lib/portal";
 import { TicketProgressCard } from "./TicketProgress";
+import { Search } from "lucide-react";
+import { buttonClass } from "@/components/ui";
 
 /** Shortest text that is searched as the person types. */
 const minimumLength = 2;
@@ -71,10 +73,13 @@ export function PortalSearch({ initialQuery, display, signedIn }: { initialQuery
     <div className="space-y-4">
       <form role="search" aria-label={t("label")} onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-2 sm:flex-row" data-testid="portal-search">
         <label htmlFor={`${id}-q`} className="sr-only">{t("label")}</label>
-        <input id={`${id}-q`} type="search" name="q" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={200} dir="auto" autoComplete="off"
+        <div className="relative flex-1">
+          <Search aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <input id={`${id}-q`} type="search" name="q" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={200} dir="auto" autoComplete="off"
           placeholder={t("placeholder")} aria-describedby={`${id}-hint`}
-          className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 py-3 text-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
-        <button type="submit" className="min-h-12 rounded-lg bg-brand px-6 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          className="min-h-12 w-full rounded-control border border-line bg-surface py-3 ps-11 pe-4 text-lg text-ink shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
+        </div>
+        <button type="submit" className={buttonClass("primary", "md", "min-h-12 px-6")}>
           {t("button")}
         </button>
       </form>
@@ -83,7 +88,7 @@ export function PortalSearch({ initialQuery, display, signedIn }: { initialQuery
         {status === "searching" ? t("searching") : status === "unavailable" ? t("unavailable") : status === "done" ? t("found", { count: total }) : ""}
       </p>
       {status === "done" && result && (
-        <div className="space-y-6 rounded-lg border border-line bg-surface p-4" data-testid="portal-results">
+        <div className="space-y-6 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-raised" data-testid="portal-results">
           {total === 0 && (
             <p>{t("nothing")} <Link href="/my-incidents/new" className="font-semibold text-brand underline">{t("raise")}</Link></p>
           )}

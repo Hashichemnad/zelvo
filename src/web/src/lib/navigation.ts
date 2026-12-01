@@ -12,7 +12,7 @@ import { moduleShown, modules } from "./license";
 
 /** Icons the shell knows (Lucide names, mapped in components/shell/icons.tsx). */
 export type NavIcon =
-  | "home" | "catalog" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "voice" | "records" | "apps"
+  | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "voice" | "records" | "apps"
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
   | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy";
 
@@ -29,6 +29,8 @@ export interface NavEntry {
   label: string;
   /** Kept from the old header for the e2e tests. */
   testId?: string;
+  /** Other paths that belong to this entry (My tickets: My requests, My incidents, ...). */
+  also?: string[];
 }
 
 export interface NavGroup {
@@ -54,6 +56,7 @@ interface EntryRule {
   href: string;
   icon: NavIcon;
   testId?: string;
+  also?: string[];
   /** Who sees it. */
   shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"] }) => boolean;
   /** A different label key for some people. */
@@ -64,7 +67,12 @@ const rules: EntryRule[] = [
   { key: "home", group: "home", href: "/", icon: "home", shown: () => true },
   // Self-service: what everyone uses (requesters first, staff for their own needs too).
   { key: "catalog", group: "selfService", href: "/catalog", icon: "catalog", shown: (c) => moduleShown(c.licensed, modules.serviceCatalog) },
-  { key: "myTickets", group: "selfService", href: "/my-tickets", icon: "tickets", shown: (c) => c.p !== null && moduleShown(c.licensed, modules.portal) },
+  // Decision 6 of the UI redesign plan: requesters' entries are Home, Request a service, Report a problem, My tickets, Help and Contact us.
+  { key: "reportProblem", group: "selfService", href: "/my-incidents/new", icon: "report", testId: "nav-report-problem", shown: (c) => c.p !== null && moduleShown(c.licensed, modules.portal) },
+  {
+    key: "myTickets", group: "selfService", href: "/my-tickets", icon: "tickets", also: ["/my-incidents", "/my-requests", "/my-voice", "/my-assets", "/surveys"],
+    shown: (c) => c.p !== null && moduleShown(c.licensed, modules.portal),
+  },
   { key: "contact", group: "selfService", href: "/contact", icon: "contact", shown: (c) => moduleShown(c.licensed, modules.customerVoice) },
   { key: "approvals", group: "selfService", href: "/approvals", icon: "approvals", shown: (c) => c.p !== null },
   // Service desk.
@@ -125,7 +133,7 @@ export function navigationFor(context: NavContext, label: (key: string) => strin
       label: label(`groups.${group}`),
       entries: rules
         .filter((r) => r.group === group && r.shown(c))
-        .map((r) => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) })),
+        .map((r) => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, also: r.also, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) })),
     }))
     .filter((g) => g.entries.length > 0);
 }
@@ -133,9 +141,15 @@ export function navigationFor(context: NavContext, label: (key: string) => strin
 /** The entry a path belongs to: the longest matching `href` (so `/changes/calendar` is Changes). */
 export function entryForPath(groups: NavGroup[], path: string): NavEntry | null {
   let best: NavEntry | null = null;
+  let bestLength = 0;
+  const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
   for (const entry of groups.flatMap((g) => g.entries)) {
-    const matches = entry.href === "/" ? path === "/" : path === entry.href || path.startsWith(`${entry.href}/`);
-    if (matches && (!best || entry.href.length > best.href.length)) best = entry;
+    for (const href of [entry.href, ...(entry.also ?? [])]) {
+      if (under(href) && (!best || href.length > bestLength)) {
+        best = entry;
+        bestLength = href.length;
+      }
+    }
   }
   return best;
 }

@@ -1,7 +1,7 @@
 import {
   Activity, BadgeCheck, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileStack, GitPullRequestArrow, Headset,
   HeartPulse, House, LayoutGrid, Laptop, LifeBuoy, ListChecks, Megaphone, MessageSquareText, MessagesSquare, Network, NotebookPen,
-  Radio, SearchCode, Settings, ShieldCheck, Siren, Ticket, TrendingUp, type LucideIcon,
+  Radio, SearchCode, Settings, ShieldCheck, Siren, Ticket, TrendingUp, Wrench, type LucideIcon,
 } from "lucide-react";
 import type { NavIcon } from "@/lib/navigation";
 
@@ -9,6 +9,7 @@ import type { NavIcon } from "@/lib/navigation";
 export const navIcons: Record<NavIcon, LucideIcon> = {
   home: House,
   catalog: LayoutGrid,
+  report: Wrench,
   tickets: Ticket,
   contact: MessageSquareText,
   approvals: BadgeCheck,
