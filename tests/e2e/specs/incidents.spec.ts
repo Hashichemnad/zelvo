@@ -92,6 +92,8 @@ test.describe("incidents", () => {
     await work.getByLabel("How was it resolved?").fill("Cleared the paper path and replaced the roller.");
     await work.getByRole("button", { name: "Resolve" }).last().click();
     await expect(agent.getByText("Cleared the paper path and replaced the roller.").first()).toBeVisible();
+    // Task U2: the history is a tab of the record page.
+    await agent.getByTestId("tab-history").click();
     await expect(agent.getByRole("heading", { name: "History" })).toBeVisible();
     await expect(agent.getByText(/State: In progress → Resolved/)).toBeVisible();
     await expectAccessible(agent);

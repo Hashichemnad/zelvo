@@ -259,7 +259,7 @@ internal static class ChangeEndpoints
             _ => tickets,
         };
 
-        var ordered = tickets.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+        var ordered = TicketSort.Apply(tickets, query.Sort);
         var total = await ordered.LongCountAsync(cancellationToken);
         var rows = await ordered.Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
         var context = await ChangeResponseContext.LoadAsync(db, user, rows, cancellationToken);
@@ -906,6 +906,10 @@ internal sealed record ChangeLinkResponse(Guid Id, string Number, string Title, 
 /// <summary>Filters of the change list.</summary>
 public sealed class ChangeListQuery
 {
+    /// <summary>Order of the list (task U2): <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading <c>-</c> for descending; newest first by default.</summary>
+    [System.ComponentModel.DataAnnotations.RegularExpression(TicketSort.Pattern)]
+    public string? Sort { get; init; }
+
     /// <summary>Only changes in this stage.</summary>
     public ChangeStage? Stage { get; init; }
 

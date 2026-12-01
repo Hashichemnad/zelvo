@@ -157,7 +157,8 @@ export function Composer({ incidentId, csrfToken, staff, requesterLanguage, resp
       setVisibility("Public");
       setLanguage(detail.language);
       setBody((current) => (current.trim() ? `${current.trimEnd()}\n\n${detail.text}` : detail.text));
-      textRef.current?.focus();
+      // Task U2: after the record's tabs have shown the conversation (they follow the same event).
+      setTimeout(() => textRef.current?.focus(), 0);
     }
     window.addEventListener(composeInsertEvent, onInsert);
     return () => window.removeEventListener(composeInsertEvent, onInsert);
@@ -198,7 +199,7 @@ export function Composer({ incidentId, csrfToken, staff, requesterLanguage, resp
     const start = (event: Event) => {
       const next = (event as CustomEvent<CommentVisibility>).detail;
       setVisibility(staff && next === "Internal" ? "Internal" : "Public");
-      textRef.current?.focus();
+      setTimeout(() => textRef.current?.focus(), 0);
     };
     window.addEventListener(composeEvent, start);
     return () => window.removeEventListener(composeEvent, start);

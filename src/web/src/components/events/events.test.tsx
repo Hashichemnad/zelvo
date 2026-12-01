@@ -43,29 +43,43 @@ const detail: AlertGroupDetail = {
 };
 
 describe("Event console (task N1)", () => {
-  it("shows a group with its rule and incident, loads its alerts and acknowledges it with a note and its version", async () => {
+  it("lists a group in the table with its rule and incident, opens its alerts below and acknowledges it with a note and its version", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(ok(detail))
       .mockResolvedValueOnce(ok({ ...group, state: "Acknowledged", acknowledged: { at: "2026-11-29T08:06:00Z", by: "Omar", note: "DBA on it" } }));
     vi.stubGlobal("fetch", fetchMock);
     withIntl(<EventConsole initial={{ items: [group], page: 1, pageSize: 20, totalCount: 1 }} query="state=open" csrfToken="csrf" display={display("en")} />);
-    const card = screen.getByTestId("alert-group");
-    expect(within(card).getByText("Critical alerts")).toBeInTheDocument();
-    expect(within(card).getByText("INC-000010")).toBeInTheDocument();
-    expect(within(card).getByText("Critical")).toHaveAttribute("data-severity", "Critical");
+    const row = screen.getByTestId("alert-group");
+    expect(within(row).getByText("Critical alerts")).toBeInTheDocument();
+    expect(within(row).getByText("INC-000010")).toBeInTheDocument();
+    expect(within(row).getByText("Critical")).toHaveAttribute("data-severity", "Critical");
+    expect(screen.getByRole("columnheader", { name: "Alert group" })).toBeInTheDocument();
+    expect(screen.getByText("One alert group.")).toBeInTheDocument();
+    // No server-side sort for alert groups: no header is a sort link.
+    expect(screen.queryByTestId(/^sort-/)).toBeNull();
 
-    fireEvent.click(within(card).getByRole("button", { name: "Show alerts" }));
-    await waitFor(() => expect(within(card).getAllByTestId("alert-row")).toHaveLength(1));
-    expect(within(card).getByText("3 (flapped 1 times)")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Show alerts" }));
+    const panel = await screen.findByTestId("alert-group-detail");
+    expect(within(row).getByRole("button", { name: "Hide alerts" })).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(within(panel).getAllByTestId("alert-row")).toHaveLength(1));
+    expect(within(panel).getByText("3 (flapped 1 times)")).toBeInTheDocument();
 
-    fireEvent.click(within(card).getByRole("button", { name: "Acknowledge" }));
-    expect(within(card).getByRole("alert")).toHaveTextContent("Write a note first.");
-    fireEvent.change(within(card).getByLabelText("Note (what is being done)"), { target: { value: "DBA on it" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Acknowledge" }));
-    await waitFor(() => expect(within(card).getByText("Acknowledged")).toBeInTheDocument());
+    fireEvent.click(within(panel).getByRole("button", { name: "Acknowledge" }));
+    expect(within(panel).getByRole("alert")).toHaveTextContent("Write a note first.");
+    fireEvent.change(within(panel).getByLabelText("Note (what is being done)"), { target: { value: "DBA on it" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Acknowledge" }));
+    await waitFor(() => expect(within(row).getByText("Acknowledged")).toBeInTheDocument());
+    expect(within(panel).getByText(/Acknowledged by Omar/)).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[1]!;
     expect(url).toBe("/bff/api/v1/alert-groups/g1/acknowledge");
     expect((init.headers as Record<string, string>)["If-Match"]).toBe("\"7\"");
+  });
+
+  it("opens the group named in the address at once", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));
+    withIntl(<EventConsole initial={{ items: [group], page: 1, pageSize: 20, totalCount: 1 }} query="" csrfToken="csrf" display={display("en")} openGroup="g1" />);
+    const panel = await screen.findByTestId("alert-group-detail");
+    await waitFor(() => expect(within(panel).getAllByTestId("alert-row")).toHaveLength(1));
   });
 
   it("reads in Arabic, right to left", () => {

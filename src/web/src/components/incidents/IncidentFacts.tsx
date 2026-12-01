@@ -69,7 +69,7 @@ export function IncidentFacts({ incident, settings, display, basePath }: {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="incident-facts">
       {incident.isMajor && (
         <p className="flex items-center gap-2">
           <MajorBadge />

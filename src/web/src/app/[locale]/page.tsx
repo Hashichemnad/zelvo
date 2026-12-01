@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AgentHome, TeamLeadHome } from "@/components/home/StaffHome";
+import { HomeSwitch } from "@/components/home/HomeParts";
+import { chooseHome, homesFor } from "@/lib/home";
 import { OutageNotice } from "@/components/status-page/OutageNotice";
 import type { PortalOutage, PublicStatus } from "@/lib/status-page";
 import { LayoutGrid, LifeBuoy, MessageSquareText, Radio, Ticket, Wrench } from "lucide-react";
@@ -32,7 +35,7 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
   const locale = rawLocale as Locale;
   setRequestLocale(locale);
   const other = otherLocale(locale);
-  const [t, tWelcome, tOther, display, { session, tenant }] = await Promise.all([
+  const [t, tWelcome, tOther, display, { session, tenant, user }] = await Promise.all([
     getTranslations({ locale, namespace: "portal" }),
     getTranslations({ locale, namespace: "welcome" }),
     getTranslations({ locale: other, namespace: "portal" }),
@@ -40,7 +43,15 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
     optionalSession(),
   ]);
   const token = session?.data.accessToken ?? "";
-  const q = typeof (await searchParams).q === "string" ? String((await searchParams).q).slice(0, 200) : "";
+  const search = await searchParams;
+  const q = typeof search.q === "string" ? String(search.q).slice(0, 200) : "";
+  // UI-4, decision 7: the home follows the person's highest role, with a switch to the others.
+  const homes = homesFor(user);
+  const home = chooseHome(homes, search.home);
+  if (session && user && home !== "portal") {
+    const context = { user, token, tenant, locale, display: { locale, ...display }, homes };
+    return home === "lead" ? <TeamLeadHome {...context} /> : <AgentHome {...context} />;
+  }
   const [open, catalog, voice, outages, status] = await Promise.all([
     session ? getJsonAs<PortalTicketPage>("/api/v1/me/tickets?open=true&pageSize=4", token, tenant) : Promise.resolve(null),
     getJsonAs<CatalogBrowse>("/api/v1/catalog/published?topLevel=true", token, tenant),
@@ -71,6 +82,7 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
 
   return (
     <PortalPage testId="portal-home">
+      {homes.length > 1 && <div className="flex justify-end"><HomeSwitch homes={homes} current="portal" /></div>}
       <PortalHero id="portal-heading" title={t("heading")}
         subtitle={<p lang={other} dir={getDirection(other)} className="text-lg text-ink-muted">{tOther("heading")}</p>}>
         <PortalSearch initialQuery={q} display={dateDisplay} signedIn={!!session} />

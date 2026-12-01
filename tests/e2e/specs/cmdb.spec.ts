@@ -34,17 +34,21 @@ test.describe("CMDB", () => {
     await expect(page).toHaveURL(/\/en\/cmdb$/);
 
     await page.getByLabel("Number or name").fill("srv-web-01");
-    await page.getByRole("button", { name: "Show", exact: true }).click();
+    // Task U2: the filters sit in the list's filter panel, applied with "Apply".
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
     await page.getByTestId("ci-table").getByRole("link").first().click();
     await expect(page.getByRole("heading", { level: 1, name: "srv-web-01" })).toBeVisible();
     await expect(page.getByTestId("ci-attributes")).toContainText("10.10.1.11");
 
-    // What a fault affects: the website on it and the portal that depends on the website.
+    // What a fault affects: the website on it and the portal that depends on the website
+    // (task U2: in the record page's Impact tab).
+    await page.getByTestId("tab-impact").click();
     const impact = page.getByTestId("ci-impact");
     await expect(impact.getByRole("link", { name: /E-services portal/ })).toBeVisible();
     await expect(impact.getByRole("link", { name: /E-services website/ })).toBeVisible();
 
-    // The map, then the keyboard: the frame takes arrow keys and the selection is announced.
+    // The map (its own tab), then the keyboard: the frame takes arrow keys and the selection is announced.
+    await page.getByTestId("tab-map").click();
     const canvas = page.getByTestId("ci-map-canvas");
     await expect(canvas).toBeVisible();
     await canvas.focus();
@@ -71,6 +75,8 @@ test.describe("CMDB", () => {
     // In Arabic, right to left, with the list view remembered on the device.
     await page.goto(page.url().replace("/en/", "/ar/"));
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    // The open tab is kept in the address (#tab-map); open it again in case the address lost it.
+    await page.getByTestId("tab-map").click();
     await expect(page.getByTestId("ci-map-list")).toBeVisible();
     await expect(page.getByTestId("ci-map-lines")).toContainText("يعمل على");
     await expectAccessible(page);
