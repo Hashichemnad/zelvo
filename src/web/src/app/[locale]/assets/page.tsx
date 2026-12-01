@@ -1,11 +1,12 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AssetTable } from "@/components/assets/AssetTable";
 import { AssetsNav } from "@/components/assets/AssetsNav";
-import { Pagination } from "@/components/incidents/IncidentTable";
+import { EmptyState, FilterCheck, FilterInput, FilterPanel, FilterSelect, PageHeader, Pagination, buttonClass } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { assetStates, type AssetPage, type AssetSettings } from "@/lib/assets";
 import { getDisplayFormat } from "@/lib/display";
+import { activeCount, listHref, readListQuery } from "@/lib/list-query";
 import { requireSignedIn } from "@/lib/signed-in";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/assets">) {
@@ -14,10 +15,12 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/assets">
   return { title: t("title") };
 }
 
-const selectClass =
-  "block max-w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+const filterKeys = ["q", "state", "warrantyEnding"] as const;
 
-/** Assets for staff (task G3, assets.read): search, state and warranty filters, and label sheets. */
+/**
+ * Assets for staff (task G3, assets.read): search, state and warranty filters, and label sheets
+ * (task U2: on the list pattern). The asset list has no server-side sort.
+ */
 export default async function AssetsPage({ params, searchParams }: PageProps<"/[locale]/assets">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -33,15 +36,12 @@ export default async function AssetsPage({ params, searchParams }: PageProps<"/[
     );
   }
 
-  const raw = await searchParams;
-  const value = (key: string) => (typeof raw[key] === "string" ? (raw[key] as string) : "");
-  const query: Record<string, string> = {};
-  const q = value("q").slice(0, 200);
-  if (q) query.q = q;
-  if ((assetStates as readonly string[]).includes(value("state"))) query.state = value("state");
-  if (value("warrantyEnding") === "true") query.warrantyEnding = "true";
-  const pageNumber = Number(value("page"));
+  const query = readListQuery(await searchParams, [...filterKeys, "page"], 200);
+  if (query.state && !(assetStates as readonly string[]).includes(query.state)) delete query.state;
+  if (query.warrantyEnding && query.warrantyEnding !== "true") delete query.warrantyEnding;
+  const pageNumber = Number(query.page);
   const page = Number.isInteger(pageNumber) && pageNumber > 0 && pageNumber < 10000 ? pageNumber : 1;
+  delete query.page;
   const token = session.data.accessToken;
   const [assets, settings, format] = await Promise.all([
     getJsonAs<AssetPage>(`/api/v1/assets?${new URLSearchParams({ ...query, page: String(page), pageSize: "25" })}`, token, tenant),
@@ -50,41 +50,30 @@ export default async function AssetsPage({ params, searchParams }: PageProps<"/[
   ]);
 
   return (
-    <section aria-labelledby="assets-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="assets-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        {permissions.includes("assets.manage") && <Link href="/assets/new" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("new")}</Link>}
-      </div>
+    <section aria-labelledby="assets-heading" className="space-y-(--space-gap)">
+      <PageHeader
+        title={<span id="assets-heading">{t("title")}</span>}
+        description={t("intro")}
+        actions={permissions.includes("assets.manage") && <Link href="/assets/new" className={buttonClass("primary")}>{t("new")}</Link>}
+      />
       <AssetsNav current="assets" />
-      <p className="max-w-3xl">{t("intro")}</p>
-      <form method="get" aria-label={t("filters")} className="flex min-w-0 flex-wrap items-end gap-3 rounded-lg border border-line p-3">
-        <label className="max-w-full space-y-1 text-sm">
-          <span className="block font-semibold">{t("search")}</span>
-          <input type="search" name="q" defaultValue={q} maxLength={200} dir="auto" className={`${selectClass} w-64`} />
-        </label>
-        <label className="max-w-full space-y-1 text-sm">
-          <span className="block font-semibold">{t("state")}</span>
-          <select name="state" defaultValue={query.state ?? ""} className={selectClass}>
-            <option value="">{t("anyState")}</option>
-            {assetStates.map((s) => <option key={s} value={s}>{tStates(s)}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="warrantyEnding" value="true" defaultChecked={query.warrantyEnding === "true"} className="size-5 accent-brand" />
-          {t("warrantyEnding")}
-        </label>
-        <button type="submit" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("apply")}</button>
-        <Link href="/assets" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("clear")}</Link>
-      </form>
+      <FilterPanel label={t("filters")} active={activeCount(query, filterKeys)} clearHref="/assets">
+        <FilterInput label={t("search")} name="q" value={query.q} />
+        <FilterSelect label={t("state")} name="state" value={query.state}>
+          <option value="">{t("anyState")}</option>
+          {assetStates.map((s) => <option key={s} value={s}>{tStates(s)}</option>)}
+        </FilterSelect>
+        <FilterCheck label={t("warrantyEnding")} name="warrantyEnding" checked={query.warrantyEnding === "true"} />
+      </FilterPanel>
       {!assets ? (
         <p role="alert">{t("unavailable")}</p>
+      ) : assets.items.length === 0 ? (
+        <EmptyState title={t("count", { count: 0 })} />
       ) : (
         <>
-          <p role="status">{t("count", { count: assets.totalCount })}</p>
-          {assets.items.length > 0 && (
-            <AssetTable items={assets.items} csrfToken={session.data.csrfToken} display={{ locale, ...format }} warningDays={settings?.expiryWarningDays ?? 30} />
-          )}
-          <Pagination page={assets.page} pageSize={assets.pageSize} totalCount={assets.totalCount} query={query} basePath="/assets" />
+          <p role="status" className="text-sm text-ink-muted">{t("count", { count: assets.totalCount })}</p>
+          <AssetTable items={assets.items} csrfToken={session.data.csrfToken} display={{ locale, ...format }} warningDays={settings?.expiryWarningDays ?? 30} />
+          <Pagination page={assets.page} pageSize={assets.pageSize} totalCount={assets.totalCount} href={(n) => listHref("/assets", query, { page: String(n) })} />
         </>
       )}
     </section>

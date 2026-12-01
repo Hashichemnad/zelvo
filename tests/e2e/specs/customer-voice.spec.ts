@@ -55,11 +55,12 @@ test.describe("customer voice", () => {
     await expectAccessible(agent);
     await agent.getByLabel("Root cause").selectOption({ label: "Delay in delivering the service" });
     await agent.getByRole("button", { name: "Save the details" }).click();
-    await expect(agent.getByText("Delay in delivering the service").first()).toBeVisible();
+    // Task U2: the facts are on the Details tab (open by default), below the work panel.
+    await expect(agent.getByTestId("voice-facts").getByText("Delay in delivering the service")).toBeVisible();
     await agent.getByLabel("Change the state").selectOption({ label: "Resolved" });
     await agent.getByLabel("Resolution summary").fill("We added staff at peak hours.");
     await agent.getByRole("button", { name: "Apply" }).click();
-    await expect(agent.getByText("Waiting for the customer's confirmation")).toBeVisible();
+    await expect(agent.getByTestId("voice-facts").getByText("Waiting for the customer's confirmation")).toBeVisible();
     await agentContext.close();
 
     // The requester confirms the resolution and rates it.

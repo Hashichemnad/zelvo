@@ -37,14 +37,16 @@ test.describe("Changes", () => {
     await expect(page.getByRole("heading", { level: 1, name: "نقل نظام إدارة المعاملات إلى مركز البيانات الجديد" })).toBeVisible();
     await expect(page.getByTestId("change-risk")).toContainText("مرتفعة");
     await expect(page.getByTestId("change-plan")).toContainText("خطة التراجع");
-    // Task H5: the what-if simulation before approval: the blast radius and the predicted risk.
+    // Task H5: the what-if simulation before approval: the blast radius and the predicted risk (its own tab since task U2).
+    await page.getByTestId("tab-what-if").click();
     await expect(page.getByTestId("what-if-blast")).toContainText("نطاق الأثر");
     await expect(page.getByTestId("what-if-predicted")).toContainText("المخاطر المتوقعة");
     expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     await page.getByTestId("change-work").getByRole("button", { name: "تقديم للاعتماد" }).click();
+    await page.getByTestId("tab-details").click();
     await expect(page.getByTestId("change-facts")).toContainText("بانتظار الاعتماد");
-    const number = (await page.locator("header p.font-mono").first().textContent())?.trim() ?? "";
+    const number = (await page.getByTestId("record-number").textContent())?.trim() ?? "";
 
     // Task H4: the team lead chairs the board. The week's meeting takes the change on its agenda;
     // the members' votes are advice and the chair's decision approves the board's level.

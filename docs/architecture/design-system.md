@@ -1,6 +1,6 @@
-# Design system, themes and the app shell (UI redesign tasks U1 and U4)
+# Design system, themes and the app shell (UI redesign tasks U1, U2 and U4)
 
-Requirements UI-1 to UI-3 of [requirements.md](../requirements.md) and the plan in [ui-redesign-plan.md](../ui-redesign-plan.md). Zelvo follows the layouts and patterns of leading ITSM and CRM tools (side navigation grouped by area, a slim top bar with global search and a command palette, a Create button, breadcrumbs, consistent lists and record pages) with its own tokens, the tenant's branding and an open icon set.
+Requirements UI-1 to UI-4 of [requirements.md](../requirements.md) and the plan in [ui-redesign-plan.md](../ui-redesign-plan.md). Zelvo follows the layouts and patterns of leading ITSM and CRM tools (side navigation grouped by area, a slim top bar with global search and a command palette, a Create button, breadcrumbs, consistent lists and record pages) with its own tokens, the tenant's branding and an open icon set.
 
 ## Design tokens
 
@@ -44,7 +44,29 @@ Each has a light and a dark palette. **Who decides:** the person's own theme and
 
 ## Components
 
-`components/ui` (import from `@/components/ui`): `Button`, `IconButton` and `buttonClass` for links; `Card` and `SectionCard`; `PageHeader` (one `h1`, number, description, chips, actions); `Badge` (tone and words); `DataTable` (caption, column and row headers, the theme's row density, sticky header, its own sideways scrolling box); `Field` with `Input`, `Select`, `Textarea` (label, hint and error tied to the control); `EmptyState`; `Skeleton` and `SkeletonList` (a status for screen readers); `ToastProvider` and `useToast` (polite live region, assertive for failures, closable, eight seconds); `Dialog` and `ConfirmDialog` (Radix UI: focus kept and returned, the safe choice first); `Tabs` (ARIA tabs with arrow keys mirrored in Arabic). U2 to U5 move the pages onto them; until then, pages keep their own markup, which follows the theme through the same tokens.
+`components/ui` (import from `@/components/ui`): `Button`, `IconButton` and `buttonClass` for links; `Card` and `SectionCard`; `PageHeader` (one `h1`, number, description, chips, actions); `Badge` (tone and words); `DataTable` (caption, column and row headers, the theme's row density, sticky header, its own sideways scrolling box); `Field` with `Input`, `Select`, `Textarea` (label, hint and error tied to the control); `EmptyState`; `Skeleton` and `SkeletonList` (a status for screen readers); `ToastProvider` and `useToast` (polite live region, assertive for failures, closable, eight seconds); `Dialog` and `ConfirmDialog` (Radix UI: focus kept and returned, the safe choice first); `Tabs` (ARIA tabs with arrow keys mirrored in Arabic). U2 moved the staff lists and record pages onto them (below); U3 to U5 move the rest; until then, pages keep their own markup, which follows the theme through the same tokens.
+
+## Lists (task U2)
+
+Every staff list (incidents, service requests, problems, known errors, changes, custom records, customer voice, configuration items, assets, the event console) follows one pattern: `PageHeader` with the list's primary actions as buttons; `FilterPanel` (a disclosure, open by default, holding a GET form with `FilterSelect`, `FilterInput` and `FilterCheck`, the number of filters in use, Apply and Clear, and `keep` for the sort), so every filtered list has its own address and works without scripts; a count line; `DataTable`; `EmptyState`; and `Pagination` (generic: `href(page)`, arrows mirrored in Arabic). Query values are read and rebuilt with `lib/list-query.ts` (`readListQuery`, `listHref`, `activeCount`, `pick`).
+
+`DataTable` gained:
+
+- **Sortable headers** (`sortKey` on a column, `sort` on the table): each header is a link to the list sorted by it, ascending first, then descending; the sorted column carries `aria-sort`. Sorting is always done by the API over the whole list, never on the page shown: the ticket core's lists (incidents, service requests, problems, changes, custom records, customer voice) accept `sort` = `created`, `updated`, `number` or `title`, descending with a leading `-` (`TicketSort` in the API; incidents also `priority`, `-priority` and `due`). Lists whose API has no sort have no sort links.
+- **Column choice** (`id` on the table, `label` on each column that may be hidden): the Columns menu (Radix dropdown with ticks) keeps hidden columns on the device per table (`zelvo.columns.<table>` in `lib/shell-storage.ts`; never sent anywhere). Every cell carries `data-col`, and one style rule hides a column, so tables rendered on the server need no script to be shown; the first column always shows.
+- `rowTestId` and `toolbar` (count, selection) beside the column chooser.
+
+## Record pages (task U2)
+
+Incidents, service requests, problems, changes, custom records, customer voice records and configuration items share the record page: `RecordHeader` (back to the list, the number left to right in both languages, one `h1`, chips for state, priority, SLA and the like, actions such as the PDF or "Open in the workspace"), the work panel (state and assignment) above the tabs, `RecordTabs` and a side panel (`RecordLayout`, `SidePanel`) for the customer, configuration items and the AI assistant, below the main column on narrow screens. Tabs are Details (the default on full pages), Conversation, Related and History as the record has them, plus record-specific ones (a problem's root-cause analysis, a change's what-if, approval and tasks). The open tab is kept in the address's fragment (`#tab-history`), every tab's content stays in the page while hidden, so typed text survives, and `revealOn` opens a tab on a window event: the workspace's reply shortcuts and "Insert into reply" open the conversation. Each tab button carries `data-testid="tab-<key>"`. The incident's views are built once (`components/incidents/IncidentRecord.tsx`) for the staff page and the workspace.
+
+## Workspace (task U2)
+
+B4's workspace has three panes: the list (views, filters, bulk actions), the record (the record page pattern, opening on the conversation) and the context (customer, configuration items, AI assistant). The list and context panes are resized with the separators between them (WAI-ARIA window splitter: focusable, arrow keys by 16 px following the reading direction, Home and End, or a pointer drag, so dragging always has a keyboard equal, WCAG 2.5.7); widths are kept on the device. Rows use the theme's density (`--space-row`). On phones the panes stack as before.
+
+## Home pages (task U2, UI-4)
+
+`/` follows the person's highest role (decision 7, `lib/home.ts`): the **team lead home** (team leads and leads of a group who work on tickets), the **agent home** (holders of `incidents.read` or `requests.read`), else the portal home; a switch (`?home=lead|agent|portal`) opens the other homes the person's roles allow. The agent home has figure tiles (assigned to me, waiting in my groups' queues, at risk, breached, my approvals), my work by the soonest SLA with my service requests and tasks, SLA alerts in my groups, my groups' queues and my approvals. The team lead home has the same tiles for the groups they lead, the **team load** from F2's agent figures (last 30 days) and K4's wellbeing totals when wellbeing is on, **listed by name and never ranked** (module 21), breaches and tickets at risk, approvals waiting and the queues of the groups they lead. Every figure links to the list behind it. The administrator's home comes with task U4.
 
 ## Settings and administration (task U4)
 

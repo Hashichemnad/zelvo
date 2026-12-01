@@ -305,7 +305,7 @@ internal static class ServiceRequestEndpoints
             };
         }
 
-        var ordered = tickets.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+        var ordered = TicketSort.Apply(tickets, query.Sort);
         var total = await ordered.LongCountAsync(cancellationToken);
         var rows = await ordered.Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
         var context = await ResponseContext.LoadAsync(db, user, rows, cancellationToken);
@@ -869,8 +869,12 @@ internal sealed class CreateServiceRequestRequest
 }
 
 /// <summary>Filters of the request list.</summary>
-internal sealed class ServiceRequestListQuery
+public sealed class ServiceRequestListQuery
 {
+    /// <summary>Order of the list (task U2): <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading <c>-</c> for descending; newest first by default.</summary>
+    [System.ComponentModel.DataAnnotations.RegularExpression(TicketSort.Pattern)]
+    public string? Sort { get; init; }
+
     /// <summary>Only the caller's own (as requester).</summary>
     public bool? Mine { get; init; }
 

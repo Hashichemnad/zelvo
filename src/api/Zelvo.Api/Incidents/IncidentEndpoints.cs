@@ -256,7 +256,12 @@ internal static partial class IncidentEndpoints
             // Soonest running target first; tickets without one last.
             ? tickets.OrderBy(t => db.TicketSlas.Where(c => c.TicketId == t.Id && c.DueAt != null).Min(c => c.DueAt) ?? DateTimeOffset.MaxValue)
                 .ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id)
-            : tickets.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+            : query.Sort is "priority" or "-priority"
+                // P1 is the most urgent: ascending priority numbers first.
+                ? (query.Sort == "priority"
+                    ? tickets.OrderBy(t => t.Incident!.Priority).ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id)
+                    : tickets.OrderByDescending(t => t.Incident!.Priority).ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id))
+                : TicketSort.Apply(tickets, query.Sort);
         var total = await ordered.LongCountAsync(cancellationToken);
         var page = await ordered.Skip(query.Skip).Take(query.Size).ToListAsync(cancellationToken);
         var parents = await LinksAsync(db, page.Where(t => t.ParentId is not null).Select(t => t.ParentId!.Value), cancellationToken);
@@ -1276,8 +1281,10 @@ public sealed class IncidentListQuery
     [AllowedValues(null, "atRisk", "breached")]
     public string? Sla { get; init; }
 
-    /// <summary>Staff: <c>due</c> lists the soonest running SLA target first; otherwise newest first.</summary>
-    [AllowedValues(null, "due", "created")]
+    /// <summary>Staff: <c>due</c> lists the soonest running SLA target first; <c>priority</c> the most urgent first
+    /// (<c>-priority</c> the least); otherwise <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading
+    /// <c>-</c> for descending (task U2); newest first by default.</summary>
+    [RegularExpression("^(due|-?priority|-?(created|updated|number|title))$")]
     public string? Sort { get; init; }
 
     /// <summary>Page number, starting at 1.</summary>

@@ -14,14 +14,14 @@ Code: `src/api/Zelvo.Data/Tickets/TicketComment.cs`, `src/api/Zelvo.Data/Workspa
 `/workspace` (staff with `incidents.read`) is one screen in three columns, and one at a time on small screens:
 
 - **List:** a view picker (built-in views *My open incidents*, *My groups' queue*, *Unassigned*, *At risk*, *Breached*, *All open incidents*, and the saved views the person sees), filters (state, priority, assignee, group, SLA, sort, open only, major), a live SLA timer and the assignee per row, check boxes and the bulk bar, paging.
-- **Open incident** (`/workspace/{id}`): number, title, live SLA timers, description, facts, the **conversation** with the composer, the work panel of B1–B3 (assignment, state, impact and urgency, category and location, parent), the major-incident timeline, attachments and the history.
-- **Beside it:** the **customer** (name, email when the person's roles show it, language, customer groups, open and total incidents, the ten most recent other incidents, linked into the workspace) and the **AI assistant** of task E5 (triage suggestion, sentiment, possible duplicates, summary; `ai-features.md`).
+- **Open incident** (`/workspace/{id}`): on the record page pattern of task U2 (`design-system.md`): number, title, chips (state, priority, major, live SLA timers), description, the work panel of B1–B3 (assignment, state, impact and urgency, category and location, parent), then tabs: **Conversation** (first; the major-incident timeline and the conversation with the composer), Details (facts, form answers, SLA clocks, attachments), Related (alerts, known errors and problems) and History.
+- **Beside it:** the **customer**, the configuration items (name, email when the person's roles show it, language, customer groups, open and total incidents, the ten most recent other incidents, linked into the workspace) and the **AI assistant** of task E5 (triage suggestion, sentiment, possible duplicates, summary; `ai-features.md`).
 
 Choosing an incident, a view, a filter or a page changes the address (`/workspace/{id}?open=true&assignee=me&sort=due`) with Next.js soft navigation: the server renders the new data through the public API and the page never reloads; links can be shared and the back button works. Without filters in the address the view is *My open incidents*; an empty filter set is sent as `sort=created` (every incident, newest first).
 
 **Keyboard shortcuts** (listed under "Keyboard shortcuts" and with `?`): `j` / `k` next and previous incident, `x` select the open incident for a bulk action, `r` write a public reply, `n` write an internal note, `a` go to the assignment and state actions, `/` go to views and filters, `?` show the shortcuts, `Esc` close the dialog. They do nothing while typing in a field or with Ctrl, Alt or Cmd held.
 
-English and Arabic, right to left, WCAG 2.2 AA (axe checks in `tests/e2e/specs/workspace.spec.ts`); the page widens `main` for itself (`data-layout="wide"`).
+Task U2: the list and context columns are resized with keyboard-operable separators, kept on the device. English and Arabic, right to left, WCAG 2.2 AA (axe checks in `tests/e2e/specs/workspace.spec.ts`); the page widens `main` for itself (`data-layout="wide"`).
 
 ## Conversation (public replies and internal notes)
 

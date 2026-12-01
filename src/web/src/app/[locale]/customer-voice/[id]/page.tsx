@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { FormAnswersView } from "@/components/forms/FormAnswersView";
-import { SlaClocks } from "@/components/sla/SlaClocks";
+import { StateBadge } from "@/components/incidents/StateBadge";
+import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
+import { Badge, RecordHeader, RecordLayout, RecordTabs, type RecordTab } from "@/components/ui";
 import { RecordConversation, VoiceFacts, VoiceProgress } from "@/components/voice/VoiceViews";
 import { VoiceWorkPanel } from "@/components/voice/VoiceWorkPanel";
 import { Link } from "@/i18n/navigation";
@@ -20,13 +22,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/customer
   return { title: t("title") };
 }
 
-/** One complaint, inquiry or suggestion for staff: progress, facts, SLA clocks, answers, conversation and the work panel. */
+/**
+ * One complaint, inquiry or suggestion for staff on the record page pattern (task U2): the header
+ * with type, state and SLA; the work panel above the tabs Details (progress, facts, rating,
+ * clocks, answers) and Conversation.
+ */
 export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[locale]/customer-voice/[id]">) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!isId(id)) notFound();
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/customer-voice/${id}`);
   const t = await getTranslations({ locale, namespace: "voice.staff" });
+  const tVoice = await getTranslations({ locale, namespace: "voice" });
+  const tUi = await getTranslations({ locale, namespace: "ui.record" });
   const permissions = user?.permissions ?? [];
   if (!permissions.includes("voice.read")) {
     return <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>;
@@ -48,30 +56,61 @@ export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[l
     );
   }
   const services = (catalog?.services ?? []).map((s) => ({ id: s.id, name: s.name }));
+  const tabs: RecordTab[] = [
+    {
+      key: "details",
+      label: tUi("details"),
+      content: (
+        <>
+          <VoiceProgress record={record} />
+          <VoiceFacts record={record} display={display} settings={settings} incidentSettings={incidentSettings} staff />
+          {record.rating && settings && (
+            <p data-testid="voice-rating">
+              <span className="font-semibold">{t("rating")}: </span>
+              <span aria-hidden="true">{faceOf(record.rating.score, record.rating.points)} </span>
+              {t("score", { score: record.rating.score, points: record.rating.points })}
+              {record.rating.comment && <span className="ms-2" dir="auto">“{record.rating.comment}”</span>}
+            </p>
+          )}
+          {record.sla.length > 0 && <SlaClocks clocks={record.sla} display={display} />}
+          {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/customer-voice/${record.id}/attachments`} />}
+        </>
+      ),
+    },
+    {
+      key: "conversation",
+      label: tUi("conversation"),
+      count: comments?.length,
+      content: (
+        <RecordConversation recordId={record.id} comments={comments} display={display} staff={permissions.includes("voice.edit")} closed={record.state === "Closed"}
+          csrfToken={session.data.csrfToken} />
+      ),
+    },
+  ];
+
   return (
-    <article aria-labelledby="voice-heading" className="space-y-8">
-      <Link href="/customer-voice" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{record.number}</p>
-        <h1 id="voice-heading" className="text-3xl font-bold text-brand" dir="auto">{record.title}</h1>
-      </header>
-      <VoiceProgress record={record} />
-      <VoiceFacts record={record} display={display} settings={settings} incidentSettings={incidentSettings} staff />
-      {record.rating && settings && (
-        <p data-testid="voice-rating">
-          <span className="font-semibold">{t("rating")}: </span>
-          <span aria-hidden="true">{faceOf(record.rating.score, record.rating.points)} </span>
-          {t("score", { score: record.rating.score, points: record.rating.points })}
-          {record.rating.comment && <span className="ms-2" dir="auto">“{record.rating.comment}”</span>}
-        </p>
-      )}
-      {record.sla.length > 0 && <SlaClocks clocks={record.sla} display={display} />}
-      {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/customer-voice/${record.id}/attachments`} />}
-      <RecordConversation recordId={record.id} comments={comments} display={display} staff={permissions.includes("voice.edit")} closed={record.state === "Closed"} csrfToken={session.data.csrfToken} />
-      {(permissions.includes("voice.edit") || permissions.includes("voice.assign")) && (
-        <VoiceWorkPanel record={record} settings={settings} incidentSettings={incidentSettings} groups={groups ?? []} assignees={assignees}
-          services={services} permissions={permissions} csrfToken={session.data.csrfToken} />
-      )}
+    <article aria-labelledby="voice-heading" className="space-y-(--space-gap)" data-layout="wide">
+      <RecordHeader headingId="voice-heading" backHref="/customer-voice" backLabel={t("back")} number={record.number} title={record.title}
+        chips={
+          <>
+            <Badge tone="brand">{tVoice(`types.${record.type}`)}</Badge>
+            <StateBadge state={record.state} />
+            {record.anonymous && <Badge>{tVoice("anonymous")}</Badge>}
+            {record.sla.length > 0 && <SlaCell clocks={record.sla} display={display} />}
+          </>
+        } />
+      <RecordLayout labelledBy="voice-heading" sideLabel={tUi("side")}
+        main={
+          <>
+            {(permissions.includes("voice.edit") || permissions.includes("voice.assign")) && (
+              <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+                <VoiceWorkPanel record={record} settings={settings} incidentSettings={incidentSettings} groups={groups ?? []} assignees={assignees}
+                  services={services} permissions={permissions} csrfToken={session.data.csrfToken} />
+              </div>
+            )}
+            <RecordTabs label={tUi("tabs")} tabs={tabs} />
+          </>
+        } />
     </article>
   );
 }

@@ -31,14 +31,19 @@ test.describe("Problems", () => {
     await page.getByTestId("problem-table").getByRole("link").filter({ hasText: "PRB-" }).last().click();
     await expect(page.getByRole("heading", { level: 1, name: "انقطاعات متكررة في بوابة الخدمات الإلكترونية" })).toBeVisible();
     await expect(page.getByTestId("problem-facts")).toContainText("خطأ معروف");
+    // Task U2: the analysis and the known error are in their own tab, the incidents under Related.
+    await page.getByTestId("tab-analysis").click();
     await expect(page.getByTestId("fishbone-list")).toContainText("التقنية");
     await expect(page.getByTestId("known-error")).toContainText("التطبيق الذكي");
     expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
 
     // One of its incidents in the workspace: the workaround goes into the reply.
+    await page.getByTestId("tab-related").click();
     const href = await page.getByTestId("problem-incidents").getByRole("link").first().getAttribute("href");
     const incidentId = href?.split("/").pop() ?? "";
     await page.goto(`/ar/workspace/${incidentId}`);
+    // Task U2: the record pane opens on the conversation; the known errors are under Related.
+    await page.getByTestId("workspace-detail").getByTestId("tab-related").click();
     const panel = page.getByTestId("incident-known-errors");
     await expect(panel).toContainText("مشكلة مرتبطة");
     await panel.getByRole("button", { name: "إدراج في الرد (العربية)" }).click();
@@ -60,6 +65,7 @@ test.describe("Problems", () => {
     await card.getByRole("button", { name: "إنشاء المشكلة" }).click();
     await expect(page).toHaveURL(/\/ar\/problems\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1, name: "انحشار الورق المتكرر في طابعة مركز إسعاد المتعاملين" })).toBeVisible();
+    await page.getByTestId("tab-related").click();
     await expect(page.getByTestId("problem-incidents").getByRole("link")).toHaveCount(6);
   });
 });

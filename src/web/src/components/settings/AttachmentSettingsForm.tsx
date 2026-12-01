@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ProblemsSummary, SaveBar, problemsFrom, type Problem } from "@/components/ui";
+import { ProblemsSummary, problemsFrom, type Problem } from "@/components/ui/ProblemsSummary";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { ApiError, putJson } from "@/lib/client-api";
 import type { AttachmentSettings } from "@/lib/incidents";
 

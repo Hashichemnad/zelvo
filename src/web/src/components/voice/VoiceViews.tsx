@@ -102,7 +102,7 @@ export function VoiceFacts({ record, display, settings, incidentSettings, staff 
   const date = (value: string | null) => (value ? formatDateTime(new Date(value), display) : "");
   const linkBase = (type: string) => (type === "ServiceRequest" ? (staff ? "/requests" : "/my-requests") : staff ? "/customer-voice" : "/my-voice");
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2" data-testid="voice-facts">
       <div><dt className="font-semibold">{t("fields.type")}</dt><dd>{t(`types.${record.type}`)}</dd></div>
       <div><dt className="font-semibold">{t("fields.state")}</dt><dd><StateBadge state={record.state} />{reason && <span className="ms-2"><Localized text={reason.name} locale={locale} /></span>}</dd></div>
       {staff && <div><dt className="font-semibold">{t("fields.requester")}</dt><dd>{record.anonymous ? t("anonymous") : record.requester?.displayName}</dd></div>}

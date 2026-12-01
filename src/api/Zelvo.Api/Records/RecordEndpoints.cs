@@ -225,7 +225,7 @@ internal static class RecordEndpoints
             };
         }
 
-        var ordered = tickets.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+        var ordered = TicketSort.Apply(tickets, query.Sort);
         var total = await ordered.LongCountAsync(cancellationToken);
         var rows = await ordered.Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
         var context = await RecordResponseContext.LoadAsync(db, user, recordType, rows, cancellationToken);
@@ -565,6 +565,10 @@ internal sealed record RecordCommentResponse(Guid Id, CommentVisibility Visibili
 /// <summary>Filters of a record list.</summary>
 public sealed class RecordListQuery
 {
+    /// <summary>Order of the list (task U2): <c>created</c>, <c>updated</c>, <c>number</c> or <c>title</c>, with a leading <c>-</c> for descending; newest first by default.</summary>
+    [System.ComponentModel.DataAnnotations.RegularExpression(TicketSort.Pattern)]
+    public string? Sort { get; init; }
+
     /// <summary>Only the caller's own.</summary>
     public bool? Mine { get; init; }
 

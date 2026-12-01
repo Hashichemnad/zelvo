@@ -14,6 +14,7 @@ import { BulkBar } from "./BulkBar";
 import { composeEvent } from "./Conversation";
 import { SlaCountdownCell, useNow } from "./SlaCountdown";
 import { ViewControls } from "./ViewControls";
+import { PaneSeparator, usePaneWidth } from "./PaneSeparator";
 
 export interface WorkspaceShellProps {
   page: IncidentPage | null;
@@ -58,6 +59,9 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const query = filtersQuery(filters, page?.page ?? 1).replace(/&?pageSize=\d+/, "");
   const numbers = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i.number])), [items]);
   const canBulk = permissions.includes("incidents.edit");
+  // Task U2: the list and context panes' widths, set by the person and kept on the device.
+  const [listWidth, setListWidth] = usePaneWidth("zelvo.workspace.list", 320, 240, 560);
+  const [sideWidth, setSideWidth] = usePaneWidth("zelvo.workspace.side", 304, 240, 480);
 
   const open = useCallback((id: string | null) => {
     router.push(`/workspace${id ? `/${id}` : ""}?${query}`, { scroll: false });
@@ -155,7 +159,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   return (
     <div data-layout="wide" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand">{t("title")}</h1>
+        <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className={status === "live" ? "text-ok" : "text-ink-muted"} data-testid="live-status">
             <span aria-hidden="true">{status === "live" ? "● " : "○ "}</span>
@@ -168,8 +172,10 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)_18rem]">
-        <section aria-labelledby="workspace-list-heading" className={`space-y-3 ${selectedId ? "hidden lg:block" : ""}`}>
+      {/* Task U2: list, record and context panes; the separators resize the list and context panes. */}
+      <div className="grid grid-cols-1 gap-y-4 lg:grid-cols-[var(--ws-list)_0.75rem_minmax(0,1fr)] lg:gap-x-2 xl:grid-cols-[var(--ws-list)_0.75rem_minmax(0,1fr)_0.75rem_var(--ws-side)]"
+        style={{ "--ws-list": `${listWidth}px`, "--ws-side": `${sideWidth}px` } as React.CSSProperties} data-testid="workspace-panes">
+        <section aria-labelledby="workspace-list-heading" className={`min-w-0 space-y-3 ${selectedId ? "hidden lg:block" : ""}`} data-testid="workspace-list-pane">
           <h2 id="workspace-list-heading" className="sr-only">{t("list.heading")}</h2>
           <ViewControls filters={filters} views={views} settings={settings} groups={groups} csrfToken={csrfToken}
             permissions={permissions} onChange={showFilters} onViewsChanged={() => router.refresh()} />
@@ -194,11 +200,11 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
               {items.length === 0 ? (
                 <p>{t("list.empty")}</p>
               ) : (
-                <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="workspace-list">
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface shadow-card" data-testid="workspace-list">
                   {items.map((incident) => {
                     const current = incident.id === selectedId;
                     return (
-                      <li key={incident.id} className={`flex gap-2 p-2 ${current ? "bg-surface-muted" : ""}`}>
+                      <li key={incident.id} className={`flex gap-2 px-2 py-(--space-row) ${current ? "bg-brand-soft" : ""}`}>
                         {canBulk && (
                           <input type="checkbox" className="mt-1" checked={selected.includes(incident.id)} onChange={() => toggle(incident.id)}
                             aria-label={t("list.select", { number: incident.number })} />
@@ -236,14 +242,18 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
           )}
         </section>
 
-        <section aria-label={t("detail.label")} className={`min-w-0 space-y-4 ${selectedId ? "" : "hidden lg:block"}`}>
+        <PaneSeparator label={t("panes.list")} width={listWidth} min={240} max={560} onChange={setListWidth} side="start" className="hidden lg:block" />
+
+        <section aria-label={t("detail.label")} className={`min-w-0 space-y-4 ${selectedId ? "" : "hidden lg:block"}`} data-testid="workspace-record-pane">
           {selectedId && (
             <Link href={`/workspace?${query}`} className="text-sm font-semibold text-brand underline lg:hidden">{t("detail.back")}</Link>
           )}
           {detail}
         </section>
 
-        <aside aria-label={t("aside.label")} className={`space-y-4 lg:col-start-2 xl:col-start-3 ${selectedId ? "" : "hidden xl:block"}`}>
+        <PaneSeparator label={t("panes.side")} width={sideWidth} min={240} max={480} onChange={setSideWidth} side="end" className="hidden xl:block" />
+
+        <aside aria-label={t("aside.label")} className={`min-w-0 space-y-4 lg:col-start-3 xl:col-start-5 ${selectedId ? "" : "hidden xl:block"}`} data-testid="workspace-context-pane">
           {aside}
         </aside>
       </div>

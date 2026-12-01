@@ -2000,7 +2000,8 @@
         "groupId": "Group",
         "routingRuleId": "Routed by rule"
       }
-    }
+    },
+    "openInWorkspace": "Open in the workspace"
   },
   "directory": {
     "saving": "Saving…",
@@ -3680,6 +3681,10 @@
         "group": "Choose the group.",
         "failed": "It could not be saved. Try again."
       }
+    },
+    "panes": {
+      "list": "Width of the incident list",
+      "side": "Width of the customer panel"
     }
   },
   "catalog": {
@@ -4236,6 +4241,14 @@
         "noSteps": "No steps",
         "optionalPart": "optional",
         "team": "Team"
+      },
+      "list": {
+        "intro": "Service requests of everyone in your organisation, newest first.",
+        "count": "{count, plural, one {# request} other {# requests}}",
+        "title": "Title",
+        "sla": "SLA",
+        "updated": "Last updated",
+        "tasksTab": "Tasks and approvals"
       }
     },
     "fulfilment": {
@@ -5212,7 +5225,13 @@
       "notFound": "This record was not found.",
       "back": "Back to customer voice",
       "rating": "Happiness rating",
-      "score": "{score} of {points}"
+      "score": "{score} of {points}",
+      "list": {
+        "intro": "Complaints, inquiries and suggestions from your customers, newest first.",
+        "count": "{count, plural, one {# record} other {# records}}",
+        "sla": "SLA",
+        "updated": "Last updated"
+      }
     },
     "report": {
       "title": "Customer voice report",
@@ -8079,7 +8098,9 @@
         "state-not-allowed": "The asset cannot move to that state from where it is.",
         "tag-taken": "Another asset has this tag.",
         "version-mismatch": "Someone else changed the asset. Reload the page and repeat your change."
-      }
+      },
+      "sideTitle": "Holder and warranty",
+      "relatedTab": "Contracts and licences"
     },
     "contracts": {
       "title": "Contracts and warranties",
@@ -8244,7 +8265,9 @@
       "group": "Group",
       "noAccess": "You do not have access to problems.",
       "unavailable": "Problems could not be loaded.",
-      "suggestions": "{count, plural, =0 {Suggested problems} other {Suggested problems (#)}}"
+      "suggestions": "{count, plural, =0 {Suggested problems} other {Suggested problems (#)}}",
+      "updated": "Last updated",
+      "created": "Raised"
     },
     "new": {
       "title": "Raise a problem",
@@ -8282,7 +8305,9 @@
       "cancel": "Cancel",
       "titleField": "Title",
       "descriptionField": "Description",
-      "raiseChange": "Raise a change to fix it"
+      "raiseChange": "Raise a change to fix it",
+      "priorityChip": "Priority P{priority}",
+      "openIncidents": "{count, plural, =0 {No open incidents} one {# open incident} other {# open incidents}}"
     },
     "work": {
       "heading": "Work on the problem",
@@ -8433,7 +8458,9 @@
       },
       "count": "{count, plural, =0 {No known errors} one {# known error} other {# known errors}}",
       "problem": "Problem",
-      "apply": "Apply"
+      "apply": "Apply",
+      "filters": "Filter known errors",
+      "empty": "No known errors match."
     },
     "settings": {
       "title": "Problems",
@@ -8565,7 +8592,11 @@
       "number": "Number",
       "titleColumn": "Title",
       "group": "Team",
-      "unavailable": "The records could not be loaded."
+      "unavailable": "The records could not be loaded.",
+      "introStaff": "Every record of this type, newest first.",
+      "introMine": "The records you raised, newest first.",
+      "sla": "SLA",
+      "updated": "Last updated"
     },
     "form": {
       "heading": "New",
@@ -8598,7 +8629,8 @@
       "none": "None",
       "nobody": "Nobody",
       "awaitingApproval": "Waiting for approval before it reaches the team.",
-      "resolution": "How it was done"
+      "resolution": "How it was done",
+      "awaitingApprovalShort": "Waiting for approval"
     },
     "work": {
       "heading": "Work on it",
@@ -8749,7 +8781,9 @@
       "titleColumn": "Title",
       "window": "Planned start",
       "group": "Group",
-      "board": "Change advisory board"
+      "board": "Change advisory board",
+      "updated": "Last updated",
+      "empty": "No changes match."
     },
     "new": {
       "title": "Raise a change",
@@ -9703,7 +9737,11 @@
       "changed": "Someone changed this group meanwhile; reload the page.",
       "ackFailed": "The group could not be acknowledged. Try again.",
       "detailFailed": "The alerts cannot be loaded right now.",
-      "alertsOf": "Alerts of {title}"
+      "alertsOf": "Alerts of {title}",
+      "filterLabel": "Filter alert groups",
+      "group": "Alert group",
+      "count": "{count, plural, =0 {No alert groups.} one {One alert group.} other {# alert groups.}}",
+      "detailHeading": "Alert group: {title}"
     },
     "groupStates": {
       "Open": "Open",
@@ -10617,6 +10655,36 @@
     "close": "Close",
     "cancel": "Cancel",
     "loading": "Loading…",
+    "table": {
+      "columns": "Columns",
+      "columnsShown": "Columns shown",
+      "hiddenCount": "{count, plural, one {# hidden} other {# hidden}}",
+      "showAll": "Show every column",
+      "sortHint": "(change the order)"
+    },
+    "filters": {
+      "title": "Filters",
+      "active": "{count, plural, one {# in use} other {# in use}}",
+      "show": "Show",
+      "hide": "Hide",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
+    "record": {
+      "tabs": "Record sections",
+      "side": "About this record",
+      "conversation": "Conversation",
+      "details": "Details",
+      "related": "Related",
+      "history": "History",
+      "work": "Work"
+    },
     "saveBar": {
       "unsaved": "You have unsaved changes.",
       "discard": "Discard changes",
@@ -10633,6 +10701,71 @@
       "delete": "Delete",
       "removeTitle": "Remove this?",
       "remove": "Remove"
+    }
+  },
+  "home": {
+    "switch": {
+      "label": "Home pages",
+      "lead": "Team lead",
+      "agent": "My work",
+      "portal": "Self-service",
+      "admin": "Administration"
+    },
+    "openWorkspace": "Open the workspace",
+    "seeAll": "See all",
+    "figures": {
+      "mine": "Assigned to me, open",
+      "queue": "Waiting in my groups' queues",
+      "atRisk": "At risk of breaching the SLA",
+      "breached": "SLA breached",
+      "approvals": "My approvals waiting",
+      "teamOpen": "Open in my groups",
+      "approvalsWaiting": "Approvals waiting for me"
+    },
+    "agent": {
+      "title": "My work",
+      "titleNamed": "My work, {name}",
+      "intro": "Your incidents by the soonest SLA, your groups' queues, SLA alerts and approvals.",
+      "myWork": "Assigned to me",
+      "noWork": "Nothing is assigned to you right now.",
+      "myRequests": "My service requests",
+      "tasks": "{count, plural, one {# task assigned to you} other {# tasks assigned to you}}"
+    },
+    "sla": {
+      "title": "SLA alerts in my groups",
+      "leadTitle": "Breaches and tickets at risk",
+      "none": "No breaches and nothing at risk."
+    },
+    "queues": {
+      "title": "My groups' queues",
+      "leadTitle": "Queues of the groups I lead",
+      "group": "Group",
+      "incidents": "Unassigned incidents",
+      "atRisk": "At risk",
+      "requests": "Unassigned requests"
+    },
+    "approvals": {
+      "title": "My approvals",
+      "waitingTitle": "Approvals waiting",
+      "none": "No approvals are waiting for you."
+    },
+    "lead": {
+      "title": "My team",
+      "titleNamed": "My team, {name}",
+      "intro": "Your team's load, breaches and tickets at risk, approvals waiting and your groups' queues.",
+      "team": "Team load",
+      "teamReport": "Agent performance",
+      "teamCaption": "Team load in the last 30 days, by name",
+      "notRanking": "Listed by name to balance the work. This is not a ranking.",
+      "agent": "Agent",
+      "openNow": "Open now",
+      "assigned": "Assigned (30 days)",
+      "resolved": "Resolved (30 days)",
+      "agents": "Agents",
+      "openAssigned": "Open, assigned",
+      "withAlerts": "With a workload alert",
+      "noTeam": "No agent figures for your groups yet.",
+      "noReports": "You cannot see your team's figures."
     }
   },
   "admin": {
