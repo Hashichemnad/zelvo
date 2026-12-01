@@ -114,6 +114,7 @@ export function CiMapCanvas({
   const cy = useRef<cytoscape.Core | null>(null);
   const [failed, setFailed] = useState(false);
   const latest = useRef({ onSelect, onOpen, selectedId });
+  const layout = useRef<cytoscape.LayoutOptions | null>(null);
   useEffect(() => {
     latest.current = { onSelect, onOpen, selectedId };
   });
@@ -142,11 +143,15 @@ export function CiMapCanvas({
         ];
         cy.current?.destroy();
         const maxDepth = Math.max(1, ...map.nodes.map((n) => n.depth));
+        const layoutOptions: cytoscape.LayoutOptions = {
+          name: "concentric", concentric: (n: cytoscape.NodeSingular) => maxDepth + 1 - Number(n.data("depth")), levelWidth: () => 1, minNodeSpacing: 40, animate: false,
+        };
+        layout.current = layoutOptions;
         const instance = cytoscapeFactory({
           container: container.current,
           elements,
           style: stylesheet(),
-          layout: { name: "concentric", concentric: (n: cytoscape.NodeSingular) => maxDepth + 1 - Number(n.data("depth")), levelWidth: () => 1, minNodeSpacing: 40, animate: false },
+          layout: layoutOptions,
           minZoom: 0.2,
           maxZoom: 3,
           boxSelectionEnabled: false,
@@ -173,6 +178,31 @@ export function CiMapCanvas({
     cy.current = null;
     controls(null);
   }, [controls]);
+
+  // Task U2: the map sits in a record page tab, so it can be drawn while its tab is hidden (no
+  // size). When the frame gets a size again, Cytoscape reads it, lays the graph out and fits it.
+  useEffect(() => {
+    const frame = container.current;
+    if (!frame || typeof ResizeObserver === "undefined") return;
+    const empty = () => frame.clientWidth === 0 || frame.clientHeight === 0;
+    let wasEmpty = empty();
+    const observer = new ResizeObserver(() => {
+      if (empty()) {
+        wasEmpty = true;
+        return;
+      }
+      const instance = cy.current;
+      if (!instance) return;
+      instance.resize();
+      if (wasEmpty) {
+        wasEmpty = false;
+        if (layout.current) instance.layout(layout.current).run();
+        instance.fit(undefined, 30);
+      }
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
 
   // Colours follow dark mode while the page is open.
   useEffect(() => {

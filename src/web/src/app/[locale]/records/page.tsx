@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageHeader } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { inLanguage, type Locale } from "@/lib/incidents";
@@ -22,8 +23,7 @@ export default async function RecordsIndexPage({ params }: PageProps<"/[locale]/
 
   return (
     <section aria-labelledby="records-heading" className="space-y-6">
-      <h1 id="records-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader title={<span id="records-heading">{t("title")}</span>} description={t("intro")} />
       {types.filter((type) => type.active).length === 0 ? <p>{t("none")}</p> : (
         <ul className="grid gap-4 sm:grid-cols-2" data-testid="record-type-cards">
           {types.filter((type) => type.active).map((type) => {

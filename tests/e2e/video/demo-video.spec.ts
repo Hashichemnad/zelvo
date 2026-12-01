@@ -55,6 +55,10 @@ const openHref = (href: RegExp) => async (page: Page) => {
 };
 
 /** Scrolls the part of the page with this test id into the middle of the screen. */
+/** Task U2: opens a tab of a record page (or of the workspace's record pane). */
+const openTab = (key: string) => async (page: Page) => {
+  await page.getByTestId(`tab-${key}`).first().click({ timeout: 15_000 });
+};
 const scrollTo = (testId: string) => async (page: Page) => {
   const part = page.getByTestId(testId).first();
   await part.waitFor({ state: "visible", timeout: 15_000 });
@@ -148,7 +152,7 @@ const steps: Step[] = [
   {
     persona: "agent", tenant: gov, path: "/cmdb?q=srv-web-01",
     caption: { en: "CMDB: a server, what a fault of it affects and its relationship map", ar: "قاعدة بيانات إدارة التهيئة: خادم وما يتأثر بعطله وخريطة علاقاته" },
-    act: all(openHref(/\/cmdb\/[0-9a-f-]{36}$/), scrollTo("ci-impact")),
+    act: all(openHref(/\/cmdb\/[0-9a-f-]{36}$/), openTab("impact"), scrollTo("ci-impact")),
   },
   { persona: "admin", tenant: gov, path: "/cmdb/review", caption: { en: "Discovery and reconciliation: possible duplicates and doubtful matches wait for review", ar: "الاكتشاف والمطابقة: العناصر المكررة المحتملة والمطابقات غير المؤكدة بانتظار المراجعة" } },
   { persona: "agent", tenant: company, path: "/assets/licenses", caption: { en: "Asset management: software licences against what discovery found installed", ar: "إدارة الأصول: تراخيص البرمجيات مقارنة بالبرمجيات المثبّتة التي رصدها الاكتشاف" } },
@@ -157,12 +161,12 @@ const steps: Step[] = [
   {
     persona: "agent", tenant: gov, path: "/problems?stage=KnownError",
     caption: { en: "Problem management: 5 Whys, fishbone and the known error", ar: "إدارة المشكلات: الأسئلة الخمسة ومخطط هيكل السمكة والخطأ المعروف" },
-    act: all(openHref(/\/problems\/[0-9a-f-]{36}$/), scrollTo("fishbone-list")),
+    act: all(openHref(/\/problems\/[0-9a-f-]{36}$/), openTab("analysis"), scrollTo("fishbone-list")),
   },
   {
     persona: "agent", tenant: gov, path: "/workspace",
     caption: { en: "The known error's workaround, inserted into the reply in one click", ar: "إدراج الحل البديل للخطأ المعروف في الرد بنقرة واحدة" },
-    act: all(openLink(/انقطاع بوابة الخدمات الإلكترونية/), async (page, language) => {
+    act: all(openLink(/انقطاع بوابة الخدمات الإلكترونية/), openTab("related"), async (page, language) => {
       const name = language === "ar" ? /إدراج في الرد \(العربية\)/ : /Insert into reply \(English\)/;
       await page.getByTestId("incident-known-errors").getByRole("button", { name }).first().click({ timeout: 15_000 });
     }, scrollTo("composer-body")),
@@ -180,7 +184,7 @@ const steps: Step[] = [
   {
     persona: "lead", tenant: gov, path: "/changes?riskLevel=High&kind=Normal",
     caption: { en: "What-if simulation: blast radius, similar past changes and predicted risk", ar: "محاكاة «ماذا لو»: نطاق الأثر والتغييرات السابقة المماثلة والمخاطر المتوقعة" },
-    act: all(openHref(/\/changes\/[0-9a-f-]{36}$/), scrollTo("what-if-blast")),
+    act: all(openHref(/\/changes\/[0-9a-f-]{36}$/), openTab("what-if"), scrollTo("what-if-blast")),
   },
   {
     persona: "lead", tenant: gov, path: "/changes/board",

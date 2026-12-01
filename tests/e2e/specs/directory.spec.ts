@@ -110,8 +110,10 @@ test.describe("directory and assignment", () => {
     await completeSecondFactor(agent, devUser("agent"));
     await agent.goto(`/en/incidents/${incidentId}`);
     await expect(agent.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(agent.getByText(groupName).first()).toBeVisible();
-    await expect(agent.getByText(ruleName, { exact: true }).first()).toBeVisible();
+    // Task U2: the facts are in the Details tab; the work panel above it lists the group as a dropdown option.
+    const facts = agent.getByTestId("incident-facts");
+    await expect(facts.getByText(groupName).first()).toBeVisible();
+    await expect(facts.getByText(ruleName, { exact: true }).first()).toBeVisible();
     await expect(agent.getByText("Assigned", { exact: true }).first()).toBeVisible();
     await expect(agent.getByTestId("assignment-picker").getByLabel("Assignee", { exact: true })).toHaveValue(agentId!);
     await expectAccessible(agent);

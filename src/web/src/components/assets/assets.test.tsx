@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
@@ -162,5 +162,32 @@ describe("labels and the scanner's library", () => {
     }));
     const result = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(pixels, size, size))));
     expect(result.getText()).toBe("AST-000123");
+  });
+});
+
+describe("Asset list and record (task U2)", () => {
+  it("shows the asset list on the data table with a column choice and no sort links (the API does not sort)", () => {
+    withIntl(<AssetTable items={[summary("AST-000001")]} csrfToken="csrf" display={display()} warningDays={30} />);
+    expect(screen.getByTestId("asset-row-AST-000001")).toBeInTheDocument();
+    for (const name of ["Tag", "Name", "State", "Assigned to", "Warranty ends"]) expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AST-000001" })).toHaveAttribute("href", expect.stringMatching(/^\/assets\//));
+    expect(screen.queryByTestId(/^sort-/)).toBeNull();
+    expect(screen.getByTestId("column-choice")).toBeInTheDocument();
+  });
+
+  it("puts contracts and licences in their own tab and who has it in the side panel, in Arabic", () => {
+    const asset: Asset = {
+      ...summary("AST-000010"), nextStates: [], assignedAt: null, request: null, purchaseDate: null, purchaseCost: null, supplier: null, orderNumber: null, notes: null,
+      contracts: [{ id: id(), name: "Laptop warranty", kind: "Warranty", supplier: null, endsOn: "2027-01-01" }] as Asset["contracts"], licenses: [],
+      createdAt: "2026-01-10T00:00:00Z", updatedAt: "2026-01-10T00:00:00Z", etag: "\"1\"",
+    };
+    withIntl(<AssetDetail initial={asset} canManage={false} csrfToken="csrf" display={display("ar")} warningDays={30} />, "ar");
+    expect(screen.getByRole("heading", { level: 1, name: "LT-0042" })).toBeInTheDocument();
+    expect(screen.getByTestId("record-number")).toHaveTextContent("AST-000010");
+    expect(within(screen.getByTestId("record-side")).getByText("Fatima")).toBeInTheDocument();
+    expect(screen.getByText("Laptop warranty")).not.toBeVisible();
+    fireEvent.click(screen.getByTestId("tab-related"));
+    expect(screen.getByText("Laptop warranty")).toBeVisible();
+    expect(screen.getByTestId("tab-related")).toHaveTextContent("العقود والتراخيص");
   });
 });

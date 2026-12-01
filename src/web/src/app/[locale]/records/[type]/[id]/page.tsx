@@ -4,8 +4,8 @@ import { Localized } from "@/components/directory/common";
 import { FormAnswersView } from "@/components/forms/FormAnswersView";
 import { RecordConversation } from "@/components/records/RecordConversation";
 import { RecordWorkPanel } from "@/components/records/RecordWorkPanel";
-import { SlaClocks } from "@/components/sla/SlaClocks";
-import { Link } from "@/i18n/navigation";
+import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
+import { Badge, Fact, RecordHeader, RecordLayout, RecordTabs, type RecordTab } from "@/components/ui";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
@@ -23,8 +23,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/records/
 }
 
 /**
- * One record of a custom type (task K2): staff see its facts, clocks, the work panel and internal
- * notes; the requester sees their own record with the team that has it, never the agent.
+ * One record of a custom type (task K2) on the record page pattern (task U2): staff see its facts,
+ * clocks, the work panel and internal notes; the requester sees their own record with the team
+ * that has it, never the agent. The work panel is above the tabs Details and Conversation.
  */
 export default async function RecordPage({ params }: PageProps<"/[locale]/records/[type]/[id]">) {
   const { locale, type: key, id } = await params;
@@ -32,6 +33,7 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(key) || !isId(id)) notFound();
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/records/${key}/${id}`);
   const t = await getTranslations({ locale, namespace: "records.detail" });
+  const tUi = await getTranslations({ locale, namespace: "ui.record" });
   const token = session.data.accessToken;
   const get = <T,>(path: string) => getJsonAs<T>(path, token, tenant);
   const [type, record, comments, form, incidentSettings, choices, format] = await Promise.all([
@@ -49,47 +51,73 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
   const staff = type.access.read;
   const mine = record.requester?.id === user?.id;
   const typeName = inLanguage(type.name, l);
-  const row = (label: string, value: React.ReactNode) => (
-    <div className="flex flex-wrap gap-x-2"><dt className="font-semibold">{label}:</dt><dd>{value}</dd></div>
-  );
+
+  const tabs: RecordTab[] = [
+    {
+      key: "details",
+      label: tUi("details"),
+      content: (
+        <>
+          <section aria-labelledby="record-facts" className="space-y-3" data-testid="record-facts">
+            <h2 id="record-facts" className="text-lg font-semibold">{t("facts")}</h2>
+            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Fact label={t("state")}><Localized text={record.stateOfType.name} locale={l} /></Fact>
+              <Fact label={t("team")}>{record.group ? <Localized text={record.group.name} locale={l} /> : t("none")}</Fact>
+              {staff && <Fact label={t("assignee")}>{record.assignee?.displayName ?? t("nobody")}</Fact>}
+              {staff && <Fact label={t("requester")}>{record.requester?.displayName ?? "—"}</Fact>}
+              {staff && <Fact label={t("priority")}><span dir="ltr">{`P${record.priority}`}</span></Fact>}
+              <Fact label={t("category")}>{record.category ? <Localized text={record.category.path} locale={l} /> : t("none")}</Fact>
+              <Fact label={t("created")}>{formatDateTime(new Date(record.createdAt), display)}</Fact>
+            </dl>
+            {record.awaitingApproval && <p className="font-semibold">{t("awaitingApproval")}</p>}
+            {record.description && <p className="whitespace-pre-wrap" dir="auto">{record.description}</p>}
+            {record.resolutionNotes && (
+              <div>
+                <h3 className="font-semibold">{t("resolution")}</h3>
+                <p className="whitespace-pre-wrap" dir="auto">{record.resolutionNotes}</p>
+              </div>
+            )}
+          </section>
+          {form?.form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/records/${key}/${id}/attachments`} />}
+          {staff && record.sla.length > 0 && <SlaClocks clocks={record.sla} display={display} />}
+        </>
+      ),
+    },
+    {
+      key: "conversation",
+      label: tUi("conversation"),
+      count: comments?.length,
+      content: (
+        <RecordConversation recordType={key} recordId={record.id} initial={comments ?? []} staff={type.access.edit}
+          canWrite={record.state !== "Closed" && (type.access.edit || mine)} csrfToken={session.data.csrfToken} display={display} />
+      ),
+    },
+  ];
 
   return (
-    <article aria-labelledby="record-heading" className="space-y-6">
-      <Link href={`/records/${key}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-        <span lang={typeName.lang} dir={typeName.dir}>{typeName.value}</span>
-      </Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{record.number}</p>
-        <h1 id="record-heading" className="text-3xl font-bold text-brand" dir="auto">{record.title}</h1>
-      </header>
-      <section aria-labelledby="record-facts" className="space-y-3 rounded-lg border border-line p-4" data-testid="record-facts">
-        <h2 id="record-facts" className="text-lg font-semibold">{t("facts")}</h2>
-        <dl className="grid gap-2 sm:grid-cols-2">
-          {row(t("state"), <Localized text={record.stateOfType.name} locale={l} />)}
-          {row(t("team"), record.group ? <Localized text={record.group.name} locale={l} /> : t("none"))}
-          {staff && row(t("assignee"), record.assignee?.displayName ?? t("nobody"))}
-          {staff && row(t("requester"), record.requester?.displayName ?? "—")}
-          {staff && row(t("priority"), <span dir="ltr">{`P${record.priority}`}</span>)}
-          {row(t("category"), record.category ? <Localized text={record.category.path} locale={l} /> : t("none"))}
-          {row(t("created"), formatDateTime(new Date(record.createdAt), display))}
-        </dl>
-        {record.awaitingApproval && <p className="font-semibold">{t("awaitingApproval")}</p>}
-        {record.description && <p className="whitespace-pre-wrap" dir="auto">{record.description}</p>}
-        {record.resolutionNotes && (
-          <div>
-            <h3 className="font-semibold">{t("resolution")}</h3>
-            <p className="whitespace-pre-wrap" dir="auto">{record.resolutionNotes}</p>
-          </div>
-        )}
-      </section>
-      {form?.form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/records/${key}/${id}/attachments`} />}
-      {staff && record.sla.length > 0 && <SlaClocks clocks={record.sla} display={display} />}
-      {(type.access.edit || type.access.assign || (mine && record.nextStates.length > 0)) && (
-        <RecordWorkPanel key={record.etag} record={record} reasons={incidentSettings?.onHoldReasons ?? []} groups={choices.groups ?? []}
-          canAssign={type.access.assign} csrfToken={session.data.csrfToken} />
-      )}
-      <RecordConversation recordType={key} recordId={record.id} initial={comments ?? []} staff={type.access.edit}
-        canWrite={record.state !== "Closed" && (type.access.edit || mine)} csrfToken={session.data.csrfToken} display={display} />
+    <article aria-labelledby="record-heading" className="space-y-(--space-gap)" data-layout="wide">
+      <RecordHeader headingId="record-heading" backHref={`/records/${key}`}
+        backLabel={typeName.value}
+        number={record.number} title={record.title}
+        chips={
+          <>
+            <Badge tone="brand"><Localized text={record.stateOfType.name} locale={l} /></Badge>
+            {record.awaitingApproval && <Badge tone="warn">{t("awaitingApprovalShort")}</Badge>}
+            {staff && record.sla.length > 0 && <SlaCell clocks={record.sla} display={display} />}
+          </>
+        } />
+      <RecordLayout labelledBy="record-heading" sideLabel={tUi("side")}
+        main={
+          <>
+            {(type.access.edit || type.access.assign || (mine && record.nextStates.length > 0)) && (
+              <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+                <RecordWorkPanel key={record.etag} record={record} reasons={incidentSettings?.onHoldReasons ?? []} groups={choices.groups ?? []}
+                  canAssign={type.access.assign} csrfToken={session.data.csrfToken} />
+              </div>
+            )}
+            <RecordTabs label={tUi("tabs")} tabs={tabs} />
+          </>
+        } />
     </article>
   );
 }

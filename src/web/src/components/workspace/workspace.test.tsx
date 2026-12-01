@@ -110,13 +110,14 @@ describe("Composer", () => {
     expect(screen.getByTestId("composer-body")).toHaveValue("");
   });
 
-  it("starts a reply or a note from the keyboard shortcut's event", () => {
+  it("starts a reply or a note from the keyboard shortcut's event", async () => {
     withIntl(<Composer incidentId={incident.id} csrfToken="c" staff responses={[]} people={[]} />);
     act(() => {
       window.dispatchEvent(new CustomEvent(composeEvent, { detail: "Internal" }));
     });
     expect(screen.getByLabelText("Internal note (staff only)")).toBeChecked();
-    expect(screen.getByTestId("composer-body")).toHaveFocus();
+    // Focus follows a tick later, once the record's tabs have shown the conversation (task U2).
+    await waitFor(() => expect(screen.getByTestId("composer-body")).toHaveFocus());
   });
 
   it("tells why a reply was refused, in Arabic too", async () => {
