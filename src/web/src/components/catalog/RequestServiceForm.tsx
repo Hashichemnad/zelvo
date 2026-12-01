@@ -167,7 +167,7 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
     <form onSubmit={submit} className="space-y-(--space-gap)" noValidate data-testid="request-service">
       {offer && <p role="note" className="rounded-control border border-line bg-brand-soft p-3 text-ink">{tOffers("filling")}</p>}
       {service.mayRequestOnBehalf && !offer && (
-        <fieldset className={`${formSection} space-y-2`} data-testid="on-behalf">
+        <fieldset className={`${formSection} min-w-0 space-y-2`} data-testid="on-behalf">
           <legend className="font-semibold">{t("forWhom")}</legend>
           <label className="flex items-center gap-2">
             <input type="radio" className="size-6" name={`${id}-who`} checked={!onBehalf} onChange={() => setOnBehalf(false)} />
@@ -238,7 +238,7 @@ export function RequestServiceForm({ service, initialForm, csrfToken, locations,
                     const file = e.target.files?.[0];
                     e.target.value = "";
                     if (file) void upload(d.key, file);
-                  }} className="block text-sm" />
+                  }} className="block w-full max-w-full text-sm" />
                 {/* Task J1: a photo or video of the document straight from the phone's camera. */}
                 <CameraButtons allowed={d.fileTypes} onFile={(file) => void upload(d.key, file)} />
                 <ul className="space-y-1">

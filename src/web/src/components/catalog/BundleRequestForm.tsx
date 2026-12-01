@@ -146,7 +146,7 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
 
   return (
     <form onSubmit={submit} className="space-y-(--space-gap)" noValidate data-testid="request-bundle">
-      <fieldset className={`${formSection} space-y-2`}>
+      <fieldset className={`${formSection} min-w-0 space-y-2`}>
         <legend className="font-semibold">{tb("parts")}</legend>
         <p className="text-sm text-ink-muted">{tb("partsHint")}</p>
         <ul className="space-y-2">
@@ -207,7 +207,7 @@ export function BundleRequestForm({ service, bundle, csrfToken, locations, offer
                   <Localized text={d.name} locale={locale} /> <span className="text-sm font-normal text-ink-muted">({d.required ? t("mandatory") : t("optional")})</span>
                 </label>
                 <input id={`${id}-doc-${key}`} type="file" accept={d.fileTypes.length ? d.fileTypes.map((x) => `.${x}`).join(",") : undefined}
-                  aria-invalid={errs.length > 0 ? true : undefined} aria-describedby={errs.length > 0 ? errorId : undefined} className="block text-sm"
+                  aria-invalid={errs.length > 0 ? true : undefined} aria-describedby={errs.length > 0 ? errorId : undefined} className="block w-full max-w-full text-sm"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = "";

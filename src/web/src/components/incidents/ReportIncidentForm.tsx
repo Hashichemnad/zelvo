@@ -295,10 +295,10 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
         </section>
       )}
       {attachments && !staff && (
-        <fieldset className="space-y-2" data-testid="report-files">
+        <fieldset className="min-w-0 space-y-2" data-testid="report-files">
           <legend className="font-semibold">{t("files")}</legend>
           <input id={`${id}-files`} type="file" multiple aria-label={t("files")} aria-describedby={`${id}-files-hint`}
-            accept={attachments.allowedExtensions.map((e) => `.${e}`).join(",")} className="block text-sm"
+            accept={attachments.allowedExtensions.map((e) => `.${e}`).join(",")} className="block w-full max-w-full text-sm"
             onChange={(e) => {
               addFiles(Array.from(e.target.files ?? []));
               e.target.value = "";

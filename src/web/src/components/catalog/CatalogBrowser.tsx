@@ -7,7 +7,9 @@ import { formatNumber } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { Localized } from "@/components/directory/common";
 import { Search } from "lucide-react";
-import { Badge, buttonClass, controlClass, EmptyState } from "@/components/ui";
+import { fieldInput } from "@/components/forms/ui";
+// Server component: class strings only from plain modules (Field.tsx is a client module).
+import { Badge, buttonClass, EmptyState } from "@/components/ui";
 import { ServiceIconGlyph } from "./serviceIcons";
 
 /** The fee of a service as people read it: "Free" or the amount in AED, in the user's digits. */
@@ -63,7 +65,7 @@ export function CatalogBrowser({ data, query, catalogId, locale, digits }: { dat
           <label htmlFor="catalog-q" className="block font-semibold">{t("searchLabel")}</label>
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-            <input id="catalog-q" name="q" type="search" defaultValue={query} dir="auto" className={`${controlClass} ps-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`} />
+            <input id="catalog-q" name="q" type="search" defaultValue={query} dir="auto" className={`${fieldInput} ps-9`} />
           </div>
         </div>
         {catalogId && <input type="hidden" name="catalog" value={catalogId} />}

@@ -70,7 +70,8 @@ export default defineConfig({
         { name: "demo-problems", use: { ...devices["Desktop Chrome"] }, testMatch: problems, dependencies: ["demo"] },
         { name: "demo-changes", use: { ...devices["Desktop Chrome"] }, testMatch: changes, dependencies: ["demo-accessibility"] },
         { name: "demo-shell", use: { ...devices["Desktop Chrome"] }, testMatch: shell, dependencies: ["demo"] },
-        { name: "demo-portal", use: { ...devices["Desktop Chrome"] }, testMatch: portalRedesign, dependencies: ["demo"] },
+        // After demo-shell: both change the sample requester's own theme.
+        { name: "demo-portal", use: { ...devices["Desktop Chrome"] }, testMatch: portalRedesign, dependencies: ["demo-shell"] },
       ]
     : loadRun
     ? [{ name: "load-provision", use: { ...devices["Desktop Chrome"] }, testDir: "./load", testMatch: /provision\.spec\.ts$/ }]
