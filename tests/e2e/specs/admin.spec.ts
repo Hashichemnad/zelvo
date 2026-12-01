@@ -88,6 +88,19 @@ test.describe("Settings and administration (U4)", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("an administrator's home is the admin home, with a switch to their other homes (UI-4, decision 7)", async ({ page, baseURL }) => {
+    await signInAsAdmin(page, baseURL!);
+    await page.goto("/en");
+    await expect(page.getByTestId("admin-home")).toBeVisible();
+    const homes = page.getByRole("navigation", { name: "Home pages" });
+    await expect(homes.getByRole("link", { name: "Administration" })).toHaveAttribute("aria-current", "page");
+    await homes.getByRole("link", { name: "Self-service" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "How can we help?" })).toBeVisible();
+    await page.goto("/ar");
+    await expect(page.getByTestId("admin-home")).toBeVisible();
+    await axe(page, "admin home on / ar");
+  });
+
   test("the settings index is searchable in English and Arabic", async ({ page, baseURL }) => {
     await signInAsAdmin(page, baseURL!);
     await page.goto("/en/settings");
