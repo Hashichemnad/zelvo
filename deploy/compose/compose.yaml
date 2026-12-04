@@ -777,7 +777,7 @@ services:
   # Logs, kept 15 days. The image has no shell, so Compose cannot check its health.
   loki:
     <<: *restart
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
       - ./observability/loki.yaml:/etc/loki/config.yaml:ro
