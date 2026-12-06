@@ -68,7 +68,8 @@ test.describe("incidents", () => {
     // The same page in Arabic, right to left.
     await page.goto(`/ar/my-incidents/${id}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByText("جديد", { exact: true })).toBeVisible();
+    // The state shows in the record header (U3) and again in the facts beside it.
+    await expect(page.getByTestId("record-header").getByText("جديد", { exact: true })).toBeVisible();
     await expectAccessible(page);
 
     // An agent assigns the incident, starts work and resolves it.

@@ -27,7 +27,7 @@ export function TicketProgressCard({ ticket, display }: { ticket: PortalTicket; 
   const percent = steps.length > 1 ? Math.round((current / (steps.length - 1)) * 100) : 100;
   const currentName = steps[current] ? stepName(steps[current], locale, t) : "";
   return (
-    <article aria-labelledby={`${id}-title`} className="space-y-3 rounded-lg border border-line p-4" data-testid="portal-ticket">
+    <article aria-labelledby={`${id}-title`} className="h-full space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="portal-ticket">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="text-sm text-ink-muted">
@@ -43,10 +43,10 @@ export function TicketProgressCard({ ticket, display }: { ticket: PortalTicket; 
       </header>
       <div role="progressbar" aria-labelledby={`${id}-title`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
         aria-valuetext={t("stepOf", { current: current + 1, total: steps.length, name: currentName })}
-        className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-        <div className="h-full bg-brand" style={{ width: `${percent}%` }} />
+        className="h-2 w-full overflow-hidden rounded-pill bg-surface-muted">
+        <div className="h-full rounded-pill bg-brand transition-[width] duration-(--motion-duration)" style={{ width: `${percent}%` }} />
       </div>
-      <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink">
         {steps.map((step, i) => (
           <li key={i} aria-current={i === current ? "step" : undefined} className={i === current ? "font-semibold" : i < current ? "" : "text-ink-muted"}>
             <span className="sr-only">{i < current ? t("done") : i === current ? t("current") : t("upcoming")}: </span>

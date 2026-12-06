@@ -6,6 +6,8 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { VoicePage } from "@/lib/voice";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-voice">) {
   const { locale } = await params;
@@ -26,17 +28,14 @@ export default async function MyVoicePage({ params, searchParams }: PageProps<"/
     getDisplayFormat(),
   ]);
   return (
-    <section aria-labelledby="my-voice-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="my-voice-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        <Link href="/contact" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("new")}</Link>
-      </div>
-      {!records ? <p role="alert">{t("unavailable")}</p> : records.items.length === 0 ? <p>{t("empty")}</p> : (
+    <PortalPage>
+      <PageHeader title={t("title")} actions={<Link href="/contact" className={buttonClass("primary")}>{t("new")}</Link>} />
+      {!records ? <p role="alert">{t("unavailable")}</p> : records.items.length === 0 ? <EmptyState title={t("empty")} /> : (
         <>
-          <VoiceTable records={records.items} basePath="/my-voice" staff={false} display={{ locale, ...format }} />
+          <div className="overflow-hidden rounded-card border border-line bg-surface text-ink shadow-card"><VoiceTable records={records.items} basePath="/my-voice" staff={false} display={{ locale, ...format }} /></div>
           <Pagination page={records.page} pageSize={records.pageSize} totalCount={records.totalCount} query={{}} basePath="/my-voice" />
         </>
       )}
-    </section>
+    </PortalPage>
   );
 }

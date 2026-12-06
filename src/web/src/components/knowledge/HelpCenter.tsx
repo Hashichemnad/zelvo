@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { EmptyState } from "@/components/ui";
 import { getJson } from "@/lib/client-api";
 import { inLanguage, type Locale } from "@/lib/incidents";
 import type { Page } from "@/lib/integrations";
@@ -35,25 +36,25 @@ export function HelpCenter({ initial, locale }: { initial: Page<PublishedSummary
 
   return (
     <div className="space-y-6" data-testid="help-center">
-      <form role="search" onSubmit={search} className="flex flex-wrap items-end gap-2">
-        <div className="min-w-64 grow">
+      <form role="search" onSubmit={search} className="flex flex-wrap items-end gap-2 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <div className="min-w-0 grow basis-56">
           <label htmlFor={`${id}-q`} className="font-semibold">{t("searchLabel")}</label>
-          <input id={`${id}-q`} type="search" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
+          <input id={`${id}-q`} type="search" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
         </div>
-        <button type="submit" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("search")}</button>
+        <button type="submit" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("search")}</button>
       </form>
       <p role="status" aria-live="polite">
         {failed ? t("failed") : searched ? t("results", { count: page.totalCount, text: searched }) : ""}
       </p>
       {page.items.length === 0 ? (
-        <p>{searched ? t("noResults") : t("empty")}</p>
+        <EmptyState title={searched ? t("noResults") : t("empty")} />
       ) : (
-        <ul className="space-y-3" aria-label={searched ? t("resultsLabel") : t("popular")}>
+        <ul className="grid gap-3 md:grid-cols-2" aria-label={searched ? t("resultsLabel") : t("popular")}>
           {page.items.map((article) => {
             const title = inLanguage(article.title, locale);
             const summary = inLanguage(article.summary, locale);
             return (
-              <li key={article.id} className="rounded-md border border-line p-4" data-testid="help-article">
+              <li key={article.id} className="rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="help-article">
                 <Link href={`/help/articles/${article.id}`} className="text-lg font-semibold text-brand underline-offset-4 hover:underline" lang={title.lang} dir={title.dir}>
                   {title.value}
                 </Link>

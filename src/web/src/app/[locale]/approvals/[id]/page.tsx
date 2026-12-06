@@ -12,6 +12,8 @@ import type { TicketFormView } from "@/lib/forms/types";
 import { isId } from "@/lib/incident-pages";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { ApprovalDetail } from "@/lib/workflows";
+import { RecordHeader } from "@/components/portal/PortalLayout";
+import { Card } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/approvals/[id]">) {
   const { locale } = await params;
@@ -54,17 +56,13 @@ export default async function ApprovalPage({ params, searchParams }: PageProps<"
       ])
     : [null, null];
   return (
-    <article aria-labelledby="approval-heading" className="space-y-6">
-      <Link href="/approvals" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <header className="space-y-1">
-        <p className="font-mono text-ink-muted" dir="ltr">{ticket.number}</p>
-        <h1 id="approval-heading" className="text-3xl font-bold text-brand" dir="auto">{ticket.title}</h1>
-        <p>
+    <article aria-labelledby="approval-heading" className="space-y-(--space-gap)">
+      <RecordHeader id="approval-heading" backHref="/approvals" backLabel={t("back")} number={ticket.number} title={ticket.title}
+        meta={<p className="text-ink-muted">
           {t("askedBy", { name: ticket.requester.displayName ?? "—" })}
           {ticket.service && <> · <Localized text={ticket.service.name} locale={locale as "en" | "ar"} /></>}
-        </p>
-      </header>
-      {detail.description && <p className="whitespace-pre-wrap" dir="auto">{detail.description}</p>}
+        </p>} />
+      {detail.description && <Card><p className="whitespace-pre-wrap" dir="auto">{detail.description}</p></Card>}
       {/* Task H3: approvers of a change open it to see its plans, risk and conflicts. */}
       {ticket.type === "Change" && (
         <p><Link href={`/changes/${ticket.id}`} className="font-semibold text-brand underline">{t("openChange")}</Link></p>

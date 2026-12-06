@@ -6,6 +6,9 @@ import { getDisplayFormat } from "@/lib/display";
 import { isId } from "@/lib/incident-pages";
 import { loadHelp } from "@/lib/knowledge-pages";
 import type { PublishedArticle } from "@/lib/knowledge";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { Card } from "@/components/ui";
+import { ArrowLeft } from "lucide-react";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/help/articles/[id]">) {
   const { locale } = await params;
@@ -40,9 +43,11 @@ export default async function HelpArticlePage({ params }: PageProps<"/[locale]/h
     );
   }
   return (
-    <div className="space-y-4">
-      <Link href="/help" className="text-sm font-semibold text-brand underline">{t("back")}</Link>
-      <PublishedArticleView article={result} display={{ locale, ...display }} csrfToken={csrfToken} />
-    </div>
+    <PortalPage narrow>
+      <Link href="/help" className="inline-flex items-center gap-1 text-sm font-semibold text-brand underline">
+        <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />{t("back")}
+      </Link>
+      <Card><PublishedArticleView article={result} display={{ locale, ...display }} csrfToken={csrfToken} /></Card>
+    </PortalPage>
   );
 }

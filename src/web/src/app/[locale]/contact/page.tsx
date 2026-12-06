@@ -2,7 +2,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PortalHappiness } from "@/components/voice/VoiceViews";
 import { Link } from "@/i18n/navigation";
 import { loadVoiceSettings, optionalSession } from "@/lib/voice-pages";
-import { typeSlug, voiceTypes } from "@/lib/voice";
+import { typeSlug, voiceTypes, type VoiceType } from "@/lib/voice";
+import { LinkTile, PortalPage } from "@/components/portal/PortalLayout";
+import { PageHeader } from "@/components/ui";
+import { CircleHelp, Lightbulb, MessageSquareWarning } from "lucide-react";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/contact">) {
   const { locale } = await params;
@@ -11,6 +14,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/contact"
 }
 
 /** "Contact us" (module 3, task C6): send a complaint, inquiry or suggestion, follow an anonymous one, and rate our services (GOV-2). */
+/** Decorative icons of the three kinds of message (UI redesign task U3); the names say what they are. */
+const contactIcons: Record<VoiceType, React.ReactNode> = {
+  Complaint: <MessageSquareWarning className="size-5" />,
+  Inquiry: <CircleHelp className="size-5" />,
+  Suggestion: <Lightbulb className="size-5" />,
+};
+
 export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -18,18 +28,13 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   const { session, tenant } = await optionalSession();
   const settings = await loadVoiceSettings(session?.data.accessToken ?? "", tenant);
   return (
-    <section aria-labelledby="contact-heading" className="space-y-8">
-      <div className="space-y-2">
-        <h1 id="contact-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        <p className="max-w-2xl">{t("intro")}</p>
-      </div>
-      <ul className="grid gap-4 sm:grid-cols-3">
+    <PortalPage>
+      <PageHeader title={t("title")} description={t("intro")} />
+      <ul className="grid gap-3 sm:grid-cols-3">
         {voiceTypes.map((type) => (
           <li key={type}>
-            <Link href={`/contact/${typeSlug[type]}`} className="block h-full rounded-lg border border-line p-4 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" data-testid={`contact-${typeSlug[type]}`}>
-              <span className="block text-lg font-semibold text-brand">{t(`types.${type}.name`)}</span>
-              <span className="block text-sm text-ink-muted">{t(`types.${type}.hint`)}</span>
-            </Link>
+            <LinkTile href={`/contact/${typeSlug[type]}`} testId={`contact-${typeSlug[type]}`} icon={contactIcons[type]}
+              title={t(`types.${type}.name`)} hint={t(`types.${type}.hint`)} />
           </li>
         ))}
       </ul>
@@ -43,6 +48,6 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       {settings?.happiness.enabled && settings.happiness.inPortal && (
         <PortalHappiness settings={settings.happiness} csrfToken={session?.data.csrfToken ?? null} />
       )}
-    </section>
+    </PortalPage>
   );
 }

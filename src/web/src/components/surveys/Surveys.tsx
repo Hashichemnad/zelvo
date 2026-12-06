@@ -307,7 +307,7 @@ export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targe
           ))}
         </ul>
       )}
-      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
         e.preventDefault();
         const created = await run(() => postJson("/v1/experience-targets", {
           name: bilingual(name), metric, surveyId: needsSurvey ? surveyId : undefined, target: Number(target), period,

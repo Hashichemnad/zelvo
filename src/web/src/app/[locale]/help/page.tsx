@@ -4,6 +4,8 @@ import { loadHelp } from "@/lib/knowledge-pages";
 import type { Locale } from "@/lib/incidents";
 import type { Page } from "@/lib/integrations";
 import type { PublishedSummary } from "@/lib/knowledge";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/help">) {
   const { locale } = await params;
@@ -18,9 +20,8 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
   const t = await getTranslations({ locale, namespace: "knowledge.help" });
   const { result, signInRequired } = await loadHelp<Page<PublishedSummary>>("/api/v1/knowledge/published?pageSize=25&visibility=External");
   return (
-    <section aria-labelledby="help-heading" className="space-y-6">
-      <h1 id="help-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+    <PortalPage testId="help-page">
+      <PageHeader title={t("title")} description={t("intro")} />
       {signInRequired ? (
         <p role="alert">
           {t("signInRequired")}{" "}
@@ -31,6 +32,6 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
       ) : (
         <p role="alert">{t("failed")}</p>
       )}
-    </section>
+    </PortalPage>
   );
 }

@@ -74,7 +74,7 @@ export function VoiceProgress({ record }: { record: VoiceRecord }) {
       <h2 id="voice-progress" className="text-xl font-semibold">{t("heading")}</h2>
       <div role="progressbar" aria-labelledby="voice-progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
         aria-valuetext={t("stepOf", { current: current + 1, total: journeySteps.length, name: t(journeySteps[current]!) })}
-        className="h-3 w-full overflow-hidden rounded-full bg-surface-muted">
+        className="h-3 w-full overflow-hidden rounded-pill bg-surface-muted">
         <div className="h-full bg-brand" style={{ width: `${percent}%` }} />
       </div>
       <ol className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">

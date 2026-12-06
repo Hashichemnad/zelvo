@@ -41,7 +41,7 @@ export function TrackVoice({ settings, display }: { settings: VoiceSettings | nu
   const record = tracked?.record;
   return (
     <div className="space-y-8">
-      <form onSubmit={look} className="grid max-w-2xl gap-4 sm:grid-cols-2" data-testid="track-form">
+      <form onSubmit={look} className="grid gap-4 sm:grid-cols-2" data-testid="track-form">
         <div className="space-y-1">
           <label htmlFor={`${id}-number`} className="block font-semibold">{t("number")}</label>
           <input id={`${id}-number`} value={number} onChange={(e) => setNumber(e.target.value)} required dir="ltr" autoComplete="off" className={fieldInput} placeholder="CMP-000123" />

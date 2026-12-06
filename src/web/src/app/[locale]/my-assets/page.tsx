@@ -4,6 +4,8 @@ import { getJsonAs } from "@/lib/api";
 import type { PersonAsset } from "@/lib/assets";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { Card, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/my-assets">) {
   const { locale } = await params;
@@ -19,10 +21,9 @@ export default async function MyAssetsPage({ params }: PageProps<"/[locale]/my-a
   const t = await getTranslations({ locale, namespace: "assets.mine" });
   const [assets, format] = await Promise.all([getJsonAs<PersonAsset[]>("/api/v1/me/assets", session.data.accessToken, tenant), getDisplayFormat()]);
   return (
-    <section aria-labelledby="my-assets-heading" className="space-y-6">
-      <h1 id="my-assets-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
-      {!assets ? <p role="alert">{t("unavailable")}</p> : <PersonAssets assets={assets} display={{ locale, ...format }} staff={false} />}
-    </section>
+    <PortalPage>
+      <PageHeader title={t("title")} description={t("intro")} />
+      {!assets ? <p role="alert">{t("unavailable")}</p> : <Card><PersonAssets assets={assets} display={{ locale, ...format }} staff={false} /></Card>}
+    </PortalPage>
   );
 }

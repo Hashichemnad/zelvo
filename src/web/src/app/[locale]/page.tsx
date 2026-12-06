@@ -7,14 +7,17 @@ import { HomeSwitch } from "@/components/home/HomeParts";
 import { chooseHome, homesFor } from "@/lib/home";
 import { OutageNotice } from "@/components/status-page/OutageNotice";
 import type { PortalOutage, PublicStatus } from "@/lib/status-page";
+import { LayoutGrid, LifeBuoy, MessageSquareText, Radio, Ticket, Wrench } from "lucide-react";
+import { ServiceIconGlyph } from "@/components/catalog/serviceIcons";
+import { LinkTile, PortalHero, PortalPage, PortalSection } from "@/components/portal/PortalLayout";
 import { PortalSearch } from "@/components/portal/PortalSearch";
+import { buttonClass, Card, EmptyState } from "@/components/ui";
 import { TicketProgressList } from "@/components/portal/TicketProgress";
 import { PortalHappiness } from "@/components/voice/VoiceViews";
 import { Link } from "@/i18n/navigation";
 import { getDirection, otherLocale, type Locale } from "@/i18n/routing";
 import { getJsonAs } from "@/lib/api";
 import type { CatalogBrowse } from "@/lib/catalog";
-import { iconGlyph } from "@/lib/catalog";
 import { getDisplayFormat } from "@/lib/display";
 import { textOf } from "@/lib/directory";
 import { formatLongDate, type CalendarSystem } from "@/lib/format";
@@ -73,104 +76,89 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
     { calendar: "islamic-umalqura", name: tWelcome("hijri") },
   ] as { calendar: CalendarSystem; name: string }[]).sort((a, b) => Number(b.calendar === display.calendar) - Number(a.calendar === display.calendar));
   const actions = [
-    { key: "report", href: "/my-incidents/new", glyph: "🛠️" },
-    { key: "request", href: "/catalog", glyph: "📋" },
-    { key: "contact", href: "/contact", glyph: "💬" },
+    { key: "report", href: "/my-incidents/new", icon: <Wrench className="size-5" /> },
+    { key: "request", href: "/catalog", icon: <LayoutGrid className="size-5" /> },
+    { key: "contact", href: "/contact", icon: <MessageSquareText className="size-5" /> },
   ] as const;
   const services = (catalog?.services ?? []).slice(0, 6);
 
   return (
-    <div className="space-y-10">
+    <PortalPage testId="portal-home">
       {homes.length > 1 && <div className="flex justify-end"><HomeSwitch homes={homes} current="portal" /></div>}
-      <section aria-labelledby="portal-heading" className="space-y-4 rounded-xl bg-surface-muted px-4 py-8 sm:px-8">
-        <h1 id="portal-heading" className="text-3xl font-bold text-brand md:text-4xl">{t("heading")}</h1>
-        <p lang={other} dir={getDirection(other)} className="text-lg text-ink-muted">{tOther("heading")}</p>
+      <PortalHero id="portal-heading" title={t("heading")}
+        subtitle={<p lang={other} dir={getDirection(other)} className="text-lg text-ink-muted">{tOther("heading")}</p>}>
         <PortalSearch initialQuery={q} display={dateDisplay} signedIn={!!session} />
-      </section>
+      </PortalHero>
 
       {outages && outages.length > 0 && <OutageNotice outages={outages} csrfToken={session?.data.csrfToken ?? null} signInHref={signIn} />}
 
-      <section aria-labelledby="actions-heading" className="space-y-3">
-        <h2 id="actions-heading" className="text-xl font-bold">{t("actions.heading")}</h2>
+      <PortalSection id="actions-heading" title={t("actions.heading")}>
         <ul className="grid gap-3 sm:grid-cols-3">
           {actions.map((action) => (
             <li key={action.key}>
-              <Link href={action.href} data-testid={`portal-${action.key}`}
-                className="flex h-full min-h-20 items-start gap-3 rounded-lg border border-line p-4 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                <span aria-hidden="true" className="text-2xl">{action.glyph}</span>
-                <span>
-                  <span className="block font-semibold text-brand">{t(`actions.${action.key}`)}</span>
-                  <span className="block text-sm text-ink-muted">{t(`actions.${action.key}Hint`)}</span>
-                </span>
-              </Link>
+              <LinkTile href={action.href} testId={`portal-${action.key}`} icon={action.icon}
+                title={t(`actions.${action.key}`)} hint={t(`actions.${action.key}Hint`)} />
             </li>
           ))}
         </ul>
-      </section>
+      </PortalSection>
 
       {session ? (
-        <section aria-labelledby="open-heading" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="open-heading" className="text-xl font-bold">{t("open.heading")}</h2>
-            <Link href="/my-tickets" className="font-semibold text-brand underline">{t("open.all")}</Link>
-          </div>
-          {!open ? <p role="alert">{t("open.unavailable")}</p> : open.items.length === 0 ? <p>{t("open.empty")}</p> : (
+        <PortalSection id="open-heading" title={t("open.heading")} action={{ href: "/my-tickets", label: t("open.all") }}>
+          {!open ? <p role="alert">{t("open.unavailable")}</p> : open.items.length === 0 ? (
+            <EmptyState title={t("open.empty")} icon={<Ticket className="size-6" />} />
+          ) : (
             <TicketProgressList tickets={open.items} display={dateDisplay} />
           )}
-        </section>
+        </PortalSection>
       ) : (
-        <section aria-labelledby="visitor-heading" className="space-y-2 rounded-lg border border-line p-4">
-          <h2 id="visitor-heading" className="text-xl font-bold">{t("visitor.heading")}</h2>
-          <p>{t("visitor.intro")}</p>
-          <p className="flex flex-wrap gap-4">
-            <a href={signIn} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("visitor.signIn")}</a>
-            {voice?.anonymousEnabled && <Link href="/track" className="self-center font-semibold text-brand underline">{t("visitor.track")}</Link>}
-          </p>
-        </section>
+        <Card>
+          <section aria-labelledby="visitor-heading" className="space-y-2">
+            <h2 id="visitor-heading" className="text-xl font-bold">{t("visitor.heading")}</h2>
+            <p>{t("visitor.intro")}</p>
+            <p className="flex flex-wrap items-center gap-4 pt-1">
+              <a href={signIn} className={buttonClass("primary")}>{t("visitor.signIn")}</a>
+              {voice?.anonymousEnabled && <Link href="/track" className="font-semibold text-brand underline">{t("visitor.track")}</Link>}
+            </p>
+          </section>
+        </Card>
       )}
 
       {services.length > 0 && (
-        <section aria-labelledby="services-heading" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="services-heading" className="text-xl font-bold">{t("services.heading")}</h2>
-            <Link href="/catalog" className="font-semibold text-brand underline">{t("services.all")}</Link>
-          </div>
+        <PortalSection id="services-heading" title={t("services.heading")} action={{ href: "/catalog", label: t("services.all") }}>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((s) => (
               <li key={s.id}>
-                <Link href={`/catalog/${s.id}`} className="flex h-full items-start gap-3 rounded-lg border border-line p-3 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                  <span aria-hidden="true" className="text-xl">{iconGlyph[s.icon ?? "service"] ?? iconGlyph.service}</span>
-                  <span>
-                    <span className="block font-semibold" dir="auto">{textOf(s.name, locale)}</span>
-                    {textOf(s.summary, locale) && <span className="block text-sm text-ink-muted" dir="auto">{textOf(s.summary, locale)}</span>}
-                  </span>
-                </Link>
+                <LinkTile href={`/catalog/${s.id}`} icon={<ServiceIconGlyph icon={s.icon} className="size-5" />}
+                  title={textOf(s.name, locale)} hint={textOf(s.summary, locale) || undefined} />
               </li>
             ))}
           </ul>
-        </section>
+        </PortalSection>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="today-heading" className="space-y-3">
-          <h2 id="today-heading" className="text-xl font-bold">{tWelcome("todayHeading")}</h2>
-          <dl className="grid gap-3">
-            {calendars.map(({ calendar, name }, index) => (
-              <div key={calendar} className="rounded-lg border border-line bg-surface p-4" data-testid={index === 0 ? "today-primary" : "today-secondary"}>
-                <dt className="text-sm text-ink-muted">{name} · {index === 0 ? tWelcome("yourCalendar") : tWelcome("otherCalendar")}</dt>
-                <dd className="font-semibold">{formatLongDate(now, { locale, digits: display.digits, timeZone: display.timeZone, calendar })}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="flex flex-wrap gap-4">
-            <Link href="/help" className="font-semibold text-brand underline">{t("help")}</Link>
-            <Link href="/status" className="font-semibold text-brand underline">{t("status")}</Link>
-          </p>
-        </section>
+      <div className="grid gap-(--space-gap) md:grid-cols-2">
+        <Card>
+          <section aria-labelledby="today-heading" className="space-y-3">
+            <h2 id="today-heading" className="text-xl font-bold">{tWelcome("todayHeading")}</h2>
+            <dl className="grid gap-3">
+              {calendars.map(({ calendar, name }, index) => (
+                <div key={calendar} className="rounded-control border border-line bg-surface-muted p-3" data-testid={index === 0 ? "today-primary" : "today-secondary"}>
+                  <dt className="text-sm text-ink-muted">{name} · {index === 0 ? tWelcome("yourCalendar") : tWelcome("otherCalendar")}</dt>
+                  <dd className="font-semibold">{formatLongDate(now, { locale, digits: display.digits, timeZone: display.timeZone, calendar })}</dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              <li><Link href="/help" className="inline-flex items-center gap-2 font-semibold text-brand underline"><LifeBuoy aria-hidden="true" className="size-4" />{t("help")}</Link></li>
+              <li><Link href="/status" className="inline-flex items-center gap-2 font-semibold text-brand underline"><Radio aria-hidden="true" className="size-4" />{t("status")}</Link></li>
+            </ul>
+          </section>
+        </Card>
         {voice?.happiness.enabled && voice.happiness.inPortal && (
           <PortalHappiness settings={voice.happiness} csrfToken={session?.data.csrfToken ?? null} />
         )}
       </div>
-    </div>
+    </PortalPage>
   );
 }

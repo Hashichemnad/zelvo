@@ -4,6 +4,8 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { ApprovalPage } from "@/lib/workflows";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/approvals">) {
   const { locale } = await params;
@@ -25,22 +27,22 @@ export default async function ApprovalsPage({ params }: PageProps<"/[locale]/app
   ]);
   const display = { locale, ...format };
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+    <PortalPage>
+      <PageHeader title={t("title")} />
       {!pending || !all ? (
         <p role="alert">{t("unavailable")}</p>
       ) : (
         <>
-          <section aria-labelledby="approvals-waiting" className="space-y-2">
-            <h2 id="approvals-waiting" className="text-xl font-semibold">{t("waiting", { count: pending.totalCount })}</h2>
+          <section aria-labelledby="approvals-waiting" className="space-y-3">
+            <h2 id="approvals-waiting" className="text-xl font-bold">{t("waiting", { count: pending.totalCount })}</h2>
             <ApprovalList approvals={pending.items} display={display} />
           </section>
-          <section aria-labelledby="approvals-decided" className="space-y-2">
-            <h2 id="approvals-decided" className="text-xl font-semibold">{t("history")}</h2>
+          <section aria-labelledby="approvals-decided" className="space-y-3">
+            <h2 id="approvals-decided" className="text-xl font-bold">{t("history")}</h2>
             <ApprovalList approvals={all.items.filter((a) => a.state !== "Pending")} display={display} />
           </section>
         </>
       )}
-    </div>
+    </PortalPage>
   );
 }

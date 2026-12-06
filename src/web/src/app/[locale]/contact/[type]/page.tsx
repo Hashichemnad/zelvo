@@ -4,6 +4,8 @@ import { VoiceForm } from "@/components/voice/VoiceForm";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { loadVoiceSettings, optionalSession } from "@/lib/voice-pages";
 import { typeOfSlug } from "@/lib/voice";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { buttonClass, Card, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/contact/[type]">) {
   const { locale, type } = await params;
@@ -27,19 +29,18 @@ export default async function SendVoicePage({ params }: PageProps<"/[locale]/con
   const settings = session ? null : await loadVoiceSettings("", tenant);
   const choices = session ? await loadDirectoryChoices(session.data.accessToken, tenant, []) : { categories: [], locations: [] };
   return (
-    <section aria-labelledby="send-heading" className="space-y-4">
-      <h1 id="send-heading" className="text-3xl font-bold text-brand">{t(`types.${type}.send`)}</h1>
-      <p className="max-w-2xl">{t(`types.${type}.intro`)}</p>
+    <PortalPage narrow>
+      <PageHeader title={t(`types.${type}.send`)} description={t(`types.${type}.intro`)} />
       {session ? (
-        <VoiceForm type={type} csrfToken={session.data.csrfToken} categories={choices.categories} locations={choices.locations} />
+        <Card><VoiceForm type={type} csrfToken={session.data.csrfToken} categories={choices.categories} locations={choices.locations} /></Card>
       ) : settings?.anonymousEnabled ? (
         <>
           <p><a href={signIn} className="font-semibold text-brand underline">{t("signInInstead")}</a></p>
-          <VoiceForm type={type} csrfToken={null} categories={[]} locations={[]} />
+          <Card><VoiceForm type={type} csrfToken={null} categories={[]} locations={[]} /></Card>
         </>
       ) : (
-        <p><a href={signIn} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("signInToSend")}</a></p>
+        <p><a href={signIn} className={buttonClass("primary")}>{t("signInToSend")}</a></p>
       )}
-    </section>
+    </PortalPage>
   );
 }

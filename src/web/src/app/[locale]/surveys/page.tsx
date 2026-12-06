@@ -7,6 +7,8 @@ import { textIn } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import type { MySurvey } from "@/lib/surveys";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PortalPage } from "@/components/portal/PortalLayout";
+import { EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/surveys">) {
   const { locale } = await params;
@@ -26,15 +28,14 @@ export default async function MySurveysPage({ params }: PageProps<"/[locale]/sur
   ]);
   const display = { locale, ...format };
   return (
-    <section aria-labelledby="my-surveys-heading" className="space-y-6">
-      <h1 id="my-surveys-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
-      {!surveys ? <p role="alert">{t("unavailable")}</p> : surveys.length === 0 ? <p role="status">{t("empty")}</p> : (
-        <ul className="space-y-3" data-testid="my-surveys">
+    <PortalPage>
+      <PageHeader title={t("title")} description={t("intro")} />
+      {!surveys ? <p role="alert">{t("unavailable")}</p> : surveys.length === 0 ? <div role="status"><EmptyState title={t("empty")} /></div> : (
+        <ul className="grid gap-3 md:grid-cols-2" data-testid="my-surveys">
           {surveys.map((s) => (
-            <li key={s.invitationId} className="space-y-1 rounded-lg border border-line p-4">
+            <li key={s.invitationId} className="space-y-1 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
               <Link href={`/surveys/${s.invitationId}`} className="text-lg font-semibold text-brand underline-offset-4 hover:underline" dir="auto">{textIn(s.name, locale as Locale)}</Link>
-              <p className="text-sm">
+              <p className="text-sm text-ink-muted">
                 {s.ticketNumber && <><span>{t("about")}</span> <span className="font-mono" dir="ltr">{s.ticketNumber}</span> · </>}
                 {t("until", { date: formatDateTime(new Date(s.expiresAt), display) })}
                 {s.anonymous && <> · {t("anonymous")}</>}
@@ -43,6 +44,6 @@ export default async function MySurveysPage({ params }: PageProps<"/[locale]/sur
           ))}
         </ul>
       )}
-    </section>
+    </PortalPage>
   );
 }

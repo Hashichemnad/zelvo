@@ -43,7 +43,7 @@ export function KnowledgeSuggestions({ text }: { text: string }) {
   }, [text]);
   if (hits.length === 0) return null;
   return (
-    <aside aria-labelledby="voice-suggestions" aria-live="polite" className="space-y-2 rounded-lg border border-brand p-4" data-testid="knowledge-suggestions">
+    <aside aria-labelledby="voice-suggestions" aria-live="polite" className="space-y-2 rounded-card border border-brand p-4" data-testid="knowledge-suggestions">
       <h2 id="voice-suggestions" className="font-semibold">{t("suggestions")}</h2>
       <ul className="list-disc space-y-1 ps-5">
         {hits.map((h) => (
@@ -107,7 +107,7 @@ export function VoiceForm({ type, csrfToken, categories, locations }: VoiceFormP
 
   if (sent) {
     return (
-      <section aria-labelledby={`${id}-sent`} className="max-w-2xl space-y-3 rounded-lg border-2 border-ok p-4" data-testid="anonymous-sent" role="status">
+      <section aria-labelledby={`${id}-sent`} className="max-w-2xl space-y-3 rounded-card border border-line border-s-4 border-s-ok bg-surface p-(--space-card) text-ink shadow-card" data-testid="anonymous-sent" role="status">
         <h2 id={`${id}-sent`} className="text-xl font-semibold">{t("sentHeading")}</h2>
         <p>{t("sentIntro")}</p>
         <dl className="grid gap-2 sm:grid-cols-2">
@@ -168,7 +168,7 @@ export function VoiceForm({ type, csrfToken, categories, locations }: VoiceFormP
   const choices = selectableNodes(categories);
   return (
     <form onSubmit={submit} className="max-w-2xl space-y-5" data-testid="voice-form" noValidate>
-      {anonymous && <p className="rounded-md border-s-4 border-brand bg-surface-muted px-4 py-3 text-sm">{t("anonymousNotice")}</p>}
+      {anonymous && <p className="rounded-control border-s-4 border-brand bg-surface-muted px-4 py-3 text-sm">{t("anonymousNotice")}</p>}
       <div className="space-y-1">
         <label htmlFor={`${id}-title`} className="block font-semibold">{t(`title.${type}`)}</label>
         <input id={`${id}-title`} value={title} onChange={(e) => { setTitle(e.target.value); setStatus("idle"); }} required minLength={3} maxLength={300} dir="auto"
@@ -190,7 +190,7 @@ export function VoiceForm({ type, csrfToken, categories, locations }: VoiceFormP
         </div>
       )}
       {form?.form && (
-        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-(--space-card)">
           <h2 id={`${id}-form`} className="text-lg font-semibold">{textOf(form.form.name, locale)}</h2>
           <FormRenderer fields={form.fields} answers={formAnswers} onChange={(answers) => { setFormAnswers(answers); if (status === "formInvalid") setStatus("idle"); }}
             defaults={form.defaults} references={form.references} errors={formErrors} contentLocale={locale}
