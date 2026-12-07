@@ -11,6 +11,7 @@ import { isOverdue, recordHref, textIn, type ImprovementItem } from "@/lib/impro
 import type { Locale } from "@/lib/incidents";
 import { formatDay } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/[id]">) {
   const { locale } = await params;
@@ -49,7 +50,7 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-mono text-sm" dir="ltr">{item.number}</p>
-          <h1 id="item-heading" className="text-3xl font-bold text-brand" dir="auto">{textIn(item.title, lang)}</h1>
+          <PageHeader titleId="item-heading" title={<><span dir="auto">{textIn(item.title, lang)}</span></>} />
         </div>
         <Link href="/improvement" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
       </div>

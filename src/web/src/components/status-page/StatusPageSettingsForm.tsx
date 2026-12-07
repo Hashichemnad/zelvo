@@ -117,7 +117,7 @@ export function StatusPageSettingsForm({ settings: initial, components: initialC
         <p>{t("componentsIntro")}</p>
         <ul className="space-y-3">
           {components.map((c) => (
-            <li key={c.id} className="space-y-2 rounded-control border border-line p-3" data-testid="status-settings-component">
+            <li key={c.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-settings-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi> {c.itemName}</span>
                   {!c.active && <span className="ms-2 text-sm text-ink-muted">{t("hidden")}</span>}</p>

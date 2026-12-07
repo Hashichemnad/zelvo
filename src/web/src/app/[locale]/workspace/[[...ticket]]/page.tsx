@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { conversationEvents, loadIncidentRecord } from "@/components/incidents/IncidentRecord";
-import { EmptyState, RecordTabs } from "@/components/ui";
+import { EmptyState, PageHeader, RecordTabs } from "@/components/ui";
 import { AiAssistantPlaceholder } from "@/components/workspace/CustomerPanel";
 import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { getJsonAs } from "@/lib/api";
@@ -33,7 +33,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   if (!permissions.includes("incidents.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );

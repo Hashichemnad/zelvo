@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  * text in a table with a caption right below.
  */
 
-const cell = "border-b border-line px-2 py-1 text-start";
+const cell = "border-b border-line px-3 py-(--space-row) text-start";
 
 /** A figure with its label (used for the value column of tables). */
 export interface ChartValue {
@@ -45,7 +45,7 @@ export function BarList({ caption, rows, max, valueHeading, labelHeading, empty,
         </>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
             <caption className="pb-1 text-start font-semibold">{caption}</caption>
             <thead>
               <tr>
@@ -138,7 +138,7 @@ export function TrendChart({ caption, buckets, series, max, target, bucketHeadin
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold text-brand">{caption}: {bucketHeading}</summary>
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr>

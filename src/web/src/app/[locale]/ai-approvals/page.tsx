@@ -5,6 +5,7 @@ import { getDisplayFormat } from "@/lib/display";
 import type { Page } from "@/lib/integrations";
 import { canDecideAiActions, type McpAction } from "@/lib/mcp";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/ai-approvals">) {
   const { locale } = await params;
@@ -27,8 +28,7 @@ export default async function AiApprovalsPage({ params }: PageProps<"/[locale]/a
   ]);
   return (
     <section aria-labelledby="ai-approvals-heading" className="space-y-6">
-      <h1 id="ai-approvals-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="ai-approvals-heading" title={t("title")} description={t("intro")} />
       {page ? <AiApprovalsList initial={page} csrfToken={session.data.csrfToken} display={{ locale, ...display }} /> : <p role="alert">{t("unavailable")}</p>}
     </section>
   );

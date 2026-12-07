@@ -22,7 +22,7 @@ export function FeePaymentEditor({ fee, gateways, choices, onChange }: {
   const id = useId();
   const setRule = (i: number, patch: Partial<ServiceFee["rules"][number]>) => onChange({ ...fee, rules: fee.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   return (
-    <div className="space-y-3 rounded-md border border-line p-3" data-testid="fee-payment">
+    <div className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="fee-payment">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-timing`} className="block text-sm font-semibold">{t("timing")}</label>
@@ -45,7 +45,7 @@ export function FeePaymentEditor({ fee, gateways, choices, onChange }: {
         <p className="text-sm text-ink-muted">{t("rulesHint")}</p>
         <ol className="space-y-2">
           {fee.rules.map((rule, i) => (
-            <li key={i} className="space-y-2 rounded-md border border-line p-3" data-testid="fee-rule">
+            <li key={i} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="fee-rule">
               <BilingualInputs id={`${id}-rule-${i}`} label={t("ruleName", { number: i + 1 })} en={rule.name.en ?? ""} ar={rule.name.ar ?? ""} maxLength={500}
                 onChange={(name) => setRule(i, { name: { en: name.en || null, ar: name.ar || null } })} />
               <div className="max-w-xs space-y-1">

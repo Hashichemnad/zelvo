@@ -45,7 +45,7 @@ export function ProblemIncidents({ problemId, initial, canEdit, csrfToken, displ
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-incidents">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-incidents">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
         <div className="overflow-x-auto">
@@ -120,7 +120,7 @@ export function ProblemArticles({ problemId, initial, canEdit, csrfToken }: { pr
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-articles">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-articles">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-1">

@@ -114,7 +114,7 @@ export function ImportReview({ item, csrfToken }: { item: AppImport; csrfToken: 
           <legend className="text-lg font-semibold">{t("conflicts")}</legend>
           <p className="text-sm">{t("conflictsHint")}</p>
           {plan.conflicts.map((c) => (
-            <div key={c.id} role="radiogroup" aria-labelledby={`${id}-${c.id}`} className="space-y-1 rounded-control border border-line p-3">
+            <div key={c.id} role="radiogroup" aria-labelledby={`${id}-${c.id}`} className="space-y-1 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <p id={`${id}-${c.id}`} className="font-semibold">
                 {t(`kinds.${c.kind}`)}: {inLanguage(c.existing, locale).value} <span dir="ltr" className="font-mono text-sm">({c.key})</span>
               </p>
@@ -132,7 +132,7 @@ export function ImportReview({ item, csrfToken }: { item: AppImport; csrfToken: 
         </fieldset>
       )}
 
-      <div className="space-y-3 rounded-card border border-line p-4">
+      <div className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-1 size-5 accent-brand" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           <span>{t("confirm")}</span>

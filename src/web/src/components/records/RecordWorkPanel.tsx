@@ -65,7 +65,7 @@ export function RecordWorkPanel({ record, reasons, groups, canAssign, csrfToken 
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="record-work">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="record-work">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {record.awaitingApproval && <p className="font-semibold">{t("awaitingApproval")}</p>}
       {record.nextStates.length === 0 ? <p className="text-ink-muted">{t("noMoves")}</p> : (

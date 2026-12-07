@@ -96,7 +96,7 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-control border border-line p-4" data-testid="feedback-box">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="feedback-box">
       <h2 id={`${id}-title`} className="text-lg font-semibold">{t("question")}</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`${id}-title`}>
         <button

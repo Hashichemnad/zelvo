@@ -43,7 +43,7 @@ export function KnowledgeSuggestions({ text }: { text: string }) {
   }, [text]);
   if (hits.length === 0) return null;
   return (
-    <aside aria-labelledby="voice-suggestions" aria-live="polite" className="space-y-2 rounded-card border border-brand p-4" data-testid="knowledge-suggestions">
+    <aside aria-labelledby="voice-suggestions" aria-live="polite" className="space-y-2 rounded-card border border-brand p-(--space-card) bg-surface shadow-card" data-testid="knowledge-suggestions">
       <h2 id="voice-suggestions" className="font-semibold">{t("suggestions")}</h2>
       <ul className="list-disc space-y-1 ps-5">
         {hits.map((h) => (

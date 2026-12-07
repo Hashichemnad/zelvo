@@ -5,6 +5,7 @@ import type { App } from "@/lib/apps";
 import { iconGlyph } from "@/lib/catalog";
 import { inLanguage, type Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/apps">) {
   const { locale } = await params;
@@ -23,15 +24,14 @@ export default async function AppsPage({ params }: PageProps<"/[locale]/apps">) 
 
   return (
     <section aria-labelledby="apps-home-heading" className="space-y-6">
-      <h1 id="apps-home-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="apps-home-heading" title={t("title")} description={t("intro")} />
       {apps.length === 0 ? <p>{t("none")}</p> : (
         <ul className="grid gap-4 sm:grid-cols-2" data-testid="app-cards">
           {apps.map((app) => {
             const name = inLanguage(app.name, l);
             const description = inLanguage(app.description, l);
             return (
-              <li key={app.id} className="space-y-2 rounded-lg border border-line p-4">
+              <li key={app.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <h2 className="flex items-center gap-2 text-xl font-semibold">
                   <span aria-hidden="true">{iconGlyph[app.icon] ?? "◆"}</span>
                   <Link href={`/apps/${app.key}`} className="text-brand underline-offset-4 hover:underline"><span lang={name.lang} dir={name.dir}>{name.value}</span></Link>

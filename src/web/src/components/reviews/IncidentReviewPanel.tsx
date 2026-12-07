@@ -12,7 +12,7 @@ export async function IncidentReviewPanel({ incidentId, state, csrfToken }: { in
   if (!state || (!state.review && !state.canStart && !state.required)) return null;
   const t = await getTranslations("reviews");
   return (
-    <section aria-labelledby="incident-review-heading" className="space-y-2 rounded-lg border border-line p-4" data-testid="incident-review">
+    <section aria-labelledby="incident-review-heading" className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="incident-review">
       <h2 id="incident-review-heading" className="text-xl font-bold">{t("panelHeading")}</h2>
       {state.review ? (
         <p>

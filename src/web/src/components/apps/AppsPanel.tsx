@@ -73,7 +73,7 @@ export function AppsPanel({ apps, imports, csrfToken }: { apps: App[]; imports: 
         {apps.length === 0 ? <p>{t("none")}</p> : (
           <ul className="grid gap-3 sm:grid-cols-2" data-testid="apps">
             {apps.map((app) => (
-              <li key={app.id} className="space-y-1 rounded-control border border-line p-3">
+              <li key={app.id} className="space-y-1 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <p className="flex flex-wrap items-center gap-2">
                   <span aria-hidden="true">{iconGlyph[app.icon] ?? "◆"}</span>
                   <Link href={`/settings/apps/${app.key}`} className="font-semibold text-brand underline-offset-4 hover:underline">{inLanguage(app.name, locale).value}</Link>
@@ -90,7 +90,7 @@ export function AppsPanel({ apps, imports, csrfToken }: { apps: App[]; imports: 
           </ul>
         )}
         {!creating ? <button type="button" className={buttonClass} onClick={() => setCreating(true)}>{t("new")}</button> : (
-          <form className="space-y-3 rounded-card border border-line p-4" aria-label={t("new")} onSubmit={(e) => (e.preventDefault(), valid && create())}>
+          <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-label={t("new")} onSubmit={(e) => (e.preventDefault(), valid && create())}>
             <div className="max-w-sm space-y-1">
               <label htmlFor={`${id}-key`} className="block font-semibold">{t("key")}</label>
               <input id={`${id}-key`} dir="ltr" value={key} maxLength={40} aria-describedby={`${id}-key-hint`} onChange={(e) => setKey(e.target.value.toLowerCase())} className={fieldInput} />

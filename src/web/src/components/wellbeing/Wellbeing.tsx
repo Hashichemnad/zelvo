@@ -307,7 +307,7 @@ export function WellbeingSettingsPanel({ initial, csrfToken }: { initial: Wellbe
   return (
     <div className="space-y-6">
       <p className="max-w-3xl">{t("intro")}</p>
-      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-card border border-line p-4">
+      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-state`} className="text-lg font-semibold">{settings.enabled ? t("isOn") : t("isOff")}</h3>
         {settings.enabled ? (
           <>

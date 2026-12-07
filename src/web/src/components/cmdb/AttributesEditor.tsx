@@ -96,7 +96,7 @@ export function AttributesEditor({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{nameOf(field)}</span>
                   <span className="text-sm text-ink-muted">{tTypes(field.type)}</span>
-                  {field.required && <span className="rounded-full border border-line px-2 text-xs">{t("required")}</span>}
+                  {field.required && <span className="rounded-pill border border-line px-2 text-xs">{t("required")}</span>}
                   <span className="ms-auto flex flex-wrap gap-1">
                     <button type="button" className={fieldButton} aria-expanded={selected === i} onClick={() => setSelected(selected === i ? null : i)}>
                       {selected === i ? t("close", { name: nameOf(field) }) : t("edit", { name: nameOf(field) })}

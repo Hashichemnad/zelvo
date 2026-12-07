@@ -36,7 +36,7 @@ export function ChangeWhatIf({ initial, aiAvailable, csrfToken, display, compact
   const groups = blast.impact.consumers.filter((c) => c.node.kind === "CustomerGroup");
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="change-what-if">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-what-if">
       <div className="space-y-1">
         <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
         <p className="text-sm text-ink-muted">{whatIf.kept ? t("kept", { date: formatDateTime(new Date(whatIf.computedAt), display) }) : t("live")}</p>
@@ -82,7 +82,7 @@ export function ChangeWhatIf({ initial, aiAvailable, csrfToken, display, compact
           {whatIf.similar.length === 0 ? <p className="text-sm">{t("noSimilar")}</p> : (
             <ul className="space-y-2">
               {whatIf.similar.map((s) => (
-                <li key={s.id} className="rounded-md bg-surface-muted p-2 text-sm">
+                <li key={s.id} className="rounded-control bg-surface-muted p-2 text-sm">
                   <Link href={`/changes/${s.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{s.number}</Link>{" "}
                   <span dir="auto">{s.title}</span>{" "}
                   <span className={s.outcome === "Successful" ? "font-semibold text-ok" : "font-semibold text-warn"}>{tOutcomes(s.outcome)}</span>

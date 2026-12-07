@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { textIn, voiceThemeStatuses, type VoiceThemePage, type VoiceThemeStatus, type VoiceThemeTrends } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/themes">) {
   const { locale } = await params;
@@ -29,7 +30,7 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
   if (!permissions.includes("improvement.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );
@@ -54,7 +55,7 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
   return (
     <section aria-labelledby="themes-heading" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="themes-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader titleId="themes-heading" title={t("title")} />
         <div className="flex flex-wrap items-start gap-3">
           <Link href="/improvement" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("register")}</Link>
           {permissions.includes("improvement.manage") && <DetectThemesButton csrfToken={session.data.csrfToken} />}
@@ -81,7 +82,7 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
             {themes.items.map((theme) => {
               const trend = trends?.themes.find((x) => x.id === theme.id);
               return (
-                <li key={theme.id} className="space-y-2 rounded-lg border border-line p-4" data-testid="voice-theme">
+                <li key={theme.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="voice-theme">
                   <h2 className="text-xl font-bold">
                     <Link href={`/improvement/themes/${theme.id}`} className="text-brand underline-offset-4 hover:underline" dir="auto">{textIn(theme.title, lang)}</Link>
                   </h2>

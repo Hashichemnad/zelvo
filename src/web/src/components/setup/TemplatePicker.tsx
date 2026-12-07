@@ -99,7 +99,7 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
       </fieldset>
 
       {template && (
-        <section aria-labelledby={`${id}-preview`} className="space-y-4 rounded-lg border border-line bg-surface p-4" data-testid="template-preview">
+        <section aria-labelledby={`${id}-preview`} className="space-y-4 rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid="template-preview">
           <h4 id={`${id}-preview`} className="text-lg font-semibold">{t("preview", { name: nameIn(template.name, locale) })}</h4>
           <p className="text-sm">{t("previewIntro")}</p>
           <BilingualFields legend={t("departmentName")} value={department} onChange={setDepartment} idPrefix={`${id}-dept`} />
@@ -129,19 +129,19 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
             <p className="text-sm text-ink-muted">{t("policiesIntro")}</p>
             {template.policies.map((p) => (
               <div key={p.recordType} className="overflow-x-auto" tabIndex={0}>
-                <table className="w-full border-collapse text-sm">
+                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
                   <caption className="text-start font-semibold">{tTypes(p.recordType)}</caption>
                   <thead><tr>
-                    <th scope="col" className="border-b border-line px-2 py-1 text-start">{t("priority")}</th>
-                    <th scope="col" className="border-b border-line px-2 py-1 text-end">{t("response")}</th>
-                    <th scope="col" className="border-b border-line px-2 py-1 text-end">{t("resolution")}</th>
+                    <th scope="col" className="border-b border-line px-3 py-(--space-row) text-start">{t("priority")}</th>
+                    <th scope="col" className="border-b border-line px-3 py-(--space-row) text-end">{t("response")}</th>
+                    <th scope="col" className="border-b border-line px-3 py-(--space-row) text-end">{t("resolution")}</th>
                   </tr></thead>
                   <tbody>
                     {p.targets.map((target) => (
                       <tr key={target.priority}>
-                        <th scope="row" className="border-b border-line px-2 py-1 text-start font-normal">{t("priorityValue", { value: n(target.priority) })}</th>
-                        <td className="border-b border-line px-2 py-1 text-end tabular-nums">{hours(target.responseMinutes)}</td>
-                        <td className="border-b border-line px-2 py-1 text-end tabular-nums">{hours(target.resolutionMinutes)}</td>
+                        <th scope="row" className="border-b border-line px-3 py-(--space-row) text-start font-normal">{t("priorityValue", { value: n(target.priority) })}</th>
+                        <td className="border-b border-line px-3 py-(--space-row) text-end tabular-nums">{hours(target.responseMinutes)}</td>
+                        <td className="border-b border-line px-3 py-(--space-row) text-end tabular-nums">{hours(target.resolutionMinutes)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -177,7 +177,7 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
           </button>
           <SaveStatusLine status={status} />
           {result && (
-            <p role="status" className="rounded-md border border-ok p-3 text-sm" data-testid="template-result">
+            <p role="status" className="rounded-card border border-ok p-(--space-card) text-sm bg-surface shadow-card" data-testid="template-result">
               {t("applied", { groups: n(result.groupIds.length), categories: n(result.categories), policies: n(result.policies), services: n(result.serviceIds.length), responses: n(result.responses) })}
             </p>
           )}

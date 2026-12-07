@@ -76,7 +76,7 @@ function OperationEditor({ legend, value, onChange }: { legend: string; value: G
     onChange({ ...value, [key]: mapOf(text) });
   };
   return (
-    <fieldset className="space-y-2 rounded-control border border-line p-3" data-testid="gateway-operation">
+    <fieldset className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="gateway-operation">
       <legend className="font-semibold">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-4">
         <div className="space-y-1">
@@ -145,7 +145,7 @@ function GatewayEditor({ initial, csrfToken, onSaved, onCancel }: { initial: Gat
   }
 
   return (
-    <form className="space-y-4 rounded-card border border-line p-4" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="gateway-editor">
+    <form className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="gateway-editor">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-name`} className="block font-semibold">{t("name")}</label>
@@ -280,7 +280,7 @@ export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfTok
 
   return (
     <div className="space-y-6" data-testid="payment-settings">
-      <section aria-labelledby={`${id}-switch`} className="space-y-3 rounded-card border border-line p-4">
+      <section aria-labelledby={`${id}-switch`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-switch`} className="text-lg font-semibold">{t("switchTitle")}</h3>
         <p>{settings.enabled ? t("on") : t("off")}</p>
         <div className="max-w-xs space-y-1">
@@ -298,7 +298,7 @@ export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfTok
         {gateways.length === 0 && <p>{t("noGateways")}</p>}
         <ul className="space-y-2">
           {gateways.map((g) => (
-            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3" data-testid="gateway">
+            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="gateway">
               <div>
                 <p className="font-semibold">{g.name}{g.isDefault && <span className="ms-2 text-sm font-normal">({t("default")})</span>}</p>
                 <p className="text-sm">{t(`modes.${g.mode}`)} · {g.enabled ? t("enabled") : t("disabled")}{g.testPaymentSucceededAt ? ` · ${t("testPassed")}` : ""}</p>

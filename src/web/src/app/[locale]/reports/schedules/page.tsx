@@ -6,6 +6,7 @@ import { getDisplayFormat } from "@/lib/display";
 import { loadReportScope } from "@/lib/report-pages";
 import type { ReportSchedule } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reports/schedules">) {
   const { locale } = await params;
@@ -30,9 +31,8 @@ export default async function SchedulesPage({ params }: PageProps<"/[locale]/rep
   return (
     <section aria-labelledby="schedules-heading" className="space-y-6">
       <Link href="/reports" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <h1 id="schedules-heading" className="text-3xl font-bold text-brand">{t("schedules.title")}</h1>
-      <p className="max-w-3xl">{t("schedules.intro")}</p>
-      <Link href="/reports/schedules/new" className="inline-block rounded-md bg-brand px-4 py-2 font-semibold text-surface" data-testid="new-schedule">{t("schedules.new")}</Link>
+      <PageHeader titleId="schedules-heading" title={t("schedules.title")} description={t("schedules.intro")} />
+      <Link href="/reports/schedules/new" className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" data-testid="new-schedule">{t("schedules.new")}</Link>
       {!schedules ? <p role="alert">{t("unavailable")}</p> : (
         <ScheduleList schedules={schedules} csrfToken={session.data.csrfToken} display={{ locale, ...format }} />
       )}

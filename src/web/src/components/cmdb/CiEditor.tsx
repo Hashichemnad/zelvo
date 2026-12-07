@@ -162,7 +162,7 @@ export function CiEditor({
         </div>
       </div>
       <BilingualInputs id={`${id}-description`} label={t("description")} maxLength={4000} en={description.en} ar={description.ar} onChange={setDescription} />
-      <fieldset className="space-y-3 rounded-lg border border-line p-4">
+      <fieldset className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <legend className="px-1 font-semibold">{t("attributes")}</legend>
         {!ciClass ? (
           <p className="text-sm text-ink-muted">{t("chooseClassFirst")}</p>

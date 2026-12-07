@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import type { CiClass } from "@/lib/cmdb";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/cmdb/new">) {
   const { locale } = await params;
@@ -33,7 +34,7 @@ export default async function NewCiPage({ params }: PageProps<"/[locale]/cmdb/ne
   return (
     <section className="space-y-4">
       <Link href="/cmdb" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("back")}</Link>
-      <h1 className="text-3xl font-bold text-brand">{t("newHeading")}</h1>
+      <PageHeader title={t("newHeading")} />
       {!classes ? (
         <p role="alert">{tList("unavailable")}</p>
       ) : classes.length === 0 ? (

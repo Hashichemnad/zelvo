@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, postJson } from "@/lib/client-api";
 
-const input = "block w-full rounded-md border border-line bg-surface px-3 py-2";
+const input = "block w-full rounded-control border border-line bg-surface px-3 py-2";
 
 /** The token from the address's fragment (`#<token>`), which never reaches a server. */
 export function tokenFromHash(hash: string): string | null {
@@ -89,7 +89,7 @@ export function AccountSetupForm() {
       {state === "done" && (
         <div className="space-y-3">
           <p role="status">{t("done")}</p>
-          <a href={signIn} className="inline-block rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("signIn")}</a>
+          <a href={signIn} className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("signIn")}</a>
         </div>
       )}
       {(state === "ready" || state === "saving") && (
@@ -106,7 +106,7 @@ export function AccountSetupForm() {
             <input id={`${id}-repeat`} type="password" autoComplete="new-password" value={repeat} maxLength={128} required
               onChange={(e) => setRepeat(e.target.value)} className={input} />
           </div>
-          <button type="submit" disabled={state === "saving" || !password} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">
+          <button type="submit" disabled={state === "saving" || !password} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             {state === "saving" ? t("saving") : t("save")}
           </button>
           <p role="alert" className="text-bad">{problem ?? ""}</p>

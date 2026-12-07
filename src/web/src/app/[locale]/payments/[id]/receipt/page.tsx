@@ -43,7 +43,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/payme
     ["gateway", receipt.gateway ?? "—"],
   ];
   return (
-    <article aria-labelledby="receipt-heading" className="mx-auto max-w-2xl space-y-4 rounded-lg border border-line p-6" data-testid="receipt">
+    <article aria-labelledby="receipt-heading" className="mx-auto max-w-2xl space-y-4 rounded-card border border-line p-6" data-testid="receipt">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold"><Localized text={receipt.organisation} locale={locale as Locale} /></p>
@@ -60,7 +60,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/payme
         ))}
       </dl>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
           <caption className="text-start font-semibold">{en("lines")} · <span lang="ar" dir="rtl">{ar("lines")}</span></caption>
           <tbody>
             {receipt.lines.map((line, i) => (

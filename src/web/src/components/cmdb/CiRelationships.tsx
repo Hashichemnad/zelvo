@@ -207,7 +207,7 @@ export function CiRelationships({
       ))}
 
       {canManage && (
-        <fieldset className="space-y-3 rounded-lg border border-line p-3">
+        <fieldset className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <legend className="px-1 font-semibold">{t("add")}</legend>
           <div className="space-y-1">
             <label htmlFor={`${id}-type`} className="block text-sm font-semibold">{t("type")}</label>

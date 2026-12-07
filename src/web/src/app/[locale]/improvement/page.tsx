@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/reports";
 import { improvementStatuses, isOverdue, textIn, type ImprovementItemPage, type ImprovementStatus } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement">) {
   const { locale } = await params;
@@ -29,7 +30,7 @@ export default async function ImprovementRegisterPage({ params, searchParams }: 
   if (!permissions.includes("improvement.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );
@@ -55,11 +56,11 @@ export default async function ImprovementRegisterPage({ params, searchParams }: 
   return (
     <section aria-labelledby="register-heading" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="register-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader titleId="register-heading" title={t("title")} />
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/improvement/themes" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline" data-testid="nav-themes">{t("themesLink")}</Link>
           {permissions.includes("improvement.manage") && (
-            <Link href="/improvement/new" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface" data-testid="new-improvement">{t("new")}</Link>
+            <Link href="/improvement/new" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" data-testid="new-improvement">{t("new")}</Link>
           )}
         </div>
       </div>
@@ -77,8 +78,8 @@ export default async function ImprovementRegisterPage({ params, searchParams }: 
         </ul>
       </nav>
       <div className="flex flex-wrap items-center gap-3" aria-label={t("exports")} role="group">
-        <a href={exportPath("csv")} className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold">{t("exportCsv")}</a>
-        <a href={exportPath("xlsx")} className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold">{t("exportExcel")}</a>
+        <a href={exportPath("csv")} className="rounded-control border border-line px-3 py-1.5 text-sm font-semibold">{t("exportCsv")}</a>
+        <a href={exportPath("xlsx")} className="rounded-control border border-line px-3 py-1.5 text-sm font-semibold">{t("exportExcel")}</a>
         <ExportPdfButton path="/improvement-items" csrfToken={session.data.csrfToken} />
       </div>
       {!items ? <p role="alert">{t("unavailable")}</p> : items.items.length === 0 ? <p role="status">{t("empty")}</p> : (

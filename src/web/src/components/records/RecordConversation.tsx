@@ -27,7 +27,7 @@ export function RecordConversation({ recordType, recordId, initial, staff, canWr
   const [internal, setInternal] = useState(false);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="record-conversation">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="record-conversation">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {comments.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">

@@ -100,7 +100,7 @@ function FieldsEditor({ id, legend, fields, withRequired, onChange }: { id: stri
 export function RunView({ run, display }: { run: ScriptRun; display: DateDisplayOptions }) {
   const t = useTranslations("scripts");
   return (
-    <div className="space-y-2 rounded border border-line p-3" aria-live="polite">
+    <div className="space-y-2 rounded border border-line p-(--space-card) bg-surface shadow-card" aria-live="polite">
       <p className={run.status === "Succeeded" ? "font-semibold text-ok" : "font-semibold text-bad"}>
         {t(`runStatus.${run.status}`)}
         {run.code ? <> — <span dir="ltr" lang="en">{run.code}</span></> : null}
@@ -314,7 +314,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
       </section>
 
       {script.current ? (
-        <section aria-labelledby={`${id}-current`} className="space-y-2 rounded-card border border-line p-4">
+        <section aria-labelledby={`${id}-current`} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <h3 id={`${id}-current`} className="text-xl font-semibold">{t("currentTitle", { number: script.current.number })}</h3>
           <p className="text-sm">
             {t("approvedBy", { name: script.current.approvedBy ?? "—", at: date(script.current.approvedAt) })}
@@ -390,7 +390,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
           <SaveStatusLine status={draftSaver.status} />
         </form>
         {version ? (
-          <div className="space-y-2 rounded-card border border-line p-4">
+          <div className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
             <h4 className="font-semibold">{t("approvalTitle")}</h4>
             {version.problems.length > 0 ? (
               <ul className="list-disc ps-5 text-bad" dir="ltr" lang="en">{version.problems.map((p) => <li key={p}>{p}</li>)}</ul>

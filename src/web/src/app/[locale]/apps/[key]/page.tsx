@@ -42,10 +42,10 @@ export default async function AppPage({ params }: PageProps<"/[locale]/apps/[key
               const label = inLanguage(entry.label, l);
               const text = inLanguage(entry.description, l);
               return (
-                <li key={entry.key} className="space-y-2 rounded-lg border border-line p-4">
+                <li key={entry.key} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                   <h3 className="text-lg font-semibold"><span lang={label.lang} dir={label.dir}>{label.value}</span></h3>
                   {text.value && <p lang={text.lang} dir={text.dir}>{text.value}</p>}
-                  <Link href={`/records/${entry.recordType}/new`} className="inline-block rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("start")}</Link>
+                  <Link href={`/records/${entry.recordType}/new`} className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("start")}</Link>
                 </li>
               );
             })}

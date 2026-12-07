@@ -55,7 +55,7 @@ export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { ini
   const builtIn = editing !== null && editing !== "new" && editing.builtIn;
   const keyInvalid = editing === "new" && draft.key !== "" && !keyPattern.test(draft.key);
   const form = editing && (
-    <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`}
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`}
       onSubmit={(e) => {
         e.preventDefault();
         const body = { outgoingName: toInput(draft.outgoing.en, draft.outgoing.ar), incomingName: toInput(draft.incoming.en, draft.incoming.ar), ...(builtIn ? {} : { impact: draft.impact }) };
@@ -119,8 +119,8 @@ export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { ini
                 <tr key={type.id} data-testid="cmdb-type">
                   <td className={cellClass}>
                     <span className={type.active ? "font-semibold" : "font-semibold text-ink-muted line-through"}>{name}</span>
-                    {type.builtIn && <span className="ms-2 rounded-full border border-line px-2 text-xs">{t("builtIn")}</span>}
-                    {!type.active && <span className="ms-2 rounded-full border border-line px-2 text-xs">{t("inactive")}</span>}
+                    {type.builtIn && <span className="ms-2 rounded-pill border border-line px-2 text-xs">{t("builtIn")}</span>}
+                    {!type.active && <span className="ms-2 rounded-pill border border-line px-2 text-xs">{t("inactive")}</span>}
                     {type.targetKind === "Consumer" && <span className="block text-xs text-ink-muted">{t("consumerTarget")}</span>}
                   </td>
                   <td className={cellClass}>{textIn(type.incomingName, locale)}</td>

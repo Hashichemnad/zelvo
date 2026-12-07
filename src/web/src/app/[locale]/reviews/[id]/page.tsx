@@ -12,6 +12,7 @@ import type { Locale } from "@/lib/incidents";
 import { formatDay } from "@/lib/reports";
 import { reviewSections, sourceHref, textIn, type Review } from "@/lib/reviews";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reviews/[id]">) {
   const { locale } = await params;
@@ -57,7 +58,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-mono text-sm" dir="ltr">{review.review.number}</p>
-          <h1 id="review-heading" className="text-3xl font-bold text-brand" dir="auto">{textIn(review.review.title, lang)}</h1>
+          <PageHeader titleId="review-heading" title={<><span dir="auto">{textIn(review.review.title, lang)}</span></>} />
           <p className="text-sm text-ink-muted">{t("blameless")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -116,7 +117,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
         {review.actions.length === 0 ? <p>{t("noActions")}</p> : (
           <ul className="space-y-2" data-testid="review-actions">
             {review.actions.map((a) => (
-              <li key={a.id} className="rounded-md border border-line p-3">
+              <li key={a.id} className="rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <p className="font-semibold" dir="auto"><Localized text={a.title} locale={lang} /></p>
                 {(a.description.en || a.description.ar) && <p dir="auto" className="text-sm"><Localized text={a.description} locale={lang} /></p>}
                 <p className="text-sm">

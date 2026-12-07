@@ -31,7 +31,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
   const [gatewayId, setGatewayId] = useState(gateways[0]?.id ?? "");
   const [day, setDay] = useState(to);
   const [status, setStatus] = useState("");
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   const aed = (v: number) => `${formatAed(v, locale, display.digits)} AED`;
   const query = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) });
 
@@ -76,7 +76,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         <h2 id={`${id}-payments`} className="text-xl font-semibold">{t("payments")}</h2>
         {payments.length === 0 ? <p>{t("noPayments")}</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse" data-testid="payments-table">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="payments-table">
               <thead>
                 <tr>
                   {["receipt", "request", "service", "payer", "amount", "state", "paidAt"].map((k) => <th key={k} scope="col" className={cell}>{t(`columns.${k}`)}</th>)}
@@ -117,7 +117,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         </div>
         {days.length === 0 ? <p>{t("noReconciliations")}</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse" data-testid="reconciliations">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="reconciliations">
               <thead>
                 <tr>
                   {["day", "gateway", "matched", "mismatched", "unknown", "total", "file"].map((k) => <th key={k} scope="col" className={cell}>{t(`reconColumns.${k}`)}</th>)}

@@ -19,12 +19,12 @@ export function ChangeConflicts({ conflicts, display }: { conflicts: ChangeConfl
   const locale = useLocale() as Locale;
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="change-conflicts">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-conflicts">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {conflicts.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {conflicts.map((c, i) => (
-            <li key={i} className="rounded-md border border-warn p-2">
+            <li key={i} className="rounded-control border border-warn p-2">
               <p className="font-semibold text-warn">{t(`kinds.${c.kind}`)}</p>
               {c.kind === "change" && c.changeId ? (
                 <p>
@@ -72,12 +72,12 @@ export function ChangeTasks({ changeId, initial, groups, canEdit, csrfToken, dis
   const [parallel, setParallel] = useState(false);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="change-tasks">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-tasks">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {tasks.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">
           {tasks.map((task) => (
-            <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-2">
+            <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface-muted p-2">
               <span>
                 <span className="font-semibold"><Localized text={task.name} locale={locale} /></span>{" "}
                 <span className="text-sm text-ink-muted">
@@ -146,7 +146,7 @@ export function ChangeLinks({ changeId, initial, canEdit, csrfToken }: { changeI
   const [links, setLinks] = useState(initial);
   const [number, setNumber] = useState("");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="change-links">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-links">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-1">
@@ -198,12 +198,12 @@ export function ChangeNotes({ changeId, initial, canWrite, csrfToken, display }:
   const [notes, setNotes] = useState(initial);
   const [body, setBody] = useState("");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="change-notes">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-notes">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {notes.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">
           {notes.map((n) => (
-            <li key={n.id} className="rounded-md bg-surface-muted p-2">
+            <li key={n.id} className="rounded-control bg-surface-muted p-2">
               <p className="text-sm text-ink-muted">{t("by", { name: n.author.displayName ?? "—", date: formatDateTime(new Date(n.createdAt), display) })}</p>
               <p className="whitespace-pre-wrap" lang={n.language} dir="auto">{n.body}</p>
             </li>

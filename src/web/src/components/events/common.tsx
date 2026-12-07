@@ -80,7 +80,7 @@ export function IncidentAlerts({ incidentId, display }: { incidentId: string; di
 
   if (failed || !groups || groups.length === 0) return null;
   return (
-    <section aria-labelledby={`alerts-${incidentId}`} className="space-y-3 rounded-md border border-line p-4" data-testid="incident-alerts">
+    <section aria-labelledby={`alerts-${incidentId}`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="incident-alerts">
       <h2 id={`alerts-${incidentId}`} className="text-lg font-semibold">{t("title")}</h2>
       {groups.map((g) => (
         <div key={g.group.id} className="space-y-1">

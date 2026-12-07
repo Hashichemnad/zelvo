@@ -38,7 +38,7 @@ export function NotificationChannelsForm({ initial, csrfToken }: { initial: MyNo
     );
 
   return (
-    <fieldset className="max-w-2xl space-y-3 rounded-md border border-line p-4" data-testid="notification-channels">
+    <fieldset className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="notification-channels">
       <legend className="font-semibold">{t("heading")}</legend>
       {option("whatsApp", value.whatsAppOffered, value.phone ? t("toPhone", { phone: "⁦" + value.phone + "⁩" }) : t("needsPhone"))}
       {option("sms", value.smsOffered, value.phone ? t("toPhone", { phone: "⁦" + value.phone + "⁩" }) : t("needsPhone"))}

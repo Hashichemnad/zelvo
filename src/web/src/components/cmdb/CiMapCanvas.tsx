@@ -284,6 +284,6 @@ export function CiMapCanvas({
   return (
     <div ref={container} tabIndex={0} role="application" aria-roledescription={t("roleDescription")} aria-label={t("canvasLabel")}
       aria-describedby={describedBy} onKeyDown={onKeyDown} data-testid="ci-map-canvas"
-      className="h-[28rem] w-full rounded-lg border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
+      className="h-[28rem] w-full rounded-card border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
   );
 }

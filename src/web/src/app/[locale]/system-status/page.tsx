@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SystemStatus } from "@/components/SystemStatus";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/system-status">) {
   const { locale } = await params;
@@ -21,7 +22,7 @@ export default async function SystemStatusPage({ params }: PageProps<"/[locale]/
   const allowed = (user?.permissions ?? []).some((p) => p === "settings.manage" || p === "installation.manage");
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{t("heading")}</h1>
+      <PageHeader title={t("heading")} />
       {!allowed ? <p role="alert">{t("noAccess")}</p> : (
         <Suspense fallback={<p role="status">{t("checking")}</p>}>
           <SystemStatus />

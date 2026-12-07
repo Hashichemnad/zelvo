@@ -124,7 +124,7 @@ export function RecordForm({ type, csrfToken, categories, locations, staff }: {
         </div>
       )}
       {form?.form && (
-        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <h2 id={`${id}-form`} className="text-lg font-semibold">{textOf(form.form.name, locale)}</h2>
           <FormRenderer fields={form.fields} answers={formAnswers} onChange={(answers) => { setFormAnswers(answers); if (status === "formInvalid") setStatus("idle"); }}
             defaults={form.defaults} references={form.references} errors={formErrors} contentLocale={locale}

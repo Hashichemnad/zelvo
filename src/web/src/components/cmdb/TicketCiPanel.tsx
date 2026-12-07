@@ -52,7 +52,7 @@ export function TicketCiPanel({
   }, [base]);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="ticket-ci-panel">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="ticket-ci-panel">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {failed && <p role="alert">{t("failed")}</p>}
       {links && links.length === 0 && <p>{t("none")}</p>}

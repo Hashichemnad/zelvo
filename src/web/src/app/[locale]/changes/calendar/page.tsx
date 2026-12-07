@@ -11,6 +11,7 @@ import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/changes/calendar">) {
   const { locale } = await params;
@@ -63,8 +64,7 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
   return (
     <section aria-labelledby="calendar-heading" className="space-y-6">
       <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <h1 id="calendar-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="calendar-heading" title={t("title")} description={t("intro")} />
       <nav aria-label={t("months")} className="flex flex-wrap items-center gap-3">
         <Link href={`/changes/calendar?month=${key(previous)}`} className="font-semibold text-brand underline">{t("previous")}</Link>
         <p className="text-xl font-semibold" aria-live="polite">{monthName}</p>

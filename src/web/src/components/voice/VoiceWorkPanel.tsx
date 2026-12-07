@@ -47,7 +47,7 @@ export function VoiceWorkPanel({ record, settings, incidentSettings, groups, ass
     if ((await run(action)) !== undefined) router.refresh();
   };
   const reasons = incidentSettings?.onHoldReasons.filter((r) => r.active) ?? [];
-  const box = "space-y-2 rounded-lg border border-line p-4";
+  const box = "space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card";
 
   return (
     <section aria-labelledby={`${id}-heading`} className="space-y-4" data-testid="voice-work">

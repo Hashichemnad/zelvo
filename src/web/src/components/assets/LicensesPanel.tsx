@@ -135,7 +135,7 @@ export function LicensesPanel({ initial, canManage, csrfToken, display, warningD
       <p role="status" aria-live="polite" className={status?.ok === false ? "font-semibold text-bad" : "text-ok"}>{status?.text ?? ""}</p>
       {canManage && !editing && <button type="button" className={primaryButton} onClick={() => setEditing({ license: null, draft: empty })}>{t("add")}</button>}
       {editing && d && (
-        <form className="max-w-2xl space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-form`} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <form className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-form`} onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <h2 id={`${id}-form`} className="text-lg font-semibold">{editing.license ? t("editHeading", { name: editing.license.name }) : t("addHeading")}</h2>
           <div className="space-y-1">
             <label htmlFor={`${id}-name`} className="block text-sm font-semibold">{t("name")}</label>

@@ -59,14 +59,14 @@ export function IncidentKnownErrors({ incidentId, canInsert, canSeeProblems, can
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="incident-known-errors">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="incident-known-errors">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {failed && <p role="alert">{t("failed")}</p>}
       {matches && matches.length === 0 && <p>{t("none")}</p>}
       {matches && matches.length > 0 && (
         <ul className="space-y-3">
           {matches.map(({ knownError: e, reasons }) => (
-            <li key={e.id} className="space-y-2 rounded-md border border-line p-3">
+            <li key={e.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <p className="font-semibold">
                 <span className="font-mono" dir="ltr">{e.number}</span>{" "}
                 {(["en", "ar"] as const).filter((l) => e.title[l]).slice(0, 1).map((l) => <span key={l} lang={l} dir={l === "ar" ? "rtl" : "ltr"}>{e.title[l]}</span>)}

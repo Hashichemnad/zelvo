@@ -6,6 +6,7 @@ import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { PrivacyRequest } from "@/lib/privacy";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy-requests">) {
   const { locale } = await params;
@@ -39,8 +40,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
   const when = (iso: string) => formatDateTime(new Date(iso), { locale, ...format });
   return (
     <section aria-labelledby="privacy-requests-heading" className="space-y-6">
-      <h1 id="privacy-requests-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
+      <PageHeader titleId="privacy-requests-heading" title={t("title")} description={t("intro")} />
       <nav aria-label={t("filterLabel")}>
         <ul className="flex flex-wrap gap-3">
           {filters.map((f) => (

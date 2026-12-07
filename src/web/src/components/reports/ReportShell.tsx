@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { ExportPdfButton } from "@/components/ExportPdfButton";
 import { apiSegment, dashboards, nameIn, type ReportFilterValues, type ReportKind, type ReportName, type ReportScope } from "@/lib/reports";
 import { ReportFilters } from "./ReportFilters";
+import { PageHeader } from "@/components/ui";
 
 /**
  * The frame of every dashboard (task F2): the menu of dashboards, what the person sees, the
@@ -31,7 +32,7 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
   return (
     <section aria-labelledby="report-heading" className="space-y-6">
       {kind !== "Overview" && <Link href="/reports" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>}
-      <h1 id="report-heading" className="text-3xl font-bold text-brand">{title}</h1>
+      <PageHeader titleId="report-heading" title={title} />
       <p className="max-w-3xl">{own ? t("myPerformance.intro") : t(`dashboards.${kind}.description`)}</p>
       <p className="text-sm text-ink-muted" data-testid="report-scope">
         {scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`)}

@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
 import { readFilter, type ReportKind } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 const kinds: ReportKind[] = ["Overview", "Volumes", "Backlog", "Sla", "Agents", "Happiness"];
 
@@ -32,8 +33,7 @@ export default async function NewSchedulePage({ params, searchParams }: PageProp
   return (
     <section aria-labelledby="schedule-heading" className="space-y-6">
       <Link href="/reports/schedules" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("schedules.back")}</Link>
-      <h1 id="schedule-heading" className="text-3xl font-bold text-brand">{t("schedules.new")}</h1>
-      <p className="max-w-3xl">{t("schedules.formIntro")}</p>
+      <PageHeader titleId="schedule-heading" title={t("schedules.new")} description={t("schedules.formIntro")} />
       <ScheduleForm initial={newSchedule(me, report, filter.types, filter.groups)} types={scope.types} groups={groups}
         canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
     </section>

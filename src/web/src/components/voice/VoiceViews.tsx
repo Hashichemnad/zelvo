@@ -31,10 +31,10 @@ export function VoiceStatusLine({ status }: { status: SaveStatus }) {
 /** Records in a table: number, type, title, state and when; staff also see requester and assignee. */
 export function VoiceTable({ records, basePath, staff, display }: { records: VoiceRecord[]; basePath: string; staff: boolean; display: DateDisplayOptions }) {
   const t = useTranslations("voice");
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="voice-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="voice-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("fields.number")}</th>
@@ -192,7 +192,7 @@ export function ConfirmResolution({ send }: { send: (accept: boolean, comment: s
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState("");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand p-4" data-testid="confirm-resolution">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand p-(--space-card) bg-surface shadow-card" data-testid="confirm-resolution">
       <h2 id={`${id}-heading`} className="text-xl font-semibold">{t("heading")}</h2>
       <p>{t("intro")}</p>
       {!rejecting ? (

@@ -40,7 +40,7 @@ export function ProblemAnalysisEditor({ problemId, etag, fiveWhys, fishbone, cat
 
   if (!canEdit) {
     return (
-      <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-analysis">
+      <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-analysis">
         <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
         <h3 className="font-semibold">{t("fiveWhys")}</h3>
         {whys.statement && <p dir="auto">{whys.statement}</p>}
@@ -55,7 +55,7 @@ export function ProblemAnalysisEditor({ problemId, etag, fiveWhys, fishbone, cat
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="problem-analysis">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-analysis">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       <fieldset className="space-y-3">
         <legend className="font-semibold">{t("fiveWhys")}</legend>
@@ -66,7 +66,7 @@ export function ProblemAnalysisEditor({ problemId, etag, fiveWhys, fishbone, cat
         </label>
         <ol className="space-y-3">
           {whys.steps.map((step, i) => (
-            <li key={i} className="space-y-2 rounded-md border border-line p-2">
+            <li key={i} className="space-y-2 rounded-control border border-line p-2">
               <p className="text-sm font-semibold">{t("step", { n: i + 1 })}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">
@@ -105,7 +105,7 @@ export function ProblemAnalysisEditor({ problemId, etag, fiveWhys, fishbone, cat
         {bone.causes.length === 0 && <p className="text-ink-muted">{t("noCauses")}</p>}
         <ul className="space-y-2">
           {bone.causes.map((cause, i) => (
-            <li key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto_auto] sm:items-end">
+            <li key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto_auto] sm:items-end">
               <label className="space-y-1 text-sm">
                 <span className="block">{t("causeCategory")}</span>
                 <select value={cause.category} className={inputClass}
@@ -156,7 +156,7 @@ function FishboneList({ fishbone, name }: { fishbone: Fishbone; name: (key: stri
   const groups = [...new Set(fishbone.causes.filter((c) => c.text.trim()).map((c) => c.category))];
   if (groups.length === 0) return null;
   return (
-    <div className="rounded-md bg-surface-muted p-3" data-testid="fishbone-list">
+    <div className="rounded-control bg-surface-muted p-3" data-testid="fishbone-list">
       {fishbone.effect && <p className="font-semibold" dir="auto">{t("effect")}: {fishbone.effect}</p>}
       <dl className="grid gap-2 sm:grid-cols-2">
         {groups.map((g) => (

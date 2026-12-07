@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
 import { formatDay, type ReportDelivery, type ReportSchedule } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,11 +41,11 @@ export default async function SchedulePage({ params }: PageProps<"/[locale]/repo
     return <p role="alert">{t("schedules.notFound")}</p>;
   }
   const display = { locale, ...format };
-  const cell = "border-b border-line px-2 py-1 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <section aria-labelledby="schedule-heading" className="space-y-6">
       <Link href="/reports/schedules" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("schedules.back")}</Link>
-      <h1 id="schedule-heading" className="text-3xl font-bold text-brand"><bdi>{schedule.name}</bdi></h1>
+      <PageHeader titleId="schedule-heading" title={<><bdi>{schedule.name}</bdi></>} />
       <p className="text-sm text-ink-muted">{t("schedules.ownedBy", { name: schedule.owner.name })}</p>
       {schedule.canEdit ? (
         <ScheduleForm initial={fromSchedule(schedule)} types={scope.types} groups={groups} canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
@@ -56,7 +57,7 @@ export default async function SchedulePage({ params }: PageProps<"/[locale]/repo
         <p className="text-sm text-ink-muted">{t("schedules.deliveriesIntro")}</p>
         {!deliveries || deliveries.length === 0 ? <p className="text-ink-muted">{t("schedules.noDeliveries")}</p> : (
           <div className="overflow-x-auto" tabIndex={0}>
-            <table className="w-full border-collapse text-sm" data-testid="delivery-log">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="delivery-log">
               <caption className="sr-only">{t("schedules.deliveries")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("schedules.recipient")}</th>

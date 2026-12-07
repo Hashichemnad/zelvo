@@ -34,10 +34,10 @@ export function SuggestionCard({ suggestion: s, display, csrfToken }: { suggesti
   const subject = s.configurationItem ? `${s.configurationItem.number} ${s.configurationItem.name}` : null;
 
   return (
-    <article aria-labelledby={`${id}-title`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-suggestion">
+    <article aria-labelledby={`${id}-title`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-suggestion">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-block rounded-full border border-brand px-2 text-xs font-semibold text-brand">{t(`kinds.${s.kind}`)}</span>
-        {s.dimension && <span className="inline-block rounded-full border border-line px-2 text-xs font-semibold">{t(`dimensions.${s.dimension}`)}</span>}
+        <span className="inline-block rounded-pill border border-brand px-2 text-xs font-semibold text-brand">{t(`kinds.${s.kind}`)}</span>
+        {s.dimension && <span className="inline-block rounded-pill border border-line px-2 text-xs font-semibold">{t(`dimensions.${s.dimension}`)}</span>}
       </div>
       <h2 id={`${id}-title`} className="text-xl font-bold" lang={headingLanguage} dir="auto">{suggestionTitle(s, locale)}</h2>
       {s.kind === "SimilarIncidents" ? (

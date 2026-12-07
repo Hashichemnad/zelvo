@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
+import { PageHeader } from "@/components/ui";
 
 const reasons = ["expired", "cancelled", "failed", "refused", "mfa", "uaePassLevel"] as const;
 type Reason = (typeof reasons)[number] | "unavailable";
@@ -23,11 +24,11 @@ export default async function SignInProblemPage({ params, searchParams }: PagePr
 
   return (
     <section className="space-y-4">
-      <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader title={t("title")} />
       <p role="alert">{t(`reasons.${reason}`)}</p>
       <a
         href={`/auth/login?${retry}`}
-        className="inline-block rounded-md bg-brand px-4 py-2 font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {t("tryAgain")}
       </a>

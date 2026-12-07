@@ -58,11 +58,11 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
 }) {
   const t = useTranslations("catalog.tasks");
   const locale = useLocale() as Locale;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   if (tasks.length === 0) return <p>{t("none")}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="task-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="task-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("task")}</th>

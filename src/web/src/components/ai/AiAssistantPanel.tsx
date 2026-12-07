@@ -11,7 +11,7 @@ import { aiErrorKey, type AiInsights, type AiSummary, type DuplicateCandidate, t
 import { Localized } from "@/components/incidents/StateBadge";
 import { inputClass, secondaryButtonClass } from "@/components/incidents/ReportIncidentForm";
 
-const primary = "rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-surface disabled:opacity-60";
+const primary = "rounded-control bg-brand px-3 py-1.5 text-sm font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /**
  * The AI assistant beside the open incident (module 9, task E5): the triage suggestion to accept,
@@ -45,7 +45,7 @@ export function AiAssistantPanel({
   const mayEdit = permissions.includes("incidents.edit");
   const anything = insights && (available.size > 0 || insights.triage || insights.sentiment || insights.duplicates.length > 0 || insights.summary);
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line bg-surface p-3" data-testid="ai-assistant">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid="ai-assistant">
       <h2 id={`${id}-heading`} className="text-lg font-bold">{t("title")}</h2>
       {!anything ? (
         <p className="text-sm text-ink-muted">{t("off")}</p>
@@ -162,7 +162,7 @@ function Triage({
 
   const pending = suggestion.status === "Pending";
   return (
-    <div className="space-y-2 rounded-md border border-line p-2 text-sm" data-testid="ai-triage">
+    <div className="space-y-2 rounded-control border border-line p-2 text-sm" data-testid="ai-triage">
       <h3 className="font-semibold">{t("title")}</h3>
       <p className="text-xs text-ink-muted">{t(`status.${suggestion.status}`)} · {t("confidence", { percent: formatNumber(suggestion.confidence, display.locale, display.digits) })}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -244,7 +244,7 @@ function Duplicates({ incidentId, duplicates, csrfToken, mayEdit }: { incidentId
     }
   }
   return (
-    <div className="space-y-2 rounded-md border border-line p-2 text-sm" data-testid="ai-duplicates">
+    <div className="space-y-2 rounded-control border border-line p-2 text-sm" data-testid="ai-duplicates">
       <h3 className="font-semibold">{t("title")}</h3>
       <ul className="space-y-2">
         {duplicates.map((d) => (
@@ -282,7 +282,7 @@ function Summary({ incidentId, initial, csrfToken, canMake, display }: { inciden
     }
   }
   return (
-    <div className="space-y-2 rounded-md border border-line p-2 text-sm" data-testid="ai-summary">
+    <div className="space-y-2 rounded-control border border-line p-2 text-sm" data-testid="ai-summary">
       <h3 className="font-semibold">{t("title")}</h3>
       {summary && (
         <>

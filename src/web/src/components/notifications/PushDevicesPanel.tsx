@@ -33,7 +33,7 @@ export function PushDevicesPanel({ initial, csrfToken }: { initial: PushStatus; 
 
   if (!status.available) {
     return (
-      <p role="note" className="max-w-2xl rounded-md border border-line bg-surface-muted p-3 text-sm" data-testid="push-not-available">
+      <p role="note" className="max-w-2xl rounded-control border border-line bg-surface-muted p-3 text-sm" data-testid="push-not-available">
         {t("notAvailable")}
       </p>
     );
@@ -85,7 +85,7 @@ export function PushDevicesPanel({ initial, csrfToken }: { initial: PushStatus; 
   }
 
   return (
-    <section className="max-w-2xl space-y-3 rounded-md border border-line p-4" aria-labelledby="push-heading" data-testid="push-devices">
+    <section className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby="push-heading" data-testid="push-devices">
       <h3 id="push-heading" className="font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("intro")}</p>
       {support === "homeScreen" && <p role="note" className="text-sm">{t("homeScreen")}</p>}

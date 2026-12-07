@@ -45,7 +45,7 @@ export function NewAssetForm({ classIds, csrfToken }: { classIds: string[]; csrf
   }
 
   return (
-    <form className="max-w-2xl space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className="max-w-2xl space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {item ? (
         <p className="font-semibold">

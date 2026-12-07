@@ -14,6 +14,7 @@ import { getBranding, getCurrentUser, getJsonAs, getLocalizationSettings, type L
 import type { NotificationPreference } from "@/lib/notifications";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account">) {
   const { locale } = await params;
@@ -61,7 +62,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   if (!user) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{t("unavailable")}</p>
       </section>
     );
@@ -71,22 +72,20 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const isStaff = user.permissions.length > 0;
   return (
     <section className="space-y-8" aria-labelledby="account-heading">
-      <h1 id="account-heading" className="text-3xl font-bold text-brand">
-        {t("title")}
-      </h1>
+      <PageHeader titleId="account-heading" title={t("title")} />
 
       <dl className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("name")}</dt>
           <dd className="text-lg font-semibold">{user.displayName ?? "—"}</dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("email")}</dt>
           <dd className="text-lg font-semibold" dir="ltr">
             {user.email ?? "—"}
           </dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("secondFactor")}</dt>
           <dd className="text-lg font-semibold" data-testid="mfa-status">
             {user.mfa.satisfied ? t("secondFactorUsed") : t("secondFactorNotUsed")}

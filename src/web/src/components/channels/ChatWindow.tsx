@@ -357,7 +357,7 @@ export function ChatWindow({
           <button
             type="submit"
             disabled={busy || (detailsNeeded && (!name.trim() || !email.trim())) || (stage === "offline" && text.trim().length < 3) || (!signedIn && noticePublished === true && !noticeAccepted)}
-            className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
+            className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {stage === "start" ? t("start") : t("send")}
           </button>
@@ -443,7 +443,7 @@ export function ChatWindow({
               {offlineHandover && (
                 <div role="alert" className="space-y-2 rounded-control border border-warn p-2 text-sm">
                   <p>{t("handoverOffline")}</p>
-                  <button type="button" disabled={busy} onClick={() => void handover(true)} className="rounded-control bg-brand px-3 py-1 font-semibold text-on-brand disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => void handover(true)} className="rounded-control bg-brand px-3 py-1 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     {t("leaveConversation")}
                   </button>
                 </div>
@@ -467,7 +467,7 @@ export function ChatWindow({
                 <CameraButtons onFile={(file) => void send(file)} disabled={busy} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={busy || !text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60">{t("send")}</button>
+                <button type="submit" disabled={busy || !text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("send")}</button>
                 {chat?.state === "Assistant" && (
                   <button type="button" disabled={busy} onClick={() => void handover(false)} className="rounded-control border border-brand px-4 py-2 font-semibold text-brand disabled:opacity-60">
                     {t("talkToPerson")}

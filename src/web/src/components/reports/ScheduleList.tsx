@@ -16,7 +16,7 @@ export function ScheduleList({ schedules, csrfToken, display }: { schedules: Rep
   const router = useRouter();
   const { status, run, busy } = useSaver();
   const [confirming, setConfirming] = useState<string | null>(null);
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   const when = (s: ReportSchedule) => {
     const time = <bdi dir="ltr">{s.time}</bdi>;
     if (s.frequency === "Weekly") return <>{t("everyWeek", { day: t(`days.${s.dayOfWeek ?? 1}`) })} · {time}</>;
@@ -28,7 +28,7 @@ export function ScheduleList({ schedules, csrfToken, display }: { schedules: Rep
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto" tabIndex={0}>
-        <table className="w-full border-collapse text-sm" data-testid="schedule-table">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="schedule-table">
           <caption className="sr-only">{t("title")}</caption>
           <thead><tr>
             <th scope="col" className={cell}>{t("name")}</th>

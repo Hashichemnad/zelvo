@@ -51,7 +51,7 @@ export function CiImpactPanel({ itemId, version, digits }: { itemId: string; ver
   const services = impact?.businessServices ?? [];
   const others = impact?.items.filter((i) => !services.some((s) => s.node.id === i.node.id)) ?? [];
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="ci-impact">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="ci-impact">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("heading")}</h2>
       <p className="text-sm">{t("intro")}</p>
       <div className="space-y-1">

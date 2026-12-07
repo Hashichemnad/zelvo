@@ -93,7 +93,7 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
         <input id={`${id}-${titleKey}`} className={fieldInput} maxLength={200} value={text[titleKey]} onChange={(e) => setText({ ...text, [titleKey]: e.target.value })} />
         <label htmlFor={`${id}-${bodyKey}`} className="block font-semibold">{t(`body_${lang}`)}</label>
         {preview
-          ? <div className="rounded-control border border-line p-3"><MarkdownView markdown={text[bodyKey]} articleId={null} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} /></div>
+          ? <div className="rounded-card border border-line p-(--space-card) bg-surface shadow-card"><MarkdownView markdown={text[bodyKey]} articleId={null} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} /></div>
           : <textarea id={`${id}-${bodyKey}`} className={`${fieldInput} font-mono`} rows={14} maxLength={50000} value={text[bodyKey]} onChange={(e) => setText({ ...text, [bodyKey]: e.target.value })} />}
       </div>
     );
@@ -214,7 +214,7 @@ export function PurposesEditor({ initial, csrfToken }: { initial: ConsentPurpose
       {purposes.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {purposes.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <span>
                 <span className="font-semibold">{textOf(p.name, locale)}</span>
                 <span className="ms-2 font-mono text-sm" dir="ltr">{p.key}</span>
@@ -228,7 +228,7 @@ export function PurposesEditor({ initial, csrfToken }: { initial: ConsentPurpose
         </ul>
       )}
       {editing ? (
-        <form onSubmit={submit} className="space-y-3 rounded-card border border-line p-4" noValidate>
+        <form onSubmit={submit} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" noValidate>
           {!editing.id && field("key", t("key"))}
           {!editing.id && <p className="text-sm text-ink-muted">{t("keyHint")}</p>}
           <div className="grid gap-3 md:grid-cols-2">
@@ -352,7 +352,7 @@ export function RetentionEditor({ initial, csrfToken }: { initial: PrivacySettin
           <button type="submit" className={primaryAction} disabled={status === "saving"}>{t("save")}</button>
         </div>
         {preview && (
-          <div role="status" className="rounded-control border border-line p-3" data-testid="retention-preview">
+          <div role="status" className="rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="retention-preview">
             <p className="font-semibold">{t("previewHeading")}</p>
             <ul className="list-disc ps-6">
               {Object.entries(preview.tickets).map(([type, count]) => <li key={type}>{t("previewTickets", { type: tTypes(type as RetentionTicketType), count: count ?? 0 })}</li>)}

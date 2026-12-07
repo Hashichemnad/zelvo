@@ -39,7 +39,7 @@ export function TranslateButton({
 
   if (state.kind === "done") {
     return (
-      <div className="mt-1 rounded-md border border-dashed border-line p-2 text-sm" data-testid="translation">
+      <div className="mt-1 rounded-control border border-dashed border-line p-2 text-sm" data-testid="translation">
         <p className="text-xs font-semibold text-ink-muted">{t("machineTranslation")}</p>
         <p lang={language} dir={language === "ar" ? "rtl" : "ltr"} className="whitespace-pre-wrap">{state.text}</p>
         <button type="button" onClick={() => setState({ kind: "idle" })} className="text-xs font-semibold text-brand underline">{t("hideTranslation")}</button>

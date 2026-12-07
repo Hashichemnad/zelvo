@@ -83,7 +83,7 @@ export function AgentChats({
         {error && <p role="alert" className="text-bad">{error}</p>}
         <ChatList title={t("waiting")} empty={t("noneWaiting")} chats={queue.waiting} display={display}
           action={(chat) => (
-            <button type="button" className="rounded-md bg-brand px-3 py-1 text-sm font-semibold text-surface disabled:opacity-60" disabled={!queue.available} onClick={() => accept(chat)}>
+            <button type="button" className="rounded-control bg-brand px-3 py-1 text-sm font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" disabled={!queue.available} onClick={() => accept(chat)}>
               {t("accept")}<span className="sr-only">: {chat.visitorName}</span>
             </button>
           )}
@@ -255,7 +255,7 @@ function ChatPanel({
   const ticketTitle = title ?? (messages.find((m) => m.sender === "Visitor")?.body.split("\n")[0] ?? "").slice(0, 120);
 
   return (
-    <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-4 rounded-md border border-line p-4" data-testid="chat-panel">
+    <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="chat-panel">
       <header className="space-y-1">
         <h2 id={`${id}-title`} className="break-words text-xl font-semibold" dir="auto">{chat.visitorName}</h2>
         <p className="break-words text-sm text-ink-muted">
@@ -314,15 +314,15 @@ function ChatPanel({
       {active && (
         <form onSubmit={write} className="space-y-2" noValidate>
           <label htmlFor={`${id}-text`} className="font-semibold">{t("answer")}</label>
-          <textarea id={`${id}-text`} dir="auto" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
-          <button type="submit" disabled={!text.trim()} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">{tChat("send")}</button>
+          <textarea id={`${id}-text`} dir="auto" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
+          <button type="submit" disabled={!text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{tChat("send")}</button>
         </form>
       )}
       {chat.state !== "Ended" && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 max-w-full">
             <label htmlFor={`${id}-transfer`} className="block text-sm font-semibold">{t("transferTo")}</label>
-            <select id={`${id}-transfer`} value={target} onChange={(e) => setTarget(e.target.value)} className="max-w-full rounded-md border border-line bg-surface px-3 py-2">
+            <select id={`${id}-transfer`} value={target} onChange={(e) => setTarget(e.target.value)} className="max-w-full rounded-control border border-line bg-surface px-3 py-2">
               <option value="">{t("choose")}</option>
               <optgroup label={t("colleagues")}>
                 {(group?.members ?? []).filter((m) => m.userId !== chat.agent?.id && m.availableForAssignment).map((m) => (
@@ -339,7 +339,7 @@ function ChatPanel({
           <button
             type="button"
             disabled={!target}
-            className="rounded-md border border-line px-4 py-2 font-semibold disabled:opacity-60"
+            className="rounded-control border border-line px-4 py-2 font-semibold disabled:opacity-60"
             onClick={() => {
               const [kind, value] = target.split(":");
               void act(() => postJson(`/v1/chat/sessions/${sessionId}/transfer`, kind === "user" ? { userId: value } : { groupId: value }, csrfToken));
@@ -348,7 +348,7 @@ function ChatPanel({
           >
             {t("transfer")}
           </button>
-          <button type="button" className="rounded-md border border-bad px-4 py-2 font-semibold text-bad" onClick={() => act(() => postJson(`/v1/chat/sessions/${sessionId}/close`, {}, csrfToken))}>
+          <button type="button" className="rounded-control border border-bad px-4 py-2 font-semibold text-bad" onClick={() => act(() => postJson(`/v1/chat/sessions/${sessionId}/close`, {}, csrfToken))}>
             {t("end")}
           </button>
         </div>
@@ -362,9 +362,9 @@ function ChatPanel({
           }}
         >
           <label htmlFor={`${id}-title-input`} className="font-semibold">{t("ticketTitle")}</label>
-          <input id={`${id}-title-input`} dir="auto" maxLength={300} value={ticketTitle} onChange={(e) => setTitle(e.target.value)} className="block w-full rounded-md border border-line bg-surface px-3 py-2" aria-describedby={`${id}-ticket-help`} />
+          <input id={`${id}-title-input`} dir="auto" maxLength={300} value={ticketTitle} onChange={(e) => setTitle(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" aria-describedby={`${id}-ticket-help`} />
           <p id={`${id}-ticket-help`} className="text-sm text-ink-muted">{t("ticketHelp")}</p>
-          <button type="submit" className="rounded-md border border-line px-4 py-2 font-semibold">{t("makeTicket")}</button>
+          <button type="submit" className="rounded-control border border-line px-4 py-2 font-semibold">{t("makeTicket")}</button>
         </form>
       )}
     </section>

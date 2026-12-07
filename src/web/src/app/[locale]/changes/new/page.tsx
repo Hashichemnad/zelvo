@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import type { ChangeTemplate } from "@/lib/changes";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/changes/new">) {
   const { locale } = await params;
@@ -33,8 +34,7 @@ export default async function NewChangePage({ params, searchParams }: PageProps<
   return (
     <section aria-labelledby="new-change-heading" className="space-y-6">
       <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <h1 id="new-change-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="new-change-heading" title={t("title")} description={t("intro")} />
       <NewChangeForm templates={templates ?? []} categories={choices.categories} csrfToken={session.data.csrfToken} problemNumber={problem} />
     </section>
   );

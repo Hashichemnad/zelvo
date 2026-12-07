@@ -41,11 +41,11 @@ export function MarkdownView({ markdown, articleId, lang, dir }: { markdown: str
           pre: ({ children }) => <pre className="overflow-x-auto rounded bg-surface-muted p-3" dir="ltr">{children}</pre>,
           table: ({ children }) => (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-start text-sm">{children}</table>
+              <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">{children}</table>
             </div>
           ),
-          th: ({ children }) => <th className="border-b border-line px-2 py-1 text-start">{children}</th>,
-          td: ({ children }) => <td className="border-b border-line px-2 py-1 text-start align-top">{children}</td>,
+          th: ({ children }) => <th className="border-b border-line px-3 py-(--space-row) text-start">{children}</th>,
+          td: ({ children }) => <td className="border-b border-line px-3 py-(--space-row) text-start align-top">{children}</td>,
           blockquote: ({ children }) => <blockquote className="border-s-4 border-line ps-3">{children}</blockquote>,
         }}
       >

@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { reviewStatuses, textIn, type ReviewPage, type ReviewStatus } from "@/lib/reviews";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reviews">) {
   const { locale } = await params;
@@ -26,7 +27,7 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
   if (!(user?.permissions ?? []).includes("reviews.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );
@@ -49,8 +50,7 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
 
   return (
     <section aria-labelledby="reviews-heading" className="space-y-6">
-      <h1 id="reviews-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="reviews-heading" title={t("title")} description={t("intro")} />
       <nav aria-label={t("statusFilter")}>
         <ul className="flex flex-wrap gap-2">
           {[null, ...reviewStatuses].map((s) => (

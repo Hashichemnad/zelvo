@@ -81,7 +81,7 @@ export function MaintenanceWindows({ initial, classes, canManage, csrfToken, dis
       {windows.length === 0 && <p>{t("empty")}</p>}
       <ul className="space-y-3">
         {windows.map((w) => (
-          <li key={w.id ?? `change-${w.changeId}`} className="space-y-2 rounded-md border border-line p-3" data-testid="maintenance-window">
+          <li key={w.id ?? `change-${w.changeId}`} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="maintenance-window">
             <MaintenanceWindowLine window={w} display={display} />
             {w.reason && <p className="text-sm" dir="auto">{w.reason}</p>}
             {w.changeId === null && canManage && w.id && (
@@ -146,7 +146,7 @@ function WindowForm({ initial, classes, save, onCancel }: {
   }
 
   return (
-    <form className="space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-heading`} noValidate onSubmit={(e) => {
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} noValidate onSubmit={(e) => {
       e.preventDefault();
       setError(null);
       if (!draft.startsAt || !draft.endsAt || new Date(draft.endsAt) <= new Date(draft.startsAt)) {

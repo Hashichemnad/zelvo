@@ -13,7 +13,7 @@ export async function ReleaseComponents({
   const t = await getTranslations({ locale, namespace: "license.release" });
   const ok = (status: string) => status === "Verified" || status === "ImagesVerified" || (!state.releaseBuild && status === "NoManifest");
   return (
-    <section aria-labelledby="release-heading" className="space-y-3 rounded border border-gray-300 p-4 dark:border-gray-600">
+    <section aria-labelledby="release-heading" className="space-y-3 rounded border border-gray-300 p-(--space-card) dark:border-gray-600 bg-surface shadow-card">
       <h3 id="release-heading" className="text-xl font-semibold">{t("title")}</h3>
       <p className="max-w-2xl">{t("intro")}</p>
       <p data-testid="release-manifest">

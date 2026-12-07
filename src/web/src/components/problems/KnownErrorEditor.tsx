@@ -60,7 +60,7 @@ export function KnownErrorEditor({ problemId, knownError, canEdit, canManage, ca
   );
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="known-error">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="known-error">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">
         {t("heading")} {knownError && <span className="font-mono text-base text-ink-muted" dir="ltr">{knownError.number}</span>}
       </h2>

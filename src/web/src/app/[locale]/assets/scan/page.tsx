@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AssetsNav } from "@/components/assets/AssetsNav";
 import { ScanToOpen } from "@/components/assets/ScanToOpen";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/assets/scan">) {
   const { locale } = await params;
@@ -18,7 +19,7 @@ export default async function ScanPage({ params }: PageProps<"/[locale]/assets/s
   const permissions = user?.permissions ?? [];
   return (
     <section aria-labelledby="scan-heading" className="space-y-6">
-      <h1 id="scan-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="scan-heading" title={t("title")} />
       <AssetsNav current="scan" />
       <p className="max-w-2xl">{t("intro")}</p>
       {permissions.includes("assets.read") || permissions.includes("assets.manage") ? <ScanToOpen /> : <p role="alert">{user ? tList("noAccess") : tList("unavailable")}</p>}

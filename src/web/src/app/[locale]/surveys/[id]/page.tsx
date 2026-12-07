@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/incidents";
 import type { MySurveyForm } from "@/lib/surveys";
 import { requireSignedIn } from "@/lib/signed-in";
 import { PortalPage } from "@/components/portal/PortalLayout";
-import { Card } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/surveys/[id]">) {
   const { locale } = await params;
@@ -31,7 +31,7 @@ export default async function AnswerSurveyPage({ params }: PageProps<"/[locale]/
   if (!response?.ok) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="status">{response?.status === 410 ? t("closed") : t("unavailable")}</p>
         <Link href="/my-tickets" className="font-semibold text-brand underline">{t("back")}</Link>
       </section>

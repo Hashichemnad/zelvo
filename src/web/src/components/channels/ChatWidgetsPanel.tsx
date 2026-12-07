@@ -66,7 +66,7 @@ function WidgetCard({ widget, appUrl, groups, onEdit }: { widget: ChatWidget; ap
   const id = useId();
   const group = groups.find((g) => g.id === widget.groupId);
   return (
-    <section aria-labelledby={`${id}-name`} className="max-w-3xl space-y-2 rounded-control border border-line p-4" data-testid="chat-widget">
+    <section aria-labelledby={`${id}-name`} className="max-w-3xl space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="chat-widget">
       <h3 id={`${id}-name`} className="text-lg font-semibold">{textIn(widget.name, locale)}</h3>
       <p className="text-sm">
         {widget.active ? t("active") : t("inactive")} · {group ? textOf(group.name, locale) : "—"}
@@ -154,7 +154,7 @@ function WidgetForm({
   );
 
   return (
-    <form onSubmit={save} className="max-w-3xl space-y-4 rounded-control border border-line p-4" noValidate aria-label={widget ? t("edit") : t("add")}>
+    <form onSubmit={save} className="max-w-3xl space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" noValidate aria-label={widget ? t("edit") : t("add")}>
       <div className="grid gap-3 sm:grid-cols-2">
         {input("name-en", t("nameEn"), nameEn, setNameEn, "ltr")}
         {input("name-ar", t("nameAr"), nameAr, setNameAr, "rtl")}

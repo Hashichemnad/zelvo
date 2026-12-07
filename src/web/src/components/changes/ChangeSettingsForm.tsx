@@ -49,12 +49,12 @@ export function ChangeSettingsForm({ initial, choices, csrfToken }: { initial: C
         setApprovalPaths(saved.paths);
       });
     }}>
-      <section className="space-y-4 rounded-card border border-line p-4">
+      <section className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("questionnaire")}</h3>
         <p className="text-sm text-ink-muted">{t("questionnaireHint", { max: maxScore })}</p>
         <ol className="space-y-4">
           {questions.map((q, i) => (
-            <li key={q.key} className="space-y-3 rounded-control border border-line p-3" data-testid="risk-question">
+            <li key={q.key} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="risk-question">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-semibold">{t("questionNumber", { number: i + 1 })}</h4>
                 <div className="flex flex-wrap gap-2">
@@ -109,7 +109,7 @@ export function ChangeSettingsForm({ initial, choices, csrfToken }: { initial: C
           </label>
         </div>
       </section>
-      <section className="space-y-4 rounded-card border border-line p-4">
+      <section className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 className="text-lg font-semibold">{t("paths")}</h3>
         <p className="text-sm text-ink-muted">{t("pathsHint")}</p>
         {paths.map((p) => (
@@ -137,7 +137,7 @@ export function BlackoutsPanel({ initial, csrfToken }: { initial: Blackout[]; cs
   const [item, setItem] = useState<{ id: string; name: string } | null>(null);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4" data-testid="blackouts">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="blackouts">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {blackouts.length === 0 ? <p>{t("none")}</p> : (
@@ -233,7 +233,7 @@ export function ChangeTemplatesPanel({ initial, groups, categories, csrfToken }:
   const set = (patch: Partial<TemplateDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4" data-testid="change-templates">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-templates">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {templates.length === 0 ? <p>{t("none")}</p> : (
@@ -253,7 +253,7 @@ export function ChangeTemplatesPanel({ initial, groups, categories, csrfToken }:
       {!draft ? (
         <button type="button" className={secondaryButtonClass} onClick={() => setDraft(draftOf(null))}>{t("add")}</button>
       ) : (
-        <form className="space-y-3 rounded-control border border-line p-3" onSubmit={(e) => {
+        <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
             const body = {

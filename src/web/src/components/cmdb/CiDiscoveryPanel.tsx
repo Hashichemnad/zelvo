@@ -27,14 +27,14 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
     <section aria-labelledby="ci-discovery" className="space-y-4" data-testid="ci-discovery">
       <h2 id="ci-discovery" className="text-xl font-bold">{t("heading")}</h2>
       {discovery.mergedInto && (
-        <p role="note" className="rounded-md border border-line p-3 font-semibold">
+        <p role="note" className="rounded-card border border-line p-(--space-card) font-semibold bg-surface shadow-card">
           {t("mergedInto")}{" "}
           <Link href={`/cmdb/${discovery.mergedInto.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{discovery.mergedInto.number}</Link>{" "}
           <span dir="auto">{discovery.mergedInto.name}</span>
         </p>
       )}
       {discovery.missingSince && (
-        <p role="note" className="rounded-md border border-bad p-3 font-semibold text-bad">
+        <p role="note" className="rounded-card border border-bad p-(--space-card) font-semibold text-bad bg-surface shadow-card">
           {t("missingSince", { date: formatDateTime(new Date(discovery.missingSince), display) })}
         </p>
       )}

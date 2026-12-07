@@ -141,7 +141,7 @@ export function ReviewQueue({ items, display }: { items: ArticleSummary[]; displ
       {items.map((a) => {
         const title = inLanguage(a.title, locale);
         return (
-          <li key={a.id} className="rounded-md border border-line p-4" data-testid="review-item">
+          <li key={a.id} className="rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="review-item">
             <Link href={`/knowledge/${a.id}`} className="font-semibold text-brand underline" lang={title.lang} dir={title.dir}>
               {title.value}
             </Link>

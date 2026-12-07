@@ -6,6 +6,7 @@ import { getJsonAs } from "@/lib/api";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
 import type { MyPasskeys } from "@/lib/passkeys";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account/security">) {
   const { locale } = await params;
@@ -34,7 +35,7 @@ export default async function AccountSecurityPage({ params, searchParams }: Page
       <p>
         <Link href="/account" className="text-brand underline">{t("back")}</Link>
       </p>
-      <h1 id="security-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="security-heading" title={t("title")} />
       <h2 className="text-xl font-bold">{t("passkeysHeading")}</h2>
       {passkeys ? <PasskeysPanel initial={passkeys} csrfToken={session.data.csrfToken} outcome={outcome} /> : <p role="alert">{t("unavailable")}</p>}
     </section>

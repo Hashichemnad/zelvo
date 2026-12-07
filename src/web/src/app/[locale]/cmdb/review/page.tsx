@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import type { CiReviewPage } from "@/lib/cmdb";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/cmdb/review">) {
   const { locale } = await params;
@@ -28,8 +29,7 @@ export default async function CmdbReviewPage({ params }: PageProps<"/[locale]/cm
   return (
     <section aria-labelledby="review-heading" className="space-y-6">
       <Link href="/cmdb" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <h1 id="review-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="review-heading" title={t("title")} description={t("intro")} />
       {!page ? (
         <p role="alert">{user && !allowed ? t("noAccess") : t("unavailable")}</p>
       ) : (

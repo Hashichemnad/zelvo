@@ -6,6 +6,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { problemSuggestionStatuses, type ProblemSuggestionPage, type ProblemSuggestionStatus } from "@/lib/problems";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/problems/suggestions">) {
   const { locale } = await params;
@@ -26,7 +27,7 @@ export default async function ProblemSuggestionsPage({ params, searchParams }: P
   if (!(user?.permissions ?? []).includes("problems.manage")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );
@@ -46,7 +47,7 @@ export default async function ProblemSuggestionsPage({ params, searchParams }: P
   return (
     <section aria-labelledby="suggestions-heading" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="suggestions-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader titleId="suggestions-heading" title={t("title")} />
         <div className="flex flex-wrap items-start gap-3">
           <Link href="/problems" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
           <DetectNowButton csrfToken={session.data.csrfToken} />

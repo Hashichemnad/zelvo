@@ -81,7 +81,7 @@ function ApprovalItem({
   };
 
   return (
-    <li className="space-y-3 rounded-md border border-line p-4" data-testid="ai-approval" aria-labelledby={`${id}-summary`}>
+    <li className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="ai-approval" aria-labelledby={`${id}-summary`}>
       <p id={`${id}-summary`} className="font-semibold" dir="auto">{action.summary}</p>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
         <dt className="font-semibold">{t("agent")}</dt>

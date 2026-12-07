@@ -106,7 +106,7 @@ export function ScriptsPanel({
         )}
       </section>
 
-      <section aria-labelledby={`${id}-new`} className="max-w-2xl space-y-3 rounded-card border border-line p-4">
+      <section aria-labelledby={`${id}-new`} className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-new`} className="text-xl font-semibold">{t("newTitle")}</h3>
         <p className="text-sm">{t("newIntro")}</p>
         <form onSubmit={create} className="space-y-3" noValidate>
@@ -132,7 +132,7 @@ export function ScriptsPanel({
         </form>
       </section>
 
-      <section aria-labelledby={`${id}-settings`} className="max-w-2xl space-y-3 rounded-card border border-line p-4">
+      <section aria-labelledby={`${id}-settings`} className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-settings`} className="text-xl font-semibold">{t("settingsTitle")}</h3>
         <form onSubmit={saveSettings} className="space-y-3">
           <div className="flex items-start gap-2">

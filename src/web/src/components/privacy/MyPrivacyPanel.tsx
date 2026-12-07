@@ -82,7 +82,7 @@ export function MyPrivacyPanel({ initial, initialRequests, display, csrfToken }:
             {privacy.noticeAccepted
               ? <p data-testid="notice-accepted">{privacy.noticeAcceptedAt ? t("acceptedOn", { date: when(privacy.noticeAcceptedAt) }) : t("acceptedAlready")}</p>
               : (
-                <div className="space-y-2 rounded-md border-s-4 border-brand bg-surface-muted p-3">
+                <div className="space-y-2 rounded-control border-s-4 border-brand bg-surface-muted p-3">
                   <p>{t("pleaseAccept")}</p>
                   <button type="button" className={primaryAction} onClick={() => void accept()} disabled={busy}>{t("accept")}</button>
                 </div>
@@ -97,7 +97,7 @@ export function MyPrivacyPanel({ initial, initialRequests, display, csrfToken }:
           <p className="max-w-2xl text-ink-muted">{t("purposesIntro")}</p>
           <ul className="space-y-3">
             {privacy.purposes.map((p) => (
-              <li key={p.id} className="rounded-md border border-line p-3">
+              <li key={p.id} className="rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <label className="flex items-start gap-2">
                   <input type="checkbox" className="mt-1 size-4" checked={p.granted} disabled={busy} onChange={(e) => void choose(p.id, e.target.checked)}
                     aria-describedby={`${id}-${p.id}-text`} />
@@ -136,7 +136,7 @@ export function MyPrivacyPanel({ initial, initialRequests, display, csrfToken }:
         {requests.length === 0 ? <p>{t("noRequests")}</p> : (
           <ul className="space-y-2" data-testid="my-privacy-requests">
             {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <span>
                   <span className="font-mono" dir="ltr">{r.number}</span> · {tTypes(r.type)} · {tStates(r.state)}
                   <span className="block text-sm text-ink-muted">{isOpen(r) ? t("due", { date: when(r.dueAt) }) : r.resolution}</span>

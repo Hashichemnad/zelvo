@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { isId } from "@/lib/incident-pages";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/problems/new">) {
   const { locale } = await params;
@@ -34,8 +35,7 @@ export default async function NewProblemPage({ params, searchParams }: PageProps
   return (
     <section aria-labelledby="new-problem-heading" className="space-y-6">
       <Link href="/problems" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <h1 id="new-problem-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="new-problem-heading" title={t("title")} description={t("intro")} />
       <NewProblemForm incidentIds={found.map((i) => i.id)} incidentNumbers={found.map((i) => i.number)} categories={choices.categories} csrfToken={session.data.csrfToken} />
     </section>
   );

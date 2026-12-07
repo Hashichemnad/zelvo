@@ -41,14 +41,14 @@ function Components({ initial, csrfToken, display }: { initial: StatusComponent[
       {components.length === 0 ? <p>{t("noComponents")}</p> : (
         <ul className="space-y-3">
           {components.map((c) => (
-            <li key={c.id} className="space-y-2 rounded-md border border-line p-3" data-testid="status-admin-component">
+            <li key={c.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi></span></p>
                 <span className={`rounded border px-2 text-sm font-semibold ${statusTone(c.status)}`}>{tStatus(c.status)}</span>
               </div>
               <p className="text-sm text-ink-muted">{t("since", { date: formatDateTime(new Date(c.statusChangedAt), display) })}</p>
               {c.suggestion && (
-                <div className="space-y-2 rounded-md border border-warn p-2" data-testid="status-suggestion">
+                <div className="space-y-2 rounded-control border border-warn p-2" data-testid="status-suggestion">
                   <p>
                     {t("suggestion", { status: tStatus(c.suggestion.status) })}
                     {c.suggestion.ticketId && (
@@ -102,7 +102,7 @@ function NoticeCard({ notice: initial, csrfToken, display }: { notice: StatusInc
   const [ar, setAr] = useState("");
   const states = notice.kind === "Maintenance" ? maintenanceStates : incidentStates;
   return (
-    <li className="space-y-2 rounded-md border border-line p-3" data-testid="status-admin-notice">
+    <li className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-notice">
       <p className="font-semibold"><bdi dir="auto">{textOf(notice.title, locale)}</bdi></p>
       <p className="text-sm">
         <span className={`me-2 rounded border px-1 ${statusTone(notice.impact)}`}>{tStates(notice.state)}</span>
@@ -176,7 +176,7 @@ function NewNotice({ components, ticket, csrfToken, onCreated }: {
   const [end, setEnd] = useState("");
 
   return (
-    <form className="space-y-3 rounded-md border border-line p-4" data-testid="new-status-notice" onSubmit={async (e) => {
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="new-status-notice" onSubmit={async (e) => {
       e.preventDefault();
       const created = await run(() => postJson<StatusIncident>("/v1/status-incidents", {
         kind,
