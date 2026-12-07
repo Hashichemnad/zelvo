@@ -1,11 +1,10 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NewImprovementItemForm } from "@/components/improvement/Improvement";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { GroupSummary } from "@/lib/directory";
 import type { VoiceThemeDetail } from "@/lib/improvement";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader, buttonClass } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/new">) {
   const { locale } = await params;

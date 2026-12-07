@@ -33,12 +33,12 @@ export default async function ApprovalsPage({ params }: PageProps<"/[locale]/app
         <p role="alert">{t("unavailable")}</p>
       ) : (
         <>
-          <section aria-labelledby="approvals-waiting" className="space-y-3">
-            <h2 id="approvals-waiting" className="text-xl font-bold">{t("waiting", { count: pending.totalCount })}</h2>
+          <section aria-labelledby="approvals-waiting" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="approvals-waiting" className="text-lg font-semibold">{t("waiting", { count: pending.totalCount })}</h2>
             <ApprovalList approvals={pending.items} display={display} />
           </section>
-          <section aria-labelledby="approvals-decided" className="space-y-3">
-            <h2 id="approvals-decided" className="text-xl font-bold">{t("history")}</h2>
+          <section aria-labelledby="approvals-decided" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="approvals-decided" className="text-lg font-semibold">{t("history")}</h2>
             <ApprovalList approvals={all.items.filter((a) => a.state !== "Pending")} display={display} />
           </section>
         </>

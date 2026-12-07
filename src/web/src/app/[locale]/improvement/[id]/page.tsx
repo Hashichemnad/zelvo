@@ -62,8 +62,8 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("benefitAchieved")}</dt><dd dir="auto"><Localized text={item.benefitAchieved} locale={lang} /></dd></div>
       </dl>
 
-      <section aria-labelledby="links-heading" className="space-y-2">
-        <h2 id="links-heading" className="text-xl font-bold">{t("links", { count: item.linkCount })}</h2>
+      <section aria-labelledby="links-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="links-heading" className="text-lg font-semibold">{t("links", { count: item.linkCount })}</h2>
         {(item.links ?? []).length === 0 ? <p>{t("noLinks")}</p> : (
           <ul className="space-y-1" data-testid="item-links">
             {(item.links ?? []).map((l) => (

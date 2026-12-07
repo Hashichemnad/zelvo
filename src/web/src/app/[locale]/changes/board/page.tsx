@@ -61,8 +61,8 @@ export default async function BoardPage({ params }: PageProps<"/[locale]/changes
           ))}
         </dl>
       )}
-      <section aria-labelledby="waiting-heading" className="space-y-2">
-        <h2 id="waiting-heading" className="text-xl font-semibold">{t("waiting")}</h2>
+      <section aria-labelledby="waiting-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="waiting-heading" className="text-lg font-semibold">{t("waiting")}</h2>
         {!waiting || waiting.length === 0 ? <p>{t("noneWaiting")}</p> : (
           <ul className="space-y-1" data-testid="waiting-changes">
             {waiting.map((c) => (

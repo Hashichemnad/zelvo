@@ -262,8 +262,8 @@ export function StatusPageAdmin({ components, notices: initial, ticket, csrfToke
   return (
     <div className="space-y-8" data-testid="status-page-admin">
       <Components initial={components} csrfToken={csrfToken} display={display} />
-      <section aria-labelledby="notices-heading" className="space-y-3">
-        <h2 id="notices-heading" className="text-xl font-bold">{t("noticesHeading")}</h2>
+      <section aria-labelledby="notices-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="notices-heading" className="text-lg font-semibold">{t("noticesHeading")}</h2>
         {notices.length === 0 ? <p>{t("noNotices")}</p> : (
           <ul className="space-y-3">{notices.map((n) => <NoticeCard key={n.id} notice={n} csrfToken={csrfToken} display={display} />)}</ul>
         )}

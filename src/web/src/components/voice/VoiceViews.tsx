@@ -70,8 +70,8 @@ export function VoiceProgress({ record }: { record: VoiceRecord }) {
   const current = journeyStepOf(record.state);
   const percent = Math.round((current / (journeySteps.length - 1)) * 100);
   return (
-    <section aria-labelledby="voice-progress" className="space-y-2" data-testid="voice-progress">
-      <h2 id="voice-progress" className="text-xl font-semibold">{t("heading")}</h2>
+    <section aria-labelledby="voice-progress" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="voice-progress">
+      <h2 id="voice-progress" className="text-lg font-semibold">{t("heading")}</h2>
       <div role="progressbar" aria-labelledby="voice-progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
         aria-valuetext={t("stepOf", { current: current + 1, total: journeySteps.length, name: t(journeySteps[current]!) })}
         className="h-3 w-full overflow-hidden rounded-pill bg-surface-muted">

@@ -73,8 +73,8 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
       </dl>
 
       {facts && (
-        <section aria-labelledby="impact-heading" className="space-y-2">
-          <h2 id="impact-heading" className="text-xl font-bold">{t("impactFacts")}</h2>
+        <section aria-labelledby="impact-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="impact-heading" className="text-lg font-semibold">{t("impactFacts")}</h2>
           <dl className="space-y-1" data-testid="impact-facts">
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.priority")}</dt><dd>{`P${facts.priority}`}{facts.major ? ` · ${t("facts.major")}` : ""}</dd></div>
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.duration")}</dt><dd>{facts.durationMinutes === null ? "—" : t("facts.minutes", { count: facts.durationMinutes })}</dd></div>

@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MyPrivacyPanel } from "@/components/privacy/MyPrivacyPanel";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { MyPrivacy, PrivacyRequest } from "@/lib/privacy";

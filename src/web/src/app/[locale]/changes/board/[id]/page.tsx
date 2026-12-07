@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MeetingView } from "@/components/changes/ChangeBoard";
 import { Localized } from "@/components/directory/common";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { Meeting } from "@/lib/changes";
 import { getDisplayFormat } from "@/lib/display";

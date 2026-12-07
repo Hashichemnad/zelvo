@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReviewQueue } from "@/components/cmdb/ReviewQueue";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { CiReviewPage } from "@/lib/cmdb";
 import { getDisplayFormat } from "@/lib/display";

@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NewProblemForm } from "@/components/problems/NewProblemForm";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { isId } from "@/lib/incident-pages";

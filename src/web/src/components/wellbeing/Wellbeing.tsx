@@ -254,19 +254,19 @@ export function MyWorkload({ mine, display }: { mine: MyWellbeing; display: Disp
       <p className="max-w-3xl">{t("intro")}</p>
       {mine.figures ? (
         <>
-          <section aria-labelledby="mine-figures" className="space-y-2">
-            <h2 id="mine-figures" className="text-xl font-bold">{t("figures", { days: mine.days })}</h2>
+          <section aria-labelledby="mine-figures" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="mine-figures" className="text-lg font-semibold">{t("figures", { days: mine.days })}</h2>
             <Figures figures={mine.figures.figures} days={mine.days} display={display} />
           </section>
-          <section aria-labelledby="mine-alerts" className="space-y-2">
-            <h2 id="mine-alerts" className="text-xl font-bold">{t("alerts")}</h2>
+          <section aria-labelledby="mine-alerts" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="mine-alerts" className="text-lg font-semibold">{t("alerts")}</h2>
             <Alerts alerts={mine.figures.alerts} display={display} />
           </section>
         </>
       ) : <p>{t("noFigures")}</p>}
       {mine.groups.length > 0 && (
-        <section aria-labelledby="mine-groups" className="space-y-2">
-          <h2 id="mine-groups" className="text-xl font-bold">{t("groups")}</h2>
+        <section aria-labelledby="mine-groups" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="mine-groups" className="text-lg font-semibold">{t("groups")}</h2>
           <ul className="list-disc ps-5">
             {mine.groups.map((g) => (
               <li key={g.id}>{t("groupThresholds", { group: textOf(g.name, locale), load: g.thresholds.maxWeightedLoad, perDay: g.thresholds.maxNewPerDay, hours: g.thresholds.maxAfterHoursHours, percent: g.thresholds.maxDifficultPercent })}</li>
@@ -274,8 +274,8 @@ export function MyWorkload({ mine, display }: { mine: MyWellbeing; display: Disp
           </ul>
         </section>
       )}
-      <section aria-labelledby="mine-recorded" className="space-y-2">
-        <h2 id="mine-recorded" className="text-xl font-bold">{t("recordedHeading")}</h2>
+      <section aria-labelledby="mine-recorded" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="mine-recorded" className="text-lg font-semibold">{t("recordedHeading")}</h2>
         <p className="max-w-3xl">{t("recorded")}</p>
       </section>
     </div>

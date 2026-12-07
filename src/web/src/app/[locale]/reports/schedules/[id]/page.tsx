@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScheduleForm } from "@/components/reports/ScheduleForm";
 import { fromSchedule } from "@/components/reports/schedule-defaults";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";

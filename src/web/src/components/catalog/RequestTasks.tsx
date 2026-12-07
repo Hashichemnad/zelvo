@@ -111,8 +111,8 @@ export function RequestTasksPanel({ tasks, display, csrfToken }: { tasks: Reques
   const [list, setList] = useState(tasks);
   if (tasks.length === 0) return null;
   return (
-    <section aria-labelledby="request-tasks" className="space-y-2" data-testid="request-tasks">
-      <h2 id="request-tasks" className="text-xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="request-tasks" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="request-tasks">
+      <h2 id="request-tasks" className="text-lg font-semibold">{t("title")}</h2>
       <TaskTable tasks={list} display={display} csrfToken={csrfToken} showRequest={false}
         onChanged={(changed) => { setList((l) => l.map((x) => (x.id === changed.id ? changed : x))); router.refresh(); }} />
     </section>
@@ -130,12 +130,12 @@ export function MyTasks({ mine, groups, display, csrfToken }: { mine: RequestTas
   };
   return (
     <div className="space-y-8">
-      <section aria-labelledby="tasks-mine" className="space-y-2">
-        <h2 id="tasks-mine" className="text-xl font-semibold">{t("mine")}</h2>
+      <section aria-labelledby="tasks-mine" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="tasks-mine" className="text-lg font-semibold">{t("mine")}</h2>
         <TaskTable tasks={own} display={display} csrfToken={csrfToken} showRequest onChanged={replace} />
       </section>
-      <section aria-labelledby="tasks-groups" className="space-y-2">
-        <h2 id="tasks-groups" className="text-xl font-semibold">{t("myGroups")}</h2>
+      <section aria-labelledby="tasks-groups" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="tasks-groups" className="text-lg font-semibold">{t("myGroups")}</h2>
         <TaskTable tasks={queue} display={display} csrfToken={csrfToken} showRequest onChanged={replace} />
       </section>
     </div>

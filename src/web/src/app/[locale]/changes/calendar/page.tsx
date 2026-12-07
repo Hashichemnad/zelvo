@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChangeStageBadge, RiskBadge } from "@/components/changes/common";
 import { Localized } from "@/components/directory/common";
@@ -11,7 +12,7 @@ import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Badge, EmptyState, SectionCard, buttonClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/changes/calendar">) {
   const { locale } = await params;
@@ -64,15 +65,15 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
   return (
     <section aria-labelledby="calendar-heading" className="space-y-6">
       <PageHeader back={{ href: "/changes", label: tList("title") }} titleId="calendar-heading" title={t("title")} description={t("intro")} />
-      <nav aria-label={t("months")} className="flex flex-wrap items-center gap-3">
-        <Link href={`/changes/calendar?month=${key(previous)}`} className="font-semibold text-brand underline">{t("previous")}</Link>
-        <p className="text-xl font-semibold" aria-live="polite">{monthName}</p>
-        <Link href={`/changes/calendar?month=${key(to)}`} className="font-semibold text-brand underline">{t("next")}</Link>
+      <nav aria-label={t("months")} className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+        <Link href={`/changes/calendar?month=${key(previous)}`} className={buttonClass("secondary", "sm")}><ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />{t("previous")}</Link>
+        <p className="inline-flex flex-1 items-center justify-center gap-2 text-xl font-semibold" aria-live="polite"><CalendarDays aria-hidden="true" className="size-5 text-brand" />{monthName}</p>
+        <Link href={`/changes/calendar?month=${key(to)}`} className={buttonClass("secondary", "sm")}>{t("next")}<ChevronRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link>
       </nav>
       {!calendar ? <p role="alert">{tList("unavailable")}</p> : (
         <>
           <h2 className="text-xl font-semibold">{t("changes")}</h2>
-          {calendar.changes.length === 0 ? <p>{t("noChanges")}</p> : (
+          {calendar.changes.length === 0 ? <EmptyState title={t("noChanges")} /> : (
             <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass} data-testid="change-calendar">
                 <caption className="sr-only">{t("changes")}</caption>
@@ -98,18 +99,18 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
                       <td className={cellClass}><ChangeStageBadge stage={c.stage} /></td>
                       <td className={cellClass}><RiskBadge level={c.riskLevel} /></td>
                       <td className={cellClass}>{c.items.map((i) => i.name).join(", ") || "—"}</td>
-                      <td className={cellClass}>{c.conflict ? <span className="font-semibold text-warn">{t("conflictYes")}</span> : t("conflictNo")}</td>
+                      <td className={cellClass}>{c.conflict ? <Badge tone="warn" dot>{t("conflictYes")}</Badge> : t("conflictNo")}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          <h2 className="text-xl font-semibold">{t("blackouts")}</h2>
-          {calendar.blackouts.length === 0 ? <p>{t("noBlackouts")}</p> : (
-            <ul className="space-y-1" data-testid="calendar-blackouts">
+          <SectionCard id="calendar-blackouts-heading" title={t("blackouts")}>
+          {calendar.blackouts.length === 0 ? <p className="text-ink-muted">{t("noBlackouts")}</p> : (
+            <ul className="divide-y divide-line" data-testid="calendar-blackouts">
               {calendar.blackouts.map((b) => (
-                <li key={b.id}>
+                <li key={b.id} className="py-(--space-row)">
                   <span className="font-semibold"><Localized text={b.name} locale={l} /></span>{" "}
                   {formatDateTime(new Date(b.startsAt), display)} – {formatDateTime(new Date(b.endsAt), display)}{" "}
                   <span className="text-ink-muted">{b.item ? t("blackoutItem", { name: b.item.name }) : t("blackoutAll")}</span>
@@ -117,15 +118,15 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
               ))}
             </ul>
           )}
+          </SectionCard>
           {windows && (
-            <>
-              <h2 className="text-xl font-semibold">{tWindows("calendarTitle")}</h2>
-              {windows.filter((w) => w.changeId === null).length === 0 ? <p>{tWindows("noWindows")}</p> : (
-                <ul className="space-y-1" data-testid="calendar-maintenance">
-                  {windows.filter((w) => w.changeId === null).map((w) => <li key={w.id}><MaintenanceWindowLine window={w} display={display} /></li>)}
+            <SectionCard id="calendar-maintenance-heading" title={tWindows("calendarTitle")}>
+              {windows.filter((w) => w.changeId === null).length === 0 ? <p className="text-ink-muted">{tWindows("noWindows")}</p> : (
+                <ul className="divide-y divide-line" data-testid="calendar-maintenance">
+                  {windows.filter((w) => w.changeId === null).map((w) => <li key={w.id} className="py-(--space-row)"><MaintenanceWindowLine window={w} display={display} /></li>)}
                 </ul>
               )}
-            </>
+            </SectionCard>
           )}
         </>
       )}

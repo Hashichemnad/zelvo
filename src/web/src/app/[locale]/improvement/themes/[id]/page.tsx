@@ -9,7 +9,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { recordHref, textIn, type ThemeNamedCount, type VoiceThemeDetail, type VoiceThemePage } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader, buttonClass } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/themes/[id]">) {
   const { locale } = await params;
@@ -65,8 +65,8 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
       {!theme.editedByPerson && theme.confidence !== null && <p className="text-sm text-ink-muted">{t("aiNote")}</p>}
 
       {detail.trend && (
-        <section aria-labelledby="trend-heading" className="space-y-3">
-          <h2 id="trend-heading" className="text-xl font-bold">{t("trend")}</h2>
+        <section aria-labelledby="trend-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="trend-heading" className="text-lg font-semibold">{t("trend")}</h2>
           <div className="grid gap-6 md:grid-cols-3">
             {list(tReports("headings.byChannel"), detail.trend.byChannel.map((c) => ({ key: c.key, label: tReports.has(`channels.${c.key}`) ? tReports(`channels.${c.key}`) : c.key, count: c.count })))}
             {list(tReports("headings.byService"), named(detail.trend.byService))}
@@ -76,8 +76,8 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
       )}
 
       {detail.items.length > 0 && (
-        <section aria-labelledby="items-heading" className="space-y-2">
-          <h2 id="items-heading" className="text-xl font-bold">{t("items")}</h2>
+        <section aria-labelledby="items-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="items-heading" className="text-lg font-semibold">{t("items")}</h2>
           <ul className="space-y-1">
             {detail.items.map((i) => (
               <li key={i.id} className="flex flex-wrap gap-2">
@@ -91,8 +91,8 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
       )}
 
       {detail.records && (
-        <section aria-labelledby="records-heading" className="space-y-2">
-          <h2 id="records-heading" className="text-xl font-bold">{t("records", { count: detail.records.length })}</h2>
+        <section aria-labelledby="records-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="records-heading" className="text-lg font-semibold">{t("records", { count: detail.records.length })}</h2>
           <ul className="space-y-1" data-testid="theme-records">
             {detail.records.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NewChangeForm } from "@/components/changes/NewChangeForm";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { ChangeTemplate } from "@/lib/changes";
 import { loadDirectoryChoices } from "@/lib/directory-pages";

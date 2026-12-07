@@ -34,7 +34,7 @@ export function TeamsAuthEnd({ csrfToken }: { csrfToken: string | null }) {
   }, [csrfToken]);
 
   return (
-    <p role="status" className="py-8 text-center">
+    <p role="status" className="mx-auto mt-8 max-w-lg rounded-card border border-line bg-surface p-(--space-card) text-center text-ink shadow-card">
       {failed ? t("failed") : t("finishing")}
     </p>
   );

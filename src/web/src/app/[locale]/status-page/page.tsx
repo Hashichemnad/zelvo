@@ -51,8 +51,8 @@ export default async function StatusPageAdminPage({ params, searchParams }: Page
         <Link href="/settings/status-page" className="font-semibold text-brand underline">{t("settingsLink")}</Link>
       </p>
       {subscribers && (
-        <section aria-labelledby="subscribers-heading" className="space-y-2">
-          <h2 id="subscribers-heading" className="text-xl font-bold">{t("subscribersHeading")}</h2>
+        <section aria-labelledby="subscribers-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="subscribers-heading" className="text-lg font-semibold">{t("subscribersHeading")}</h2>
           <ul className="flex flex-wrap gap-4" data-testid="status-subscribers">
             {subscribers.channels.map((c) => (
               <li key={c.channel} className="rounded-control border border-line px-3 py-2">{t("subscribers", { channel: t(`channels.${c.channel}`), active: c.active, pending: c.pending })}</li>

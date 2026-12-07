@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CiEditor } from "@/components/cmdb/CiEditor";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { CiClass } from "@/lib/cmdb";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
