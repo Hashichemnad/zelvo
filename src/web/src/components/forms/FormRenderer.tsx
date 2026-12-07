@@ -281,7 +281,7 @@ function ScaleControl({ field, value, set, state, control }: ControlProps) {
     <div className="space-y-1">
       <div className="flex flex-wrap gap-1" dir="ltr">
         {values.map((n) => (
-          <label key={n} className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-control border font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${value === n ? "border-brand bg-brand text-surface" : "border-line"}`}>
+          <label key={n} className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-control border font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${value === n ? "border-brand bg-brand text-on-brand" : "border-line"}`}>
             <input type="radio" name={control.id} value={n} checked={value === n} disabled={state.readOnly} onChange={() => set(n)} className="sr-only" />
             {n}
           </label>
@@ -305,7 +305,7 @@ function RichTextControl({ value, set, state, control }: ControlProps) {
         {showPreview ? t("richTextEdit") : t("richTextPreview")}
       </button>
       {showPreview ? (
-        <div className="rounded-control border border-line p-3">
+        <div className="rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <MarkdownView markdown={text} articleId={null} />
         </div>
       ) : (
@@ -594,8 +594,8 @@ function TableControl(props: ControlProps) {
   const setCell = (i: number, key: string, cell: JsonValue) => set(rows.map((row, j) => (j === i ? { ...row, [key]: cell } : row)));
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto">
-        <table className="min-w-full border-collapse text-sm" aria-describedby={control.describedBy}>
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" aria-describedby={control.describedBy}>
           <caption className="sr-only"><FormText text={field.label} locale={contentLocale} /></caption>
           <thead>
             <tr>

@@ -53,7 +53,7 @@ function ServiceTable({ services, catalogs }: { services: ServiceSummary[]; cata
   const locale = useLocale() as Locale;
   const names = new Map(catalogs.map((c) => [c.id, c.name]));
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
       <table className={tableClass} data-testid="catalog-services">
         <thead>
           <tr>
@@ -68,7 +68,7 @@ function ServiceTable({ services, catalogs }: { services: ServiceSummary[]; cata
           {services.map((s) => (
             <tr key={s.id}>
               <td className={cellClass}>
-                <Link href={`/settings/catalog/services/${s.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{s.code}</Link>
+                <Link href={`/settings/catalog/services/${s.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{s.code}</Link>
               </td>
               <td className={cellClass}><Localized text={s.name} locale={locale} /></td>
               <td className={cellClass}><ServiceStateBadge state={s.state} /></td>
@@ -220,7 +220,7 @@ function CatalogsSection({ catalogs, departments, groups, manager, csrfToken }: 
       <h3 id={`${id}-heading`} className="text-xl font-semibold">{t("catalogsTitle")}</h3>
       <p className="max-w-2xl text-ink-muted">{t("catalogsIntro")}</p>
       {catalogs.length === 0 ? <p>{t("catalogsEmpty")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} data-testid="catalog-catalogs">
             <thead>
               <tr>

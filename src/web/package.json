@@ -39,7 +39,7 @@
     "@zxing/library": "0.23.0",
     "cmdk": "1.1.1",
     "cytoscape": "3.35.0",
-    "lucide-react": "1.73.0",
+    "lucide-react": "1.84.0",
     "next": "^16.4.6",
     "next-intl": "^4.16.2",
     "openid-client": "^6.9.1",

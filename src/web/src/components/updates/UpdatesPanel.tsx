@@ -170,8 +170,8 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
       <section aria-labelledby={`${id}-history`} className="space-y-2">
         <h3 id={`${id}-history`} className="text-xl font-bold">{t("historyTitle")}</h3>
         {state.installs.length === 0 ? <p className="text-sm text-ink-muted">{t("noHistory")}</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+            <table className="w-full text-start text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
               <thead>
                 <tr className="border-b border-line">
                   <th scope="col" className="py-2 text-start">{t("columns.versions")}</th>

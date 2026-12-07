@@ -66,7 +66,7 @@ export function WebhooksPanel({ initial, info, csrfToken }: { initial: Page<Webh
       {webhooks.length === 0 ? (
         <p>{tw("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} aria-label={tw("listLabel")}>
             <thead>
               <tr>

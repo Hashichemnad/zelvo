@@ -68,7 +68,7 @@ export function CiImportExport({ csrfToken, canImport, locale, digits }: { csrfT
         </dl>
       </details>
       {canImport && (
-        <form onSubmit={(e) => { e.preventDefault(); void send(false); }} className="max-w-3xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-import`}>
+        <form onSubmit={(e) => { e.preventDefault(); void send(false); }} className="max-w-3xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-import`}>
           <h4 id={`${id}-import`} className="font-semibold">{t("importTitle")}</h4>
           <p className="text-sm">{t("importHelp")}</p>
           <div>
@@ -89,9 +89,9 @@ export function CiImportExport({ csrfToken, canImport, locale, digits }: { csrfT
             )}
           </div>
           {result && result.errors.length > 0 && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass}>
-                <caption className="text-start font-semibold">{t("errorsTitle")}</caption>
+                <caption className="px-3 py-2 text-start font-semibold">{t("errorsTitle")}</caption>
                 <thead>
                   <tr>
                     <th scope="col" className={cellClass}>{t("row")}</th>

@@ -14,6 +14,7 @@ import { getBranding, getCurrentUser, getJsonAs, getLocalizationSettings, type L
 import type { NotificationPreference } from "@/lib/notifications";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account">) {
   const { locale } = await params;
@@ -61,7 +62,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   if (!user) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{t("unavailable")}</p>
       </section>
     );
@@ -71,22 +72,20 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const isStaff = user.permissions.length > 0;
   return (
     <section className="space-y-8" aria-labelledby="account-heading">
-      <h1 id="account-heading" className="text-3xl font-bold text-brand">
-        {t("title")}
-      </h1>
+      <PageHeader titleId="account-heading" title={t("title")} />
 
       <dl className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("name")}</dt>
           <dd className="text-lg font-semibold">{user.displayName ?? "—"}</dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("email")}</dt>
-          <dd className="text-lg font-semibold" dir="ltr">
+          <dd className="text-lg font-semibold [overflow-wrap:anywhere]" dir="ltr">
             {user.email ?? "—"}
           </dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("secondFactor")}</dt>
           <dd className="text-lg font-semibold" data-testid="mfa-status">
             {user.mfa.satisfied ? t("secondFactorUsed") : t("secondFactorNotUsed")}
@@ -94,8 +93,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
         </div>
       </dl>
 
-      <section aria-labelledby="preferences-heading" className="space-y-3">
-        <h2 id="preferences-heading" className="text-xl font-bold">
+      <section aria-labelledby="preferences-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="preferences-heading" className="text-lg font-semibold">
           {tPreferences("heading")}
         </h2>
         <p className="max-w-2xl text-ink-muted">{tPreferences("intro")}</p>
@@ -111,23 +110,23 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
       </section>
 
       {/* Task J3: passkeys. */}
-      <section aria-labelledby="security-link-heading" className="space-y-2">
-        <h2 id="security-link-heading" className="text-xl font-bold">{t("security.heading")}</h2>
+      <section aria-labelledby="security-link-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="security-link-heading" className="text-lg font-semibold">{t("security.heading")}</h2>
         <p className="max-w-2xl text-ink-muted">{t("security.intro")}</p>
         <Link href="/account/security" className="font-semibold text-brand underline" data-testid="account-security-link">{t("security.link")}</Link>
       </section>
 
       {/* Task K4: the agent's own wellbeing figures. */}
       {isStaff && (
-        <section aria-labelledby="workload-heading" className="space-y-2">
-          <h2 id="workload-heading" className="text-xl font-bold">{t("workload.heading")}</h2>
+        <section aria-labelledby="workload-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="workload-heading" className="text-lg font-semibold">{t("workload.heading")}</h2>
           <p className="max-w-2xl text-ink-muted">{t("workload.intro")}</p>
           <Link href="/account/workload" className="font-semibold text-brand underline" data-testid="account-workload-link">{t("workload.link")}</Link>
         </section>
       )}
       {/* Task F5: the privacy notice, consent, a copy of one's data and privacy requests. */}
-      <section aria-labelledby="privacy-heading" className="space-y-2">
-        <h2 id="privacy-heading" className="text-xl font-bold">{t("privacy.heading")}</h2>
+      <section aria-labelledby="privacy-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="privacy-heading" className="text-lg font-semibold">{t("privacy.heading")}</h2>
         <p className="max-w-2xl text-ink-muted">{t("privacy.intro")}</p>
         <Link href="/account/privacy" className="font-semibold text-brand underline" data-testid="account-privacy-link">{t("privacy.link")}</Link>
       </section>
@@ -145,8 +144,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
       )}
 
       {user.permissions.includes("incidents.edit") && (
-        <section aria-labelledby="availability-heading" className="space-y-3" data-testid="availability">
-          <h2 id="availability-heading" className="text-xl font-bold">
+        <section aria-labelledby="availability-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="availability">
+          <h2 id="availability-heading" className="text-lg font-semibold">
             {t("availability.heading")}
           </h2>
           <AvailabilitySwitch initial={user.availableForAssignment ?? true} csrfToken={session.data.csrfToken} />
@@ -171,8 +170,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
         </section>
       )}
 
-      <section aria-labelledby="roles-heading" className="space-y-3">
-        <h2 id="roles-heading" className="text-xl font-bold">
+      <section aria-labelledby="roles-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="roles-heading" className="text-lg font-semibold">
           {t("roles")}
         </h2>
         <ul className="flex flex-wrap gap-2" data-testid="roles">

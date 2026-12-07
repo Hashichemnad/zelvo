@@ -4,6 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { WellbeingGroupSummary, WellbeingSettings } from "@/lib/wellbeing";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/wellbeing">) {
   const { locale } = await params;
@@ -25,7 +26,7 @@ export default async function WellbeingPage({ params }: PageProps<"/[locale]/wel
   const [groups, format] = await Promise.all([settings?.enabled ? get<WellbeingGroupSummary[]>("/api/v1/wellbeing/groups") : null, getDisplayFormat()]);
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader title={t("title")} />
       {!settings ? (
         <p role="alert">{t("unavailable")}</p>
       ) : !settings.enabled ? (

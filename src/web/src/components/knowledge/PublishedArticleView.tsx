@@ -39,7 +39,7 @@ export function PublishedArticleView({ article, display, csrfToken }: { article:
           <span dir="ltr">{article.article.number}</span>
           {published && <> · {t("updated", { date: published })}</>} · {t("views", { count: views, formatted: formatNumber(views, display.locale, display.digits) })}
         </p>
-        <h1 id="article-title" className="text-3xl font-bold" lang={title.lang} dir={title.dir}>
+        <h1 id="article-title" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl" lang={title.lang} dir={title.dir}>
           {title.value}
         </h1>
         {summary.value && (
@@ -96,14 +96,14 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-control border border-line p-4" data-testid="feedback-box">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="feedback-box">
       <h2 id={`${id}-title`} className="text-lg font-semibold">{t("question")}</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`${id}-title`}>
         <button
           type="button"
           aria-pressed={helpful === true}
           onClick={() => send(true)}
-          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === true ? "border-brand bg-brand text-surface" : "border-line"}`}
+          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === true ? "border-brand bg-brand text-on-brand" : "border-line"}`}
         >
           {t("yes")}
         </button>
@@ -111,7 +111,7 @@ function FeedbackBox({ articleId, csrfToken }: { articleId: string; csrfToken: s
           type="button"
           aria-pressed={helpful === false}
           onClick={() => send(false)}
-          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === false ? "border-brand bg-brand text-surface" : "border-line"}`}
+          className={`rounded-control border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${helpful === false ? "border-brand bg-brand text-on-brand" : "border-line"}`}
         >
           {t("no")}
         </button>

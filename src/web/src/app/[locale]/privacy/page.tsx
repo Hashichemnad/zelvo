@@ -5,6 +5,7 @@ import { getPublishedPrivacyNotice } from "@/lib/api";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getDisplayFormat } from "@/lib/display";
 import { formatLongDate } from "@/lib/format";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy">) {
   const { locale } = await params;
@@ -22,7 +23,7 @@ export default async function PrivacyNoticePage({ params }: PageProps<"/[locale]
   if (!notice) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="status">{t("none")}</p>
       </section>
     );
@@ -34,7 +35,7 @@ export default async function PrivacyNoticePage({ params }: PageProps<"/[locale]
   const format = await getDisplayFormat();
   return (
     <article aria-labelledby="privacy-notice-heading" className="space-y-4" data-testid="privacy-notice">
-      <h1 id="privacy-notice-heading" className="text-3xl font-bold text-brand">{title}</h1>
+      <PageHeader titleId="privacy-notice-heading" title={title} />
       <p className="text-sm text-ink-muted">
         {t("version", { version: notice.version, date: notice.publishedAt ? formatLongDate(new Date(notice.publishedAt), { locale, ...format }) : "" })}
       </p>

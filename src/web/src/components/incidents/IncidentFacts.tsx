@@ -78,7 +78,7 @@ export function IncidentFacts({ incident, settings, display, basePath }: {
       )}
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {facts.map((fact) => (
-          <div key={fact.label} className="rounded-lg border border-line bg-surface p-3">
+          <div key={fact.label} className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
             <dt className="text-sm text-ink-muted">{fact.label}</dt>
             <dd className="font-semibold">{fact.value}</dd>
           </div>

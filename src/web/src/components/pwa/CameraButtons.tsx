@@ -40,7 +40,7 @@ export function CameraButtons({ allowed, onFile, disabled, className = "" }: {
     event.target.value = "";
     if (file) onFile(file);
   };
-  const button = "rounded-md border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60";
+  const button = "rounded-control border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60";
   return (
     <div className={`flex flex-wrap gap-2 ${className}`} data-testid="camera-buttons">
       {kinds.photo && (

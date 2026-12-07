@@ -6,7 +6,7 @@ import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { formatNumber, type DigitSystem } from "@/lib/format";
 
 const buttonClass =
-  "rounded-md border border-line px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
+  "rounded-control border border-line px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
 
 /** How often the panel asks how far the reset has got. */
 export const RESET_POLL_MS = 2000;

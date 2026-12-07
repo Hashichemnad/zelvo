@@ -116,7 +116,7 @@ export function ArticleWorkspace({
       {error && <p role="alert" className="text-bad">{error}</p>}
 
       {working?.reviewComment && working.state === "Draft" && (
-        <p role="note" className="rounded-md border border-bad p-3" data-testid="review-comment">
+        <p role="note" className="rounded-card border border-bad p-(--space-card) bg-surface shadow-card" data-testid="review-comment">
           <span className="font-semibold">{t("sentBack", { name: working.reviewedBy?.name ?? "" })}</span> {working.reviewComment}
         </p>
       )}
@@ -193,12 +193,12 @@ function ReviewBox({ busy, onApprove, onReject }: { busy: boolean; onApprove: (c
   }
 
   return (
-    <form onSubmit={reject} className="space-y-3 rounded-md border border-brand p-4" aria-labelledby={`${id}-title`} data-testid="review-box">
+    <form onSubmit={reject} className="space-y-3 rounded-card border border-brand p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-title`} data-testid="review-box">
       <h2 id={`${id}-title`} className="text-lg font-semibold">{t("reviewHeading")}</h2>
       <p className="text-sm">{t("reviewHelp")}</p>
       <div>
         <label htmlFor={`${id}-comment`} className="font-semibold">{t("reviewComment")}</label>
-        <textarea id={`${id}-comment`} rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={missing} aria-describedby={missing ? `${id}-missing` : undefined} className="block w-full rounded-md border border-line bg-surface px-3 py-2" />
+        <textarea id={`${id}-comment`} rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={missing} aria-describedby={missing ? `${id}-missing` : undefined} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
         {missing && <p id={`${id}-missing`} className="text-bad">{t("commentRequired")}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -215,7 +215,7 @@ function VersionPanel({ heading, version, articleId, locale, date }: { heading: 
   const id = useId();
   const dir = language === "ar" ? "rtl" : "ltr";
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-md border border-line p-4" data-testid={`version-${version.state}`}>
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid={`version-${version.state}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-title`} className="text-lg font-semibold">{heading}</h2>
         <div role="group" aria-label={t("showLanguage")} className="flex gap-1">
@@ -248,7 +248,7 @@ function History({ articleId, date }: { articleId: string; date: (v: string) => 
   const tVersions = useTranslations("knowledge.versionStates");
   const [versions, setVersions] = useState<ArticleVersion[] | null>(null);
   return (
-    <details className="rounded-md border border-line p-4" onToggle={(e) => (e.currentTarget.open && !versions ? void getJson<ArticleVersion[]>(`/v1/knowledge/articles/${articleId}/versions`).then(setVersions).catch(() => setVersions([])) : undefined)}>
+    <details className="rounded-card border border-line p-(--space-card) bg-surface shadow-card" onToggle={(e) => (e.currentTarget.open && !versions ? void getJson<ArticleVersion[]>(`/v1/knowledge/articles/${articleId}/versions`).then(setVersions).catch(() => setVersions([])) : undefined)}>
       <summary className="cursor-pointer font-semibold">{t("history")}</summary>
       {versions === null ? (
         <p>{t("loading")}</p>
@@ -271,7 +271,7 @@ function Feedback({ articleId, date }: { articleId: string; date: (v: string) =>
   const t = useTranslations("knowledge.workspace");
   const [page, setPage] = useState<Page<FeedbackEntry> | null>(null);
   return (
-    <details className="rounded-md border border-line p-4" onToggle={(e) => (e.currentTarget.open && !page ? void getJson<Page<FeedbackEntry>>(`/v1/knowledge/articles/${articleId}/feedback?pageSize=50`).then(setPage).catch(() => setPage({ items: [], page: 1, pageSize: 50, totalCount: 0 })) : undefined)}>
+    <details className="rounded-card border border-line p-(--space-card) bg-surface shadow-card" onToggle={(e) => (e.currentTarget.open && !page ? void getJson<Page<FeedbackEntry>>(`/v1/knowledge/articles/${articleId}/feedback?pageSize=50`).then(setPage).catch(() => setPage({ items: [], page: 1, pageSize: 50, totalCount: 0 })) : undefined)}>
       <summary className="cursor-pointer font-semibold">{t("feedback")}</summary>
       {page === null ? (
         <p>{t("loading")}</p>

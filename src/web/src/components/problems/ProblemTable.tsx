@@ -32,7 +32,7 @@ export function ProblemTable({ problems, display, query, basePath = "/problems" 
   const columns: Column<Problem>[] = [
     {
       key: "number", header: t("number"), label: t("number"), sortKey: "number",
-      cell: (p) => <Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{p.number}</Link>,
+      cell: (p) => <Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{p.number}</Link>,
     },
     { key: "title", header: t("titleColumn"), label: t("titleColumn"), sortKey: "title", cell: (p) => <span dir="auto">{p.title}</span> },
     { key: "stage", header: t("stage"), label: t("stage"), cell: (p) => <ProblemStageBadge stage={p.stage} /> },

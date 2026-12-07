@@ -72,7 +72,7 @@ export function LogRequestForm({ csrfToken }: { csrfToken: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-3 rounded-lg border border-line p-4" noValidate data-testid="log-privacy-request">
+    <form onSubmit={submit} className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" noValidate data-testid="log-privacy-request">
       <h2 className="text-xl font-bold">{t("heading")}</h2>
       <div className="space-y-1">
         <label htmlFor={`${id}-q`} className="block font-semibold">{t("person")}</label>
@@ -174,13 +174,13 @@ export function PrivacyRequestActions({ initial, csrfToken }: { initial: Privacy
       </div>
 
       {request.type === "Erasure" && (
-        <div className="space-y-2 rounded-lg border-2 border-bad p-4" data-testid="erase-person">
+        <div className="space-y-2 rounded-card border-2 border-bad p-(--space-card) bg-surface shadow-card" data-testid="erase-person">
           <h3 className="font-bold">{t("eraseHeading")}</h3>
           <p>{t("eraseWarning")}</p>
           {!erasable && request.holdings && request.holdings.erasureRefusal !== "None" && <p role="alert" className="text-bad">{t(`refusal.${request.holdings.erasureRefusal}`)}</p>}
           <label htmlFor={`${id}-confirm`} className="block font-semibold">{t("confirm", { number: request.number })}</label>
           <input id={`${id}-confirm`} dir="ltr" className={fieldInput} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
-          <button type="button" className="rounded-md bg-bad px-4 py-2 font-semibold text-surface disabled:opacity-60"
+          <button type="button" className="rounded-control bg-bad px-4 py-2 font-semibold text-surface disabled:opacity-60"
             disabled={busy || !erasable || confirm.trim().toUpperCase() !== request.number.toUpperCase()}
             onClick={() => void act("erase", { confirmNumber: confirm.trim(), resolution: resolution.trim() || null }, t("erased"))}>
             {t("erase")}

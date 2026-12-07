@@ -27,7 +27,7 @@ export async function SystemStatus() {
         <h2 id="installation-heading" className="mb-3 text-xl font-bold">
           {t("installationHeading")}
         </h2>
-        <dl className="space-y-3 rounded-lg border border-line p-4 text-sm">
+        <dl className="space-y-3 rounded-card border border-line p-(--space-card) text-sm bg-surface shadow-card">
           <div>
             <dt className="text-ink-muted">{t("version")}</dt>
             <dd className="font-semibold" dir="ltr">

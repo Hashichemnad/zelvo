@@ -90,7 +90,7 @@ export function AiLogPanel({ initial, display }: { initial: Page<AiCall>; displa
       {page.items.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} aria-label={t("listLabel")}>
             <thead>
               <tr>

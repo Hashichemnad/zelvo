@@ -18,7 +18,7 @@ export function FormAnswersView({ view, attachmentBase }: { view: TicketFormView
   const answers = view.answers ?? {};
   const shown = view.fields.filter(({ field }) => field.key in answers);
   return (
-    <section aria-labelledby="form-answers-heading" className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-labelledby="form-answers-heading" className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
       <h2 id="form-answers-heading" className="text-lg font-semibold">
         {t("title", { form: textOf(view.form.name, locale) })}
       </h2>
@@ -96,8 +96,8 @@ function Answer({ field, value, view, attachmentBase }: { field: FormField; valu
     case "Table": {
       const rows = Array.isArray(value) ? (value as Record<string, JsonValue>[]) : [];
       return (
-        <div className="overflow-x-auto">
-          <table className="min-w-full border-collapse text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+          <table className="min-w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
             <caption className="sr-only">{textIn(field.label, locale)}</caption>
             <thead>
               <tr>{(field.columns ?? []).map((c) => <th key={c.key} scope="col" className="border border-line p-1 text-start">{textIn(c.label, locale)}</th>)}</tr>

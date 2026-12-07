@@ -36,7 +36,7 @@ export function SurveyAnswerForm({ survey, csrfToken }: { survey: MySurveyForm; 
   const { status, run, busy } = useSaver();
   if (done) {
     return (
-      <div role="status" className="space-y-3 rounded-card border border-ok p-4">
+      <div role="status" className="space-y-3 rounded-card border border-ok p-(--space-card) bg-surface shadow-card">
         <p className="font-semibold">{t("thanks")}</p>
         <Link href="/my-tickets" className="font-semibold text-brand underline">{t("back")}</Link>
       </div>
@@ -128,7 +128,7 @@ export function SurveyEditor({ survey, forms, groups, roles, csrfToken }: {
       }
     }}>
       <h2 id={`${id}-heading`} className="text-xl font-bold">{survey ? t("editTitle") : t("newTitle")}</h2>
-      {forms.length === 0 && <p role="note" className="rounded-control border border-warn p-3">{t.rich("noForms", { link: (chunks) => <Link href="/settings/forms" className="font-semibold text-brand underline">{chunks}</Link> })}</p>}
+      {forms.length === 0 && <p role="note" className="rounded-card border border-warn p-(--space-card) bg-surface shadow-card">{t.rich("noForms", { link: (chunks) => <Link href="/settings/forms" className="font-semibold text-brand underline">{chunks}</Link> })}</p>}
       <BilingualInputs id={`${id}-name`} label={t("name")} en={name.en} ar={name.ar} onChange={setName} maxLength={150} />
       <BilingualInputs id={`${id}-intro`} label={t("intro")} en={intro.en} ar={intro.ar} onChange={setIntro} maxLength={2000} />
       <label className="block space-y-1">
@@ -290,7 +290,7 @@ export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targe
       {targets.length === 0 ? <p>{t("empty")}</p> : (
         <ul className="space-y-2" data-testid="xla-list">
           {targets.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <div>
                 <p className="font-semibold" dir="auto">{textIn(x.name, locale)}</p>
                 <p className="text-sm">

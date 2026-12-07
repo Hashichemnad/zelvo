@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { FileDown } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button.classes";
 import { getJson, postJson } from "@/lib/client-api";
 
 interface Export {
@@ -46,7 +48,8 @@ export function ExportPdfButton({ path, csrfToken, query }: { path: string; csrf
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" onClick={() => void run()} disabled={state === "busy"} data-testid="export-pdf"
-        className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold disabled:opacity-60">
+        className={buttonClass("secondary", "sm")}>
+        <FileDown aria-hidden="true" className="size-4" />
         {state === "busy" ? t("making") : t("download")}
       </button>
       <span aria-live="polite" className="text-sm text-bad">{state === "failed" ? t("failed") : ""}</span>

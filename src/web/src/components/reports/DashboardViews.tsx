@@ -59,7 +59,7 @@ export async function OverviewView({ report, display, own }: { report: OverviewR
       {!own && (
         <ul className="grid gap-4 sm:grid-cols-2">
           {dashboards.map((d) => (
-            <li key={d.slug} className="rounded-lg border border-line bg-surface p-4">
+            <li key={d.slug} className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
               <h2 className="text-lg font-bold">
                 <Link href={`/reports/${d.slug}`} className="text-brand underline-offset-4 hover:underline">{t(`dashboards.${d.kind}.title`)}</Link>
               </h2>
@@ -130,12 +130,12 @@ export async function SlaView({ report, display }: { report: SlaReport; display:
   const { n, pct, keyLabel, named } = helpers(t, display);
   const target = report.targetPercent;
   const state = (v: number | null) => (v === null ? undefined : v >= target ? "ok" : "bad");
-  const cell = "border-b border-line px-2 py-1 text-start";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start";
   const table = (caption: string, rows: SlaRow[], label: (r: SlaRow) => string) => (
     <div className="overflow-x-auto" tabIndex={0}>
       {rows.length === 0 ? <><h3 className="font-semibold">{caption}</h3><p className="text-ink-muted">{t("labels.empty")}</p></> : (
-        <table className="w-full border-collapse text-sm">
-          <caption className="pb-1 text-start font-semibold">{caption}</caption>
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
+          <caption className="px-3 py-2 text-start font-semibold">{caption}</caption>
           <thead><tr>
             <th scope="col" className={cell}>{t("labels.name")}</th>
             <th scope="col" className={`${cell} text-end`}>{t("figures.responseSla")}</th>
@@ -188,11 +188,11 @@ export async function SlaView({ report, display }: { report: SlaReport; display:
 function XlaTable({ t, display, results }: { t: T; display: ReportDisplay; results: XlaResult[] }) {
   const { n, pct } = helpers(t, display);
   const value = (r: XlaResult, v: number | null) => (v === null ? t("labels.noData") : isAverage(r.metric) ? n(v) : pct(v));
-  const cell = "border-b border-line px-2 py-1 text-start";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start";
   return (
     <div className="overflow-x-auto" tabIndex={0} data-testid="xla-table">
-      <table className="w-full border-collapse text-sm">
-        <caption className="pb-1 text-start font-semibold">{t("experience.targets")}</caption>
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
+        <caption className="px-3 py-2 text-start font-semibold">{t("experience.targets")}</caption>
         <thead><tr>
           <th scope="col" className={cell}>{t("labels.name")}</th>
           <th scope="col" className={`${cell} text-end`}>{t("experience.value")}</th>
@@ -220,7 +220,7 @@ function XlaTable({ t, display, results }: { t: T; display: ReportDisplay; resul
 export async function ExperienceView({ report, display }: { report: ExperienceReport; display: ReportDisplay }) {
   const t = await getTranslations({ locale: display.locale, namespace: "reports" });
   const { n } = helpers(t, display);
-  const cell = "border-b border-line px-2 py-1 text-start";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start";
   const figure = (v: number | null) => (v === null ? t("labels.noData") : n(v));
   return (
     <div className="space-y-8">
@@ -240,8 +240,8 @@ export async function ExperienceView({ report, display }: { report: ExperienceRe
       ))}
       {report.surveys.length > 0 && (
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse text-sm">
-            <caption className="pb-1 text-start font-semibold">{t("experience.surveys")}</caption>
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
+            <caption className="px-3 py-2 text-start font-semibold">{t("experience.surveys")}</caption>
             <thead><tr>
               <th scope="col" className={cell}>{t("labels.name")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("experience.responses")}</th>
@@ -271,7 +271,7 @@ export async function ExperienceView({ report, display }: { report: ExperienceRe
 export async function AgentsView({ report, display }: { report: AgentsReport; display: ReportDisplay }) {
   const t = await getTranslations({ locale: display.locale, namespace: "reports" });
   const { n, pct } = helpers(t, display);
-  const cell = "border-b border-line px-2 py-1 text-start";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start";
   const num = `${cell} text-end tabular-nums`;
   return (
     <div className="space-y-4">
@@ -279,8 +279,8 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
       <p className="text-sm text-ink-muted">{t("labels.agentsExplained")}</p>
       {report.agents.length === 0 ? <p className="text-ink-muted">{t("labels.empty")}</p> : (
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse text-sm" data-testid="agents-table">
-            <caption className="pb-1 text-start font-semibold">{t("dashboards.Agents.title")}</caption>
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="agents-table">
+            <caption className="px-3 py-2 text-start font-semibold">{t("dashboards.Agents.title")}</caption>
             <thead><tr>
               <th scope="col" className={cell}>{t("labels.agent")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("labels.assigned")}</th>

@@ -4,6 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { MyWellbeing } from "@/lib/wellbeing";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account/workload">) {
   const { locale } = await params;
@@ -20,7 +21,7 @@ export default async function MyWorkloadPage({ params }: PageProps<"/[locale]/ac
   const [mine, format] = await Promise.all([getJsonAs<MyWellbeing>("/api/v1/me/wellbeing", session.data.accessToken, tenant), getDisplayFormat()]);
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader title={t("title")} />
       {!mine ? <p role="alert">{t("unavailable")}</p> : <MyWorkload mine={mine} display={{ locale, digits: format.digits }} />}
     </div>
   );

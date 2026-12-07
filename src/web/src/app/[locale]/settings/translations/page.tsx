@@ -48,7 +48,7 @@ export default async function TranslationsPage({ params }: PageProps<"/[locale]/
         <>
           <p className="max-w-2xl">{t("intro")}</p>
           <p className="text-sm text-ink-muted">{t("total", { count: page.totalCount })}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full border-collapse text-start text-sm" data-testid="missing-translations">
               <thead>
                 <tr className="border-b border-line">

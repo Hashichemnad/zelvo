@@ -45,7 +45,10 @@ describe("TrendChart", () => {
 describe("KpiTile", () => {
   it("marks a figure that misses its target", () => {
     render(<dl><KpiTile label="Response targets met" value="80 %" note="Target 95 %" state="bad" testId="kpi" /></dl>);
-    expect(screen.getByTestId("kpi")).toHaveClass("border-bad");
+    // Task U5: the edge shows the state and the note says it in words with an icon.
+    expect(screen.getByTestId("kpi")).toHaveClass("border-s-bad");
+    expect(screen.getByTestId("kpi")).toHaveAttribute("data-state", "bad");
+    expect(screen.getByText("Target 95 %").parentElement).toHaveClass("text-bad");
     expect(screen.getByText("80 %")).toBeInTheDocument();
   });
 });

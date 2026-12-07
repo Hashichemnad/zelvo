@@ -92,7 +92,7 @@ export function AssetDetail({ initial, canManage, csrfToken, display, warningDay
             {asset.notes && (<><dt className="font-semibold">{t("notes")}</dt><dd className="whitespace-pre-wrap" dir="auto">{asset.notes}</dd></>)}
           </dl>
           {canManage && (editing ? (
-            <form className="max-w-2xl space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-edit`} onSubmit={(e) => { e.preventDefault(); void saveDetails(); }}>
+            <form className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-edit`} onSubmit={(e) => { e.preventDefault(); void saveDetails(); }}>
               <h2 id={`${id}-edit`} className="text-lg font-semibold">{t("editHeading")}</h2>
               {([["tag", 32, "ltr"], ["supplier", 200, "auto"], ["orderNumber", 200, "ltr"]] as const).map(([key, max, dir]) => (
                 <div key={key} className="space-y-1">
@@ -199,7 +199,7 @@ export function AssetDetail({ initial, canManage, csrfToken, display, warningDay
               </Fact>
               <Fact label={t("warranty")}><WarrantyEnd endsOn={warranty} warningDays={warningDays} display={display} /></Fact>
               <Fact label={t("item")}>
-                <Link href={`/cmdb/${asset.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{asset.number}</Link>{" "}
+                <Link href={`/cmdb/${asset.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{asset.number}</Link>{" "}
                 <span className="text-sm text-ink-muted">{textIn(asset.class?.path, locale)}</span>
               </Fact>
             </dl>

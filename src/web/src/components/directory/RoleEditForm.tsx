@@ -96,7 +96,7 @@ export function RoleEditForm({ initial, catalog, csrfToken }: { initial: Role; c
         {catalog.resources.map((resource) => (
           <div key={resource.key} className="overflow-x-auto">
             <table className={tableClass}>
-              <caption className="pb-1 text-start font-semibold">{tPermissions.has(`areas.${resource.key}`) ? tPermissions(`areas.${resource.key}`) : resource.key}</caption>
+              <caption className="px-3 py-2 text-start font-semibold">{tPermissions.has(`areas.${resource.key}`) ? tPermissions(`areas.${resource.key}`) : resource.key}</caption>
               <thead>
                 <tr>
                   <th scope="col" className={cellClass}>{t("field")}</th>

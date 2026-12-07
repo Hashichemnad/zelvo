@@ -267,8 +267,8 @@ export function ProactiveEditor({ value, choices, serviceId, display, onChange }
       {value.enabled && <section aria-labelledby={`${id}-runs`} className="space-y-2">
         <h3 id={`${id}-runs`} className="font-semibold">{t("runs")}</h3>
         {runs === null ? <p>{t("loading")}</p> : runs.length === 0 ? <p className="text-ink-muted">{t("noRuns")}</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+            <table className="w-full text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
               <thead>
                 <tr className="text-start">
                   <th scope="col" className="p-1 text-start">{t("person")}</th>

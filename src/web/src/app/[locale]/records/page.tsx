@@ -30,12 +30,12 @@ export default async function RecordsIndexPage({ params }: PageProps<"/[locale]/
             const name = inLanguage(type.name, l);
             const description = inLanguage(type.description, l);
             return (
-              <li key={type.id} className="space-y-2 rounded-lg border border-line p-4">
+              <li key={type.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <h2 className="text-xl font-semibold"><span lang={name.lang} dir={name.dir}>{name.value}</span></h2>
                 {description.value && <p lang={description.lang} dir={description.dir}>{description.value}</p>}
                 <div className="flex flex-wrap gap-3">
                   {type.access.raise && (
-                    <Link href={`/records/${type.key}/new`} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("raise")}</Link>
+                    <Link href={`/records/${type.key}/new`} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("raise")}</Link>
                   )}
                   <Link href={`/records/${type.key}`} className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">
                     {type.access.read ? t("all") : t("mine")}

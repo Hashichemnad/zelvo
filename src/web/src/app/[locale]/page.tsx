@@ -113,8 +113,8 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
         </PortalSection>
       ) : (
         <Card>
-          <section aria-labelledby="visitor-heading" className="space-y-2">
-            <h2 id="visitor-heading" className="text-xl font-bold">{t("visitor.heading")}</h2>
+          <section aria-labelledby="visitor-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="visitor-heading" className="text-lg font-semibold">{t("visitor.heading")}</h2>
             <p>{t("visitor.intro")}</p>
             <p className="flex flex-wrap items-center gap-4 pt-1">
               <a href={signIn} className={buttonClass("primary")}>{t("visitor.signIn")}</a>
@@ -139,8 +139,8 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
 
       <div className="grid gap-(--space-gap) md:grid-cols-2">
         <Card>
-          <section aria-labelledby="today-heading" className="space-y-3">
-            <h2 id="today-heading" className="text-xl font-bold">{tWelcome("todayHeading")}</h2>
+          <section aria-labelledby="today-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="today-heading" className="text-lg font-semibold">{tWelcome("todayHeading")}</h2>
             <dl className="grid gap-3">
               {calendars.map(({ calendar, name }, index) => (
                 <div key={calendar} className="rounded-control border border-line bg-surface-muted p-3" data-testid={index === 0 ? "today-primary" : "today-secondary"}>

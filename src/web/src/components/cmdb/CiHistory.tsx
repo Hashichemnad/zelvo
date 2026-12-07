@@ -49,7 +49,7 @@ export function CiHistory({ entries, display }: { entries: HistoryEntry[]; displ
           {entries.map((entry) => {
             const changes = Object.entries(entry.changes ?? {}).filter(([field]) => !hidden.has(field));
             return (
-              <li key={entry.sequence} className="rounded-lg border border-line p-3 text-sm">
+              <li key={entry.sequence} className="rounded-card border border-line p-(--space-card) text-sm bg-surface shadow-card">
                 <p>
                   <span className="font-semibold">{entry.actorType === "System" ? (entry.actorName ?? t("system")) : (entry.actorName ?? t("unknownPerson"))}</span> · {actionOf(entry)} ·{" "}
                   <span className="text-ink-muted">{formatDateTime(new Date(entry.occurredAt), display)}</span>

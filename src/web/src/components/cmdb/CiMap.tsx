@@ -130,7 +130,7 @@ export function CiMap({
         <button type="button" className={fieldButton} aria-pressed={view === "list"} onClick={() => choose("list")}>{t("viewList")}</button>
       </div>
 
-      <fieldset className="flex flex-wrap items-start gap-4 rounded-lg border border-line p-3">
+      <fieldset className="flex flex-wrap items-start gap-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <legend className="px-1 font-semibold">{t("filters")}</legend>
         <div className="space-y-1">
           <label htmlFor={`${id}-depth`} className="block text-sm font-semibold">{t("depth")}</label>

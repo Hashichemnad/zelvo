@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { CalendarClock, ChevronLeft, Eye, FileSpreadsheet, FileText } from "lucide-react";
 import { ExportPdfButton } from "@/components/ExportPdfButton";
+import { PageHeader, buttonClass } from "@/components/ui";
 import { apiSegment, dashboards, nameIn, type ReportFilterValues, type ReportKind, type ReportName, type ReportScope } from "@/lib/reports";
 import { ReportFilters } from "./ReportFilters";
 
@@ -28,17 +30,38 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
   const table = (format: "csv" | "xlsx") => `/bff/api/v1/reports/${segment}/table?${new URLSearchParams([...new URLSearchParams(query), ["format", format]])}`;
   const scheduleQuery = new URLSearchParams({ report: kind, ...(filter.types.length ? { types: filter.types.join(",") } : {}), ...(filter.groups.length ? { groups: filter.groups.join(",") } : {}) });
 
+  const scopeText = scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`);
+
   return (
-    <section aria-labelledby="report-heading" className="space-y-6">
-      {kind !== "Overview" && <Link href="/reports" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>}
-      <h1 id="report-heading" className="text-3xl font-bold text-brand">{title}</h1>
-      <p className="max-w-3xl">{own ? t("myPerformance.intro") : t(`dashboards.${kind}.description`)}</p>
-      <p className="text-sm text-ink-muted" data-testid="report-scope">
-        {scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`)}
-      </p>
+    <section aria-labelledby="report-heading" className="space-y-(--space-gap)">
+      {kind !== "Overview" && (
+        <Link href="/reports" className="inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
+          {t("back")}
+        </Link>
+      )}
+      <PageHeader
+        titleId="report-heading"
+        title={title}
+        description={own ? t("myPerformance.intro") : t(`dashboards.${kind}.description`)}
+        meta={<span className="inline-flex items-center gap-1.5 text-sm text-ink-muted" data-testid="report-scope"><Eye aria-hidden="true" className="size-4" />{scopeText}</span>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("actions.label")}>
+            <a href={table("csv")} className={buttonClass("secondary", "sm")} data-testid="report-csv"><FileText aria-hidden="true" className="size-4" />{t("actions.csv")}</a>
+            <a href={table("xlsx")} className={buttonClass("secondary", "sm")} data-testid="report-xlsx"><FileSpreadsheet aria-hidden="true" className="size-4" />{t("actions.xlsx")}</a>
+            <ExportPdfButton path={`/reports/${segment}`} query={query} csrfToken={csrfToken} />
+            {scope.canSchedule && (
+              <Link href={`/reports/schedules/new?${scheduleQuery}`} className={buttonClass("primary", "sm")} data-testid="report-schedule">
+                <CalendarClock aria-hidden="true" className="size-4" />
+                {t("actions.schedule")}
+              </Link>
+            )}
+          </div>
+        }
+      />
       {!own && (
-        <nav aria-label={t("menuLabel")}>
-          <ul className="flex flex-wrap gap-2 text-sm font-semibold">
+        <nav aria-label={t("menuLabel")} className="overflow-x-auto border-b border-line">
+          <ul className="flex min-w-max gap-1 text-sm font-semibold">
             <li><Link href="/reports" aria-current={kind === "Overview" ? "page" : undefined} className={pill(kind === "Overview")}>{t("dashboards.Overview.title")}</Link></li>
             {dashboards.map((d) => (
               <li key={d.slug}>
@@ -50,21 +73,12 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
         </nav>
       )}
       <ReportFilters values={filter} types={scope.types} groups={own ? [] : groups} showInterval={showInterval} />
-      <div className="flex flex-wrap items-center gap-4" role="group" aria-label={t("actions.label")}>
-        <a href={table("csv")} className="text-sm font-semibold text-brand underline-offset-4 hover:underline" data-testid="report-csv">{t("actions.csv")}</a>
-        <a href={table("xlsx")} className="text-sm font-semibold text-brand underline-offset-4 hover:underline" data-testid="report-xlsx">{t("actions.xlsx")}</a>
-        <ExportPdfButton path={`/reports/${segment}`} query={query} csrfToken={csrfToken} />
-        {scope.canSchedule && (
-          <Link href={`/reports/schedules/new?${scheduleQuery}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline" data-testid="report-schedule">
-            {t("actions.schedule")}
-          </Link>
-        )}
-      </div>
       {children}
     </section>
   );
 }
 
+/** A dashboard tab of the menu: the current one underlined in the brand colour and bold, not by colour alone. */
 function pill(current: boolean): string {
-  return `block rounded-md px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${current ? "bg-brand text-surface" : "border border-line text-ink hover:bg-surface-muted"}`;
+  return `-mb-px block border-b-2 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${current ? "border-brand text-brand" : "border-transparent text-ink-muted hover:border-line hover:text-ink"}`;
 }

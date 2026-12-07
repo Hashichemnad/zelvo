@@ -71,7 +71,7 @@ export function ReviewQueue({ initial, csrfToken, display }: { initial: CiReview
           ];
           const keys = compareKeys(review, columns);
           return (
-            <li key={review.id} className="space-y-3 rounded-lg border border-line p-4">
+            <li key={review.id} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <h3 className="text-lg font-semibold">
                 {review.kind === "PossibleDuplicate" ? t("duplicateHeading") : t("ambiguousHeading", { name: record?.name ?? "" })}
               </h3>
@@ -80,14 +80,14 @@ export function ReviewQueue({ initial, csrfToken, display }: { initial: CiReview
                 {review.matchedValue && <code dir="ltr">{review.matchedValue}</code>}{" "}
                 <span className="text-ink-muted">{formatDateTime(new Date(review.createdAt), display)}</span>
               </p>
-              <div className="overflow-x-auto">
-                <table className="min-w-full border-collapse text-sm">
+              <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                   <caption className="sr-only">{t("compareCaption")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col" className="border-b border-line p-2 text-start">{t("value")}</th>
+                      <th scope="col" className="border-b border-line px-3 py-(--space-row) text-start">{t("value")}</th>
                       {columns.map((c) => (
-                        <th scope="col" key={c.key} className="border-b border-line p-2 text-start">
+                        <th scope="col" key={c.key} className="border-b border-line px-3 py-(--space-row) text-start">
                           {c.side ? (
                             <Link href={`/cmdb/${c.side.id}`} className="font-semibold text-brand underline-offset-4 hover:underline" dir="auto">{c.heading}</Link>
                           ) : (
@@ -99,17 +99,17 @@ export function ReviewQueue({ initial, csrfToken, display }: { initial: CiReview
                   </thead>
                   <tbody>
                     <tr>
-                      <th scope="row" className="border-b border-line p-2 text-start font-normal">{t("class")}</th>
+                      <th scope="row" className="border-b border-line px-3 py-(--space-row) text-start font-normal">{t("class")}</th>
                       {columns.map((c) => (
-                        <td key={c.key} className="border-b border-line p-2">
+                        <td key={c.key} className="border-b border-line px-3 py-(--space-row)">
                           {c.side ? textIn(c.side.class?.path, locale) : textIn(record?.class?.path, locale)}
                         </td>
                       ))}
                     </tr>
                     <tr>
-                      <th scope="row" className="border-b border-line p-2 text-start font-normal">{t("statusTickets")}</th>
+                      <th scope="row" className="border-b border-line px-3 py-(--space-row) text-start font-normal">{t("statusTickets")}</th>
                       {columns.map((c) => (
-                        <td key={c.key} className="border-b border-line p-2">
+                        <td key={c.key} className="border-b border-line px-3 py-(--space-row)">
                           {c.side ? (
                             <>
                               <CiStatusBadge status={c.side.status} /> {t("tickets", { count: c.side.ticketCount, shown: number(c.side.ticketCount) })}
@@ -121,8 +121,8 @@ export function ReviewQueue({ initial, csrfToken, display }: { initial: CiReview
                     </tr>
                     {keys.map((key) => (
                       <tr key={key}>
-                        <th scope="row" className="border-b border-line p-2 text-start font-normal"><code dir="ltr">{key}</code></th>
-                        {columns.map((c) => <td key={c.key} className="border-b border-line p-2" dir="ltr">{show(c.attributes?.[key])}</td>)}
+                        <th scope="row" className="border-b border-line px-3 py-(--space-row) text-start font-normal"><code dir="ltr">{key}</code></th>
+                        {columns.map((c) => <td key={c.key} className="border-b border-line px-3 py-(--space-row)" dir="ltr">{show(c.attributes?.[key])}</td>)}
                       </tr>
                     ))}
                   </tbody>

@@ -64,7 +64,7 @@ export function VoiceSettingsForm({ settings, csrfToken }: { settings: VoiceSett
       </select>
     </div>
   );
-  const box = "space-y-3 rounded-card border border-line p-4";
+  const box = "space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card";
 
   function save(event: React.FormEvent) {
     event.preventDefault();

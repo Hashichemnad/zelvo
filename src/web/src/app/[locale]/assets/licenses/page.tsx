@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import type { SoftwareLicense, AssetSettings } from "@/lib/assets";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/assets/licenses">) {
   const { locale } = await params;
@@ -28,7 +29,7 @@ export default async function LicensesPage({ params }: PageProps<"/[locale]/asse
   ]);
   return (
     <section aria-labelledby="licenses-heading" className="space-y-6">
-      <h1 id="licenses-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="licenses-heading" title={t("title")} />
       <AssetsNav current="licenses" />
       <p className="max-w-3xl">{t("intro")}</p>
       {!licenses ? <p role="alert">{user && !allowed ? tList("noAccess") : tList("unavailable")}</p> : (

@@ -33,7 +33,7 @@ export function MailboxesPanel({
       {mailboxes.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("title")}</caption>
             <thead>
@@ -67,12 +67,12 @@ export function MailboxesPanel({
         </div>
       )}
       {adding ? (
-        <section className="space-y-3 rounded-control border border-line p-4" aria-label={t("addTitle")}>
+        <section className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-label={t("addTitle")}>
           <h2 className="text-lg font-semibold">{t("addTitle")}</h2>
           <MailboxForm mailbox={null} csrfToken={csrfToken} categories={categories} groups={groups} onSaved={(saved) => { setMailboxes([...mailboxes, saved]); setAdding(false); }} />
         </section>
       ) : (
-        <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setAdding(true)}>{t("addTitle")}</button>
+        <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => setAdding(true)}>{t("addTitle")}</button>
       )}
     </div>
   );

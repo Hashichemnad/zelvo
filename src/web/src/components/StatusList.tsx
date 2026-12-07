@@ -39,7 +39,7 @@ export function StatusList({ report }: StatusListProps) {
       <p role="status" className="mb-4 text-ink-muted">
         {summary}
       </p>
-      <ul className="divide-y divide-line rounded-lg border border-line">
+      <ul className="divide-y divide-line rounded-card border border-line">
         {serviceKeys.map((key) => {
           const status = statusOf(key);
           return (

@@ -45,10 +45,10 @@ export function ProblemIncidents({ problemId, initial, canEdit, csrfToken, displ
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-incidents">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-incidents">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("heading")}</caption>
             <thead>
@@ -65,7 +65,7 @@ export function ProblemIncidents({ problemId, initial, canEdit, csrfToken, displ
               {links.map((l) => (
                 <tr key={l.id}>
                   <td className={cellClass}>
-                    <Link href={`/incidents/${l.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{l.number}</Link>
+                    <Link href={`/incidents/${l.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{l.number}</Link>
                   </td>
                   <td className={cellClass} dir="auto">{l.title}</td>
                   <td className={cellClass}>{tStates(l.state as TicketState)}</td>
@@ -120,7 +120,7 @@ export function ProblemArticles({ problemId, initial, canEdit, csrfToken }: { pr
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-articles">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-articles">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-1">

@@ -1,11 +1,11 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PrivacyRequestActions } from "@/components/privacy/PrivacyRequestOfficer";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { PrivacyRequest } from "@/lib/privacy";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy-requests/[id]">) {
   const { locale } = await params;
@@ -37,10 +37,7 @@ export default async function PrivacyRequestPage({ params }: PageProps<"/[locale
   const h = request.holdings;
   return (
     <section aria-labelledby="privacy-request-heading" className="space-y-6" data-testid="privacy-request">
-      <p><Link href="/privacy-requests" className="text-brand underline">{t("back")}</Link></p>
-      <h1 id="privacy-request-heading" className="text-3xl font-bold text-brand">
-        <span dir="ltr">{request.number}</span> · {tTypes(request.type)}
-      </h1>
+      <PageHeader back={{ href: "/privacy-requests", label: t("back") }} titleId="privacy-request-heading" title={<><span dir="ltr">{request.number}</span> · {tTypes(request.type)}</>} />
       <dl className="grid gap-3 sm:grid-cols-2">
         <div><dt className="text-sm text-ink-muted">{t("fields.state")}</dt><dd className="font-semibold">{tStates(request.state)}</dd></div>
         <div><dt className="text-sm text-ink-muted">{t("fields.channel")}</dt><dd>{t(`channels.${request.channel}`)}</dd></div>
@@ -61,11 +58,11 @@ export default async function PrivacyRequestPage({ params }: PageProps<"/[locale
         {request.erasedAt && <div><dt className="text-sm text-ink-muted">{t("fields.erased")}</dt><dd>{when(request.erasedAt)}</dd></div>}
       </dl>
       {h && (
-        <section aria-labelledby="holdings-heading" className="space-y-2">
-          <h2 id="holdings-heading" className="text-xl font-bold">{t("holdings.heading")}</h2>
+        <section aria-labelledby="holdings-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="holdings-heading" className="text-lg font-semibold">{t("holdings.heading")}</h2>
           <ul className="grid gap-2 sm:grid-cols-4" data-testid="privacy-holdings">
             {(["tickets", "openTickets", "messages", "files", "chats", "notifications", "payments", "consents"] as const).map((k) => (
-              <li key={k} className="rounded-md border border-line p-2"><span className="block text-sm text-ink-muted">{t(`holdings.${k}`)}</span><span className="text-lg font-semibold">{h[k]}</span></li>
+              <li key={k} className="rounded-control border border-line p-2"><span className="block text-sm text-ink-muted">{t(`holdings.${k}`)}</span><span className="text-lg font-semibold">{h[k]}</span></li>
             ))}
           </ul>
         </section>

@@ -6,6 +6,7 @@ import { getDisplayFormat } from "@/lib/display";
 import type { Page } from "@/lib/integrations";
 import { isKnowledgeStaff, type ArticleSummary } from "@/lib/knowledge";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/knowledge">) {
   const { locale } = await params;
@@ -30,13 +31,13 @@ export default async function KnowledgePage({ params }: PageProps<"/[locale]/kno
   return (
     <section aria-labelledby="knowledge-heading" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="knowledge-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader titleId="knowledge-heading" title={t("title")} />
         <div className="flex flex-wrap gap-2">
           {permissions.includes("knowledge.publish") && (
-            <Link href="/knowledge/review" className="rounded-md border border-line px-4 py-2 font-semibold">{t("review.title")}</Link>
+            <Link href="/knowledge/review" className="rounded-control border border-line px-4 py-2 font-semibold">{t("review.title")}</Link>
           )}
           {permissions.includes("knowledge.write") && (
-            <Link href="/knowledge/new" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("newArticle")}</Link>
+            <Link href="/knowledge/new" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("newArticle")}</Link>
           )}
         </div>
       </div>

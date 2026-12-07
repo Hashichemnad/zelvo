@@ -48,7 +48,7 @@ export function ChangePlan({ change, canEdit, csrfToken, display }: {
     : t("noWindow");
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="change-plan">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-plan">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
         {editable && !editing && <button type="button" className={buttonClass} onClick={() => setEditing(true)}>{t("edit")}</button>}
@@ -133,7 +133,7 @@ export function RiskQuestionnaire({ change, settings, canEdit, csrfToken }: {
   const questions = settings.questions.filter((q) => q.active || change.riskAnswers[q.key]);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="change-risk">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-risk">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       <p>
         <span className="font-semibold">{t("level")}:</span> <RiskBadge level={change.riskLevel} />{" "}

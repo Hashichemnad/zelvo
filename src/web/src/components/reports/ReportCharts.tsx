@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 
 /**
  * Charts of the dashboards (task F2), drawn with plain elements: no chart library, nothing that
@@ -7,7 +8,9 @@ import type { ReactNode } from "react";
  * text in a table with a caption right below.
  */
 
-const cell = "border-b border-line px-2 py-1 text-start";
+const cell = "border-b border-line px-3 py-(--space-row) text-start";
+/** Task U5: every chart sits on the theme's card. */
+const chartCard = "rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card";
 
 /** A figure with its label (used for the value column of tables). */
 export interface ChartValue {
@@ -37,7 +40,7 @@ export function BarList({ caption, rows, max, valueHeading, labelHeading, empty,
 }) {
   const top = max ?? Math.max(1, ...rows.map((r) => r.value.value ?? 0));
   return (
-    <section className="space-y-2" data-testid={testId}>
+    <section className={`space-y-2 ${chartCard}`} data-testid={testId}>
       {rows.length === 0 ? (
         <>
           <h3 className="font-semibold">{caption}</h3>
@@ -45,7 +48,7 @@ export function BarList({ caption, rows, max, valueHeading, labelHeading, empty,
         </>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
             <caption className="pb-1 text-start font-semibold">{caption}</caption>
             <thead>
               <tr>
@@ -104,7 +107,7 @@ export function TrendChart({ caption, buckets, series, max, target, bucketHeadin
   const top = max ?? Math.max(1, ...values);
   const hasData = values.some((v) => v > 0);
   return (
-    <section className="space-y-3" data-testid={testId}>
+    <section className={`space-y-3 ${chartCard}`} data-testid={testId}>
       <h3 className="font-semibold">{caption}</h3>
       {!hasData ? <p className="text-ink-muted">{empty}</p> : (
         <div aria-hidden="true" className="space-y-2">
@@ -138,7 +141,7 @@ export function TrendChart({ caption, buckets, series, max, target, bucketHeadin
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold text-brand">{caption}: {bucketHeading}</summary>
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr>
@@ -161,7 +164,11 @@ export function TrendChart({ caption, buckets, series, max, target, bucketHeadin
   );
 }
 
-/** A key figure with an optional target and whether it meets it. */
+/**
+ * A key figure with an optional target and whether it meets it (task U5: a figure tile on the
+ * theme's card, its state as an inline-start edge and an icon beside the words of its note, so
+ * colour is never the only sign).
+ */
 export function KpiTile({ label, value, note, state, testId, children }: {
   label: string;
   value: string;
@@ -171,12 +178,18 @@ export function KpiTile({ label, value, note, state, testId, children }: {
   testId?: string;
   children?: ReactNode;
 }) {
-  const border = state === "ok" ? "border-ok" : state === "bad" ? "border-bad" : "border-line";
+  const edge = state === "ok" ? "border-s-ok" : state === "bad" ? "border-s-bad" : "border-s-brand";
+  const Icon = state === "ok" ? CircleCheck : state === "bad" ? CircleAlert : null;
   return (
-    <div className={`rounded-lg border-2 ${border} bg-surface p-3`} data-testid={testId}>
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="text-2xl font-bold tabular-nums">{value}</dd>
-      {note && <dd className="text-sm">{note}</dd>}
+    <div className={`rounded-card border border-s-4 border-line ${edge} bg-surface p-(--space-card) text-ink shadow-card`} data-testid={testId} data-state={state}>
+      <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
+      <dd className="pt-1 text-3xl font-bold tabular-nums">{value}</dd>
+      {note && (
+        <dd className={`flex items-start gap-1.5 pt-1 text-sm ${state === "ok" ? "text-ok" : state === "bad" ? "text-bad" : "text-ink-muted"}`}>
+          {Icon && <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
+          <span>{note}</span>
+        </dd>
+      )}
       {children}
     </div>
   );

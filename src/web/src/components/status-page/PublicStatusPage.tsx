@@ -73,8 +73,8 @@ export function PublicStatusPage({ status, locale, display }: { status: PublicSt
       </div>
 
       {status.active.length > 0 && (
-        <section aria-labelledby="active-heading" className="space-y-3">
-          <h2 id="active-heading" className="text-xl font-bold">{t("activeHeading")}</h2>
+        <section aria-labelledby="active-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="active-heading" className="text-lg font-semibold">{t("activeHeading")}</h2>
           {status.active.map((n) => <Notice key={n.id} notice={n} status={status} locale={locale} display={display} />)}
         </section>
       )}
@@ -114,14 +114,14 @@ export function PublicStatusPage({ status, locale, display }: { status: PublicSt
       </section>
 
       {status.upcoming.length > 0 && (
-        <section aria-labelledby="upcoming-heading" className="space-y-3">
-          <h2 id="upcoming-heading" className="text-xl font-bold">{t("upcomingHeading")}</h2>
+        <section aria-labelledby="upcoming-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="upcoming-heading" className="text-lg font-semibold">{t("upcomingHeading")}</h2>
           {status.upcoming.map((n) => <Notice key={n.id} notice={n} status={status} locale={locale} display={display} />)}
         </section>
       )}
 
-      <section aria-labelledby="history-heading" className="space-y-3">
-        <h2 id="history-heading" className="text-xl font-bold">{t("historyHeading")}</h2>
+      <section aria-labelledby="history-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="history-heading" className="text-lg font-semibold">{t("historyHeading")}</h2>
         {status.history.length === 0 ? <p>{t("historyEmpty")}</p> : status.history.map((n) => <Notice key={n.id} notice={n} status={status} locale={locale} display={display} />)}
       </section>
     </div>

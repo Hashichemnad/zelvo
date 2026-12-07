@@ -20,9 +20,9 @@ export function CiMapList({ map, centreId }: { map: CiMap; centreId: string }) {
   const unknown = tCmdb("unknownNode");
   return (
     <div className="space-y-4" data-testid="ci-map-list">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className={tableClass}>
-          <caption className="text-start font-semibold">{t("nodesCaption", { count: map.nodes.length })}</caption>
+          <caption className="px-3 py-2 text-start font-semibold">{t("nodesCaption", { count: map.nodes.length })}</caption>
           <thead>
             <tr>
               <th scope="col" className={cellClass}>{t("node")}</th>

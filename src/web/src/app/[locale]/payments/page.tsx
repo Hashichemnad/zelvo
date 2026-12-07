@@ -4,6 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { Payment, Reconciliation } from "@/lib/payments";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/payments">) {
   const { locale } = await params;
@@ -39,7 +40,7 @@ export default async function PaymentsPage({ params, searchParams }: PageProps<"
   const known = gateways ?? [...new Map((reconciliations ?? []).map((r) => [r.gatewayId, { id: r.gatewayId, name: r.gateway ?? r.gatewayId }])).values()];
   return (
     <section aria-labelledby="payments-heading" className="space-y-6">
-      <h1 id="payments-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="payments-heading" title={t("title")} />
       {!payments ? <p role="alert">{t("unavailable")}</p> : (
         <PaymentsFinance payments={payments.items} reconciliations={reconciliations ?? []} gateways={known} from={from} to={to}
           display={{ locale, ...format }} csrfToken={session.data.csrfToken} />

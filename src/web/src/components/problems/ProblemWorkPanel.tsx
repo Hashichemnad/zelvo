@@ -75,7 +75,7 @@ export function ProblemWorkPanel({ problem, reasons, groups, canAssign, csrfToke
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="problem-work">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-work">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {problem.nextTargets.length === 0 ? (
         <p className="text-ink-muted">{t("noMoves")}</p>

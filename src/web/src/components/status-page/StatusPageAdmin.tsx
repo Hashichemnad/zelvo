@@ -41,18 +41,18 @@ function Components({ initial, csrfToken, display }: { initial: StatusComponent[
       {components.length === 0 ? <p>{t("noComponents")}</p> : (
         <ul className="space-y-3">
           {components.map((c) => (
-            <li key={c.id} className="space-y-2 rounded-md border border-line p-3" data-testid="status-admin-component">
+            <li key={c.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi></span></p>
+                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr" className="whitespace-nowrap">{c.itemNumber}</bdi></span></p>
                 <span className={`rounded border px-2 text-sm font-semibold ${statusTone(c.status)}`}>{tStatus(c.status)}</span>
               </div>
               <p className="text-sm text-ink-muted">{t("since", { date: formatDateTime(new Date(c.statusChangedAt), display) })}</p>
               {c.suggestion && (
-                <div className="space-y-2 rounded-md border border-warn p-2" data-testid="status-suggestion">
+                <div className="space-y-2 rounded-control border border-warn p-2" data-testid="status-suggestion">
                   <p>
                     {t("suggestion", { status: tStatus(c.suggestion.status) })}
                     {c.suggestion.ticketId && (
-                      <> {" "}<Link href={`/incidents/${c.suggestion.ticketId}`} className="text-brand underline"><bdi dir="ltr">{c.suggestion.ticketNumber}</bdi></Link></>
+                      <> {" "}<Link href={`/incidents/${c.suggestion.ticketId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{c.suggestion.ticketNumber}</bdi></Link></>
                     )}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -102,13 +102,13 @@ function NoticeCard({ notice: initial, csrfToken, display }: { notice: StatusInc
   const [ar, setAr] = useState("");
   const states = notice.kind === "Maintenance" ? maintenanceStates : incidentStates;
   return (
-    <li className="space-y-2 rounded-md border border-line p-3" data-testid="status-admin-notice">
+    <li className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-notice">
       <p className="font-semibold"><bdi dir="auto">{textOf(notice.title, locale)}</bdi></p>
       <p className="text-sm">
         <span className={`me-2 rounded border px-1 ${statusTone(notice.impact)}`}>{tStates(notice.state)}</span>
         {notice.kind === "Incident" && <>{tStatus(notice.impact)} · </>}
         {notice.components.map((c) => textOf(c.name, locale)).join(locale === "ar" ? "، " : ", ")}
-        {notice.ticketId && <> · <Link href={`/incidents/${notice.ticketId}`} className="text-brand underline"><bdi dir="ltr">{notice.ticketNumber}</bdi></Link></>}
+        {notice.ticketId && <> · <Link href={`/incidents/${notice.ticketId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{notice.ticketNumber}</bdi></Link></>}
       </p>
       <details>
         <summary className="cursor-pointer text-sm font-semibold text-brand">{t("updates", { count: notice.updates.length })}</summary>
@@ -176,7 +176,7 @@ function NewNotice({ components, ticket, csrfToken, onCreated }: {
   const [end, setEnd] = useState("");
 
   return (
-    <form className="space-y-3 rounded-md border border-line p-4" data-testid="new-status-notice" onSubmit={async (e) => {
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="new-status-notice" onSubmit={async (e) => {
       e.preventDefault();
       const created = await run(() => postJson<StatusIncident>("/v1/status-incidents", {
         kind,
@@ -262,8 +262,8 @@ export function StatusPageAdmin({ components, notices: initial, ticket, csrfToke
   return (
     <div className="space-y-8" data-testid="status-page-admin">
       <Components initial={components} csrfToken={csrfToken} display={display} />
-      <section aria-labelledby="notices-heading" className="space-y-3">
-        <h2 id="notices-heading" className="text-xl font-bold">{t("noticesHeading")}</h2>
+      <section aria-labelledby="notices-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="notices-heading" className="text-lg font-semibold">{t("noticesHeading")}</h2>
         {notices.length === 0 ? <p>{t("noNotices")}</p> : (
           <ul className="space-y-3">{notices.map((n) => <NoticeCard key={n.id} notice={n} csrfToken={csrfToken} display={display} />)}</ul>
         )}

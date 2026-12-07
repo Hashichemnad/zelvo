@@ -5,6 +5,7 @@ import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { loadAssignees, loadRequesters } from "@/lib/incident-pages";
 import type { IncidentSettings } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/incidents/new">) {
   const { locale } = await params;
@@ -31,10 +32,7 @@ export default async function LogIncidentPage({ params }: PageProps<"/[locale]/i
 
   return (
     <section aria-labelledby="log-heading" className="space-y-4">
-      <h1 id="log-heading" className="text-3xl font-bold text-brand">
-        {t("logTitle")}
-      </h1>
-      <p className="max-w-2xl">{t("logIntro")}</p>
+      <PageHeader titleId="log-heading" title={t("logTitle")} description={t("logIntro")} />
       <ReportIncidentForm csrfToken={session.data.csrfToken} settings={settings} basePath="/incidents" staff={{ requesters, assignees }} directory={directory} />
     </section>
   );

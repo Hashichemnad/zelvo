@@ -38,7 +38,7 @@ export function NotificationPreferencesForm({ initial, csrfToken }: { initial: N
       {audiences
         .filter((audience) => preferences.some((p) => p.audience === audience))
         .map((audience) => (
-          <fieldset key={audience} className="space-y-2 rounded-lg border border-line p-3">
+          <fieldset key={audience} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
             <legend className="px-1 font-semibold">{t(`audiences.${audience}`)}</legend>
             {preferences
               .filter((p) => p.audience === audience)

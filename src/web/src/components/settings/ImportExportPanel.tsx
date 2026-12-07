@@ -129,9 +129,9 @@ export function ImportExportPanel({
             )}
           </div>
           {result && result.errors.length > 0 && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass} data-testid="import-errors">
-                <caption className="text-start font-semibold">{t("errorsTitle")}</caption>
+                <caption className="px-3 py-2 text-start font-semibold">{t("errorsTitle")}</caption>
                 <thead>
                   <tr>
                     <th scope="col" className={cellClass}>{t("row")}</th>

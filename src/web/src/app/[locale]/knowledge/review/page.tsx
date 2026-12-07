@@ -5,6 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { ArticleSummary } from "@/lib/knowledge";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/knowledge/review">) {
   const { locale } = await params;
@@ -28,8 +29,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/knowle
   return (
     <section aria-labelledby="review-heading" className="space-y-6">
       <Link href="/knowledge" className="text-sm font-semibold text-brand underline">{t("workspace.back")}</Link>
-      <h1 id="review-heading" className="text-3xl font-bold text-brand">{t("review.title")}</h1>
-      <p className="max-w-3xl">{t("review.intro")}</p>
+      <PageHeader titleId="review-heading" title={t("review.title")} description={t("review.intro")} />
       {items ? <ReviewQueue items={items} display={{ locale, ...display }} /> : <p role="alert">{t("unavailable")}</p>}
     </section>
   );

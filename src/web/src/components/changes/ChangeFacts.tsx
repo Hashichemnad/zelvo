@@ -17,7 +17,7 @@ export function ChangeFacts({ change, display }: { change: Change; display: Date
     <div className="min-w-0"><dt className="font-semibold">{label}</dt><dd className="break-words">{value}</dd></div>
   );
   return (
-    <dl className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="change-facts">
+    <dl className="grid gap-3 rounded-card border border-line p-(--space-card) sm:grid-cols-2 lg:grid-cols-3 bg-surface shadow-card" data-testid="change-facts">
       {row(t("kind"), tKinds(change.kind))}
       {row(t("stage"), <ChangeStageBadge stage={change.stage} />)}
       {row(t("risk"), <RiskBadge level={change.riskLevel} />)}

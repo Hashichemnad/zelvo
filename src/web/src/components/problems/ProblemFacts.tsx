@@ -35,7 +35,7 @@ export function ProblemFacts({ problem, categories, reasonName, canEdit, csrfTok
 
   if (editing) {
     return (
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={(e) => {
+      <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
           await patchJson(`/v1/problems/${problem.id}`, {
@@ -90,7 +90,7 @@ export function ProblemFacts({ problem, categories, reasonName, canEdit, csrfTok
     </div>
   );
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-facts">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-facts">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("facts")}</h2>
       <dl className="grid gap-2 sm:grid-cols-2">
         {row(t("stage"), <ProblemStageBadge stage={problem.stage} />)}

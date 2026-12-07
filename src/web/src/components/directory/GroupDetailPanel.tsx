@@ -75,7 +75,7 @@ export function GroupDetailPanel({ initial, csrfToken, canManage, meId }: GroupD
         {group.members.length === 0 ? (
           <p>{t("noMembers")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass} data-testid="group-members">
               <caption className="sr-only">{t("membersCaption")}</caption>
               <thead>

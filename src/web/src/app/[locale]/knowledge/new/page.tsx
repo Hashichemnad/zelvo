@@ -5,6 +5,7 @@ import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { selectableNodes } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/knowledge/new">) {
   const { locale } = await params;
@@ -26,8 +27,7 @@ export default async function NewArticlePage({ params }: PageProps<"/[locale]/kn
   return (
     <section aria-labelledby="new-article-heading" className="space-y-6">
       <Link href="/knowledge" className="text-sm font-semibold text-brand underline">{t("workspace.back")}</Link>
-      <h1 id="new-article-heading" className="text-3xl font-bold text-brand">{t("newArticle")}</h1>
-      <p className="max-w-3xl">{t("newIntro")}</p>
+      <PageHeader titleId="new-article-heading" title={t("newArticle")} description={t("newIntro")} />
       <NewArticle categories={selectableNodes(choices.categories)} locale={locale as Locale} csrfToken={session.data.csrfToken} />
     </section>
   );

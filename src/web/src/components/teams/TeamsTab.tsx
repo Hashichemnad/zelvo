@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { primaryButton } from "../settings/integrations/ui";
+import { LogIn, MessagesSquare } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button.classes";
 
 type State = "starting" | "outsideTeams" | "ready" | "signingIn" | "failed";
 
@@ -51,13 +52,15 @@ export function TeamsTab({ target }: { target: string }) {
   }
 
   return (
-    <section aria-labelledby="teams-tab-heading" className="mx-auto max-w-lg space-y-4 py-8 text-center" data-testid="teams-tab">
-      <h1 id="teams-tab-heading" className="text-2xl font-bold text-brand">{t("title")}</h1>
-      <p>{t("intro")}</p>
+    <section aria-labelledby="teams-tab-heading" className="mx-auto mt-8 flex max-w-lg flex-col items-center gap-4 rounded-card border border-line bg-surface p-(--space-card) text-center text-ink shadow-card" data-testid="teams-tab">
+      <span aria-hidden="true" className="grid size-14 place-items-center rounded-pill bg-brand-soft text-brand"><MessagesSquare className="size-7" /></span>
+      <h1 id="teams-tab-heading" className="text-2xl font-bold">{t("title")}</h1>
+      <p className="text-ink-muted">{t("intro")}</p>
       {state === "outsideTeams" ? (
-        <p role="note">{t("outsideTeams")}</p>
+        <p role="note" className="rounded-control border-s-4 border-s-warn bg-surface-muted px-3 py-2 text-start">{t("outsideTeams")}</p>
       ) : (
-        <button type="button" className={primaryButton} onClick={signIn} disabled={state === "starting" || state === "signingIn"}>
+        <button type="button" className={buttonClass("primary")} onClick={signIn} disabled={state === "starting" || state === "signingIn"}>
+          <LogIn aria-hidden="true" className="size-4 rtl:rotate-180" />
           {t("signIn")}
         </button>
       )}

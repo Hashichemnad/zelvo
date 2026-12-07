@@ -58,11 +58,11 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
 }) {
   const t = useTranslations("catalog.tasks");
   const locale = useLocale() as Locale;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   if (tasks.length === 0) return <p>{t("none")}</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="task-table">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="task-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("task")}</th>
@@ -84,7 +84,7 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
               </td>
               {showRequest && (
                 <td className={cell}>
-                  <Link href={task.reviewId ? `/reviews/${task.reviewId}` : task.requestType === "Change" ? `/changes/${task.requestId}` : `/requests/${task.requestId}`} className="font-mono font-semibold text-brand underline" dir="ltr">{task.reviewNumber ?? task.requestNumber}</Link>
+                  <Link href={task.reviewId ? `/reviews/${task.reviewId}` : task.requestType === "Change" ? `/changes/${task.requestId}` : `/requests/${task.requestId}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{task.reviewNumber ?? task.requestNumber}</Link>
                   <span className="block text-sm" dir="auto">{task.requestTitle}</span>
                 </td>
               )}
@@ -111,8 +111,8 @@ export function RequestTasksPanel({ tasks, display, csrfToken }: { tasks: Reques
   const [list, setList] = useState(tasks);
   if (tasks.length === 0) return null;
   return (
-    <section aria-labelledby="request-tasks" className="space-y-2" data-testid="request-tasks">
-      <h2 id="request-tasks" className="text-xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="request-tasks" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="request-tasks">
+      <h2 id="request-tasks" className="text-lg font-semibold">{t("title")}</h2>
       <TaskTable tasks={list} display={display} csrfToken={csrfToken} showRequest={false}
         onChanged={(changed) => { setList((l) => l.map((x) => (x.id === changed.id ? changed : x))); router.refresh(); }} />
     </section>
@@ -130,12 +130,12 @@ export function MyTasks({ mine, groups, display, csrfToken }: { mine: RequestTas
   };
   return (
     <div className="space-y-8">
-      <section aria-labelledby="tasks-mine" className="space-y-2">
-        <h2 id="tasks-mine" className="text-xl font-semibold">{t("mine")}</h2>
+      <section aria-labelledby="tasks-mine" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="tasks-mine" className="text-lg font-semibold">{t("mine")}</h2>
         <TaskTable tasks={own} display={display} csrfToken={csrfToken} showRequest onChanged={replace} />
       </section>
-      <section aria-labelledby="tasks-groups" className="space-y-2">
-        <h2 id="tasks-groups" className="text-xl font-semibold">{t("myGroups")}</h2>
+      <section aria-labelledby="tasks-groups" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="tasks-groups" className="text-lg font-semibold">{t("myGroups")}</h2>
         <TaskTable tasks={queue} display={display} csrfToken={csrfToken} showRequest onChanged={replace} />
       </section>
     </div>

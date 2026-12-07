@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 import type { Payment } from "@/lib/payments";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/payments/return/[reference]">) {
   const { locale } = await params;
@@ -33,7 +34,7 @@ export default async function PaymentReturnPage({ params }: PageProps<"/[locale]
   const outcome = !payment ? "unknown" : payment.state === "Paid" || attempt?.state === "Paid" ? "paid" : attempt?.state === "Failed" || attempt?.state === "Cancelled" ? "failed" : "pending";
   return (
     <section aria-labelledby="payment-return-heading" className="max-w-2xl space-y-4" data-testid="payment-return">
-      <h1 id="payment-return-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="payment-return-heading" title={t("title")} />
       <p role="status" className="text-lg font-semibold">{t(`outcomes.${outcome}`)}</p>
       {payment?.receiptNumber && outcome === "paid" && (
         <p><Link href={`/payments/${payment.id}/receipt`} className="font-semibold text-brand underline">{t("receipt", { number: payment.receiptNumber })}</Link></p>

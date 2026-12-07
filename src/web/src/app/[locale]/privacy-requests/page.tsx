@@ -6,6 +6,7 @@ import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import type { PrivacyRequest } from "@/lib/privacy";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy-requests">) {
   const { locale } = await params;
@@ -39,8 +40,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
   const when = (iso: string) => formatDateTime(new Date(iso), { locale, ...format });
   return (
     <section aria-labelledby="privacy-requests-heading" className="space-y-6">
-      <h1 id="privacy-requests-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
+      <PageHeader titleId="privacy-requests-heading" title={t("title")} description={t("intro")} />
       <nav aria-label={t("filterLabel")}>
         <ul className="flex flex-wrap gap-3">
           {filters.map((f) => (
@@ -52,7 +52,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
         </ul>
       </nav>
       {!list ? <p role="alert">{t("unavailable")}</p> : list.items.length === 0 ? <p>{t("none")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className="w-full text-start text-sm" data-testid="privacy-requests">
             <thead>
               <tr>
@@ -62,7 +62,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
             <tbody>
               {list.items.map((r) => (
                 <tr key={r.id}>
-                  <td className="border-b border-line py-2"><Link href={`/privacy-requests/${r.id}`} className="font-mono text-brand underline" dir="ltr">{r.number}</Link></td>
+                  <td className="border-b border-line py-2"><Link href={`/privacy-requests/${r.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
                   <td className="border-b border-line py-2">{tTypes(r.type)}</td>
                   <td className="border-b border-line py-2">{r.subject?.erased ? t("erasedPerson") : r.subject?.name ?? r.subject?.email ?? "—"}</td>
                   <td className="border-b border-line py-2">{tStates(r.state)}</td>

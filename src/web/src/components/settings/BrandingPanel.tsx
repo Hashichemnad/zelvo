@@ -341,7 +341,7 @@ function Publish({ settings, onChange, csrfToken }: { settings: BrandingSettings
 function Records({ records }: { records: DnsRecord[] }) {
   const t = useTranslations("settings.branding.dns");
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-start">

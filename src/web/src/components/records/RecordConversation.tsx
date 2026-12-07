@@ -27,12 +27,12 @@ export function RecordConversation({ recordType, recordId, initial, staff, canWr
   const [internal, setInternal] = useState(false);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="record-conversation">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="record-conversation">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {comments.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">
           {comments.map((c) => (
-            <li key={c.id} className={`rounded-md p-2 ${c.visibility === "Internal" ? "border-s-4 border-warn bg-surface-muted" : "bg-surface-muted"}`}>
+            <li key={c.id} className={`rounded-control p-2 ${c.visibility === "Internal" ? "border-s-4 border-warn bg-surface-muted" : "bg-surface-muted"}`}>
               <p className="text-sm text-ink-muted">
                 {t("by", { name: c.author.displayName ?? "—", date: formatDateTime(new Date(c.createdAt), display) })}
                 {c.visibility === "Internal" && <> · <span className="font-semibold">{t("internal")}</span></>}

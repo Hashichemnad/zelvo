@@ -37,7 +37,7 @@ export function DataListLookup({ list, connectors, csrfToken }: { list: DataList
   const [minutes, setMinutes] = useState(String(current?.cacheMinutes ?? 15));
   const chosen = connectors.find((c) => c.id === connectorId);
   return (
-    <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
       e.preventDefault();
       if (await run(() => putJson(`/v1/data-lists/${list.id}/lookup`, {
         connectorId, operation, itemsPath: itemsPath || null, valuePath, labelPath, labelArPath: labelArPath || null, cacheMinutes: Number(minutes),

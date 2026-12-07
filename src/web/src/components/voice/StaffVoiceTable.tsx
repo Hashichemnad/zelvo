@@ -29,7 +29,7 @@ export function StaffVoiceTable({ records, display, query, basePath = "/customer
   const columns: Column<VoiceRecord>[] = [
     {
       key: "number", header: t("fields.number"), label: t("fields.number"), sortKey: "number",
-      cell: (r) => <Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{r.number}</Link>,
+      cell: (r) => <Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link>,
     },
     { key: "type", header: t("fields.type"), label: t("fields.type"), cell: (r) => t(`types.${r.type}`) },
     { key: "title", header: t("fields.title"), label: t("fields.title"), sortKey: "title", cell: (r) => <span dir="auto">{r.title}</span> },

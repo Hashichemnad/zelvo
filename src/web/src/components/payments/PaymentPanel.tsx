@@ -61,7 +61,7 @@ export function PaymentPanel({ payments, mayPay, mayRefund, display, csrfToken }
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="payment-panel">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="payment-panel">
       <h2 id={`${id}-heading`} className="text-xl font-semibold">{t("title")}</h2>
       {payments.map((payment) => (
         <div key={payment.id} className="space-y-2" data-testid="payment">

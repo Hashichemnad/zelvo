@@ -13,7 +13,7 @@ export async function ReleaseComponents({
   const t = await getTranslations({ locale, namespace: "license.release" });
   const ok = (status: string) => status === "Verified" || status === "ImagesVerified" || (!state.releaseBuild && status === "NoManifest");
   return (
-    <section aria-labelledby="release-heading" className="space-y-3 rounded border border-gray-300 p-4 dark:border-gray-600">
+    <section aria-labelledby="release-heading" className="space-y-3 rounded border border-gray-300 p-(--space-card) dark:border-gray-600 bg-surface shadow-card">
       <h3 id="release-heading" className="text-xl font-semibold">{t("title")}</h3>
       <p className="max-w-2xl">{t("intro")}</p>
       <p data-testid="release-manifest">
@@ -22,7 +22,7 @@ export async function ReleaseComponents({
       {state.components.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <table className="w-full max-w-3xl text-start">
+        <table className="w-full max-w-3xl text-start border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
           <thead>
             <tr>
               <th scope="col" className="pe-4 text-start">{t("component")}</th>

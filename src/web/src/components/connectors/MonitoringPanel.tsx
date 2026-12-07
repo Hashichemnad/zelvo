@@ -105,9 +105,9 @@ export function MonitoringPanel({ initial, csrfToken, categories, groups, mailbo
             <button type="button" className={secondaryButton} onClick={() => showAlerts(s.id)}>{t("showAlerts")}</button>
           </div>
           {alerts?.id === s.id && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass}>
-                <caption className="text-start font-semibold">{t("alerts.title")}</caption>
+                <caption className="px-3 py-2 text-start font-semibold">{t("alerts.title")}</caption>
                 <thead>
                   <tr>
                     <th scope="col" className={cellClass}>{t("alerts.summary")}</th>

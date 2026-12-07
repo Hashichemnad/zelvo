@@ -149,7 +149,7 @@ export function ArticleEditor({
             </button>
           </div>
           {preview ? (
-            <div className="min-h-40 rounded-md border border-line p-3" data-testid="article-preview">
+            <div className="min-h-40 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="article-preview">
               {body[language].trim() ? (
                 <MarkdownView markdown={body[language]} articleId={articleId ?? "00000000-0000-0000-0000-000000000000"} lang={language} dir={dir} />
               ) : (

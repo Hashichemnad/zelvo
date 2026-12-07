@@ -26,7 +26,7 @@ export default async function ProblemsPage({ params, searchParams }: PageProps<"
   if (!permissions.includes("problems.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );

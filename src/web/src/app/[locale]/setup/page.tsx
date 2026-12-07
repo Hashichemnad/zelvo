@@ -1,11 +1,11 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SetupWizard } from "@/components/setup/SetupWizard";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import type { LicenseState } from "@/lib/license";
 import type { DepartmentTemplate, SetupState } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/setup">) {
   const { locale } = await params;
@@ -35,8 +35,7 @@ export default async function SetupPage({ params }: PageProps<"/[locale]/setup">
     : [null, null, null, null];
   return (
     <section aria-labelledby="setup-heading" className="space-y-6">
-      <Link href="/settings" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <h1 id="setup-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader back={{ href: "/settings", label: t("back") }} titleId="setup-heading" title={t("title")} />
       {!allowed ? <p role="alert" data-testid="setup-no-access">{t("noAccess")}</p>
         : !state || !templates || !format ? <p role="alert">{t("unavailable")}</p> : (
           <>

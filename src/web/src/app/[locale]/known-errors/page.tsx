@@ -43,7 +43,7 @@ export default async function KnownErrorsPage({ params, searchParams }: PageProp
     { key: "status", header: t("status"), label: t("status"), cell: (e) => <Badge tone={e.status === "Active" ? "ok" : "neutral"}>{t(`statuses.${e.status}`)}</Badge> },
     {
       key: "problem", header: t("problem"), label: t("problem"),
-      cell: (e) => <Link href={`/problems/${e.problemId}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{e.problemNumber}</Link>,
+      cell: (e) => <Link href={`/problems/${e.problemId}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{e.problemNumber}</Link>,
     },
   ];
 

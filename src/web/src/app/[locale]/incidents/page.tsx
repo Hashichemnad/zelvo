@@ -30,7 +30,7 @@ export default async function IncidentsPage({ params, searchParams }: PageProps<
   if (!user?.permissions.includes("incidents.read")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
         <Link href="/my-incidents" className="font-semibold text-brand underline">
           {t("nav.myIncidents")}

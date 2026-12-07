@@ -68,7 +68,7 @@ export function EventRulesEditor({ initial, choices, csrfToken }: { initial: Eve
       {rules.length === 0 && <p>{t("empty")}</p>}
       <ol className="space-y-3">
         {rules.map((rule, index) => (
-          <li key={rule.id} className="space-y-2 rounded-control border border-line p-4" data-testid="event-rule">
+          <li key={rule.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="event-rule">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-semibold">{index + 1}. {textOf(rule.name, locale)}</h3>
               <span className="text-sm">{rule.active ? t("active") : t("inactive")}</span>
@@ -123,7 +123,7 @@ function RuleForm({ initial, choices, save, onCancel }: { initial: Draft; choice
     set({ recipients: on ? [...draft.recipients.filter((r) => r !== recipient), recipient] : draft.recipients.filter((r) => r !== recipient) });
 
   return (
-    <form className="space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-heading`} noValidate onSubmit={(e) => {
+    <form className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} noValidate onSubmit={(e) => {
       e.preventDefault();
       void save({ ...draft, name: { en: draft.name.en || null, ar: draft.name.ar || null } });
     }}>
@@ -250,7 +250,7 @@ function ConditionRow({ index, condition, choices, onChange, onRemove }: {
   const listOp = condition.op === "in" || condition.op === "notIn";
 
   return (
-    <fieldset className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-3" data-testid="event-condition">
+    <fieldset className="grid gap-2 rounded-card border border-line p-(--space-card) sm:grid-cols-3 bg-surface shadow-card" data-testid="event-condition">
       <legend className="text-sm font-semibold">{t("conditionNumber", { number: index + 1 })}</legend>
       <label className="block space-y-1">
         <span className="block text-sm">{t("field")}</span>

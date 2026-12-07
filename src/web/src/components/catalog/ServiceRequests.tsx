@@ -17,10 +17,10 @@ import { CatalogStatusLine } from "./common";
 export function RequestTable({ requests, basePath, staff, display }: { requests: ServiceRequest[]; basePath: string; staff: boolean; display: DateDisplayOptions }) {
   const t = useTranslations("catalog.requests");
   const locale = useLocale() as Locale;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="request-table">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+      <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="request-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("number")}</th>
@@ -34,7 +34,7 @@ export function RequestTable({ requests, basePath, staff, display }: { requests:
         <tbody>
           {requests.map((r) => (
             <tr key={r.id}>
-              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{r.number}</Link></td>
+              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
               <td className={cell}>{r.service ? <Localized text={r.service.name} locale={locale} /> : <span dir="auto">{r.title}</span>}</td>
               <td className={cell}><StateBadge state={r.state} /></td>
               {staff && <td className={cell}>{r.requester.displayName}</td>}
@@ -65,7 +65,7 @@ export function RequestProgress({ request }: { request: ServiceRequest }) {
       </div>
       <ol className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
         {request.steps.map((s, i) => (
-          <li key={i} aria-current={i === current ? "step" : undefined} className={`rounded-md border p-2 text-sm ${i === current ? "border-brand font-semibold" : i < current ? "border-ok" : "border-line text-ink-muted"}`}>
+          <li key={i} aria-current={i === current ? "step" : undefined} className={`rounded-control border p-2 text-sm ${i === current ? "border-brand font-semibold" : i < current ? "border-ok" : "border-line text-ink-muted"}`}>
             <span className="sr-only">{i < current ? t("done") : i === current ? t("current") : t("upcoming")}: </span>
             <Localized text={s.name} locale={locale} />
           </li>
@@ -84,12 +84,12 @@ export function BundleParts({ request, basePath }: { request: ServiceRequest; ba
   const tr = useTranslations("catalog.requests");
   const locale = useLocale() as Locale;
   if (!request.isBundle || !request.parts?.length) return null;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <section aria-labelledby="bundle-parts" className="space-y-2" data-testid="bundle-parts">
       <h2 id="bundle-parts" className="text-xl font-semibold">{t("parts")}</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+        <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
           <thead>
             <tr>
               <th scope="col" className={cell}>{tr("number")}</th>
@@ -104,7 +104,7 @@ export function BundleParts({ request, basePath }: { request: ServiceRequest; ba
               const percent = p.stepCount > 1 && p.currentStep >= 0 ? Math.round((p.currentStep / (p.stepCount - 1)) * 100) : p.currentStep >= 0 && p.stepCount > 0 ? 100 : 0;
               return (
                 <tr key={p.id} data-testid="bundle-part">
-                  <td className={cell}><Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{p.number}</Link></td>
+                  <td className={cell}><Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{p.number}</Link></td>
                   <td className={cell}>
                     {p.service ? <Localized text={p.service.name} locale={locale} /> : <span dir="auto">{p.title}</span>}
                     {p.optional && <span className="ms-1 text-sm text-ink-muted">({t("optionalPart")})</span>}
@@ -137,7 +137,7 @@ export function BundleLink({ request, basePath }: { request: ServiceRequest; bas
   const t = useTranslations("catalog.requests.bundle");
   if (!request.bundle) return null;
   return (
-    <p className="rounded-md border border-line p-2">
+    <p className="rounded-control border border-line p-2">
       <Link href={`${basePath}/${request.bundle.id}`} className="font-semibold text-brand underline">{t("partOf", { number: request.bundle.number })}</Link>
       {request.held && <span className="ms-2">{t("waiting")}</span>}
     </p>
@@ -240,7 +240,7 @@ export function RequestWorkPanel({ request, settings, groups, assignees, permiss
     <section aria-labelledby={`${id}-heading`} className="space-y-4" data-testid="request-work">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("work")}</h2>
       {permissions.includes("requests.assign") && !closed && (
-        <form className="space-y-2 rounded-lg border border-line p-4"
+        <form className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card"
           onSubmit={(e) => { e.preventDefault(); void done(() => putJson(`${base}/assignment`, { groupId: groupId || null, assigneeId: assigneeId || null }, csrfToken, { "If-Match": request.etag })); }}>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="font-semibold">{t("assignment")}</legend>
@@ -275,7 +275,7 @@ export function RequestWorkPanel({ request, settings, groups, assignees, permiss
         </form>
       )}
       {request.nextStates.length > 0 && (
-        <form className="space-y-2 rounded-lg border border-line p-4"
+        <form className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card"
           onSubmit={(e) => {
             e.preventDefault();
             if (!target) return;

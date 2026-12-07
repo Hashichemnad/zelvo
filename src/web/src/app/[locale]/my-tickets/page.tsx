@@ -43,7 +43,7 @@ export default async function MyTicketsPage({ params, searchParams }: PageProps<
     // Task G3: the assets assigned to the person.
     getJsonAs<PersonAsset[]>("/api/v1/me/assets", session.data.accessToken, tenant),
   ]);
-  const input = "rounded-md border border-line bg-surface px-3 py-2";
+  const input = "rounded-control border border-line bg-surface px-3 py-2";
   return (
     <PortalPage testId="my-tickets-page">
       <PageHeader title={t("title")} description={t("intro")} actions={<Link href="/" className={buttonClass("primary")}>{t("new")}</Link>} />

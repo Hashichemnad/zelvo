@@ -30,7 +30,7 @@ export function SkillsPanel({ initial, csrfToken, canManage }: { initial: Skill[
       {skills.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("caption")}</caption>
             <thead>

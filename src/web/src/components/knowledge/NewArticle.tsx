@@ -59,7 +59,7 @@ export function CreateArticleFromIncident({ incidentId, csrfToken, withAi = fals
     }
   }
 
-  const button = "rounded-md border border-line px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  const button = "rounded-control border border-line px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">

@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MeetingView } from "@/components/changes/ChangeBoard";
 import { Localized } from "@/components/directory/common";
-import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { Meeting } from "@/lib/changes";
 import { getDisplayFormat } from "@/lib/display";
 import { isId } from "@/lib/incident-pages";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/changes/board/[id]">) {
   const { locale } = await params;
@@ -30,8 +30,7 @@ export default async function MeetingPage({ params }: PageProps<"/[locale]/chang
   if (!meeting) notFound();
   return (
     <article aria-labelledby="meeting-heading" className="space-y-6">
-      <Link href="/changes/board" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("title")}</Link>
-      <h1 id="meeting-heading" className="text-3xl font-bold text-brand"><Localized text={meeting.title} locale={locale as Locale} /></h1>
+      <PageHeader back={{ href: "/changes/board", label: t("title") }} titleId="meeting-heading" title={<><Localized text={meeting.title} locale={locale as Locale} /></>} />
       <MeetingView initial={meeting} csrfToken={session.data.csrfToken} display={{ locale, ...format }} />
     </article>
   );

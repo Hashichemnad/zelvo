@@ -31,10 +31,10 @@ export function VoiceStatusLine({ status }: { status: SaveStatus }) {
 /** Records in a table: number, type, title, state and when; staff also see requester and assignee. */
 export function VoiceTable({ records, basePath, staff, display }: { records: VoiceRecord[]; basePath: string; staff: boolean; display: DateDisplayOptions }) {
   const t = useTranslations("voice");
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="voice-table">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="voice-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("fields.number")}</th>
@@ -49,7 +49,7 @@ export function VoiceTable({ records, basePath, staff, display }: { records: Voi
         <tbody>
           {records.map((r) => (
             <tr key={r.id}>
-              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{r.number}</Link></td>
+              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
               <td className={cell}>{t(`types.${r.type}`)}</td>
               <td className={cell}><span dir="auto">{r.title}</span></td>
               <td className={cell}><StateBadge state={r.state} /></td>
@@ -70,8 +70,8 @@ export function VoiceProgress({ record }: { record: VoiceRecord }) {
   const current = journeyStepOf(record.state);
   const percent = Math.round((current / (journeySteps.length - 1)) * 100);
   return (
-    <section aria-labelledby="voice-progress" className="space-y-2" data-testid="voice-progress">
-      <h2 id="voice-progress" className="text-xl font-semibold">{t("heading")}</h2>
+    <section aria-labelledby="voice-progress" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card" data-testid="voice-progress">
+      <h2 id="voice-progress" className="text-lg font-semibold">{t("heading")}</h2>
       <div role="progressbar" aria-labelledby="voice-progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
         aria-valuetext={t("stepOf", { current: current + 1, total: journeySteps.length, name: t(journeySteps[current]!) })}
         className="h-3 w-full overflow-hidden rounded-pill bg-surface-muted">
@@ -118,11 +118,11 @@ export function VoiceFacts({ record, display, settings, incidentSettings, staff 
       {record.review && <div><dt className="font-semibold">{t("fields.review")}</dt><dd>{t(`reviews.${record.review}`)}</dd></div>}
       {record.convertedTo && (
         <div><dt className="font-semibold">{t("fields.convertedTo")}</dt>
-          <dd><Link href={`${linkBase(record.convertedTo.type)}/${record.convertedTo.id}`} className="font-mono text-brand underline" dir="ltr">{record.convertedTo.number}</Link></dd></div>
+          <dd><Link href={`${linkBase(record.convertedTo.type)}/${record.convertedTo.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{record.convertedTo.number}</Link></dd></div>
       )}
       {record.convertedFrom && (
         <div><dt className="font-semibold">{t("fields.convertedFrom")}</dt>
-          <dd><Link href={`${linkBase(record.convertedFrom.type)}/${record.convertedFrom.id}`} className="font-mono text-brand underline" dir="ltr">{record.convertedFrom.number}</Link></dd></div>
+          <dd><Link href={`${linkBase(record.convertedFrom.type)}/${record.convertedFrom.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{record.convertedFrom.number}</Link></dd></div>
       )}
       {record.description && <div className="sm:col-span-2"><dt className="font-semibold">{t("fields.description")}</dt><dd className="whitespace-pre-line" dir="auto">{record.description}</dd></div>}
       {record.reviewFeedback && <div className="sm:col-span-2"><dt className="font-semibold">{t("fields.feedback")}</dt><dd className="whitespace-pre-line" dir="auto">{record.reviewFeedback}</dd></div>}
@@ -192,7 +192,7 @@ export function ConfirmResolution({ send }: { send: (accept: boolean, comment: s
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState("");
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand p-4" data-testid="confirm-resolution">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand p-(--space-card) bg-surface shadow-card" data-testid="confirm-resolution">
       <h2 id={`${id}-heading`} className="text-xl font-semibold">{t("heading")}</h2>
       <p>{t("intro")}</p>
       {!rejecting ? (

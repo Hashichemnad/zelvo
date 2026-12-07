@@ -45,13 +45,13 @@ export function ConversationList({
         return (
           <li
             key={comment.id}
-            className={`space-y-1 rounded-lg border p-3 ${internal ? "border-warn bg-surface-muted" : comment.byStaff ? "border-line bg-surface" : "border-brand bg-surface"}`}
+            className={`space-y-1 rounded-card border p-3 ${internal ? "border-warn bg-surface-muted" : comment.byStaff ? "border-line bg-surface" : "border-brand bg-surface"}`}
             data-testid="comment"
           >
             <p className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-semibold">{comment.author.displayName ?? t("someone")}</span>
               {staff && (
-                <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold">
+                <span className="rounded-pill border border-line px-2 py-0.5 text-xs font-semibold">
                   {internal ? t("internalNote") : comment.byStaff ? t("publicReply") : t("fromRequester")}
                 </span>
               )}
@@ -73,7 +73,7 @@ export function ConversationList({
               </p>
             )}
             {comment.voiceNote && (
-              <div className="space-y-1 rounded-md bg-surface-muted p-2 text-sm" data-testid="voice-note">
+              <div className="space-y-1 rounded-control bg-surface-muted p-2 text-sm" data-testid="voice-note">
                 <p className="font-semibold">{t("voiceNote.title")}</p>
                 {comment.voiceNote.status === "Done" && comment.voiceNote.transcript ? (
                   <blockquote lang={comment.voiceNote.language ?? undefined} dir="auto" className="whitespace-pre-wrap border-s-4 border-line ps-2">
@@ -271,7 +271,7 @@ export function Composer({ incidentId, csrfToken, staff, requesterLanguage, resp
 
   const internal = visibility === "Internal";
   return (
-    <form onSubmit={send} className={`space-y-3 rounded-lg border p-3 ${internal ? "border-warn bg-surface-muted" : "border-line"}`} aria-labelledby={`${id}-heading`}>
+    <form onSubmit={send} className={`space-y-3 rounded-card border p-3 ${internal ? "border-warn bg-surface-muted" : "border-line"}`} aria-labelledby={`${id}-heading`}>
       <h3 id={`${id}-heading`} className="font-semibold">{internal ? t("noteHeading") : t("replyHeading")}</h3>
       {staff && (
         <fieldset className="flex flex-wrap gap-4 text-sm">
@@ -343,7 +343,7 @@ export function Composer({ incidentId, csrfToken, staff, requesterLanguage, resp
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={disabled || status.kind === "sending"} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">
+        <button type="submit" disabled={disabled || status.kind === "sending"} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           {internal ? t("addNote") : t("sendReply")}
         </button>
         {staff && ai?.reply && (

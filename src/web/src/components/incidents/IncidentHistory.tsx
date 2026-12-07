@@ -46,7 +46,7 @@ export function IncidentHistory({ entries, settings, display }: { entries: Histo
             const changes = Object.entries(entry.changes ?? {}).filter(([field]) => !hidden.has(field));
             if (entry.category !== "Create" && changes.length === 0 && !t.has(`actions.${entry.action.replaceAll(".", "_")}`)) return null;
             return (
-              <li key={entry.sequence} className="rounded-lg border border-line p-3 text-sm">
+              <li key={entry.sequence} className="rounded-card border border-line p-(--space-card) text-sm bg-surface shadow-card">
                 <p>
                   <span className="font-semibold">{entry.actorType === "System" ? (entry.actorName ?? t("system")) : (entry.actorName ?? "—")}</span> · {actionOf(entry)} ·{" "}
                   <span className="text-ink-muted">{formatDateTime(new Date(entry.occurredAt), display)}</span>

@@ -72,7 +72,7 @@ export function DeliveryLogPanel({ initial, csrfToken, display }: { initial: Pag
       {page.items.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <thead>
               <tr>
@@ -112,7 +112,7 @@ export function DeliveryLogPanel({ initial, csrfToken, display }: { initial: Pag
         {page.page * page.pageSize < page.totalCount && <button type="button" className={secondaryButton} onClick={() => void load(page.page + 1, status)}>{t("next")}</button>}
       </div>
       {detail && (
-        <section aria-labelledby="delivery-detail" className="space-y-2 rounded-card border border-line p-4" data-testid="delivery-detail">
+        <section aria-labelledby="delivery-detail" className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="delivery-detail">
           <div className="flex items-center justify-between gap-2">
             <h3 id="delivery-detail" className="font-semibold">{t("detailHeading", { address: detail.address })}</h3>
             <button type="button" className={secondaryButton} onClick={() => setDetail(null)}>{t("close")}</button>

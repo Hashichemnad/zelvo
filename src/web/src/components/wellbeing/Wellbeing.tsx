@@ -189,8 +189,8 @@ export function WellbeingDashboard({ groups, csrfToken, display }: { groups: Wel
   if (groups.length === 0) return <p>{t("noGroups")}</p>;
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl">{t("notForRanking")}</p>
-      <div className="flex flex-wrap items-end gap-4">
+      <p className="max-w-3xl rounded-card border border-line border-s-4 border-s-brand bg-surface p-(--space-card) shadow-card">{t("notForRanking")}</p>
+      <div className="flex flex-wrap items-end gap-4 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
         <div className="space-y-1">
           <label htmlFor={`${id}-group`} className="block font-semibold">{t("group")}</label>
           <select id={`${id}-group`} className={inputClass} value={groupId} onChange={(e) => { setGroupId(e.target.value); setOpen(null); }}>
@@ -207,15 +207,17 @@ export function WellbeingDashboard({ groups, csrfToken, display }: { groups: Wel
       {failed && <p role="alert">{t("unavailable")}</p>}
       {detail && (
         <section aria-labelledby={`${id}-group-heading`} className="space-y-4" data-testid="wellbeing-group">
-          <h2 id={`${id}-group-heading`} className="text-2xl font-bold">{textOf(detail.name, locale)}</h2>
-          <Totals totals={detail.totals} display={display} />
+          <div className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+            <h2 id={`${id}-group-heading`} className="text-lg font-semibold">{textOf(detail.name, locale)}</h2>
+            <Totals totals={detail.totals} display={display} />
+          </div>
           {!detail.led ? (
             <p className="text-ink-muted">{t("totalsOnly")}</p>
           ) : (
             <>
               <ul className="space-y-3" data-testid="wellbeing-agents" aria-label={t("agentsLabel")}>
                 {(detail.agents ?? []).map((agent) => (
-                  <li key={agent.id} className={`space-y-2 rounded-card border p-3 ${agent.alerts.length > 0 ? "border-2 border-warn" : "border-line"}`}>
+                  <li key={agent.id} className={`space-y-2 rounded-card border bg-surface p-(--space-card) shadow-card ${agent.alerts.length > 0 ? "border-line border-s-4 border-s-warn" : "border-line"}`}>
                     <h3 className="text-lg font-semibold">{agent.name}{!agent.available && <span className="ms-2 text-sm font-normal text-ink-muted">{t("unavailableForAssignment")}</span>}</h3>
                     <Figures figures={agent.figures} days={detail.days} display={display} />
                     <Alerts alerts={agent.alerts} display={display} />
@@ -254,19 +256,19 @@ export function MyWorkload({ mine, display }: { mine: MyWellbeing; display: Disp
       <p className="max-w-3xl">{t("intro")}</p>
       {mine.figures ? (
         <>
-          <section aria-labelledby="mine-figures" className="space-y-2">
-            <h2 id="mine-figures" className="text-xl font-bold">{t("figures", { days: mine.days })}</h2>
+          <section aria-labelledby="mine-figures" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="mine-figures" className="text-lg font-semibold">{t("figures", { days: mine.days })}</h2>
             <Figures figures={mine.figures.figures} days={mine.days} display={display} />
           </section>
-          <section aria-labelledby="mine-alerts" className="space-y-2">
-            <h2 id="mine-alerts" className="text-xl font-bold">{t("alerts")}</h2>
+          <section aria-labelledby="mine-alerts" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+            <h2 id="mine-alerts" className="text-lg font-semibold">{t("alerts")}</h2>
             <Alerts alerts={mine.figures.alerts} display={display} />
           </section>
         </>
       ) : <p>{t("noFigures")}</p>}
       {mine.groups.length > 0 && (
-        <section aria-labelledby="mine-groups" className="space-y-2">
-          <h2 id="mine-groups" className="text-xl font-bold">{t("groups")}</h2>
+        <section aria-labelledby="mine-groups" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="mine-groups" className="text-lg font-semibold">{t("groups")}</h2>
           <ul className="list-disc ps-5">
             {mine.groups.map((g) => (
               <li key={g.id}>{t("groupThresholds", { group: textOf(g.name, locale), load: g.thresholds.maxWeightedLoad, perDay: g.thresholds.maxNewPerDay, hours: g.thresholds.maxAfterHoursHours, percent: g.thresholds.maxDifficultPercent })}</li>
@@ -274,8 +276,8 @@ export function MyWorkload({ mine, display }: { mine: MyWellbeing; display: Disp
           </ul>
         </section>
       )}
-      <section aria-labelledby="mine-recorded" className="space-y-2">
-        <h2 id="mine-recorded" className="text-xl font-bold">{t("recordedHeading")}</h2>
+      <section aria-labelledby="mine-recorded" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+        <h2 id="mine-recorded" className="text-lg font-semibold">{t("recordedHeading")}</h2>
         <p className="max-w-3xl">{t("recorded")}</p>
       </section>
     </div>
@@ -307,7 +309,7 @@ export function WellbeingSettingsPanel({ initial, csrfToken }: { initial: Wellbe
   return (
     <div className="space-y-6">
       <p className="max-w-3xl">{t("intro")}</p>
-      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-card border border-line p-4">
+      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 id={`${id}-state`} className="text-lg font-semibold">{settings.enabled ? t("isOn") : t("isOff")}</h3>
         {settings.enabled ? (
           <>

@@ -127,7 +127,7 @@ function EventRow({
   const name = tEvents(eventKey(event.eventType));
 
   return (
-    <li className="rounded-card border border-line bg-surface p-4" data-testid={`event-${event.eventType}`}>
+    <li className="rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid={`event-${event.eventType}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold">{name}</h3>

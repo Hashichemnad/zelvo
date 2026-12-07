@@ -16,7 +16,7 @@ export function CiTable({ items, locale }: { items: CiSummary[]; locale: Locale 
   const columns: Column<CiSummary>[] = [
     {
       key: "number", header: t("number"), label: t("number"),
-      cell: (item) => <Link href={`/cmdb/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{item.number}</Link>,
+      cell: (item) => <Link href={`/cmdb/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{item.number}</Link>,
     },
     { key: "name", header: t("name"), label: t("name"), cell: (item) => <span dir="auto">{item.name}</span> },
     {

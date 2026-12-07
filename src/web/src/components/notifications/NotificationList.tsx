@@ -94,7 +94,7 @@ export function NotificationList({ initial, csrfToken, display }: NotificationLi
       {items.length === 0 ? (
         <p>{unreadOnly ? t("emptyUnread") : t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="notification-list">
+        <ul className="divide-y divide-line rounded-card border border-line bg-surface" data-testid="notification-list">
           {items.map((n) => {
             const own = n.language === null || n.language === locale;
             const path = safeLinkPath(n.linkPath);
@@ -103,7 +103,7 @@ export function NotificationList({ initial, csrfToken, display }: NotificationLi
               <li key={n.id} className={`flex flex-wrap items-start justify-between gap-3 p-4 ${n.readAt ? "" : "bg-surface-muted"}`}>
                 <div className="min-w-0 flex-1 space-y-1" lang={own ? undefined : n.language!} dir={own ? undefined : getDirection(n.language!)}>
                   <p className="font-semibold">
-                    {!n.readAt && <span className="me-2 rounded-full border border-brand px-2 text-xs text-brand">{t("unread")}</span>}
+                    {!n.readAt && <span className="me-2 rounded-pill border border-brand px-2 text-xs text-brand">{t("unread")}</span>}
                     {path ? (
                       <a href={`/${locale}${path}`} className="text-brand underline-offset-4 hover:underline" onClick={() => void markRead(n.id)}>
                         {title}

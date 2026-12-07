@@ -18,7 +18,7 @@ export interface PreferencesFormProps {
 type Choice<T extends string> = T | "default";
 
 const selectClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /**
  * The user's own language (LANG-2), calendar and digits (LANG-8), each either a choice or the
@@ -137,7 +137,7 @@ export function PreferencesForm({ initial, defaults, csrfToken }: PreferencesFor
         </div>
       </div>
 
-      <section aria-labelledby={`${id}-preview`} className="rounded-lg border border-line bg-surface-muted p-4">
+      <section aria-labelledby={`${id}-preview`} className="rounded-card border border-line bg-surface-muted p-4">
         <h3 id={`${id}-preview`} className="mb-2 font-semibold">
           {t("preview")}
         </h3>

@@ -4,6 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import type { RequestTask } from "@/lib/catalog";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 interface TaskPage {
   items: RequestTask[];
@@ -33,7 +34,7 @@ export default async function TasksPage({ params }: PageProps<"/[locale]/tasks">
   ]);
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-brand">{t("myTitle")}</h1>
+      <PageHeader title={t("myTitle")} />
       {!mine || !groups ? (
         <p role="alert">{t("unavailable")}</p>
       ) : (

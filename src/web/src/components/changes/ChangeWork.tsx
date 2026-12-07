@@ -78,7 +78,7 @@ export function ChangeWorkPanel({ change, groups, canAssign, csrfToken }: {
 
   const conflicts = change.conflicts ?? [];
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="change-work">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="change-work">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {change.nextActions.length === 0 ? (
         <p className="text-ink-muted">{t("noActions")}</p>

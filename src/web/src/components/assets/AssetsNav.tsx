@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { segmentLinkClass, segmentListClass } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 
 /** Links between the asset pages (task G3); the current one is marked for screen readers. */
@@ -11,12 +12,12 @@ export function AssetsNav({ current }: { current: "assets" | "contracts" | "lice
     ["scan", "/assets/scan"],
   ] as const;
   return (
-    <nav aria-label={t("label")}>
-      <ul className="flex flex-wrap gap-3">
+    <nav className="max-w-full overflow-x-auto" aria-label={t("label")}>
+      <ul className={segmentListClass}>
         {links.map(([key, href]) => (
           <li key={key}>
             <Link href={href} aria-current={current === key ? "page" : undefined}
-              className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${current === key ? "border-brand bg-brand text-surface" : "border-line text-brand"}`}>
+              className={segmentLinkClass(current === key)}>
               {t(key)}
             </Link>
           </li>

@@ -27,23 +27,23 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
     <section aria-labelledby="ci-discovery" className="space-y-4" data-testid="ci-discovery">
       <h2 id="ci-discovery" className="text-xl font-bold">{t("heading")}</h2>
       {discovery.mergedInto && (
-        <p role="note" className="rounded-md border border-line p-3 font-semibold">
+        <p role="note" className="rounded-card border border-line p-(--space-card) font-semibold bg-surface shadow-card">
           {t("mergedInto")}{" "}
-          <Link href={`/cmdb/${discovery.mergedInto.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{discovery.mergedInto.number}</Link>{" "}
+          <Link href={`/cmdb/${discovery.mergedInto.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{discovery.mergedInto.number}</Link>{" "}
           <span dir="auto">{discovery.mergedInto.name}</span>
         </p>
       )}
       {discovery.missingSince && (
-        <p role="note" className="rounded-md border border-bad p-3 font-semibold text-bad">
+        <p role="note" className="rounded-card border border-bad p-(--space-card) font-semibold text-bad bg-surface shadow-card">
           {t("missingSince", { date: formatDateTime(new Date(discovery.missingSince), display) })}
         </p>
       )}
       {discovery.records.length === 0 ? (
         <p>{t("noSources")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
-            <caption className="text-start font-semibold">{t("sourcesCaption")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("sourcesCaption")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("source")}</th>
@@ -83,9 +83,9 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
         </div>
       )}
       {discovery.software.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} data-testid="ci-software">
-            <caption className="text-start font-semibold">{t("softwareCaption")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("softwareCaption")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("product")}</th>

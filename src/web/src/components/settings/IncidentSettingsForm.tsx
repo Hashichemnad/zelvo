@@ -91,7 +91,7 @@ export function IncidentSettingsForm({ initial, csrfToken }: { initial: Incident
         {nameRows(t("impacts"), impacts, setImpacts, "impact")}
         {nameRows(t("urgencies"), urgencies, setUrgencies, "urgency")}
         {nameRows(t("priorities"), priorities, setPriorities, "priority")}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className="border-collapse text-sm">
             <caption className="pb-2 text-start font-semibold">{t("matrixTable")}</caption>
             <thead>

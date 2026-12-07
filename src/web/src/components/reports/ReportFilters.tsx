@@ -23,7 +23,7 @@ export function ReportFilters({ values, types, groups, showInterval = true }: {
   const locale = useLocale();
   const id = useId();
   return (
-    <form method="get" aria-label={t("label")} className="space-y-3 rounded-lg border border-line bg-surface p-4" data-testid="report-filters">
+    <form method="get" aria-label={t("label")} className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid="report-filters">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <label htmlFor={`${id}-from`} className="block text-sm font-semibold">{t("from")}</label>

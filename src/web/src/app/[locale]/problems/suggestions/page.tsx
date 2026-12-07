@@ -6,6 +6,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { problemSuggestionStatuses, type ProblemSuggestionPage, type ProblemSuggestionStatus } from "@/lib/problems";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader, segmentLinkClass, segmentListClass, buttonClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/problems/suggestions">) {
   const { locale } = await params;
@@ -26,7 +27,7 @@ export default async function ProblemSuggestionsPage({ params, searchParams }: P
   if (!(user?.permissions ?? []).includes("problems.manage")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("title")}</h1>
+        <PageHeader title={t("title")} />
         <p role="alert">{user ? t("noAccess") : t("unavailable")}</p>
       </section>
     );
@@ -45,20 +46,14 @@ export default async function ProblemSuggestionsPage({ params, searchParams }: P
 
   return (
     <section aria-labelledby="suggestions-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="suggestions-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-        <div className="flex flex-wrap items-start gap-3">
-          <Link href="/problems" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-          <DetectNowButton csrfToken={session.data.csrfToken} />
-        </div>
-      </div>
-      <p className="max-w-3xl">{t("intro")}</p>
-      <nav aria-label={t("statuses")}>
-        <ul className="flex flex-wrap gap-2">
+      <PageHeader titleId="suggestions-heading" title={t("title")} description={t("intro")} actions={<><Link href="/problems" className={buttonClass("secondary")}>{t("back")}</Link>
+          <DetectNowButton csrfToken={session.data.csrfToken} /></>} />
+      <nav className="max-w-full overflow-x-auto" aria-label={t("statuses")}>
+        <ul className={segmentListClass}>
           {problemSuggestionStatuses.map((s) => (
             <li key={s}>
               <Link href={s === "Open" ? "/problems/suggestions" : `/problems/suggestions?status=${s}`} aria-current={s === status ? "page" : undefined}
-                className={`inline-block rounded-md border px-3 py-1 font-semibold ${s === status ? "border-brand bg-brand text-surface" : "border-line text-brand"}`}>
+                className={segmentLinkClass(s === status)}>
                 {t(`status.${s}`)}
               </Link>
             </li>

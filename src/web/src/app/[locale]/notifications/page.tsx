@@ -5,6 +5,7 @@ import { getDisplayFormat } from "@/lib/display";
 import type { Page } from "@/lib/integrations";
 import type { AppNotification } from "@/lib/notifications";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/notifications">) {
   const { locale } = await params;
@@ -24,8 +25,7 @@ export default async function NotificationsPage({ params }: PageProps<"/[locale]
   ]);
   return (
     <section aria-labelledby="notifications-heading" className="space-y-4">
-      <h1 id="notifications-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
-      <p className="max-w-2xl">{t("intro")}</p>
+      <PageHeader titleId="notifications-heading" title={t("title")} description={t("intro")} />
       {notifications ? (
         <NotificationList initial={notifications} csrfToken={session.data.csrfToken} display={{ locale, ...display }} />
       ) : (

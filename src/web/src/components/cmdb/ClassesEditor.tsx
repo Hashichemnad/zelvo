@@ -110,7 +110,7 @@ export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiCl
 
   const keyInvalid = editing?.mode === "add" && draft !== null && draft.key !== "" && !keyPattern.test(draft.key);
   const form = editing && draft && (
-    <form className="space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-form-heading`}
+    <form className="space-y-4 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-form-heading`}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -209,8 +209,8 @@ export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiCl
                     <span className={`font-semibold ${c.active ? "" : "text-ink-muted line-through"}`}>{name}</span>
                     <span className="font-mono text-xs text-ink-muted" dir="ltr">{c.key}</span>
                     <span className="text-sm text-ink-muted">{t("counts", { items: c.itemCount, attributes: (c.attributes ?? []).length })}</span>
-                    {!c.active && <span className="rounded-full border border-line px-2 text-xs">{t("inactive")}</span>}
-                    {c.requesterVisible && <span className="rounded-full border border-line px-2 text-xs">{t("forRequesters")}</span>}
+                    {!c.active && <span className="rounded-pill border border-line px-2 text-xs">{t("inactive")}</span>}
+                    {c.requesterVisible && <span className="rounded-pill border border-line px-2 text-xs">{t("forRequesters")}</span>}
                     {canManage && (
                       <span className="ms-auto flex flex-wrap gap-1">
                         <button type="button" className={smallButton} disabled={busy} onClick={() => start({ mode: "edit", ciClass: c })}>

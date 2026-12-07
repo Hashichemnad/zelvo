@@ -69,14 +69,14 @@ export function EventConsole({ initial, query, csrfToken, display, openGroup }: 
     {
       key: "root", header: t("root"), label: t("root"),
       cell: (group) => group.root
-        ? <Link href={`/cmdb/${group.root.id}`} className="text-brand underline"><bdi dir="ltr">{group.root.number}</bdi> <bdi>{group.root.name}</bdi></Link>
+        ? <Link href={`/cmdb/${group.root.id}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{group.root.number}</bdi> <bdi>{group.root.name}</bdi></Link>
         : group.host ? <bdi dir="ltr">{group.host}</bdi> : <span className="text-ink-muted">{t("noItem")}</span>,
     },
     { key: "rule", header: t("rule"), label: t("rule"), hideOnPhone: true, cell: (group) => (group.rule ? textOf(group.rule.name, locale) : <span className="text-ink-muted">{t("noRule")}</span>) },
     {
       key: "incident", header: t("incident"), label: t("incident"),
       cell: (group) => group.ticket
-        ? <Link href={`/incidents/${group.ticket.id}`} className="text-brand underline"><bdi dir="ltr">{group.ticket.number}</bdi></Link>
+        ? <Link href={`/incidents/${group.ticket.id}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{group.ticket.number}</bdi></Link>
         : <span className="text-ink-muted">{t("noIncident")}</span>,
     },
     { key: "alerts", header: t("alerts"), label: t("alerts"), cell: (group) => t("alertCounts", { open: group.openCount, total: group.alertCount }) },
@@ -154,7 +154,7 @@ function GroupPanel({ group, csrfToken, display, onChanged }: {
           {(group.windows ?? []).map((w, i) => (
             <span key={`${w.id ?? w.changeId}-${i}`}>
               {i > 0 && ", "}
-              {w.changeId ? <Link href={`/changes/${w.changeId}`} className="text-brand underline"><bdi dir="ltr">{w.changeNumber}</bdi></Link> : <bdi>{w.title}</bdi>}
+              {w.changeId ? <Link href={`/changes/${w.changeId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{w.changeNumber}</bdi></Link> : <bdi>{w.title}</bdi>}
             </span>
           ))}
         </p>

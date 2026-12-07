@@ -4,6 +4,7 @@ import { getJsonAs } from "@/lib/api";
 import type { ChatQueue } from "@/lib/channels";
 import { getDisplayFormat } from "@/lib/display";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/chats">) {
   const { locale } = await params;
@@ -29,7 +30,7 @@ export default async function ChatsPage({ params }: PageProps<"/[locale]/chats">
   }
   return (
     <section aria-labelledby="chats-heading" className="space-y-6">
-      <h1 id="chats-heading" className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <PageHeader titleId="chats-heading" title={t("title")} />
       <AgentChats
         initial={queue}
         csrfToken={session.data.csrfToken}

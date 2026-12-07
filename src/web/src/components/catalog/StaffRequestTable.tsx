@@ -29,7 +29,7 @@ export function StaffRequestTable({ requests, display, query, basePath = "/reque
   const columns: Column<ServiceRequest>[] = [
     {
       key: "number", header: t("number"), label: t("number"), sortKey: "number",
-      cell: (r) => <Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{r.number}</Link>,
+      cell: (r) => <Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link>,
     },
     { key: "title", header: tList("title"), label: tList("title"), sortKey: "title", cell: (r) => <span dir="auto">{r.title}</span> },
     { key: "service", header: t("service"), label: t("service"), hideOnPhone: true, cell: (r) => (r.service ? <Localized text={r.service.name} locale={locale} /> : <span className="text-ink-muted">—</span>) },

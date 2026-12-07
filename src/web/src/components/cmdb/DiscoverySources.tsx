@@ -195,7 +195,7 @@ export function DiscoverySources({
       {sources.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("caption")}</caption>
             <thead>
@@ -263,7 +263,7 @@ export function DiscoverySources({
       )}
 
       {test && (
-        <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-control border border-line p-3" data-testid="discovery-test">
+        <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="discovery-test">
           <h4 id={`${id}-test`} className="font-semibold">{t("testHeading")}</h4>
           {test.result.ok ? (
             <>
@@ -300,7 +300,7 @@ export function DiscoverySources({
         </div>
       ) : (
         d && (
-          <form onSubmit={(e) => void save(e)} className="max-w-3xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-form`}>
+          <form onSubmit={(e) => void save(e)} className="max-w-3xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-form`}>
             <h4 id={`${id}-form`} className="text-lg font-semibold">
               {editing.source ? t("editHeading", { name: editing.source.name }) : t("addHeading", { kind: t(`kinds.${d.kind}`) })}
             </h4>

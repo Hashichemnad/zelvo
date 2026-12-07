@@ -7,6 +7,7 @@ import { isId } from "@/lib/incident-pages";
 import type { Incident } from "@/lib/incidents";
 import type { StatusComponent, StatusIncident } from "@/lib/status-page";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/status-page">) {
   const { locale } = await params;
@@ -27,7 +28,7 @@ export default async function StatusPageAdminPage({ params, searchParams }: Page
   if (!(user?.permissions ?? []).includes("statuspage.manage")) {
     return (
       <section className="space-y-4">
-        <h1 className="text-3xl font-bold text-brand">{t("pageTitle")}</h1>
+        <PageHeader title={t("pageTitle")} />
         <p role="alert">{t("noAccess")}</p>
       </section>
     );
@@ -44,18 +45,17 @@ export default async function StatusPageAdminPage({ params, searchParams }: Page
   ]);
   return (
     <section aria-labelledby="status-admin-heading" className="space-y-6">
-      <h1 id="status-admin-heading" className="text-3xl font-bold text-brand">{t("pageTitle")}</h1>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="status-admin-heading" title={t("pageTitle")} description={t("intro")} />
       <p className="flex flex-wrap gap-4">
         <Link href="/status" className="font-semibold text-brand underline">{t("viewPublic")}</Link>
         <Link href="/settings/status-page" className="font-semibold text-brand underline">{t("settingsLink")}</Link>
       </p>
       {subscribers && (
-        <section aria-labelledby="subscribers-heading" className="space-y-2">
-          <h2 id="subscribers-heading" className="text-xl font-bold">{t("subscribersHeading")}</h2>
+        <section aria-labelledby="subscribers-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
+          <h2 id="subscribers-heading" className="text-lg font-semibold">{t("subscribersHeading")}</h2>
           <ul className="flex flex-wrap gap-4" data-testid="status-subscribers">
             {subscribers.channels.map((c) => (
-              <li key={c.channel} className="rounded-md border border-line px-3 py-2">{t("subscribers", { channel: t(`channels.${c.channel}`), active: c.active, pending: c.pending })}</li>
+              <li key={c.channel} className="rounded-control border border-line px-3 py-2">{t("subscribers", { channel: t(`channels.${c.channel}`), active: c.active, pending: c.pending })}</li>
             ))}
           </ul>
         </section>

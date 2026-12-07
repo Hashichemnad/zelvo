@@ -161,7 +161,7 @@ function ServerCard({
         <p>{t("noTools")}</p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass} aria-label={t("toolsOf", { name: server.name })}>
               <thead>
                 <tr>

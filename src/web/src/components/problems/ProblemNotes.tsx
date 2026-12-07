@@ -24,12 +24,12 @@ export function ProblemNotes({ problemId, initial, canWrite, csrfToken, display 
   const [body, setBody] = useState("");
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-notes">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-notes">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {notes.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">
           {notes.map((n) => (
-            <li key={n.id} className="rounded-md bg-surface-muted p-2">
+            <li key={n.id} className="rounded-control bg-surface-muted p-2">
               <p className="text-sm text-ink-muted">{t("by", { name: n.author.displayName ?? "—", date: formatDateTime(new Date(n.createdAt), display) })}</p>
               <p className="whitespace-pre-wrap" lang={n.language} dir="auto">{n.body}</p>
             </li>
@@ -60,7 +60,7 @@ export function ProblemTimeline({ entries, display }: { entries: TimelineEntry[]
   const t = useTranslations("problems.timeline");
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="problem-timeline">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-timeline">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {entries.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-1 border-s-2 border-line ps-4">

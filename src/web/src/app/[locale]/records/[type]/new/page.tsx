@@ -7,6 +7,7 @@ import { loadDirectoryChoices } from "@/lib/directory-pages";
 import { inLanguage, type Locale } from "@/lib/incidents";
 import type { RecordType } from "@/lib/records";
 import { requireSignedIn } from "@/lib/signed-in";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/records/[type]/new">) {
   const { locale } = await params;
@@ -34,7 +35,7 @@ export default async function NewRecordPage({ params }: PageProps<"/[locale]/rec
       <Link href={`/records/${key}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
         <span lang={name.lang} dir={name.dir}>{name.value}</span>
       </Link>
-      <h1 id="new-record-heading" className="text-3xl font-bold text-brand">{t("heading")}: <span lang={name.lang} dir={name.dir}>{name.value}</span></h1>
+      <PageHeader titleId="new-record-heading" title={<>{t("heading")}: <span lang={name.lang} dir={name.dir}>{name.value}</span></>} />
       {!type.access.raise || !type.active ? <p role="alert">{t("notAllowed")}</p> : (
         <RecordForm type={type} csrfToken={session.data.csrfToken} categories={choices.categories} locations={choices.locations} staff={type.access.edit} />
       )}

@@ -57,7 +57,7 @@ export function AssignmentPicker({
 
   return (
     <form
-      className="space-y-3 rounded-lg border border-line p-4"
+      className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card"
       data-testid="assignment-picker"
       onSubmit={(e) => {
         e.preventDefault();

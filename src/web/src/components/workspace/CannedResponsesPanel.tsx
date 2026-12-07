@@ -101,13 +101,13 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
       <p className="max-w-2xl text-sm text-ink-muted">
         {t("placeholders")} {responsePlaceholders.map((p) => <code key={p} dir="ltr" className="me-2">{`{{${p}}}`}</code>)}
       </p>
-      <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setDraft({ ...empty })}>
+      <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => setDraft({ ...empty })}>
         {t("new")}
       </button>
       <p aria-live="polite" className={message?.ok === false ? "text-bad" : "text-ok"}>{message?.text}</p>
 
       {draft && (
-        <form onSubmit={save} aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-3">
+        <form onSubmit={save} aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <h3 id={`${id}-form`} className="text-lg font-semibold">{draft.id ? t("editHeading") : t("newHeading")}</h3>
           <div className="flex flex-wrap gap-3">
             <label className="space-y-1 text-sm">
@@ -157,7 +157,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
             </fieldset>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface">{t("save")}</button>
+            <button type="submit" className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("save")}</button>
             <button type="button" className={secondaryButtonClass} onClick={() => setDraft(null)}>{t("cancel")}</button>
           </div>
         </form>
@@ -171,7 +171,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
             const title = inLanguage(r.title, locale);
             const missing = [...new Set([...(r.title.missing ?? []), ...(r.body.missing ?? [])])];
             return (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <div className="space-y-1">
                   <p className="font-semibold" lang={title.lang} dir={title.dir}>{title.value}</p>
                   <p className="text-sm text-ink-muted">

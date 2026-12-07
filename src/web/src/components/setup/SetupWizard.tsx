@@ -83,8 +83,8 @@ export function SetupWizard({ initial, templates, tenantName, canRename, csrfTok
             {state.steps.map((s, i) => (
               <li key={s.key}>
                 <button type="button" onClick={() => setCurrent(s.key)} aria-current={s.key === step.key ? "step" : undefined}
-                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${s.key === step.key ? "bg-brand text-surface" : "hover:bg-surface-muted"}`}>
-                  <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs">
+                  className={`flex w-full items-center gap-2 rounded-control px-3 py-2 text-start text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${s.key === step.key ? "bg-brand text-on-brand" : "hover:bg-surface-muted"}`}>
+                  <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border border-current text-xs">
                     {s.status === "Done" ? "✓" : s.status === "Skipped" ? "–" : n(i + 1)}
                   </span>
                   <span>{t(`steps.${s.key}.title`)}</span>
@@ -95,7 +95,7 @@ export function SetupWizard({ initial, templates, tenantName, canRename, csrfTok
           </ol>
         </nav>
 
-        <section aria-labelledby={`${id}-step`} className="space-y-4 rounded-lg border border-line bg-surface p-4" data-testid={`setup-step-${step.key}`}>
+        <section aria-labelledby={`${id}-step`} className="space-y-4 rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid={`setup-step-${step.key}`}>
           <p className="text-sm text-ink-muted">{t("stepOf", { step: n(index + 1), total: n(state.total) })} · {t(`status.${step.status}`)}</p>
           <h2 id={`${id}-step`} className="text-2xl font-bold">{t(`steps.${step.key}.title`)}</h2>
           <p className="max-w-2xl">{t(`steps.${step.key}.description`)}</p>

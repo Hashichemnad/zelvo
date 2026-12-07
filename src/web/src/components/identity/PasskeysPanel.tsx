@@ -39,7 +39,7 @@ export function PasskeysPanel({ initial, csrfToken, outcome }: { initial: MyPass
     <div className="max-w-2xl space-y-4" data-testid="passkeys">
       <p>{t("intro")}</p>
       {value.secondFactor && (
-        <p role="note" className="rounded-md border border-line bg-surface-muted p-3 text-sm">
+        <p role="note" className="rounded-control border border-line bg-surface-muted p-3 text-sm">
           {value.mode === "RequiredForStaff" ? t("requiredForStaff") : t("secondFactor")}
         </p>
       )}
@@ -50,7 +50,7 @@ export function PasskeysPanel({ initial, csrfToken, outcome }: { initial: MyPass
           {value.passkeys.map((passkey) => {
             const name = passkey.label || t("unnamed");
             return (
-              <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line p-3">
+              <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line p-(--space-card) bg-surface shadow-card">
                 <span>
                   <span className="block font-semibold" dir="auto">{name}</span>
                   {passkey.createdAt && (
