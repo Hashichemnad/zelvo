@@ -16,7 +16,7 @@ export async function IncidentReviewPanel({ incidentId, state, csrfToken }: { in
       <h2 id="incident-review-heading" className="text-xl font-bold">{t("panelHeading")}</h2>
       {state.review ? (
         <p>
-          <Link href={`/reviews/${state.review.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{state.review.number}</Link>
+          <Link href={`/reviews/${state.review.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{state.review.number}</Link>
           {" · "}{t(`statuses.${state.review.status}`)}
         </p>
       ) : state.canStart ? (

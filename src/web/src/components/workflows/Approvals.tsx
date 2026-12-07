@@ -18,7 +18,7 @@ export function ApprovalList({ approvals, display }: { approvals: ApprovalSummar
   if (approvals.length === 0) return <EmptyState title={t("none")} />;
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface text-ink shadow-card">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="approval-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="approval-table">
         <thead className="bg-surface-muted text-sm">
           <tr>
             <th scope="col" className={cell}>{t("request")}</th>
@@ -32,7 +32,7 @@ export function ApprovalList({ approvals, display }: { approvals: ApprovalSummar
         <tbody>
           {approvals.map((a) => (
             <tr key={a.id} className="hover:bg-surface-muted">
-              <td className={cell}><Link href={`/approvals/${a.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{a.ticket.number}</Link></td>
+              <td className={cell}><Link href={`/approvals/${a.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{a.ticket.number}</Link></td>
               <td className={cell}>{a.ticket.service ? <Localized text={a.ticket.service.name} locale={locale} /> : <span dir="auto">{a.ticket.title}</span>}</td>
               <td className={cell}>{a.ticket.requester.displayName}</td>
               <td className={cell}><Localized text={a.levelName} locale={locale} /></td>

@@ -62,7 +62,7 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
   if (tasks.length === 0) return <p>{t("none")}</p>;
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="task-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="task-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("task")}</th>
@@ -84,7 +84,7 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
               </td>
               {showRequest && (
                 <td className={cell}>
-                  <Link href={task.reviewId ? `/reviews/${task.reviewId}` : task.requestType === "Change" ? `/changes/${task.requestId}` : `/requests/${task.requestId}`} className="font-mono font-semibold text-brand underline" dir="ltr">{task.reviewNumber ?? task.requestNumber}</Link>
+                  <Link href={task.reviewId ? `/reviews/${task.reviewId}` : task.requestType === "Change" ? `/changes/${task.requestId}` : `/requests/${task.requestId}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{task.reviewNumber ?? task.requestNumber}</Link>
                   <span className="block text-sm" dir="auto">{task.requestTitle}</span>
                 </td>
               )}

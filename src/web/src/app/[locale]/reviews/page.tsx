@@ -67,7 +67,7 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
         <>
           <p role="status">{t("count", { count: reviews.totalCount })}</p>
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("title")}>
-            <table className="w-full min-w-[40rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="reviews-table">
+            <table className="w-full min-w-[40rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="reviews-table">
               <caption className="sr-only">{t("title")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("number")}</th>
@@ -80,9 +80,9 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
               <tbody>
                 {reviews.items.map((r) => (
                   <tr key={r.id}>
-                    <td className={cell}><Link href={`/reviews/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{r.number}</Link></td>
+                    <td className={cell}><Link href={`/reviews/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
                     <td className={cell}><span dir="auto">{textIn(r.title, lang)}</span></td>
-                    <td className={cell}><Link href={`/incidents/${r.incident.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{r.incident.number}</Link></td>
+                    <td className={cell}><Link href={`/incidents/${r.incident.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.incident.number}</Link></td>
                     <td className={cell}>{t(`statuses.${r.status}`)}</td>
                     <td className={cell}>{t("followUpCounts", { proposed: r.proposedActions, open: r.openTasks })}</td>
                     <td className={cell}>{formatDateTime(new Date(r.updatedAt), display)}</td>

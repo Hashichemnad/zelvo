@@ -84,7 +84,7 @@ function AgendaItemCard({ meeting, item, csrfToken, display, onSaved }: {
     <li className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="agenda-item">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
-          <Link href={`/changes/${item.changeId}`} className="font-mono text-brand underline" dir="ltr">{item.changeNumber}</Link>{" "}
+          <Link href={`/changes/${item.changeId}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{item.changeNumber}</Link>{" "}
           <span dir="auto">{item.changeTitle}</span>
         </h3>
         <span className="flex flex-wrap items-center gap-2"><ChangeStageBadge stage={item.stage} /><RiskBadge level={item.riskLevel} /></span>

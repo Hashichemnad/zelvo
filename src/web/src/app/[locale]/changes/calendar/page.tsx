@@ -93,7 +93,7 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
                   {calendar.changes.map((c) => (
                     <tr key={c.id}>
                       <td className={cellClass}>{formatDateTime(new Date(c.start), display)} – {formatDateTime(new Date(c.end), display)}</td>
-                      <td className={cellClass}><Link href={`/changes/${c.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{c.number}</Link></td>
+                      <td className={cellClass}><Link href={`/changes/${c.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{c.number}</Link></td>
                       <td className={cellClass} dir="auto">{c.title}</td>
                       <td className={cellClass}>{tKinds(c.kind)}</td>
                       <td className={cellClass}><ChangeStageBadge stage={c.stage} /></td>

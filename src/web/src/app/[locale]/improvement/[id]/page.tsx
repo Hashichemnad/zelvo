@@ -68,7 +68,7 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
           <ul className="space-y-1" data-testid="item-links">
             {(item.links ?? []).map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-2">
-                <Link href={recordHref(l)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{l.number}</Link>
+                <Link href={recordHref(l)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{l.number}</Link>
                 <span dir="auto" className="min-w-0 break-words">{l.title}</span>
                 <StateBadge state={l.state} />
                 {l.review && <span className="text-sm">{t(`reviews.${l.review}`)}</span>}

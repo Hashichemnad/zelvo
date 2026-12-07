@@ -28,7 +28,7 @@ export function ChangeConflicts({ conflicts, display }: { conflicts: ChangeConfl
               <p className="font-semibold text-warn">{t(`kinds.${c.kind}`)}</p>
               {c.kind === "change" && c.changeId ? (
                 <p>
-                  <Link href={`/changes/${c.changeId}`} className="font-mono font-semibold text-brand underline" dir="ltr">{c.changeNumber}</Link>{" "}
+                  <Link href={`/changes/${c.changeId}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{c.changeNumber}</Link>{" "}
                   <span dir="auto">{c.changeTitle}</span> {c.changeStage && <ChangeStageBadge stage={c.changeStage} />}
                 </p>
               ) : (
@@ -38,7 +38,7 @@ export function ChangeConflicts({ conflicts, display }: { conflicts: ChangeConfl
               {c.items.length > 0 && (
                 <p className="text-sm">{t("items")}{" "}
                   {c.items.map((item, j) => (
-                    <span key={item.id}>{j > 0 && ", "}<Link href={`/cmdb/${item.id}`} className="text-brand underline"><bdi dir="ltr">{item.number}</bdi> <bdi>{item.name}</bdi></Link></span>
+                    <span key={item.id}>{j > 0 && ", "}<Link href={`/cmdb/${item.id}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{item.number}</bdi> <bdi>{item.name}</bdi></Link></span>
                   ))}
                 </p>
               )}
@@ -153,7 +153,7 @@ export function ChangeLinks({ changeId, initial, canEdit, csrfToken }: { changeI
           {links.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-ink-muted">{t(`kinds.${l.kind}`)}</span>
-              <Link href={l.type === "Problem" ? `/problems/${l.id}` : `/incidents/${l.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{l.number}</Link>
+              <Link href={l.type === "Problem" ? `/problems/${l.id}` : `/incidents/${l.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{l.number}</Link>
               <span dir="auto">{l.title}</span>
               {canEdit && (
                 <button type="button" className="text-sm font-semibold text-brand underline" disabled={busy} aria-label={t("remove", { number: l.number })}

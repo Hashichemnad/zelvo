@@ -29,7 +29,7 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
       {discovery.mergedInto && (
         <p role="note" className="rounded-card border border-line p-(--space-card) font-semibold bg-surface shadow-card">
           {t("mergedInto")}{" "}
-          <Link href={`/cmdb/${discovery.mergedInto.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{discovery.mergedInto.number}</Link>{" "}
+          <Link href={`/cmdb/${discovery.mergedInto.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{discovery.mergedInto.number}</Link>{" "}
           <span dir="auto">{discovery.mergedInto.name}</span>
         </p>
       )}

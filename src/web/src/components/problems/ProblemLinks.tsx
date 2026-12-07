@@ -65,7 +65,7 @@ export function ProblemIncidents({ problemId, initial, canEdit, csrfToken, displ
               {links.map((l) => (
                 <tr key={l.id}>
                   <td className={cellClass}>
-                    <Link href={`/incidents/${l.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{l.number}</Link>
+                    <Link href={`/incidents/${l.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{l.number}</Link>
                   </td>
                   <td className={cellClass} dir="auto">{l.title}</td>
                   <td className={cellClass}>{tStates(l.state as TicketState)}</td>

@@ -71,7 +71,7 @@ export function SuggestionCard({ suggestion: s, display, csrfToken }: { suggesti
           {t.rich("accepted", {
             name: s.decidedBy?.displayName ?? "—",
             date: s.decidedAt ? date(s.decidedAt) : "—",
-            link: () => <Link href={`/problems/${s.problem!.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{s.problem!.number}</Link>,
+            link: () => <Link href={`/problems/${s.problem!.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{s.problem!.number}</Link>,
           })}
         </p>
       )}
@@ -123,7 +123,7 @@ function IncidentList({ suggestion: s, display }: { suggestion: ProblemSuggestio
       <ul className="mt-1 space-y-1">
         {shown.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-2">
-            <Link href={`/incidents/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{i.number}</Link>
+            <Link href={`/incidents/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{i.number}</Link>
             <span dir="auto" className="min-w-0 break-words">{i.title}</span>
             <StateBadge state={i.state} />
             <time dateTime={i.createdAt} className="text-sm text-ink-muted">{formatDateTime(new Date(i.createdAt), display)}</time>

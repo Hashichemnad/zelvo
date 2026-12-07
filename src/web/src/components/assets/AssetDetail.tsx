@@ -199,7 +199,7 @@ export function AssetDetail({ initial, canManage, csrfToken, display, warningDay
               </Fact>
               <Fact label={t("warranty")}><WarrantyEnd endsOn={warranty} warningDays={warningDays} display={display} /></Fact>
               <Fact label={t("item")}>
-                <Link href={`/cmdb/${asset.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{asset.number}</Link>{" "}
+                <Link href={`/cmdb/${asset.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{asset.number}</Link>{" "}
                 <span className="text-sm text-ink-muted">{textIn(asset.class?.path, locale)}</span>
               </Fact>
             </dl>

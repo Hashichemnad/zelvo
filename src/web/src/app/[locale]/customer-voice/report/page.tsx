@@ -114,7 +114,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
           <section aria-labelledby="report-trend" className="space-y-2">
             <h2 id="report-trend" className="text-xl font-semibold">{t("trend")}</h2>
             <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-              <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+              <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                 <thead><tr>
                   <th scope="col" className={cell}>{t("month")}</th>
                   <th scope="col" className={cell}>{tVoice("types.Complaint")}</th>
@@ -160,7 +160,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
             <div className="grid gap-6 md:grid-cols-2">
               {[{ heading: t("byRecordType"), rows: report.happiness.byRecordType, name: recordTypeName }, { heading: t("byChannel"), rows: report.happiness.byChannel, name: (k: string) => tChannels(k) }].map((g) => (
                 <div key={g.heading} className="overflow-x-auto">
-                  <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+                  <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                     <caption className="px-3 py-2 text-start font-semibold">{g.heading}</caption>
                     <thead><tr><th scope="col" className={cell}>{t("group")}</th><th scope="col" className={cell}>{t("ratingsColumn")}</th><th scope="col" className={cell}>{t("happiness")}</th></tr></thead>
                     <tbody>
@@ -176,7 +176,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
             <h2 id="report-services" className="text-xl font-semibold">{t("byService")}</h2>
             {report.services.length === 0 ? <p className="text-ink-muted">{t("none")}</p> : (
               <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                   <thead><tr>
                     <th scope="col" className={cell}>{t("service")}</th>
                     <th scope="col" className={cell}>{tVoice("types.Complaint")}</th>

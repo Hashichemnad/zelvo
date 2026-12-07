@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Localized } from "@/components/directory/common";
 import { fieldButton, fieldInput } from "@/components/forms/ui";
+import { EmptyState } from "@/components/ui";
 import { ApiError, postForm, postJson } from "@/lib/client-api";
 import { formatDateTime, formatLongDate, type DateDisplayOptions } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
@@ -59,7 +60,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
 
   return (
     <div className="space-y-8" data-testid="payments-finance">
-      <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t("filters")}>
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card" aria-label={t("filters")}>
         <div className="space-y-1">
           <label htmlFor={`${id}-from`} className="block text-sm">{t("from")}</label>
           <input id={`${id}-from`} name="from" type="date" dir="ltr" defaultValue={from} className={fieldInput} />
@@ -73,10 +74,10 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         <a href={`/bff/api/v1/payments/export?${query}&format=csv`} className={fieldButton}>{t("exportCsv")}</a>
       </form>
       <section aria-labelledby={`${id}-payments`} className="space-y-2">
-        <h2 id={`${id}-payments`} className="text-xl font-semibold">{t("payments")}</h2>
-        {payments.length === 0 ? <p>{t("noPayments")}</p> : (
+        <h2 id={`${id}-payments`} className="text-lg font-semibold">{t("payments")}</h2>
+        {payments.length === 0 ? <EmptyState title={t("noPayments")} /> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="payments-table">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="payments-table">
               <thead>
                 <tr>
                   {["receipt", "request", "service", "payer", "amount", "state", "paidAt"].map((k) => <th key={k} scope="col" className={cell}>{t(`columns.${k}`)}</th>)}
@@ -100,9 +101,9 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         )}
       </section>
       <section aria-labelledby={`${id}-recon`} className="space-y-3">
-        <h2 id={`${id}-recon`} className="text-xl font-semibold">{t("reconciliation")}</h2>
+        <h2 id={`${id}-recon`} className="text-lg font-semibold">{t("reconciliation")}</h2>
         <p className="text-sm text-ink-muted">{t("reconciliationHint")}</p>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <div className="space-y-1">
             <label htmlFor={`${id}-gateway`} className="block text-sm">{t("gateway")}</label>
             <select id={`${id}-gateway`} className={fieldInput} value={gatewayId} onChange={(e) => setGatewayId(e.target.value)}>
@@ -117,7 +118,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         </div>
         {days.length === 0 ? <p>{t("noReconciliations")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="reconciliations">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="reconciliations">
               <thead>
                 <tr>
                   {["day", "gateway", "matched", "mismatched", "unknown", "total", "file"].map((k) => <th key={k} scope="col" className={cell}>{t(`reconColumns.${k}`)}</th>)}

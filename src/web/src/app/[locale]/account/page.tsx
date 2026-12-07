@@ -75,17 +75,17 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
       <PageHeader titleId="account-heading" title={t("title")} />
 
       <dl className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("name")}</dt>
           <dd className="text-lg font-semibold">{user.displayName ?? "—"}</dd>
         </div>
-        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("email")}</dt>
-          <dd className="text-lg font-semibold" dir="ltr">
+          <dd className="text-lg font-semibold [overflow-wrap:anywhere]" dir="ltr">
             {user.email ?? "—"}
           </dd>
         </div>
-        <div className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+        <div className="min-w-0 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
           <dt className="text-sm text-ink-muted">{t("secondFactor")}</dt>
           <dd className="text-lg font-semibold" data-testid="mfa-status">
             {user.mfa.satisfied ? t("secondFactorUsed") : t("secondFactorNotUsed")}

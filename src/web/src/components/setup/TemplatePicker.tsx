@@ -129,7 +129,7 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
             <p className="text-sm text-ink-muted">{t("policiesIntro")}</p>
             {template.policies.map((p) => (
               <div key={p.recordType} className="overflow-x-auto" tabIndex={0}>
-                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                   <caption className="px-3 py-2 text-start font-semibold">{tTypes(p.recordType)}</caption>
                   <thead><tr>
                     <th scope="col" className="border-b border-line px-3 py-(--space-row) text-start">{t("priority")}</th>

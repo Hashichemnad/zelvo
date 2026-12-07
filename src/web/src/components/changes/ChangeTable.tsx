@@ -28,7 +28,7 @@ export function ChangeTable({ changes, display, query, basePath = "/changes" }: 
   const columns: Column<Change>[] = [
     {
       key: "number", header: t("number"), label: t("number"), sortKey: "number",
-      cell: (c) => <Link href={`${basePath}/${c.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{c.number}</Link>,
+      cell: (c) => <Link href={`${basePath}/${c.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{c.number}</Link>,
     },
     { key: "title", header: t("titleColumn"), label: t("titleColumn"), sortKey: "title", cell: (c) => <span dir="auto">{c.title}</span> },
     { key: "kind", header: t("kind"), label: t("kind"), cell: (c) => tKinds(c.kind) },

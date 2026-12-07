@@ -189,8 +189,8 @@ export function WellbeingDashboard({ groups, csrfToken, display }: { groups: Wel
   if (groups.length === 0) return <p>{t("noGroups")}</p>;
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl">{t("notForRanking")}</p>
-      <div className="flex flex-wrap items-end gap-4">
+      <p className="max-w-3xl rounded-card border border-line border-s-4 border-s-brand bg-surface p-(--space-card) shadow-card">{t("notForRanking")}</p>
+      <div className="flex flex-wrap items-end gap-4 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
         <div className="space-y-1">
           <label htmlFor={`${id}-group`} className="block font-semibold">{t("group")}</label>
           <select id={`${id}-group`} className={inputClass} value={groupId} onChange={(e) => { setGroupId(e.target.value); setOpen(null); }}>
@@ -207,15 +207,17 @@ export function WellbeingDashboard({ groups, csrfToken, display }: { groups: Wel
       {failed && <p role="alert">{t("unavailable")}</p>}
       {detail && (
         <section aria-labelledby={`${id}-group-heading`} className="space-y-4" data-testid="wellbeing-group">
-          <h2 id={`${id}-group-heading`} className="text-2xl font-bold">{textOf(detail.name, locale)}</h2>
-          <Totals totals={detail.totals} display={display} />
+          <div className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+            <h2 id={`${id}-group-heading`} className="text-lg font-semibold">{textOf(detail.name, locale)}</h2>
+            <Totals totals={detail.totals} display={display} />
+          </div>
           {!detail.led ? (
             <p className="text-ink-muted">{t("totalsOnly")}</p>
           ) : (
             <>
               <ul className="space-y-3" data-testid="wellbeing-agents" aria-label={t("agentsLabel")}>
                 {(detail.agents ?? []).map((agent) => (
-                  <li key={agent.id} className={`space-y-2 rounded-card border p-3 ${agent.alerts.length > 0 ? "border-2 border-warn" : "border-line"}`}>
+                  <li key={agent.id} className={`space-y-2 rounded-card border bg-surface p-(--space-card) shadow-card ${agent.alerts.length > 0 ? "border-line border-s-4 border-s-warn" : "border-line"}`}>
                     <h3 className="text-lg font-semibold">{agent.name}{!agent.available && <span className="ms-2 text-sm font-normal text-ink-muted">{t("unavailableForAssignment")}</span>}</h3>
                     <Figures figures={agent.figures} days={detail.days} display={display} />
                     <Alerts alerts={agent.alerts} display={display} />

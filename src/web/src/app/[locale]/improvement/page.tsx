@@ -90,7 +90,7 @@ export default async function ImprovementRegisterPage({ params, searchParams }: 
               rows={items.items}
               rowKey={(item) => item.id}
               columns={[
-                { key: "number", header: t("number"), cell: (item) => <Link href={`/improvement/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{item.number}</Link> },
+                { key: "number", header: t("number"), cell: (item) => <Link href={`/improvement/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{item.number}</Link> },
                 { key: "title", header: t("itemTitle"), label: t("itemTitle"), cell: (item) => <span dir="auto">{textIn(item.title, locale as Locale)}</span> },
                 { key: "status", header: t("status"), label: t("status"), cell: (item) => <Badge tone={statusTone[item.status]} dot>{t(`statuses.${item.status}`)}</Badge> },
                 { key: "source", header: t("source"), label: t("source"), hideOnPhone: true, cell: (item) => t(`sources.${item.source}`) },

@@ -43,13 +43,13 @@ export function AlertTable({ alerts, display, caption }: { alerts: Alert[]; disp
                 {a.suppressedBy && (
                   <span className="block text-sm">
                     {a.suppressedBy.changeId
-                      ? <Link href={`/changes/${a.suppressedBy.changeId}`} className="text-brand underline"><bdi dir="ltr">{a.suppressedBy.changeNumber}</bdi></Link>
+                      ? <Link href={`/changes/${a.suppressedBy.changeId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{a.suppressedBy.changeNumber}</bdi></Link>
                       : <bdi>{a.suppressedBy.title}</bdi>}
                   </span>
                 )}
               </td>
               <td className={cellClass}>
-                {a.item ? <Link href={`/cmdb/${a.item.id}`} className="text-brand underline"><bdi dir="ltr">{a.item.number}</bdi> <bdi>{a.item.name}</bdi></Link>
+                {a.item ? <Link href={`/cmdb/${a.item.id}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{a.item.number}</bdi> <bdi>{a.item.name}</bdi></Link>
                   : <span>{a.host ? <bdi dir="ltr">{a.host}</bdi> : null} <span className="text-sm text-ink-muted">({t(`ciMatch.${a.ciMatch}`)})</span></span>}
               </td>
               <td className={cellClass}><bdi>{a.sourceName}</bdi></td>

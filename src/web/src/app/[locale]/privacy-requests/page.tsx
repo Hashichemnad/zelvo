@@ -62,7 +62,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
             <tbody>
               {list.items.map((r) => (
                 <tr key={r.id}>
-                  <td className="border-b border-line py-2"><Link href={`/privacy-requests/${r.id}`} className="font-mono text-brand underline" dir="ltr">{r.number}</Link></td>
+                  <td className="border-b border-line py-2"><Link href={`/privacy-requests/${r.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
                   <td className="border-b border-line py-2">{tTypes(r.type)}</td>
                   <td className="border-b border-line py-2">{r.subject?.erased ? t("erasedPerson") : r.subject?.name ?? r.subject?.email ?? "—"}</td>
                   <td className="border-b border-line py-2">{tStates(r.state)}</td>

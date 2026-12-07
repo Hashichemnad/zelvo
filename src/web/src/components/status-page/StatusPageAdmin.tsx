@@ -43,7 +43,7 @@ function Components({ initial, csrfToken, display }: { initial: StatusComponent[
           {components.map((c) => (
             <li key={c.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi></span></p>
+                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr" className="whitespace-nowrap">{c.itemNumber}</bdi></span></p>
                 <span className={`rounded border px-2 text-sm font-semibold ${statusTone(c.status)}`}>{tStatus(c.status)}</span>
               </div>
               <p className="text-sm text-ink-muted">{t("since", { date: formatDateTime(new Date(c.statusChangedAt), display) })}</p>
@@ -52,7 +52,7 @@ function Components({ initial, csrfToken, display }: { initial: StatusComponent[
                   <p>
                     {t("suggestion", { status: tStatus(c.suggestion.status) })}
                     {c.suggestion.ticketId && (
-                      <> {" "}<Link href={`/incidents/${c.suggestion.ticketId}`} className="text-brand underline"><bdi dir="ltr">{c.suggestion.ticketNumber}</bdi></Link></>
+                      <> {" "}<Link href={`/incidents/${c.suggestion.ticketId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{c.suggestion.ticketNumber}</bdi></Link></>
                     )}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ function NoticeCard({ notice: initial, csrfToken, display }: { notice: StatusInc
         <span className={`me-2 rounded border px-1 ${statusTone(notice.impact)}`}>{tStates(notice.state)}</span>
         {notice.kind === "Incident" && <>{tStatus(notice.impact)} · </>}
         {notice.components.map((c) => textOf(c.name, locale)).join(locale === "ar" ? "، " : ", ")}
-        {notice.ticketId && <> · <Link href={`/incidents/${notice.ticketId}`} className="text-brand underline"><bdi dir="ltr">{notice.ticketNumber}</bdi></Link></>}
+        {notice.ticketId && <> · <Link href={`/incidents/${notice.ticketId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{notice.ticketNumber}</bdi></Link></>}
       </p>
       <details>
         <summary className="cursor-pointer text-sm font-semibold text-brand">{t("updates", { count: notice.updates.length })}</summary>

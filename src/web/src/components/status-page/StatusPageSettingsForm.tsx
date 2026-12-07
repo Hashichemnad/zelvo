@@ -119,7 +119,7 @@ export function StatusPageSettingsForm({ settings: initial, components: initialC
           {components.map((c) => (
             <li key={c.id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-settings-component">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr">{c.itemNumber}</bdi> {c.itemName}</span>
+                <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr" className="whitespace-nowrap">{c.itemNumber}</bdi> {c.itemName}</span>
                   {!c.active && <span className="ms-2 text-sm text-ink-muted">{t("hidden")}</span>}</p>
                 <button type="button" className={smallButton} aria-expanded={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>{t("edit")}</button>
               </div>

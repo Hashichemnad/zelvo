@@ -47,7 +47,7 @@ export function AssetTable({ items, csrfToken, display, warningDays }: { items: 
     },
     {
       key: "tag", header: t("tag"), label: t("tag"),
-      cell: (a) => <Link href={`/assets/${a.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{a.tag}</Link>,
+      cell: (a) => <Link href={`/assets/${a.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{a.tag}</Link>,
     },
     {
       key: "name", header: t("name"), label: t("name"),

@@ -60,12 +60,12 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
       <dl className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("status")}</dt><dd data-testid="review-status">{t(`statuses.${review.review.status}`)}</dd></div>
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("incident")}</dt><dd>
-          <Link href={`/incidents/${review.review.incident.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{review.review.incident.number}</Link>
+          <Link href={`/incidents/${review.review.incident.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{review.review.incident.number}</Link>
           {" "}<span dir="auto">{review.review.incident.title}</span></dd></div>
         {review.problems.length > 0 && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("problems")}</dt><dd className="flex flex-wrap gap-2">
-          {review.problems.map((p) => <Link key={p.id} href={`/problems/${p.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{p.number}</Link>)}</dd></div>}
+          {review.problems.map((p) => <Link key={p.id} href={`/problems/${p.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{p.number}</Link>)}</dd></div>}
         {review.changes.length > 0 && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("changes")}</dt><dd className="flex flex-wrap gap-2">
-          {review.changes.map((c) => <Link key={c.id} href={`/changes/${c.id}`} className="font-mono text-brand underline-offset-4 hover:underline" dir="ltr">{c.number}</Link>)}</dd></div>}
+          {review.changes.map((c) => <Link key={c.id} href={`/changes/${c.id}`} className="font-mono text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{c.number}</Link>)}</dd></div>}
         {review.submittedBy && review.submittedAt && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("submittedBy")}</dt><dd>{review.submittedBy.displayName} · {formatDateTime(new Date(review.submittedAt), display)}</dd></div>}
         {review.approvedBy && review.review.approvedAt && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("approvedBy")}</dt><dd>{review.approvedBy.displayName} · {formatDateTime(new Date(review.review.approvedAt), display)}</dd></div>}
         {review.returnReason && review.review.status === "Draft" && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("returnedBecause")}</dt><dd dir="auto">{review.returnReason}</dd></div>}
@@ -96,7 +96,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
           <p dir="auto" className="whitespace-pre-line">{textIn(review[s], lang) || "—"}</p>
           {(review.sources[s] ?? []).length > 0 && (
             <p className="text-sm text-ink-muted">{t("basedOn")} {(review.sources[s] ?? []).map((r, i) => (
-              <span key={r}>{i > 0 && ", "}<a href={`#entry-${r}`} className="font-mono text-brand underline" dir="ltr">{r}</a></span>
+              <span key={r}>{i > 0 && ", "}<a href={`#entry-${r}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{r}</a></span>
             ))}</p>
           )}
         </section>
@@ -116,8 +116,8 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
                   {a.owner && <> · <span dir="auto">{a.owner.displayName}</span></>}
                   {a.dueDate && <> · {t("due", { date: formatDay(a.dueDate, display) })}</>}
                   {a.task && <> · {t(`taskStates.${a.task.state}`)}{a.task.overdue && <> <span className="font-semibold text-bad">{t("overdue")}</span></>}</>}
-                  {a.ticket && <> · <Link href={a.ticket.type === "Change" ? `/changes/${a.ticket.id}` : `/problems/${a.ticket.id}`} className="font-mono text-brand underline" dir="ltr">{a.ticket.number}</Link></>}
-                  {a.improvementItem && <> · <Link href={`/improvement/${a.improvementItem.id}`} className="font-mono text-brand underline" dir="ltr">{a.improvementItem.number}</Link></>}
+                  {a.ticket && <> · <Link href={a.ticket.type === "Change" ? `/changes/${a.ticket.id}` : `/problems/${a.ticket.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{a.ticket.number}</Link></>}
+                  {a.improvementItem && <> · <Link href={`/improvement/${a.improvementItem.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{a.improvementItem.number}</Link></>}
                   {a.proposedByAi && <> · {t("byAi")}</>}
                 </p>
                 {a.sources.length > 0 && <p className="text-sm text-ink-muted">{t("basedOn")} <span dir="ltr">{a.sources.join(", ")}</span></p>}
@@ -132,7 +132,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
         <p className="text-sm text-ink-muted">{t("timelineHelp")}</p>
         {visible.length === 0 ? <p>{t("noTimeline")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("timeline")}>
-            <table className="w-full min-w-[36rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="review-timeline">
+            <table className="w-full min-w-[36rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="review-timeline">
               <caption className="sr-only">{t("timeline")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("ref")}</th>

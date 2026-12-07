@@ -83,7 +83,7 @@ export function ChangeWhatIf({ initial, aiAvailable, csrfToken, display, compact
             <ul className="space-y-2">
               {whatIf.similar.map((s) => (
                 <li key={s.id} className="rounded-control bg-surface-muted p-2 text-sm">
-                  <Link href={`/changes/${s.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{s.number}</Link>{" "}
+                  <Link href={`/changes/${s.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{s.number}</Link>{" "}
                   <span dir="auto">{s.title}</span>{" "}
                   <span className={s.outcome === "Successful" ? "font-semibold text-ok" : "font-semibold text-warn"}>{tOutcomes(s.outcome)}</span>
                   <span className="block text-ink-muted">{t("why")} {s.reasons.map((r) => t(`reasons.${r}`)).join(", ")}</span>

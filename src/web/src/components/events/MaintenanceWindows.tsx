@@ -37,7 +37,7 @@ export function MaintenanceWindowLine({ window, display }: { window: Maintenance
     <>
       <span className="font-semibold">
         {window.changeId
-          ? <Link href={`/changes/${window.changeId}`} className="text-brand underline"><bdi dir="ltr">{window.changeNumber}</bdi> <bdi dir="auto">{textOf(window.title, locale)}</bdi></Link>
+          ? <Link href={`/changes/${window.changeId}`} className="text-brand underline"><bdi dir="ltr" className="whitespace-nowrap">{window.changeNumber}</bdi> <bdi dir="auto">{textOf(window.title, locale)}</bdi></Link>
           : <bdi dir="auto">{textOf(window.title, locale)}</bdi>}
       </span>{" "}
       <span>{formatDateTime(new Date(window.startsAt), display)} – {window.endsAt ? formatDateTime(new Date(window.endsAt), display) : t("untilImplemented")}</span>

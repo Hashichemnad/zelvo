@@ -20,7 +20,7 @@ export function RequestTable({ requests, basePath, staff, display }: { requests:
   const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-      <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="request-table">
+      <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="request-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("number")}</th>
@@ -34,7 +34,7 @@ export function RequestTable({ requests, basePath, staff, display }: { requests:
         <tbody>
           {requests.map((r) => (
             <tr key={r.id}>
-              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{r.number}</Link></td>
+              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
               <td className={cell}>{r.service ? <Localized text={r.service.name} locale={locale} /> : <span dir="auto">{r.title}</span>}</td>
               <td className={cell}><StateBadge state={r.state} /></td>
               {staff && <td className={cell}>{r.requester.displayName}</td>}
@@ -89,7 +89,7 @@ export function BundleParts({ request, basePath }: { request: ServiceRequest; ba
     <section aria-labelledby="bundle-parts" className="space-y-2" data-testid="bundle-parts">
       <h2 id="bundle-parts" className="text-xl font-semibold">{t("parts")}</h2>
       <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-        <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+        <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
           <thead>
             <tr>
               <th scope="col" className={cell}>{tr("number")}</th>
@@ -104,7 +104,7 @@ export function BundleParts({ request, basePath }: { request: ServiceRequest; ba
               const percent = p.stepCount > 1 && p.currentStep >= 0 ? Math.round((p.currentStep / (p.stepCount - 1)) * 100) : p.currentStep >= 0 && p.stepCount > 0 ? 100 : 0;
               return (
                 <tr key={p.id} data-testid="bundle-part">
-                  <td className={cell}><Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{p.number}</Link></td>
+                  <td className={cell}><Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{p.number}</Link></td>
                   <td className={cell}>
                     {p.service ? <Localized text={p.service.name} locale={locale} /> : <span dir="auto">{p.title}</span>}
                     {p.optional && <span className="ms-1 text-sm text-ink-muted">({t("optionalPart")})</span>}

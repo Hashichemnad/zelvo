@@ -68,7 +68,7 @@ function ServiceTable({ services, catalogs }: { services: ServiceSummary[]; cata
           {services.map((s) => (
             <tr key={s.id}>
               <td className={cellClass}>
-                <Link href={`/settings/catalog/services/${s.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{s.code}</Link>
+                <Link href={`/settings/catalog/services/${s.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{s.code}</Link>
               </td>
               <td className={cellClass}><Localized text={s.name} locale={locale} /></td>
               <td className={cellClass}><ServiceStateBadge state={s.state} /></td>

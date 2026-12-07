@@ -37,7 +37,7 @@ export function CiTickets({ tickets, display }: { tickets: CiTicket[]; display: 
               {tickets.map((ticket) => (
                 <tr key={ticket.id}>
                   <td className={cellClass}>
-                    <Link href={ticketHref(ticket)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{ticket.number}</Link>
+                    <Link href={ticketHref(ticket)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{ticket.number}</Link>
                   </td>
                   <td className={cellClass} dir="auto">{ticket.title}</td>
                   <td className={cellClass}>{t.has(`types.${ticket.type}`) ? t(`types.${ticket.type}`) : ticket.type}</td>

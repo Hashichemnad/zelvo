@@ -142,7 +142,7 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
             <h3 id={`${id}-fingerprint`} className="text-xl font-bold">{t("fingerprintTitle")}</h3>
             <p className="max-w-2xl text-sm">{t("fingerprintIntro")}</p>
             <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-              <table className="w-full max-w-3xl text-start text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+              <table className="w-full max-w-3xl text-start text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
                 <thead>
                   <tr className="border-b border-line">
                     <th scope="col" className="py-2 text-start">{t("part")}</th>

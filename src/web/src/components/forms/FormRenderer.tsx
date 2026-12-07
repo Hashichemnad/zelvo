@@ -595,7 +595,7 @@ function TableControl(props: ControlProps) {
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" aria-describedby={control.describedBy}>
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" aria-describedby={control.describedBy}>
           <caption className="sr-only"><FormText text={field.label} locale={contentLocale} /></caption>
           <thead>
             <tr>

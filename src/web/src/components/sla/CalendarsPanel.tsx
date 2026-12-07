@@ -24,7 +24,7 @@ function WeekEditor({ periods, onChange, idPrefix }: { periods: Period[]; onChan
       <legend className="font-semibold">{t("week")}</legend>
       <p className="text-sm text-ink-muted">{t("weekHint")}</p>
       <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]">
           <thead>
             <tr>
               <th scope="col" className="py-1 text-start">{t("day")}</th>

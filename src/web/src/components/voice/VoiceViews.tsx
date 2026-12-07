@@ -34,7 +34,7 @@ export function VoiceTable({ records, basePath, staff, display }: { records: Voi
   const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="voice-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-[24px]" data-testid="voice-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("fields.number")}</th>
@@ -49,7 +49,7 @@ export function VoiceTable({ records, basePath, staff, display }: { records: Voi
         <tbody>
           {records.map((r) => (
             <tr key={r.id}>
-              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{r.number}</Link></td>
+              <td className={cell}><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{r.number}</Link></td>
               <td className={cell}>{t(`types.${r.type}`)}</td>
               <td className={cell}><span dir="auto">{r.title}</span></td>
               <td className={cell}><StateBadge state={r.state} /></td>
@@ -118,11 +118,11 @@ export function VoiceFacts({ record, display, settings, incidentSettings, staff 
       {record.review && <div><dt className="font-semibold">{t("fields.review")}</dt><dd>{t(`reviews.${record.review}`)}</dd></div>}
       {record.convertedTo && (
         <div><dt className="font-semibold">{t("fields.convertedTo")}</dt>
-          <dd><Link href={`${linkBase(record.convertedTo.type)}/${record.convertedTo.id}`} className="font-mono text-brand underline" dir="ltr">{record.convertedTo.number}</Link></dd></div>
+          <dd><Link href={`${linkBase(record.convertedTo.type)}/${record.convertedTo.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{record.convertedTo.number}</Link></dd></div>
       )}
       {record.convertedFrom && (
         <div><dt className="font-semibold">{t("fields.convertedFrom")}</dt>
-          <dd><Link href={`${linkBase(record.convertedFrom.type)}/${record.convertedFrom.id}`} className="font-mono text-brand underline" dir="ltr">{record.convertedFrom.number}</Link></dd></div>
+          <dd><Link href={`${linkBase(record.convertedFrom.type)}/${record.convertedFrom.id}`} className="font-mono text-brand underline whitespace-nowrap" dir="ltr">{record.convertedFrom.number}</Link></dd></div>
       )}
       {record.description && <div className="sm:col-span-2"><dt className="font-semibold">{t("fields.description")}</dt><dd className="whitespace-pre-line" dir="auto">{record.description}</dd></div>}
       {record.reviewFeedback && <div className="sm:col-span-2"><dt className="font-semibold">{t("fields.feedback")}</dt><dd className="whitespace-pre-line" dir="auto">{record.reviewFeedback}</dd></div>}

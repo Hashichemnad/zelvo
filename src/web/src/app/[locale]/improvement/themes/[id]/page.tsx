@@ -81,7 +81,7 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
           <ul className="space-y-1">
             {detail.items.map((i) => (
               <li key={i.id} className="flex flex-wrap gap-2">
-                <Link href={`/improvement/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{i.number}</Link>
+                <Link href={`/improvement/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{i.number}</Link>
                 <span dir="auto">{textIn(i.title, lang)}</span>
                 <span className="text-sm">{tRegister(`statuses.${i.status}`)}</span>
               </li>
@@ -96,7 +96,7 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
           <ul className="space-y-1" data-testid="theme-records">
             {detail.records.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2">
-                <Link href={recordHref(r)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline" dir="ltr">{r.number}</Link>
+                <Link href={recordHref(r)} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link>
                 <span dir="auto" className="min-w-0 break-words">{r.title}</span>
                 <StateBadge state={r.state} />
                 {r.review && <span className="text-sm">{tRegister(`reviews.${r.review}`)}</span>}

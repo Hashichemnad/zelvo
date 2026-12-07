@@ -67,7 +67,7 @@ export default async function BoardPage({ params }: PageProps<"/[locale]/changes
           <ul className="space-y-1" data-testid="waiting-changes">
             {waiting.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-2">
-                <Link href={`/changes/${c.id}`} className="font-mono font-semibold text-brand underline" dir="ltr">{c.number}</Link>
+                <Link href={`/changes/${c.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{c.number}</Link>
                 <span dir="auto">{c.title}</span> <ChangeStageBadge stage={c.stage} /> <RiskBadge level={c.riskLevel} />
               </li>
             ))}
