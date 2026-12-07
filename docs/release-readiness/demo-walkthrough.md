@@ -1,14 +1,14 @@
-# Demo walkthrough (tasks F7 and L1)
+# Demo walkthrough (tasks F7, L1 and L2)
 
-A script for showing Zelvo to a prospective customer with the demo installation (`docs/architecture/demo-mode.md`). It covers every Phase 1 module (1–15 in `docs/requirements.md`), the Phase 2 modules (16–21, task L1), demo mode and the UAE government requirements. It runs in **both languages**: the government entity in **Arabic** (right to left, its default language) and the private company in **English**. Each module has an Arabic talking point in formal Arabic (per `docs/guidelines/arabic-formal-correspondence.md`) for Arabic-speaking audiences.
+A script for showing Zelvo to a prospective customer with the demo installation (`docs/architecture/demo-mode.md`). It covers every Phase 1 module (1–15 in `docs/requirements.md`), the Phase 2 modules (16–21, task L1), the Phase 3 modules (22–28, task L2), demo mode and the UAE government requirements. It runs in **both languages**: the government entity in **Arabic** (right to left, its default language) and the private company in **English**. Each module has an Arabic talking point in formal Arabic (per `docs/guidelines/arabic-formal-correspondence.md`) for Arabic-speaking audiences.
 
-- **Full walkthrough:** about 140 minutes (all sections): about 90 for Phase 1 and 50 for Phase 2. For a long session, split it in two meetings at the Phase 2 heading.
-- **Short walkthrough:** about 30 minutes. Follow the steps marked ★ only: the Phase 1 highlights, then the Phase 2 highlights (the CMDB's impact map, a problem with its known error, a change through the advisory board with its what-if simulation).
+- **Full walkthrough:** about 185 minutes (all sections): about 90 for Phase 1, 50 for Phase 2 and 45 for Phase 3. For a long session, split it in meetings at the Phase 2 and Phase 3 headings.
+- **Short walkthrough:** about 30 minutes. Follow the steps marked ★ only: the Phase 1 highlights, then the Phase 2 highlights (the CMDB's impact map, a problem with its known error, a change through the advisory board with its what-if simulation), then the Phase 3 highlights (the event console's grouped alerts, the public status page, a post-incident review, the virtual agent on WhatsApp): about 40 minutes in all.
 - Everything shown is fictional sample data. Emails go to Mailpit, payments to a sandbox, and no real AI provider, mail server, WhatsApp number or directory is reached.
 
 ## Video of the walkthrough
 
-The GitHub Actions workflow **Demo video** (Actions → Demo video → Run workflow; `.github/workflows/demo-video.yml`) records a video of this walkthrough for prospects who cannot attend. It starts the demo installation, runs `tests/e2e/video/demo-video.spec.ts` (58 steps across every Phase 1 and Phase 2 module, each persona signed in with the demo sign-in, a caption naming each step), first in English and then in Arabic, at 1920×1080. It then joins the two clips into one MP4, `zelvo-demo-walkthrough`, kept as an artifact for 7 days. The inputs set how long each step stays on screen (`hold_ms`, 4500 by default) and how much every action is slowed down (`slow_mo_ms`, 250). The video shows pages and a few clicks; the live presentation below goes further (approving, paying, chatting). Two clicks change the sample data, as the live walkthrough does: the English run submits the high-risk sample change (section 17) and the board's chair saves a vote on it, so the Arabic run finds it on the board's agenda. The video has no sound.
+The GitHub Actions workflow **Demo video** (Actions → Demo video → Run workflow; `.github/workflows/demo-video.yml`) records a video of this walkthrough for prospects who cannot attend. It starts the demo installation, runs `tests/e2e/video/demo-video.spec.ts` (70 steps across every Phase 1, Phase 2 and Phase 3 module, each persona signed in with the demo sign-in, a caption naming each step), first in English and then in Arabic, at 1920×1080. It then joins the two clips into one MP4, `zelvo-demo-walkthrough`, kept as an artifact for 7 days. The inputs set how long each step stays on screen (`hold_ms`, 4500 by default) and how much every action is slowed down (`slow_mo_ms`, 250). The video shows pages and a few clicks; the live presentation below goes further (approving, paying, chatting). Two clicks change the sample data, as the live walkthrough does: the English run submits the high-risk sample change (section 17) and the board's chair saves a vote on it, so the Arabic run finds it on the board's agenda. The video has no sound.
 
 To record it on your own computer against `make demo`:
 
@@ -29,7 +29,7 @@ The clips are written to `tests/e2e/demo-video/` (git-ignored). Reset the demo a
 2. Open `http://localhost:3000/ar`. In the demo panel under the header (**العرض التوضيحي**), sign in as the administrator (`admin@municipality.example`) and press **إعادة ضبط العرض التوضيحي** (Reset demo), then **إعادة الضبط الآن**. The reset runs as a background job and restores the clean sample state of both organisations; it takes about a minute. The demo panel shows a progress bar (**مدى تقدّم إعادة الضبط**) with the percentage and the step (for example «حذف التغييرات التي أُجريت في العرض التوضيحي», then «إضافة البيانات النموذجية»), and reloads the page when it ends. Until then the other pages of the sample organisations are unavailable, in every tab and for every person, so start it at least five minutes before the meeting. When it ends, the administrator gets a notification (in the app and in Mailpit) that it finished or failed.
 3. Open three browser tabs: the demo (`http://localhost:3000/ar`), Mailpit (`http://localhost:8025`, the demo's outgoing email) and a spare tab for the API explorer (`http://localhost:8080/api-explorer`).
 4. Check the screen at 100 % zoom and turn off notifications of other apps. For a phone demonstration, open the portal on a phone on the same network, or use the browser's device view.
-5. Optional, for the AI section: as the administrator, Settings → AI → Providers, add an "OpenAI-compatible" provider with the address `http://ai-mock:8097/v1` and any key. Then turn on the features in Settings → AI → Features, including Phase 2's **Rule builder** (section 20), **Problem detection** (section 16) and **Change what-if explanation** (section 17). The development mock gives fixed answers of the right shape; say so if asked. Without it, the AI assistant still shows the seeded suggestions, and the Phase 2 sections show their seeded samples.
+5. Optional, for the AI section: as the administrator, Settings → AI → Providers, add an "OpenAI-compatible" provider with the address `http://ai-mock:8097/v1` and any key. Then turn on the features in Settings → AI → Features, including Phase 2's **Rule builder** (section 20), **Problem detection** (section 16) and **Change what-if explanation** (section 17), and Phase 3's **Post-incident review** (section 24), **Customer voice themes** (section 25) and the **Virtual agent** (section 23). The development mock gives fixed answers of the right shape; say so if asked. Without it, the AI assistant still shows the seeded suggestions, and the Phase 2 sections show their seeded samples.
 
 **Switching people and organisations.** The demo panel lists the six demo users of the current organisation and the other organisation. One click signs in as that person, with the second factor counted. The language switch in the header changes the language for this visit only.
 
@@ -425,6 +425,101 @@ Both need real devices or a real Microsoft 365 tenant, which the demo does not h
 
 **قولوا:** «يسجّل الموظفون الدخول ببصمة الإصبع أو الوجه دون كلمة مرور، ويستخدمون المنصة من داخل مايكروسوفت تيمز لتقديم الطلبات ومتابعتها واعتمادها.»
 
+## Phase 3: Scale (modules 22–28)
+
+The sections below show the Phase 3 modules: event management and maintenance windows (22), the public status page (26), post-incident reviews (24), continual improvement, surveys and experience targets (25), the virtual agent on every channel (23), and the developer extensions and integration library (27, 28). They take about 45 minutes; the ★ sections add about ten minutes to the short walkthrough. AI-made results (the review's draft, the voice themes, the virtual agent's answers) are seeded; with the mock provider (Before the meeting, step 5) they can be made again live.
+
+## 22. Event management ★
+
+**Who:** government agent, Arabic.
+
+1. In the side navigation, open **الأحداث** (Events). The event console lists alert groups: the database server's Prometheus alert and the email alert of the database on it are **one group** with **one incident**, because the CMDB says the database runs on that server. Point at the severity in words, the root item, the rule that decided and the incident's number.
+2. Open the group: its alerts, where each came from (Prometheus, email, the events API) and how many times each fired. Press **إقرار** (Acknowledge), add a note, save: the acknowledgement is recorded with the person and the time.
+3. A warning that was **ignored** by the rule «تجاهل التحذيرات» (Ignore warnings) is listed with its outcome, so nothing is lost silently.
+4. As the administrator, Settings → **قواعد الأحداث** (Event rules): ordered rules with conditions (source, severity, item class, business service, time of day) and actions (raise an incident, add to the group's incident, notify, ignore). Settings → **المراقبة** (Monitoring): sources by webhook, by email with parsing rules per sender, and by API.
+
+**Say:** "Alerts from all your monitoring tools land in one console. Zelvo groups the alerts of one fault using your CMDB, so your team gets one incident instead of a flood."
+
+**قولوا:** «تصل تنبيهات جميع أدوات المراقبة لديكم إلى شاشة واحدة، وتجمع المنصة تنبيهات العطل الواحد اعتمادًا على علاقات قاعدة بيانات إدارة التهيئة، فيتلقى فريقكم بلاغًا واحدًا بدلًا من سيل من التنبيهات.»
+
+## 22. Maintenance windows
+
+**Who:** government agent, Arabic.
+
+1. In the event console, choose all groups: the Prometheus alert of the server under the scheduled change «تحديث أمني لخادم الويب srv-web-01» shows **ضمن فترة صيانة** (In a maintenance window) with the change: no incident, no notification.
+2. Open **التغييرات** → **تقويم التغييرات** (Change calendar): the scheduled change and next week's manual window «صيانة المورّد لمنصة الاستضافة» (Supplier maintenance of the hosting platform) on a business service.
+3. Explain: when the window ends, alerts still firing go to the event rules as if they had just come; a change reviewed as failed or backed out lifts the suppression at once.
+
+**Say:** "Planned work does not wake anyone up: alerts during an approved change are kept aside, and come back only if the problem is still there afterwards."
+
+**قولوا:** «لا تُطلق الأعمال المخطط لها تنبيهات غير ضرورية؛ إذ تُحفظ التنبيهات أثناء التغيير المعتمد جانبًا، ولا تعود إلا إذا استمرت المشكلة بعد انتهائه.»
+
+## 26. Public status page ★
+
+**Who:** a visitor, then the government team lead, Arabic.
+
+1. Sign out and open `http://localhost:3000/ar/status`: the entity's services grouped as «الخدمات الرقمية» (Digital services), each with its status in words and a 90-day history, the resolved outage and next week's planned maintenance. Switch the calendar to Hijri. Point at the Atom feed and the JSON summary.
+2. Press **اشتراك** (Subscribe): by email (a confirmation link) or by SMS or WhatsApp when the entity has the channel (a code). Every message carries a one-click unsubscribe link. Do not subscribe a real address; Mailpit receives the confirmation if you do.
+3. Sign in as the team lead, open **صفحة الحالة** (Status page): Zelvo's **suggestion** for the open major incident's service, which a person publishes or dismisses (automatic publishing is off by default). Open the major incident: **نشر هذا البلاغ على صفحة الحالة** (Post this incident on the status page).
+4. As the requester, open the portal home: the outage notice above the search, with **أنا متأثر أيضًا** (I am affected too). Explain, without pressing: it adds the requester to the major incident instead of a new ticket.
+5. Explain the static copy: installations the internet cannot reach publish a plain copy of the page to another server every few minutes, without any personal data.
+
+**Say:** "Your customers see the state of your services without calling you, can subscribe to updates, and can say they are affected with one click."
+
+**قولوا:** «يطّلع المتعاملون على حالة خدماتكم دون الحاجة إلى الاتصال بكم، ويمكنهم الاشتراك في التحديثات، والإفادة بتأثرهم بالعطل بنقرة واحدة.»
+
+## 24. Post-incident reviews ★
+
+**Who:** government team lead, Arabic.
+
+1. Open **المراجعات** (Reviews). Open last month's approved review of «انقطاع خدمة الدفع الإلكتروني» (Online payments outage), numbered `PIR-…`.
+2. **أرقام الأثر** (Impact figures): duration, child incidents, requesters, business services and people affected, the SLA results. **التسلسل الزمني** (Timeline): built by Zelvo from the incident's own records (state changes, updates to requesters, alerts, the change that fixed it), each entry with its source and **no person named** (blameless).
+3. The summary, root cause and lessons: each statement points to its timeline entries. Explain: the AI drafts the review in the incident's language and another language on request; statements without a real source are dropped; another incident manager approves it.
+4. **الإجراءات المطلوبة** (Action items): an open task in My tasks, a task done and an action still proposed, which can become a task, a problem, a change or an improvement item. Press **تنزيل ملف PDF** for the branded PDF if the worker can make PDFs.
+
+**Say:** "After a major outage, Zelvo writes the first draft of the review from what actually happened, without blaming anyone, and follows each lesson until it is done."
+
+**قولوا:** «بعد كل انقطاع كبير، تُعدّ المنصة مسودة المراجعة مما حدث فعليًا دون تحميل أحد المسؤولية، وتتابع كل إجراء تحسيني حتى إنجازه.»
+
+## 25. Continual improvement, surveys and experience targets
+
+**Who:** government administrator, Arabic.
+
+1. Open **التحسين** (Improvement) → **محاور صوت المتعامل** (Customer voice themes): «أوقات الانتظار في مركز الخدمة» (Waiting times at the service centre) and «الدفع الإلكتروني والخدمات الرقمية», grouped from complaints and suggestions and named by the AI in both languages; trends by service, channel and department.
+2. The register: «ساعات عمل مسائية في مركز الخدمة» (Evening hours at the service centre) **done** through a successful change, so the suggestions behind it were marked implemented and their senders told; an item in progress and a proposed one. Export the register as Excel.
+3. Settings → **الاستبيانات** (Surveys): «استبيان ما بعد الحل» (Resolution survey), built with the form builder (score 0–10 and effort 1–5), sent to half of the resolved tickets; its results improve over six months. A low named score raises a complaint for follow-up.
+4. **التقارير** → **تجربة المتعاملين** (Customer experience): the two experience targets (survey score 8 or more, happiness 75 % or more) met or missed, shown beside the SLAs.
+
+**Say:** "Zelvo turns what customers tell you into an improvement plan, tells them when their suggestion was done, and measures their experience next to your SLAs."
+
+**قولوا:** «تحوّل المنصة ملاحظات المتعاملين إلى خطة تحسين، وتُبلغهم عند تنفيذ مقترحاتهم، وتقيس تجربتهم إلى جانب اتفاقيات مستوى الخدمة.»
+
+## 23. Virtual agent on every channel ★
+
+**Who:** government agent and requester, Arabic.
+
+1. As the agent, open **المحادثات** (Chats): the portal chat the virtual agent handed over, with its **summary** for staff at the top. Open the WhatsApp incident from Phase 1's messaging sample: the requester asked «وين وصل طلبي…؟» in Gulf dialect, and the virtual agent answered in formal Arabic with the status and **the team**, never the agent's name, then handed over when asked.
+2. As the requester, open **طلباتي**: the laptop request made **by conversation** in the portal chat. Open the chat button: ask «أحتاج إلى حاسوب محمول جديد» (with the mock provider): the form's questions come one at a time, answers checked, a summary to confirm.
+3. As the administrator, Settings → **الذكاء الاصطناعي** → **إجراءات المساعد الافتراضي** (Virtual agent actions): «إعادة تعيين كلمة المرور» (Reset password) through the directory connector, sensitive: on WhatsApp, SMS and Teams the person proves who they are with a one-time code to their verified email.
+4. Settings → **المراسلة** (Messaging): the virtual agent is on per channel, off by default.
+
+**Say:** "Your customers get answers on WhatsApp, SMS, Teams or the web chat, request services by conversation, and reach a person with the whole story when they need one."
+
+**قولوا:** «يحصل المتعاملون على الإجابات عبر واتساب والرسائل النصية وتيمز والمحادثة المباشرة، ويقدّمون طلبات الخدمات بالمحادثة، ويصلون إلى أحد الموظفين ومعه ملخص كامل عند الحاجة.»
+
+## 28. Scripts and SDKs, 27. integration library
+
+**Who:** government administrator, Arabic.
+
+1. Settings → **البرامج النصية** (Scripts): «البحث في دليل الموظفين» (Employee directory lookup), approved by a second administrator, run by the workflow rule «البحث عن مقدّمي البلاغات الجدد في دليل الموظفين» for new incidents. Show the code, the approved host, the role it acts with and its runs. Press **تشغيل تجريبي** (Test run) with an email: a dry run, nothing changes.
+2. Explain the sandbox: scripts run in their own locked-down service, reach Zelvo only through its API and other systems only on approved hosts.
+3. Settings → **التكاملات** → **المكتبة** (Library): signed connector packages (Jira, ServiceNow, Microsoft Intune, SAP SuccessFactors, Oracle HCM, Microsoft Sentinel) show what they read and write before an administrator approves them, and stay switched off until configured. The demo has none installed; show the screen and the package list in `library/`.
+4. Mention the SDKs for .NET, TypeScript and Python, delivered with the installation.
+
+**Say:** "When the built-in features are not enough, your developers extend Zelvo safely: approved scripts in a sandbox, SDKs in three languages, and signed connectors that say exactly what they touch."
+
+**قولوا:** «عندما لا تكفي الخصائص المدمجة، يستطيع مطوّروكم توسيع المنصة بأمان: برامج نصية معتمدة تعمل في بيئة معزولة، وحزم تطوير بثلاث لغات، وموصلات موقّعة تُبيّن بدقة البيانات التي تتعامل معها.»
+
 ## UAE government requirements
 
 **Who:** government administrator and requester, Arabic.
@@ -434,7 +529,7 @@ Both need real devices or a real Microsoft 365 tenant, which the demo does not h
 | GOV-1 UAE PASS | Settings → تسجيل الدخول → الهوية الرقمية (UAE PASS): the approved rules (staff SOP2 and above, requesters' minimum level, automatic requester accounts). Not connected to real UAE PASS in the demo |
 | GOV-2, GOV-3 happiness | The happiness meter and the customer voice report (section 3) |
 | GOV-4 hosting in the UAE | The opening: installed on the customer's own servers |
-| GOV-5 privacy law | Settings → الخصوصية (Privacy): the versioned privacy notice, optional consent purposes, retention periods. As the requester, Account → Privacy: consents and a request for a copy of their data. As the administrator, طلبات الخصوصية (Privacy requests): the open data subject request. Agent wellbeing is off by default and turned on only after staff are told (section 21) |
+| GOV-5 privacy law | Settings → الخصوصية (Privacy): the versioned privacy notice, optional consent purposes, retention periods. As the requester, Account → Privacy: consents and a request for a copy of their data. As the administrator, طلبات الخصوصية (Privacy requests): the open data subject request. Agent wellbeing is off by default and turned on only after staff are told (section 21). Status page subscribers accept the privacy notice and can unsubscribe with one click (section 26) |
 | GOV-6 Information Assurance | The control mapping delivered as evidence (`docs/security/uae-ia-mapping.md`) |
 | GOV-7 business calendar | The government week and holidays (section 8) |
 | GOV-8 formal Arabic | The Arabic emails and notification wording (section 10) |
@@ -463,6 +558,7 @@ Both need real devices or a real Microsoft 365 tenant, which the demo does not h
 | The demo panel is missing | The installation is not the demo: `make down`, then `make demo` |
 | Emails do not appear in Mailpit | Wait 30 seconds (the worker sends them); check `docker compose -p zelvo-demo ps` |
 | The payment page does not open | The payment mock is part of Compose: `docker compose -p zelvo-demo ps payment-mock` |
+| The event console's group has no incident, or the maintenance suppression is gone | The scheduled change was implemented or reviewed in an earlier demo, or the seeded time passed: reset the demo |
 | AI buttons are missing | No provider is set up: Before the meeting, step 5, or show the seeded suggestions only |
 
 ## Rehearsal checklist
@@ -474,6 +570,8 @@ Run the whole script once in each language before the first customer meeting, an
 - [ ] The Phase 2 ★ path works in Arabic: `srv-web-01`'s impact and relationship map, the known error inserted into a reply, the high-risk change submitted, put on the board's agenda, voted on and decided, then approved by the executive.
 - [ ] The high-risk change shows the peak-week blackout under **التعارضات**, and the change calendar shows both blackout periods (the year-end one from 28 December).
 - [ ] The review queue, the suggested problems, the draft plain-language rule and the wellbeing alerts are there as seeded.
+- [ ] The Phase 3 ★ path works in Arabic: the grouped alerts with one incident, the public status page and its suggestion, the approved post-incident review with its timeline, the virtual agent's handover summary and the WhatsApp status check.
+- [ ] Settings → Scripts shows the approved script, and its test run works with the directory mock.
 - [ ] The phone view of the portal works; installing the app and the offline page work on a phone or in the browser's device view.
 - [ ] Mailpit shows the Arabic and English emails, and, after you change the board meeting, its invitation with the calendar file.
 - [ ] "Reset demo" shows its progress bar, ends with the notification and restores the clean state afterwards (about a minute).

@@ -10,7 +10,10 @@ import { test, type Page } from "@playwright/test";
  * holds it long enough to watch. Clicks and typing that only make the video livelier never fail the
  * recording: if the sample data has changed, the step still shows its page. Since task L1 it also
  * covers Phase 2 (CMDB, discovery, assets, problems, changes and the advisory board, plain-language
- * rules, custom record types, the HR app, wellbeing, the installable app and passkeys): 58 steps.
+ * rules, custom record types, the HR app, wellbeing, the installable app and passkeys), and since
+ * task L2 Phase 3 (events, maintenance windows, the status page, post-incident reviews,
+ * improvement, surveys and experience targets, the virtual agent, scripts and the integration
+ * library): 70 steps.
  * Two of them change the sample data, as the live walkthrough does: the English run submits the
  * high-risk sample change for approval and the board's chair saves a vote on it (the Arabic run then
  * finds it on the agenda). Reset the demo after recording against `make demo`.
@@ -217,6 +220,34 @@ const steps: Step[] = [
   // Installable app and passkeys (19).
   { persona: "visitor", tenant: gov, path: "/offline", caption: { en: "Installable app: your name and icon on the home screen, and an offline page", ar: "التطبيق القابل للتثبيت: اسم جهتكم وشعارها على الشاشة الرئيسية، مع صفحة لعدم الاتصال" } },
   { persona: "requester", tenant: gov, path: "/account/security", caption: { en: "Passkeys: sign in with a fingerprint or face, which also counts as the second factor", ar: "مفاتيح المرور: تسجيل الدخول ببصمة الإصبع أو الوجه، ويُعدّ ذلك عاملًا ثانيًا للتحقق" } },
+
+  // Phase 3 (modules 22–28): event management and maintenance windows (22).
+  { persona: "agent", tenant: gov, path: "/events", caption: { en: "Event management: alerts from every monitoring tool, grouped by the CMDB into one incident", ar: "إدارة الأحداث: تنبيهات أدوات المراقبة كافة، تُجمع وفق قاعدة بيانات إدارة التهيئة في بلاغ واحد" } },
+  { persona: "lead", tenant: gov, path: "/maintenance-windows", caption: { en: "Maintenance windows: alerts during planned changes are kept aside", ar: "فترات الصيانة: تُحفظ التنبيهات أثناء التغييرات المخطط لها جانبًا" } },
+
+  // Public status page (26).
+  { persona: "visitor", tenant: gov, path: "/status", caption: { en: "Public status page: your services' status, history and planned maintenance, with subscriptions", ar: "صفحة الحالة العامة: حالة خدماتكم وسجلها والصيانة المخطط لها، مع الاشتراك في التحديثات" } },
+  { persona: "lead", tenant: gov, path: "/status-page", caption: { en: "Status page administration: Zelvo suggests a status from major incidents, a person publishes it", ar: "إدارة صفحة الحالة: تقترح المنصة الحالة من البلاغات الرئيسية، ويعتمد أحد الموظفين نشرها" } },
+
+  // Post-incident reviews (24).
+  {
+    persona: "lead", tenant: gov, path: "/reviews",
+    caption: { en: "Post-incident review: a blameless timeline from the incident's own records, and its action items", ar: "مراجعة ما بعد الحادث: تسلسل زمني من سجلات البلاغ نفسه دون تحميل أحد المسؤولية، وإجراءاته المطلوبة" },
+    act: openHref(/\/reviews\/[0-9a-f-]{36}$/),
+  },
+
+  // Continual improvement, surveys and experience targets (25).
+  { persona: "admin", tenant: gov, path: "/improvement/themes", caption: { en: "Customer voice themes: complaints and suggestions grouped and named in both languages", ar: "محاور صوت المتعامل: الشكاوى والمقترحات مجمّعة ومسمّاة باللغتين" } },
+  { persona: "admin", tenant: gov, path: "/improvement", caption: { en: "Continual improvement register: from a theme to a change, with the senders told", ar: "سجل التحسين المستمر: من المحور إلى التغيير، مع إبلاغ أصحاب المقترحات" } },
+  { persona: "admin", tenant: gov, path: "/reports/experience", caption: { en: "Experience targets and surveys, beside your SLAs", ar: "مستهدفات التجربة والاستبيانات، إلى جانب اتفاقيات مستوى الخدمة" } },
+
+  // Virtual agent on every channel (23).
+  { persona: "agent", tenant: gov, path: "/chats", caption: { en: "Virtual agent: answers on web chat, WhatsApp, SMS and Teams, and hands over with a summary", ar: "المساعد الافتراضي: يجيب عبر المحادثة وواتساب والرسائل النصية وتيمز، ويحوّل المحادثة مع ملخص" } },
+  { persona: "admin", tenant: gov, path: "/settings/ai/virtual-agent-actions", caption: { en: "Virtual agent actions: a password reset with identity proof and approval", ar: "إجراءات المساعد الافتراضي: إعادة تعيين كلمة المرور مع التحقق من الهوية والاعتماد" } },
+
+  // Scripts (28) and the integration library (27).
+  { persona: "admin", tenant: gov, path: "/settings/scripts", caption: { en: "Scripts: approved JavaScript in a sandbox, reaching only approved hosts", ar: "البرامج النصية: برامج JavaScript معتمدة تعمل في بيئة معزولة ولا تصل إلا إلى الخوادم المعتمدة" } },
+  { persona: "admin", tenant: gov, path: "/settings/integrations/library", caption: { en: "Integration library: signed connector packages that declare what they read and write", ar: "مكتبة التكاملات: حزم موصلات موقّعة تُبيّن ما تقرؤه وما تكتبه" } },
 
   { persona: "admin", tenant: gov, path: "", caption: { en: "Demo mode: one-click users and Reset demo. Thank you.", ar: "وضع العرض التوضيحي: تبديل المستخدمين بنقرة وإعادة الضبط. شكرًا لكم." } },
 ];

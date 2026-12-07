@@ -94,7 +94,7 @@ jobs:
           cache-dependency-path: tests/e2e/package-lock.json
       - name: k6 scripts load with sample credentials
         run: |
-          for script in agents api-latency; do
+          for script in agents api-latency alerts status-page scripts; do
             docker run --rm -v "$PWD/tests/load:/load" -w /load grafana/k6:2.4.0 inspect -e LOAD_CREDENTIALS=/load/k6/fixtures/sample-load.json "k6/$script.js" > /dev/null
           done
       - name: Live-connection and CMDB provisioning scripts parse

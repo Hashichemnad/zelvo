@@ -124,6 +124,8 @@ const pages: Record<Persona, Target[]> = {
     { from: "/settings/apps", link: /\/settings\/apps\/imports\/[0-9a-f-]{36}$/, name: "/settings/apps/imports/[id]", optional: true },
     // Task X1: the demo script's page.
     { from: "/settings/scripts", link: /\/settings\/scripts\/[0-9a-f-]{36}$/, name: "/settings/scripts/[id]" },
+    // Task L2: an installed connector package's page, when the installation has one (the demo has none).
+    { from: "/settings/integrations/library", link: /\/settings\/integrations\/library\/(?!imports$)[a-z0-9-]+$/, name: "/settings/integrations/library/[key]", optional: true },
     { from: "/payments", link: /\/payments\/[0-9a-f-]{36}\/receipt$/, name: "/payments/[id]/receipt", optional: true }],
   executive: ["/reports", "/reports/volumes", "/reports/backlog", "/reports/sla", "/reports/happiness", "/customer-voice/report"],
 };
@@ -234,6 +236,47 @@ for (const persona of Object.keys(pages) as Persona[]) {
     expect(findings, `axe findings for the ${persona} (details in accessibility-report/${persona}.json)`).toEqual([]);
     expect(missing, "detail pages without sample data to follow").toEqual([]);
     expect(cspViolations, "content the Content-Security-Policy blocked").toEqual([]);
+  });
+}
+
+/**
+ * Task L2: the status page's static copy (task N4, decision 5 of the Phase 3 plan), the plain HTML
+ * the status job publishes outward for installations the internet cannot reach. Compose publishes
+ * it to the development status-mirror (STATUS_MIRROR_URL), where it is checked in English and
+ * Arabic like Zelvo's own pages, at a desktop and a 320 px width (reflow), with its language,
+ * direction and one heading. It is published every 5 minutes, so the test waits for it.
+ */
+const statusMirror = process.env.STATUS_MIRROR_URL ?? "http://localhost:8093";
+for (const organisation of [tenant, reflowTenant]) {
+  test(`the static copy of ${organisation}'s status page meets WCAG 2.2 AA in English and Arabic`, async ({ page, request }) => {
+    // The copy is plain HTML without Zelvo's themes, so the theme runs leave it out.
+    test.skip(auditTheme !== null, "the static copy has no themes");
+    test.setTimeout(10 * 60_000);
+    const findings: Finding[] = [];
+    for (const language of ["en", "ar"]) {
+      const url = `${statusMirror}/${organisation}/${language}/index.html`;
+      await expect.poll(async () => (await request.get(url)).status(), { message: `${url} published`, timeout: 7 * 60_000, intervals: [5_000] }).toBe(200);
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(url);
+        await expect(page.locator("html")).toHaveAttribute("lang", language);
+        await expect(page.locator("html")).toHaveAttribute("dir", language === "ar" ? "rtl" : "ltr");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+        // No scripts in the copy (it is served by a plain web server).
+        await expect(page.locator("script")).toHaveCount(0);
+        if (width === 320) {
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(overflow, `${language} static copy scrolls sideways at 320 px`).toBeLessThanOrEqual(0);
+        }
+        const results = await (await axeFromTop(page)).withTags(wcag).analyze();
+        for (const v of results.violations) {
+          findings.push({ page: `static status ${width}px`, language, rule: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) });
+        }
+      }
+    }
+    mkdirSync(reportDir, { recursive: true });
+    writeFileSync(path.join(reportDir, `status-static-${organisation}.json`), JSON.stringify({ findings }, null, 2));
+    expect(findings, "axe findings for the static copy of the status page").toEqual([]);
   });
 }
 
@@ -350,18 +393,25 @@ for (const { persona, paths } of reflowPages) {
  * touch screen, 412 CSS pixels wide.
  */
 const phonePages: Partial<Record<Persona, Target[]>> = {
-  requester: ["/my-tickets", "/my-assets", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/account/security", "/offline"],
-  agent: ["/account/workload", "/cmdb", "/assets", "/assets/scan", "/problems", "/known-errors", "/changes", "/changes/calendar", "/records/facilities",
+  // Task L2: the Phase 3 pages people open on phones: the public status page and its subscription
+  // pages, surveys, the event console and maintenance windows, the status page's administration,
+  // reviews and the Phase 3 Settings pages.
+  visitor: ["", "/status", "/status/confirm", "/status/unsubscribe", "/track", "/contact"],
+  requester: ["/my-tickets", "/my-assets", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/account/security", "/offline", "/surveys"],
+  agent: ["/account/workload", "/cmdb", "/assets", "/assets/scan", "/problems", "/known-errors", "/changes", "/changes/calendar", "/records/facilities", "/events", "/maintenance-windows", "/tasks",
     { from: "/cmdb", link: /\/cmdb\/[0-9a-f-]{36}$/, name: "/cmdb/[id]" },
     { from: "/assets", link: /\/assets\/[0-9a-f-]{36}$/, name: "/assets/[id]" },
     { from: "/problems", link: /\/problems\/[0-9a-f-]{36}$/, name: "/problems/[id]" },
     { from: "/changes", link: /\/changes\/[0-9a-f-]{36}$/, name: "/changes/[id]" }],
-  lead: ["/wellbeing", "/problems/suggestions", "/changes/board", "/improvement", "/improvement/themes", "/reviews",
+  lead: ["/wellbeing", "/problems/suggestions", "/changes/board", "/improvement", "/improvement/themes", "/reviews", "/status-page", "/customer-voice",
     { from: "/reviews", link: /\/reviews\/[0-9a-f-]{36}$/, name: "/reviews/[id]" },
     { from: "/changes/board", link: /\/changes\/board\/[0-9a-f-]{36}$/, name: "/changes/board/[id]" },
     { from: "/improvement/themes", link: /\/improvement\/themes\/[0-9a-f-]{36}$/, name: "/improvement/themes/[id]" }],
   admin: ["/admin", "/settings", "/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
-    "/settings/data-lists", "/settings/scripts", "/settings/integrations/library", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions"],
+    "/settings/data-lists", "/settings/scripts", "/settings/integrations/library", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions",
+    "/settings/event-rules", "/settings/monitoring", "/settings/status-page", "/settings/reviews", "/settings/improvement", "/settings/experience-targets", "/settings/ai/virtual-agent-actions",
+    "/reports/improvement", "/surveys",
+    { from: "/settings/scripts", link: /\/settings\/scripts\/[0-9a-f-]{36}$/, name: "/settings/scripts/[id]" }],
 };
 
 test.describe("on a phone", () => {
@@ -370,7 +420,7 @@ test.describe("on a phone", () => {
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
 
   for (const persona of Object.keys(phonePages) as Persona[]) {
-    test(`the ${persona}'s Phase 2 pages meet WCAG 2.2 AA on a phone in English and Arabic`, async ({ page, baseURL }) => {
+    test(`the ${persona}'s Phase 2 and 3 pages meet WCAG 2.2 AA on a phone in English and Arabic`, async ({ page, baseURL }) => {
       test.setTimeout(15 * 60_000);
       // The phone pass runs in the other sample organisation, like the reflow tests (one rate limit per person).
       await signInAs(page, persona, baseURL ?? "http://localhost:3000", reflowTenant);
@@ -396,7 +446,9 @@ test.describe("on a phone", () => {
           }
         }
 
-        // The header's links are behind the Menu button on a phone, which says whether it is open.
+        // The header's links are behind the Menu button on a phone, which says whether it is open
+        // (for signed-in people; visitors' pages are checked above).
+        if (persona === "visitor") continue;
         await visit(page, `/${language}/my-tickets`);
         await settle(page);
         const menu = page.locator("header").getByRole("button", { name: language === "ar" ? "القائمة" : "Menu", exact: true });
