@@ -30,16 +30,26 @@ async function choose(page: Page, theme: string | null, colourScheme: string | n
   await page.getByTestId("profile-menu").click();
   const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
   await page.keyboard.press("Escape");
-  const status = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-    const me = await (await fetch("/bff/api/v1/me/preferences")).json();
-    const response = await fetch("/bff/api/v1/me/preferences", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-      body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-    });
-    return response.status;
-  }, { csrf, theme, colourScheme });
-  expect(status).toBe(200);
+  // Other demo projects sign in as the same sample people at the same time, so the API's
+  // per-person limit can answer 429: wait as its Retry-After says and try again.
+  for (let attempt = 1; ; attempt++) {
+    const { status, retryAfter } = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
+      const current = await fetch("/bff/api/v1/me/preferences");
+      if (current.status === 429) return { status: 429, retryAfter: current.headers.get("Retry-After") };
+      const me = await current.json();
+      const response = await fetch("/bff/api/v1/me/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
+      });
+      return { status: response.status, retryAfter: response.headers.get("Retry-After") };
+    }, { csrf, theme, colourScheme });
+    if (status !== 429 || attempt === 5) {
+      expect(status).toBe(200);
+      return;
+    }
+    await page.waitForTimeout(Math.min(60, Math.max(5, Number(retryAfter) || 10)) * 1000);
+  }
 }
 
 /**
@@ -72,11 +82,24 @@ async function shoot(page: Page, name: string) {
   await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
 }
 
-/** The first incident of the staff list, newest first. */
+/**
+ * The first incident of the staff list, newest first. When the API's per-person limit was reached
+ * (other demo projects use the same sample people), the list renders without rows: the page is
+ * loaded again after a pause instead of waiting for rows that never come.
+ */
 async function firstIncident(page: Page, language: string): Promise<string> {
-  await visit(page, `/${language}/incidents?open=true`);
-  const href = await page.getByTestId("data-table").locator('tbody a[href*="/incidents/"]').first().getAttribute("href");
-  return href!.split("/").pop()!;
+  const link = page.getByTestId("data-table").locator('tbody a[href*="/incidents/"]').first();
+  for (let attempt = 1; ; attempt++) {
+    await visit(page, `/${language}/incidents?open=true`);
+    try {
+      await link.waitFor({ timeout: 15_000 });
+      break;
+    } catch (error) {
+      if (attempt === 5) throw error;
+      await page.waitForTimeout(15_000);
+    }
+  }
+  return (await link.getAttribute("href"))!.split("/").pop()!;
 }
 
 test.describe("workspace and lists (U2)", () => {
@@ -179,12 +202,12 @@ test.describe("workspace and lists (U2)", () => {
           await axe(page, `${theme} ${mode} ${language} agent home`);
           await shoot(page, `u2-agent-home-${theme}-${m}-${language}`);
 
-          await visit(page, `/${language}/incidents?open=true`);
+          // Opens the list (again, only if the API's limit emptied it) and reads its first incident.
+          const id = await firstIncident(page, language);
           await settle(page);
           await axe(page, `${theme} ${mode} ${language} incident list`);
           await shoot(page, `u2-incidents-${theme}-${m}-${language}`);
 
-          const id = await firstIncident(page, language);
           await visit(page, `/${language}/incidents/${id}`);
           await settle(page);
           await axe(page, `${theme} ${mode} ${language} incident page`);
