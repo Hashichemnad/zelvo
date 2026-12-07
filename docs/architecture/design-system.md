@@ -1,4 +1,4 @@
-# Design system, themes and the app shell (UI redesign tasks U1 to U4)
+# Design system, themes and the app shell (UI redesign tasks U1 to U6)
 
 Requirements UI-1 to UI-4 of [requirements.md](../requirements.md) and the plan in [ui-redesign-plan.md](../ui-redesign-plan.md). Zelvo follows the layouts and patterns of leading ITSM and CRM tools (side navigation grouped by area, a slim top bar with global search and a command palette, a Create button, breadcrumbs, consistent lists and record pages) with its own tokens, the tenant's branding and an open icon set.
 
@@ -148,6 +148,52 @@ Components shared with U2's and U3's pages (workspace, incident panels, chats, a
 - **As the team lead:** wellbeing, tasks, chats and customer voice.
 
 It runs each page in each theme and mode, in English and Arabic, with 1.5 s between pages so the per-person API limit isn't reached. With `E2E_SCREENSHOTS=1` it writes `docs/screenshots/u5-*`.
+
+## Component guide (task U6)
+
+The short rules for each component of `components/ui`. They apply in every theme, mode and language; a page that needs something they do not cover asks for a new component rather than its own markup.
+
+| Component | Use it for | Rules |
+| --- | --- | --- |
+| `PageHeader` | The top of every page | Exactly one `h1` per page, from `PageHeader`, `RecordHeader` or the portal's hero. A back link (`back`) only on pages reached from a list; its arrow follows the reading direction. At most one primary action; others as secondary buttons or in a menu |
+| `RecordHeader`, `RecordTabs`, `RecordLayout` | Record pages | Number, title and state chips in the header; the work panel above the tabs; Details first on full pages; the open tab in the address's fragment (`#tab-…`); side panel content (customer, items, AI) never needed to finish a task |
+| `Button`, `IconButton`, `buttonClass` | Actions and links that look like buttons | Variants primary, secondary, ghost, danger; one primary per area; `IconButton` always has a label (`aria-label`), shown as a tooltip; `buttonClass` only on links, never on `div`s; danger actions go through `ConfirmDialog` |
+| `Card`, `SectionCard` | Grouping content | A `SectionCard` has a heading (the next level below the page's) and holds one topic; no cards inside cards except tiles in a grid; whole-card links cover the card through the name's link, never by wrapping the card in a link |
+| `Badge` | States, priorities, outcomes | Always words, never colour alone; tones neutral, info, success, warning, danger; never a link or a button |
+| `DataTable`, `ColumnChoice`, `Pagination`, `FilterPanel` | Lists | A caption (visible or for screen readers); the first column a row header; sorting by the API over the whole list (`aria-sort`), never on the page shown; columns hidden by choice, never removed; filters in a GET form so the address can be shared; numbers never wrap; wide tables scroll inside their own box |
+| `SegmentNav` | Switching a list's view | Links with `aria-current`, never tabs; scrolls sideways on phones |
+| `Tabs` | Switching panels inside a page | ARIA tabs, arrow keys mirrored in Arabic; panels keep their content while hidden; not for navigation between pages |
+| `Field`, `Input`, `Select`, `Textarea` | Forms | Every control has a visible label; hints and errors tied with `aria-describedby`; errors in words next to the field and in `ProblemsSummary` at the top with focus |
+| `SaveBar` | Settings forms | Sticky at the bottom; says "unsaved changes" in words; Discard and Save; the outcome in a polite status |
+| `ProblemsSummary` | Refused saves | Lists the API's `errors`, links to fields it knows, takes focus |
+| `Dialog`, `ConfirmDialog`, `useConfirm` | Questions and destructive actions | Focus kept inside and returned; the safe choice first and focused; never the browser's `confirm()` |
+| `EmptyState` | Lists and panels with nothing to show | Says why and, when there is one, the next step as a link or button |
+| `Skeleton`, `SkeletonList` | Loading | A status for screen readers; never longer than the content it stands for |
+| `ToastProvider`, `useToast` | Outcomes of actions that do not change the page | Polite, assertive for failures, closable, eight seconds; never the only place an error is said on a form |
+
+Tokens, not colours: components and pages use the theme's tokens (`bg-surface`, `text-muted`, `border-line`, `bg-brand`, `text-on-brand`, `rounded-control`, `rounded-card`, `shadow-card`, the row density), never fixed colours, radii or shadows, so the three themes, light and dark and the tenant's brand colour apply everywhere. Logical properties only (`ms-`, `pe-`, `start-`), checked by a test.
+
+## Visual regression (task U6)
+
+`tests/e2e/visual/visual.spec.ts` (Playwright project `visual`, only with `E2E_VISUAL=1`) takes screenshots against the demo installation and compares them with the baselines committed in `tests/e2e/visual/__screenshots__`:
+
+- **Themes and modes:** Zelvo Classic, Enterprise and Modern, each light and dark, set through each person's preferences (visitors through the mode cookie); English and Arabic.
+- **Pages:** the visitor's and requester's homes; the agent's, team lead's and administrator's homes; the incident list (sorted by number) and an incident; Report a problem and the catalog as forms; the settings index and one Settings page per category (Branding, Roles, Incidents, Forms, Notifications, CMDB, Customer voice, Record types, License).
+- **Devices:** desktop (1280 × 800) for every page, and a phone (390 × 844) for the homes, the list, the record, the form and the shell's drawer.
+- **Stable pictures:** the browser's clock fixed at 2026-12-01 10:30 Dubai time, reduced motion and the demo's seeded data in the sample government entity. The demo is seeded when it is installed and the server's clock keeps going, so before each shot the spec replaces dates and times (English and Arabic, Gregorian and Hijri, Western and Arabic-Indic digits, "2 hours ago"), `<time>` elements and anything marked `data-volatile` (the license page's fingerprint) with a fixed placeholder, so the layout never moves; the live SLA clocks and the home page's "today" boxes are masked. Baselines hold demo data only, no personal data.
+- **Threshold:** a page fails when more than 0.5 % of its pixels differ beyond Playwright's colour threshold of 0.2.
+
+Fonts must render the same as in CI, so the run always uses Playwright's own container image (`mcr.microsoft.com/playwright:v<version>-noble`, the version of `tests/e2e/package-lock.json`), locally and in CI, through `scripts/e2e-visual.sh`:
+
+```bash
+make demo
+make e2e-visual          # compare with the baselines
+make e2e-visual-update   # write new baselines after an intended change
+```
+
+Compare against a **freshly installed** demo (`make demo-wipe`, then `make demo`), as CI does: the homes show the people's own work, so a demo that was used, or reset after other tests ran, has other tickets assigned and other notifications, and its homes differ from the baselines.
+
+A change that alters the look updates the baselines in the same pull request, so the reviewer sees the new images (decision 8 of the plan). CI's `visual` job runs the comparison on every change and uploads the differences (expected, actual and diff images) as the `visual-diffs` artifact when it fails. The `wcag-themes` job runs the whole WCAG 2.2 AA audit in each theme and mode (`docs/accessibility/wcag-2.2-audit.md`).
 
 ## Libraries
 

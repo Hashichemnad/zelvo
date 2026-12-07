@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { axeFromTop } from "../support/axe";
+import { choosePreferences, chooseVisitorMode, runTheme } from "../support/theme";
 
 /**
  * Task F7: the WCAG 2.2 AA audit of every page, in English and Arabic, against the demo
@@ -147,8 +148,17 @@ async function settle(page: Page) {
   await page.locator("main, #kc-page-title").first().waitFor({ state: "visible" });
 }
 
+/**
+ * UI redesign task U6: with E2E_THEME (and E2E_MODE) the whole audit runs in that theme and mode;
+ * CI runs it once per theme and mode (job "WCAG audit in every theme"). Without them, the person's
+ * own choice, else the tenant's theme (Zelvo Classic in the demo) and light.
+ */
+const auditTheme = runTheme();
+const reportSuffix = auditTheme ? `-${auditTheme.theme}-${auditTheme.mode}` : "";
+
 async function signInAs(page: Page, persona: Persona, baseURL: string, organisation = tenant) {
   if (persona === "visitor") {
+    if (auditTheme) await chooseVisitorMode(page, baseURL, auditTheme.mode);
     return;
   }
   const response = await page.request.post("/auth/demo", {
@@ -156,6 +166,11 @@ async function signInAs(page: Page, persona: Persona, baseURL: string, organisat
     headers: { Origin: baseURL },
   });
   expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
+  if (auditTheme) {
+    await visit(page, "/en");
+    await settle(page);
+    await choosePreferences(page, auditTheme.theme, auditTheme.mode);
+  }
 }
 
 async function resolve(page: Page, language: string, target: Target): Promise<{ name: string; url: string | null }> {
@@ -202,6 +217,9 @@ for (const persona of Object.keys(pages) as Persona[]) {
         // Every page says its language and direction (WCAG 3.1.1, and right to left for Arabic).
         await expect(page.locator("html")).toHaveAttribute("lang", language);
         await expect(page.locator("html")).toHaveAttribute("dir", language === "ar" ? "rtl" : "ltr");
+        if (auditTheme && persona !== "visitor") {
+          await expect(page.locator("html")).toHaveAttribute("data-theme", auditTheme.theme);
+        }
         for (const v of await page.evaluate(() => (window as unknown as { cspViolations?: string[] }).cspViolations ?? [])) {
           cspViolations.push(`${language} ${name}: ${v}`);
         }
@@ -212,7 +230,7 @@ for (const persona of Object.keys(pages) as Persona[]) {
       }
     }
     mkdirSync(reportDir, { recursive: true });
-    writeFileSync(path.join(reportDir, `${persona}.json`), JSON.stringify({ persona, missing, skipped, findings, cspViolations }, null, 2));
+    writeFileSync(path.join(reportDir, `${persona}${reportSuffix}.json`), JSON.stringify({ persona, missing, skipped, findings, cspViolations }, null, 2));
     expect(findings, `axe findings for the ${persona} (details in accessibility-report/${persona}.json)`).toEqual([]);
     expect(missing, "detail pages without sample data to follow").toEqual([]);
     expect(cspViolations, "content the Content-Security-Policy blocked").toEqual([]);
@@ -395,7 +413,7 @@ test.describe("on a phone", () => {
         }
       }
       mkdirSync(reportDir, { recursive: true });
-      writeFileSync(path.join(reportDir, `${persona}-phone.json`), JSON.stringify({ persona, findings, problems }, null, 2));
+      writeFileSync(path.join(reportDir, `${persona}-phone${reportSuffix}.json`), JSON.stringify({ persona, findings, problems }, null, 2));
       expect(findings, `axe findings for the ${persona} on a phone (details in accessibility-report/${persona}-phone.json)`).toEqual([]);
       expect(problems).toEqual([]);
     });

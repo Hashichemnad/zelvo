@@ -36,6 +36,13 @@ const videoRun = process.env.E2E_VIDEO === "1";
 const fullHd = { width: 1920, height: 1080 };
 
 /**
+ * UI redesign task U6: visual-regression screenshots against the demo installation; only with
+ * E2E_VISUAL=1 (`make e2e-visual`, CI job "Visual regression"). Baselines are made and compared in
+ * the Playwright container (scripts/e2e-visual.sh), so browser and fonts render the same everywhere.
+ */
+const visualRun = process.env.E2E_VISUAL === "1";
+
+/**
  * End-to-end tests against a running stack (`make up`). BASE_URL defaults to the local web port.
  * CHROMIUM_PATH lets a machine with a preinstalled browser use it instead of downloading one.
  */
@@ -51,7 +58,24 @@ export default defineConfig({
     trace: "retain-on-failure",
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
-  projects: videoRun
+  // Baselines next to the spec, one file per screenshot name (no platform suffix: they are always
+  // made in the same container).
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
+  expect: {
+    // A small threshold: anti-aliasing may move a few pixels; a changed colour, spacing or layout
+    // moves far more.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.005, threshold: 0.2 },
+  },
+  projects: visualRun
+    ? [
+        {
+          name: "visual",
+          testDir: "./visual",
+          retries: 0,
+          use: { ...devices["Desktop Chrome"], deviceScaleFactor: 1, locale: "en-GB", timezoneId: "Asia/Dubai" },
+        },
+      ]
+    : videoRun
     ? [
         {
           name: "demo-video",
