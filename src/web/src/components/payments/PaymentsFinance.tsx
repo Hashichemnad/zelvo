@@ -75,7 +75,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
       <section aria-labelledby={`${id}-payments`} className="space-y-2">
         <h2 id={`${id}-payments`} className="text-xl font-semibold">{t("payments")}</h2>
         {payments.length === 0 ? <p>{t("noPayments")}</p> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="payments-table">
               <thead>
                 <tr>
@@ -116,7 +116,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
           <button type="button" className={fieldButton} disabled={!gatewayId || !day} onClick={() => void run()}>{t("run")}</button>
         </div>
         {days.length === 0 ? <p>{t("noReconciliations")}</p> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="reconciliations">
               <thead>
                 <tr>

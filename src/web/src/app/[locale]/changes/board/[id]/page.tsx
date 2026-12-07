@@ -31,8 +31,7 @@ export default async function MeetingPage({ params }: PageProps<"/[locale]/chang
   if (!meeting) notFound();
   return (
     <article aria-labelledby="meeting-heading" className="space-y-6">
-      <Link href="/changes/board" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("title")}</Link>
-      <PageHeader titleId="meeting-heading" title={<><Localized text={meeting.title} locale={locale as Locale} /></>} />
+      <PageHeader back={{ href: "/changes/board", label: t("title") }} titleId="meeting-heading" title={<><Localized text={meeting.title} locale={locale as Locale} /></>} />
       <MeetingView initial={meeting} csrfToken={session.data.csrfToken} display={{ locale, ...format }} />
     </article>
   );

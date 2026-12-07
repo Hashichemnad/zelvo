@@ -30,8 +30,7 @@ export default async function SchedulesPage({ params }: PageProps<"/[locale]/rep
   ]);
   return (
     <section aria-labelledby="schedules-heading" className="space-y-6">
-      <Link href="/reports" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <PageHeader titleId="schedules-heading" title={t("schedules.title")} description={t("schedules.intro")} />
+      <PageHeader back={{ href: "/reports", label: t("back") }} titleId="schedules-heading" title={t("schedules.title")} description={t("schedules.intro")} />
       <Link href="/reports/schedules/new" className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" data-testid="new-schedule">{t("schedules.new")}</Link>
       {!schedules ? <p role="alert">{t("unavailable")}</p> : (
         <ScheduleList schedules={schedules} csrfToken={session.data.csrfToken} display={{ locale, ...format }} />

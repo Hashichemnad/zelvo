@@ -140,7 +140,7 @@ export function McpServerPanel({
         {actions.length === 0 ? (
           <p>{t("noActivity")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass} aria-label={t("activityTitle")}>
               <thead>
                 <tr>
@@ -194,7 +194,7 @@ function AgentCard({
         {t("agentRole", { role: agent.role })} · {t(`kinds.${agent.kind}`)}
         {!agent.usable && <strong className="text-bad"> · {t("notUsable")}</strong>}
       </p>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className={tableClass} aria-label={t("toolsOf", { name: agent.name })}>
           <thead>
             <tr>

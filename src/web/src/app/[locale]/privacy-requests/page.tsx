@@ -52,7 +52,7 @@ export default async function PrivacyRequestsPage({ params, searchParams }: Page
         </ul>
       </nav>
       {!list ? <p role="alert">{t("unavailable")}</p> : list.items.length === 0 ? <p>{t("none")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className="w-full text-start text-sm" data-testid="privacy-requests">
             <thead>
               <tr>

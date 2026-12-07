@@ -40,7 +40,7 @@ export function MarkdownView({ markdown, articleId, lang, dir }: { markdown: str
           code: ({ children }) => <code className="rounded bg-surface-muted px-1" dir="ltr">{children}</code>,
           pre: ({ children }) => <pre className="overflow-x-auto rounded bg-surface-muted p-3" dir="ltr">{children}</pre>,
           table: ({ children }) => (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">{children}</table>
             </div>
           ),

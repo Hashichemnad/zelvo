@@ -141,8 +141,8 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
           <section aria-labelledby={`${id}-fingerprint`} className="space-y-2">
             <h3 id={`${id}-fingerprint`} className="text-xl font-bold">{t("fingerprintTitle")}</h3>
             <p className="max-w-2xl text-sm">{t("fingerprintIntro")}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full max-w-3xl text-start text-sm">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+              <table className="w-full max-w-3xl text-start text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
                 <thead>
                   <tr className="border-b border-line">
                     <th scope="col" className="py-2 text-start">{t("part")}</th>

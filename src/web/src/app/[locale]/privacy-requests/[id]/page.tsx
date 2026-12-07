@@ -38,8 +38,7 @@ export default async function PrivacyRequestPage({ params }: PageProps<"/[locale
   const h = request.holdings;
   return (
     <section aria-labelledby="privacy-request-heading" className="space-y-6" data-testid="privacy-request">
-      <p><Link href="/privacy-requests" className="text-brand underline">{t("back")}</Link></p>
-      <PageHeader titleId="privacy-request-heading" title={<><span dir="ltr">{request.number}</span> · {tTypes(request.type)}</>} />
+      <PageHeader back={{ href: "/privacy-requests", label: t("back") }} titleId="privacy-request-heading" title={<><span dir="ltr">{request.number}</span> · {tTypes(request.type)}</>} />
       <dl className="grid gap-3 sm:grid-cols-2">
         <div><dt className="text-sm text-ink-muted">{t("fields.state")}</dt><dd className="font-semibold">{tStates(request.state)}</dd></div>
         <div><dt className="text-sm text-ink-muted">{t("fields.channel")}</dt><dd>{t(`channels.${request.channel}`)}</dd></div>

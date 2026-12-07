@@ -72,7 +72,7 @@ export default async function SurveyPage({ params }: PageProps<"/[locale]/settin
                 <h3 className="font-semibold" dir="auto">{textIn(q.label, lang)}</h3>
                 <p className="text-sm">{t("answered", { count: q.answered })}{q.average !== null && <> · {t("average", { value: n(q.average, 1) })}</>}</p>
                 {q.counts.length > 0 && (
-                  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={textIn(q.label, lang) || q.key}>
+                  <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={textIn(q.label, lang) || q.key}>
                     <table className="min-w-[16rem] border-collapse text-sm">
                       <caption className="sr-only">{textIn(q.label, lang)}</caption>
                       <thead><tr><th scope="col" className={cell}>{t("answer")}</th><th scope="col" className={`${cell} text-end`}>{t("count")}</th></tr></thead>
@@ -88,9 +88,9 @@ export default async function SurveyPage({ params }: PageProps<"/[locale]/settin
               </div>
             ))}
             {results.byService.length > 0 && (
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("byService")}>
+              <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("byService")}>
                 <table className="min-w-[20rem] border-collapse text-sm">
-                  <caption className="text-start font-semibold">{t("byService")}</caption>
+                  <caption className="px-3 py-2 text-start font-semibold">{t("byService")}</caption>
                   <thead><tr><th scope="col" className={cell}>{t("service")}</th><th scope="col" className={`${cell} text-end`}>{t("responses")}</th><th scope="col" className={`${cell} text-end`}>{t("averageScore")}</th></tr></thead>
                   <tbody>{results.byService.map((r) => (
                     <tr key={r.key}><td className={cell}>{r.name ? textIn(r.name, lang) : t("none")}</td><td className={`${cell} text-end`}>{n(r.responses)}</td><td className={`${cell} text-end`}>{n(r.averageScore, 1)}</td></tr>

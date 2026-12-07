@@ -33,8 +33,7 @@ export default async function NewChangePage({ params, searchParams }: PageProps<
 
   return (
     <section aria-labelledby="new-change-heading" className="space-y-6">
-      <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <PageHeader titleId="new-change-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/changes", label: tList("title") }} titleId="new-change-heading" title={t("title")} description={t("intro")} />
       <NewChangeForm templates={templates ?? []} categories={choices.categories} csrfToken={session.data.csrfToken} problemNumber={problem} />
     </section>
   );

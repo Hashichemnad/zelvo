@@ -98,7 +98,7 @@ export function ContractsPanel({ initial, canManage, csrfToken, display, warning
   return (
     <div className="space-y-4" data-testid="contracts-panel">
       {contracts.length === 0 ? <p>{t("none")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("title")}</caption>
             <thead>

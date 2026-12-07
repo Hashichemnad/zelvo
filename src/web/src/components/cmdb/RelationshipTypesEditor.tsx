@@ -100,7 +100,7 @@ export function RelationshipTypesEditor({ initial, csrfToken, canManage }: { ini
 
   return (
     <div className="space-y-4" data-testid="cmdb-types">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className={tableClass}>
           <caption className="sr-only">{t("caption")}</caption>
           <thead>

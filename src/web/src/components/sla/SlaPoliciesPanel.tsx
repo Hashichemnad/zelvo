@@ -168,8 +168,8 @@ function PolicyForm({ policy, choices, onSubmit, onCancel, busy }: {
       <fieldset className="space-y-2">
         <legend className="font-semibold">{t("targets")}</legend>
         <p className="text-sm text-ink-muted">{t("targetsHint")}</p>
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-start text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+          <table className="border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
             <thead>
               <tr>
                 <th scope="col" className="pe-3 text-start">{t("priority")}</th>

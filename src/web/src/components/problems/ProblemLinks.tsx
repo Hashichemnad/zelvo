@@ -48,7 +48,7 @@ export function ProblemIncidents({ problemId, initial, canEdit, csrfToken, displ
     <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="problem-incidents">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h2>
       {links.length === 0 ? <p>{t("none")}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("heading")}</caption>
             <thead>

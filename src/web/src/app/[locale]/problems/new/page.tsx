@@ -34,8 +34,7 @@ export default async function NewProblemPage({ params, searchParams }: PageProps
 
   return (
     <section aria-labelledby="new-problem-heading" className="space-y-6">
-      <Link href="/problems" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <PageHeader titleId="new-problem-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/problems", label: tList("title") }} titleId="new-problem-heading" title={t("title")} description={t("intro")} />
       <NewProblemForm incidentIds={found.map((i) => i.id)} incidentNumbers={found.map((i) => i.number)} categories={choices.categories} csrfToken={session.data.csrfToken} />
     </section>
   );

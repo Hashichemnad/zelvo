@@ -64,7 +64,7 @@ export function FormsPanel({ initial, csrfToken }: { initial: FormSummary[]; csr
       {initial.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("caption")}</caption>
             <thead>
@@ -141,7 +141,7 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
       {bindings.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("caption")}</caption>
             <thead>
@@ -224,7 +224,7 @@ export function FieldSetsPanel({ initial, csrfToken }: { initial: FieldSetDetail
       {initial.length === 0 ? (
         <p>{t("emptyFieldSets")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("captionFieldSets")}</caption>
             <thead>

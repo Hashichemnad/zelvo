@@ -80,7 +80,7 @@ export function ReviewQueue({ initial, csrfToken, display }: { initial: CiReview
                 {review.matchedValue && <code dir="ltr">{review.matchedValue}</code>}{" "}
                 <span className="text-ink-muted">{formatDateTime(new Date(review.createdAt), display)}</span>
               </p>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
                 <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
                   <caption className="sr-only">{t("compareCaption")}</caption>
                   <thead>

@@ -54,7 +54,7 @@ export function MessagingPanel({
       {channels.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("title")}</caption>
             <thead>
@@ -198,9 +198,9 @@ function ChannelDetail({
       </div>
 
       {log && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} data-testid="messaging-log">
-            <caption className="text-start font-semibold">{t("log.title")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("log.title")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("log.when")}</th>

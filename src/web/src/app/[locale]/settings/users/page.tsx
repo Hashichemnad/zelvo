@@ -88,7 +88,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
       ) : (
         <>
           <p className="text-sm text-ink-muted" aria-live="polite">{t("count", { count: page.totalCount })}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full border-collapse text-start text-sm" data-testid="users-table">
               <caption className="sr-only">{t("caption")}</caption>
               <thead>

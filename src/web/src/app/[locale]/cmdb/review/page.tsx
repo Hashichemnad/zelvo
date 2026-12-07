@@ -28,8 +28,7 @@ export default async function CmdbReviewPage({ params }: PageProps<"/[locale]/cm
 
   return (
     <section aria-labelledby="review-heading" className="space-y-6">
-      <Link href="/cmdb" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <PageHeader titleId="review-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/cmdb", label: t("back") }} titleId="review-heading" title={t("title")} description={t("intro")} />
       {!page ? (
         <p role="alert">{user && !allowed ? t("noAccess") : t("unavailable")}</p>
       ) : (

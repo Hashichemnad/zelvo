@@ -12,6 +12,7 @@ export { PageHeader } from "./PageHeader";
 export { Pagination } from "./Pagination";
 export { Fact, RecordHeader, RecordLayout, SidePanel } from "./RecordPage";
 export { RecordTabs, type RecordTab } from "./RecordTabs";
+export { SegmentNav, segmentLinkClass, segmentListClass, type SegmentItem } from "./SegmentNav";
 export { Skeleton, SkeletonList } from "./Skeleton";
 export { Tabs, type TabItem } from "./Tabs";
 export { ToastProvider, useToast, type ToastTone } from "./Toast";

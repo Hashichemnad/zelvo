@@ -26,8 +26,7 @@ export default async function MyPrivacyPage({ params }: PageProps<"/[locale]/acc
   ]);
   return (
     <section aria-labelledby="my-privacy-heading" className="space-y-6">
-      <p><Link href="/account" className="text-brand underline">{t("back")}</Link></p>
-      <PageHeader titleId="my-privacy-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/account", label: t("back") }} titleId="my-privacy-heading" title={t("title")} description={t("intro")} />
       {!privacy || !requests
         ? <p role="alert">{t("unavailable")}</p>
         : <MyPrivacyPanel initial={privacy} initialRequests={requests} display={{ locale, ...format }} csrfToken={session.data.csrfToken} />}

@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import type { Locale } from "@/lib/incidents";
 import { reviewStatuses, textIn, type ReviewPage, type ReviewStatus } from "@/lib/reviews";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, segmentLinkClass, segmentListClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reviews">) {
   const { locale } = await params;
@@ -46,17 +46,17 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
   ]);
   const lang = locale as Locale;
   const display = { locale: lang, ...format };
-  const cell = "border-b border-line px-3 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
 
   return (
     <section aria-labelledby="reviews-heading" className="space-y-6">
       <PageHeader titleId="reviews-heading" title={t("title")} description={t("intro")} />
-      <nav aria-label={t("statusFilter")}>
-        <ul className="flex flex-wrap gap-2">
+      <nav className="max-w-full overflow-x-auto" aria-label={t("statusFilter")}>
+        <ul className={segmentListClass}>
           {[null, ...reviewStatuses].map((s) => (
             <li key={s ?? "all"}>
               <Link href={s ? `/reviews?status=${s}` : "/reviews"} aria-current={s === status ? "page" : undefined}
-                className={`inline-block rounded-md border px-3 py-1 font-semibold ${s === status ? "border-brand bg-brand text-surface" : "border-line text-brand"}`}>
+                className={segmentLinkClass(s === status)}>
                 {s ? t(`statuses.${s}`) : t("all")}
               </Link>
             </li>
@@ -66,8 +66,8 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
       {!reviews ? <p role="alert">{t("unavailable")}</p> : reviews.items.length === 0 ? <p role="status">{t("empty")}</p> : (
         <>
           <p role="status">{t("count", { count: reviews.totalCount })}</p>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("title")}>
-            <table className="w-full min-w-[40rem] border-collapse" data-testid="reviews-table">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("title")}>
+            <table className="w-full min-w-[40rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="reviews-table">
               <caption className="sr-only">{t("title")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("number")}</th>

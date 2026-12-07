@@ -594,7 +594,7 @@ function TableControl(props: ControlProps) {
   const setCell = (i: number, key: string, cell: JsonValue) => set(rows.map((row, j) => (j === i ? { ...row, [key]: cell } : row)));
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className="min-w-full border-collapse text-sm" aria-describedby={control.describedBy}>
           <caption className="sr-only"><FormText text={field.label} locale={contentLocale} /></caption>
           <thead>

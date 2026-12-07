@@ -9,7 +9,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { recordHref, textIn, type ThemeNamedCount, type VoiceThemeDetail, type VoiceThemePage } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, buttonClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/themes/[id]">) {
   const { locale } = await params;
@@ -58,10 +58,7 @@ export default async function VoiceThemePage({ params }: PageProps<"/[locale]/im
 
   return (
     <article aria-labelledby="theme-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader titleId="theme-heading" title={<><span dir="auto">{textIn(theme.title, lang)}</span></>} />
-        <Link href="/improvement/themes" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      </div>
+      <PageHeader titleId="theme-heading" title={<><span dir="auto">{textIn(theme.title, lang)}</span></>} back={{ href: "/improvement/themes", label: t("back") }} />
       {textIn(theme.description, lang) && <p className="max-w-3xl" dir="auto">{textIn(theme.description, lang)}</p>}
       <p>{t("counts", { complaints: n(theme.complaints), suggestions: n(theme.suggestions) })} · {t(`status.${theme.status}`)}
         {theme.confidence !== null && !theme.editedByPerson && <> · {t("confidence", { value: n(theme.confidence) })}</>}</p>

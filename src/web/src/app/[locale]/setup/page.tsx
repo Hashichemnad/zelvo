@@ -36,8 +36,7 @@ export default async function SetupPage({ params }: PageProps<"/[locale]/setup">
     : [null, null, null, null];
   return (
     <section aria-labelledby="setup-heading" className="space-y-6">
-      <Link href="/settings" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <PageHeader titleId="setup-heading" title={t("title")} />
+      <PageHeader back={{ href: "/settings", label: t("back") }} titleId="setup-heading" title={t("title")} />
       {!allowed ? <p role="alert" data-testid="setup-no-access">{t("noAccess")}</p>
         : !state || !templates || !format ? <p role="alert">{t("unavailable")}</p> : (
           <>

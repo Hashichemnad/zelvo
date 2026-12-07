@@ -5,7 +5,7 @@ import { getJsonAs } from "@/lib/api";
 import type { GroupSummary } from "@/lib/directory";
 import type { VoiceThemeDetail } from "@/lib/improvement";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, buttonClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/new">) {
   const { locale } = await params;
@@ -37,10 +37,7 @@ export default async function NewImprovementItemPage({ params, searchParams }: P
   ]);
   return (
     <section aria-labelledby="new-item-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader titleId="new-item-heading" title={t("newTitle")} />
-        <Link href="/improvement" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      </div>
+      <PageHeader titleId="new-item-heading" title={t("newTitle")} back={{ href: "/improvement", label: t("back") }} />
       <NewImprovementItemForm csrfToken={session.data.csrfToken} theme={detail ? { id: detail.theme.id, title: detail.theme.title } : null}
         groups={(groups ?? []).filter((g) => g.active).map((g) => ({ id: g.id, name: g.name }))} />
     </section>

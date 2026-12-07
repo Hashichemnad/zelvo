@@ -76,8 +76,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
 
   return (
     <section aria-labelledby="report-heading" className="space-y-8">
-      <Link href="/customer-voice" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      <PageHeader titleId="report-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/customer-voice", label: t("back") }} titleId="report-heading" title={t("title")} description={t("intro")} />
       <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t("period")}>
         <div className="space-y-1">
           <label htmlFor="report-from" className="block text-sm">{t("from")}</label>
@@ -115,7 +114,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
 
           <section aria-labelledby="report-trend" className="space-y-2">
             <h2 id="report-trend" className="text-xl font-semibold">{t("trend")}</h2>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
                 <thead><tr>
                   <th scope="col" className={cell}>{t("month")}</th>
@@ -163,7 +162,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
               {[{ heading: t("byRecordType"), rows: report.happiness.byRecordType, name: recordTypeName }, { heading: t("byChannel"), rows: report.happiness.byChannel, name: (k: string) => tChannels(k) }].map((g) => (
                 <div key={g.heading} className="overflow-x-auto">
                   <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
-                    <caption className="text-start font-semibold">{g.heading}</caption>
+                    <caption className="px-3 py-2 text-start font-semibold">{g.heading}</caption>
                     <thead><tr><th scope="col" className={cell}>{t("group")}</th><th scope="col" className={cell}>{t("ratingsColumn")}</th><th scope="col" className={cell}>{t("happiness")}</th></tr></thead>
                     <tbody>
                       {g.rows.map((r) => <tr key={r.key}><th scope="row" className={cell}>{g.name(r.key)}</th><td className={cell}>{n(r.count)}</td><td className={cell}>{pct(r.happinessPercent)}</td></tr>)}
@@ -177,7 +176,7 @@ export default async function VoiceReportPage({ params, searchParams }: PageProp
           <section aria-labelledby="report-services" className="space-y-2">
             <h2 id="report-services" className="text-xl font-semibold">{t("byService")}</h2>
             {report.services.length === 0 ? <p className="text-ink-muted">{t("none")}</p> : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
                 <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
                   <thead><tr>
                     <th scope="col" className={cell}>{t("service")}</th>

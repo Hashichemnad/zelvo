@@ -125,9 +125,9 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
         <StatusLine status={status} />
       </form>
       {notices.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm">
-            <caption className="text-start font-semibold">{t("versions")}</caption>
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+          <table className="w-full text-start text-sm border-collapse [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+            <caption className="px-3 py-2 text-start font-semibold">{t("versions")}</caption>
             <thead>
               <tr>
                 <th scope="col" className="border-b border-line py-1 text-start">{t("version")}</th>

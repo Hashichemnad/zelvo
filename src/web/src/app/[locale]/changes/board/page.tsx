@@ -46,8 +46,7 @@ export default async function BoardPage({ params }: PageProps<"/[locale]/changes
 
   return (
     <section aria-labelledby="board-heading" className="space-y-6">
-      <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <PageHeader titleId="board-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/changes", label: tList("title") }} titleId="board-heading" title={t("title")} description={t("intro")} />
       {boards && (
         <dl className="grid gap-3 rounded-card border border-line p-(--space-card) sm:grid-cols-2 bg-surface shadow-card" data-testid="boards-summary">
           {boards.map((b) => (
@@ -79,7 +78,7 @@ export default async function BoardPage({ params }: PageProps<"/[locale]/changes
       <section aria-labelledby="meetings-heading" className="space-y-2">
         <h2 id="meetings-heading" className="text-xl font-semibold">{t("meetings")}</h2>
         {!meetings || meetings.length === 0 ? <p>{t("noMeetings")}</p> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass} data-testid="meeting-table">
               <caption className="sr-only">{t("meetings")}</caption>
               <thead>

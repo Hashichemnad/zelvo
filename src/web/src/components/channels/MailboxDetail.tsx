@@ -130,7 +130,7 @@ export function MailboxDetail({
         {entries.items.length === 0 ? (
           <p>{t("logEmpty")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass}>
               <caption className="sr-only">{t("logTitle")}</caption>
               <thead>
@@ -168,7 +168,7 @@ export function MailboxDetail({
         {sent.items.length === 0 ? (
           <p>{t("outgoingEmpty")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className={tableClass}>
               <caption className="sr-only">{t("outgoingTitle")}</caption>
               <thead>

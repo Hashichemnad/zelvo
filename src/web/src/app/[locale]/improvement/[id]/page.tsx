@@ -11,7 +11,7 @@ import { isOverdue, recordHref, textIn, type ImprovementItem } from "@/lib/impro
 import type { Locale } from "@/lib/incidents";
 import { formatDay } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { RecordHeader } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/[id]">) {
   const { locale } = await params;
@@ -47,25 +47,19 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
 
   return (
     <article aria-labelledby="item-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-sm" dir="ltr">{item.number}</p>
-          <PageHeader titleId="item-heading" title={<><span dir="auto">{textIn(item.title, lang)}</span></>} />
-        </div>
-        <Link href="/improvement" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("back")}</Link>
-      </div>
-      <dl className="space-y-2">
-        <div className={fact}><dt className="font-semibold">{t("status")}</dt><dd data-testid="item-status">{t(`statuses.${item.status}`)}
+      <RecordHeader backHref="/improvement" backLabel={t("back")} number={item.number} headingId="item-heading" title={textIn(item.title, lang)} />
+      <dl className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("status")}</dt><dd data-testid="item-status">{t(`statuses.${item.status}`)}
           {isOverdue(item, today) && <> <span className="font-semibold text-bad">{t("overdue")}</span></>}</dd></div>
-        <div className={fact}><dt className="font-semibold">{t("source")}</dt><dd>{t(`sources.${item.source}`)}
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("source")}</dt><dd>{t(`sources.${item.source}`)}
           {item.theme && <> · <Link href={`/improvement/themes/${item.theme.id}`} className="text-brand underline-offset-4 hover:underline"><Localized text={item.theme.title} locale={lang} /></Link></>}</dd></div>
-        <div className={fact}><dt className="font-semibold">{t("owner")}</dt><dd dir="auto">{item.owner?.displayName ?? "—"}{item.ownerGroup && <> · <Localized text={item.ownerGroup.name} locale={lang} /></>}</dd></div>
-        <div className={fact}><dt className="font-semibold">{t("targetDate")}</dt><dd>{item.targetDate ? formatDay(item.targetDate, display) : "—"}</dd></div>
-        {item.completedAt && <div className={fact}><dt className="font-semibold">{t("completedAt")}</dt><dd>{formatDateTime(new Date(item.completedAt), display)}</dd></div>}
-        {item.rejectionReason && <div className={fact}><dt className="font-semibold">{t("rejectReason")}</dt><dd dir="auto">{item.rejectionReason}</dd></div>}
-        <div className={fact}><dt className="font-semibold">{t("description")}</dt><dd dir="auto" className="whitespace-pre-line"><Localized text={item.description} locale={lang} /></dd></div>
-        <div className={fact}><dt className="font-semibold">{t("benefitExpected")}</dt><dd dir="auto"><Localized text={item.benefitExpected} locale={lang} /></dd></div>
-        <div className={fact}><dt className="font-semibold">{t("benefitAchieved")}</dt><dd dir="auto"><Localized text={item.benefitAchieved} locale={lang} /></dd></div>
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("owner")}</dt><dd dir="auto">{item.owner?.displayName ?? "—"}{item.ownerGroup && <> · <Localized text={item.ownerGroup.name} locale={lang} /></>}</dd></div>
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("targetDate")}</dt><dd>{item.targetDate ? formatDay(item.targetDate, display) : "—"}</dd></div>
+        {item.completedAt && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("completedAt")}</dt><dd>{formatDateTime(new Date(item.completedAt), display)}</dd></div>}
+        {item.rejectionReason && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("rejectReason")}</dt><dd dir="auto">{item.rejectionReason}</dd></div>}
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("description")}</dt><dd dir="auto" className="whitespace-pre-line"><Localized text={item.description} locale={lang} /></dd></div>
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("benefitExpected")}</dt><dd dir="auto"><Localized text={item.benefitExpected} locale={lang} /></dd></div>
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("benefitAchieved")}</dt><dd dir="auto"><Localized text={item.benefitAchieved} locale={lang} /></dd></div>
       </dl>
 
       <section aria-labelledby="links-heading" className="space-y-2">

@@ -32,7 +32,7 @@ export default async function RolesPage({ params }: PageProps<"/[locale]/setting
       ) : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full border-collapse text-start text-sm">
               <caption className="sr-only">{t("caption")}</caption>
               <thead>

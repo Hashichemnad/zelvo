@@ -96,8 +96,8 @@ function Answer({ field, value, view, attachmentBase }: { field: FormField; valu
     case "Table": {
       const rows = Array.isArray(value) ? (value as Record<string, JsonValue>[]) : [];
       return (
-        <div className="overflow-x-auto">
-          <table className="min-w-full border-collapse text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+          <table className="min-w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
             <caption className="sr-only">{textIn(field.label, locale)}</caption>
             <thead>
               <tr>{(field.columns ?? []).map((c) => <th key={c.key} scope="col" className="border border-line p-1 text-start">{textIn(c.label, locale)}</th>)}</tr>

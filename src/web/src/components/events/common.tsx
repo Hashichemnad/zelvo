@@ -21,7 +21,7 @@ export function AlertTable({ alerts, display, caption }: { alerts: Alert[]; disp
   return (
     <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
       <table className={tableClass}>
-        <caption className="text-start font-semibold">{caption}</caption>
+        <caption className="px-3 py-2 text-start font-semibold">{caption}</caption>
         <thead>
           <tr>
             <th scope="col" className={cellClass}>{t("summary")}</th>

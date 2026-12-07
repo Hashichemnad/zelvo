@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { textIn, voiceThemeStatuses, type VoiceThemePage, type VoiceThemeStatus, type VoiceThemeTrends } from "@/lib/improvement";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, segmentLinkClass, segmentListClass, buttonClass } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/improvement/themes">) {
   const { locale } = await params;
@@ -54,21 +54,15 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
 
   return (
     <section aria-labelledby="themes-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader titleId="themes-heading" title={t("title")} />
-        <div className="flex flex-wrap items-start gap-3">
-          <Link href="/improvement" className="px-2 py-2 font-semibold text-brand underline-offset-4 hover:underline">{t("register")}</Link>
-          {permissions.includes("improvement.manage") && <DetectThemesButton csrfToken={session.data.csrfToken} />}
-        </div>
-      </div>
-      <p className="max-w-3xl">{t("intro")}</p>
+      <PageHeader titleId="themes-heading" title={t("title")} description={t("intro")} actions={<><Link href="/improvement" className={buttonClass("secondary")}>{t("register")}</Link>
+          {permissions.includes("improvement.manage") && <DetectThemesButton csrfToken={session.data.csrfToken} />}</>} />
       <p className="max-w-3xl text-sm text-ink-muted">{t("aiNote")}</p>
-      <nav aria-label={t("statuses")}>
-        <ul className="flex flex-wrap gap-2">
+      <nav className="max-w-full overflow-x-auto" aria-label={t("statuses")}>
+        <ul className={segmentListClass}>
           {voiceThemeStatuses.map((s) => (
             <li key={s}>
               <Link href={s === "Open" ? "/improvement/themes" : `/improvement/themes?status=${s}`} aria-current={s === status ? "page" : undefined}
-                className={`inline-block rounded-md border px-3 py-1 font-semibold ${s === status ? "border-brand bg-brand text-surface" : "border-line text-brand"}`}>
+                className={segmentLinkClass(s === status)}>
                 {t(`status.${s}`)}
               </Link>
             </li>
@@ -90,8 +84,8 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
                   <p>{t("counts", { complaints: n(theme.complaints), suggestions: n(theme.suggestions) })}</p>
                   {theme.dismissReason && <p><span className="font-semibold">{t("dismissedBecause")}</span> <span dir="auto">{theme.dismissReason}</span></p>}
                   {trend && trend.months.some((m) => m.count > 0) && (
-                    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${textIn(theme.title, lang)}: ${t("lastMonths")}`}><table className="w-full max-w-xl text-sm">
-                      <caption className="text-start font-semibold">{t("lastMonths")}</caption>
+                    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={`${textIn(theme.title, lang)}: ${t("lastMonths")}`}><table className="w-full max-w-xl text-sm">
+                      <caption className="px-3 py-2 text-start font-semibold">{t("lastMonths")}</caption>
                       <thead><tr>{trend.months.map((m) => <th key={m.month} scope="col" className="px-1 text-center font-normal">{monthLabel(m.month)}</th>)}</tr></thead>
                       <tbody><tr>{trend.months.map((m) => <td key={m.month} className="px-1 text-center tabular-nums">{n(m.count)}</td>)}</tr></tbody>
                     </table></div>

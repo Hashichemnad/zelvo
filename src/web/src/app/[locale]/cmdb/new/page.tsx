@@ -33,8 +33,7 @@ export default async function NewCiPage({ params }: PageProps<"/[locale]/cmdb/ne
 
   return (
     <section className="space-y-4">
-      <Link href="/cmdb" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("back")}</Link>
-      <PageHeader title={t("newHeading")} />
+      <PageHeader back={{ href: "/cmdb", label: tList("back") }} title={t("newHeading")} />
       {!classes ? (
         <p role="alert">{tList("unavailable")}</p>
       ) : classes.length === 0 ? (

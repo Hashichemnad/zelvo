@@ -59,9 +59,9 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/payme
           </div>
         ))}
       </dl>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
-          <caption className="text-start font-semibold">{en("lines")} · <span lang="ar" dir="rtl">{ar("lines")}</span></caption>
+          <caption className="px-3 py-2 text-start font-semibold">{en("lines")} · <span lang="ar" dir="rtl">{ar("lines")}</span></caption>
           <tbody>
             {receipt.lines.map((line, i) => (
               <tr key={i} className="border-b border-line">

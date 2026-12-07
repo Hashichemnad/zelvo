@@ -500,7 +500,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
         <button type="button" className={secondaryButton} onClick={loadRuns}>{runs ? t("refreshRuns") : t("showRuns")}</button>
         {runs ? (
           runs.length === 0 ? <p>{t("noRuns")}</p> : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass}>
                 <caption className="sr-only">{t("runs")}</caption>
                 <thead>

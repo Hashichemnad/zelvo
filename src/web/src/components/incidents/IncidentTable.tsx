@@ -23,7 +23,7 @@ export function IncidentTable({ incidents, settings, basePath, staff, display }:
 
   return (
     <div className="overflow-x-auto rounded-lg border border-line">
-      <table className="w-full border-collapse text-start text-sm">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
         <thead className="bg-surface-muted">
           <tr>
             <th scope="col" className="px-3 py-2 text-start">{t("columns.number")}</th>

@@ -22,7 +22,7 @@ export function GroupsPanel({ groups, csrfToken, canManage }: { groups: GroupSum
       {groups.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("caption")}</caption>
             <thead>

@@ -44,7 +44,7 @@ export function ConnectorsPanel({ initial, csrfToken, groups, display }: { initi
       {connectors.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
             <caption className="sr-only">{t("title")}</caption>
             <thead>
@@ -165,9 +165,9 @@ function ConnectorDetail({ connector, csrfToken, groups, display, onSaved }: {
       </div>
       <p aria-live="polite" className={message?.ok ? "text-ok" : "text-bad"}>{message?.text ?? ""}</p>
       {calls && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} data-testid="connector-calls">
-            <caption className="text-start font-semibold">{t("calls.title")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("calls.title")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("calls.when")}</th>

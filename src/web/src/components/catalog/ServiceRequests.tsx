@@ -17,10 +17,10 @@ import { CatalogStatusLine } from "./common";
 export function RequestTable({ requests, basePath, staff, display }: { requests: ServiceRequest[]; basePath: string; staff: boolean; display: DateDisplayOptions }) {
   const t = useTranslations("catalog.requests");
   const locale = useLocale() as Locale;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" data-testid="request-table">
+    <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+      <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="request-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("number")}</th>
@@ -84,12 +84,12 @@ export function BundleParts({ request, basePath }: { request: ServiceRequest; ba
   const tr = useTranslations("catalog.requests");
   const locale = useLocale() as Locale;
   if (!request.isBundle || !request.parts?.length) return null;
-  const cell = "border-b border-line px-2 py-2 text-start align-top";
+  const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <section aria-labelledby="bundle-parts" className="space-y-2" data-testid="bundle-parts">
       <h2 id="bundle-parts" className="text-xl font-semibold">{t("parts")}</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+        <table className="w-full border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
           <thead>
             <tr>
               <th scope="col" className={cell}>{tr("number")}</th>

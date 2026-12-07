@@ -92,7 +92,7 @@ export function ApiClientsPanel({
       {clients.length === 0 ? (
         <p>{tc("empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} aria-label={tc("listLabel")}>
             <thead>
               <tr>

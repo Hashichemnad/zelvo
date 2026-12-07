@@ -63,8 +63,7 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
 
   return (
     <section aria-labelledby="calendar-heading" className="space-y-6">
-      <Link href="/changes" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{tList("title")}</Link>
-      <PageHeader titleId="calendar-heading" title={t("title")} description={t("intro")} />
+      <PageHeader back={{ href: "/changes", label: tList("title") }} titleId="calendar-heading" title={t("title")} description={t("intro")} />
       <nav aria-label={t("months")} className="flex flex-wrap items-center gap-3">
         <Link href={`/changes/calendar?month=${key(previous)}`} className="font-semibold text-brand underline">{t("previous")}</Link>
         <p className="text-xl font-semibold" aria-live="polite">{monthName}</p>
@@ -74,7 +73,7 @@ export default async function ChangeCalendarPage({ params, searchParams }: PageP
         <>
           <h2 className="text-xl font-semibold">{t("changes")}</h2>
           {calendar.changes.length === 0 ? <p>{t("noChanges")}</p> : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
               <table className={tableClass} data-testid="change-calendar">
                 <caption className="sr-only">{t("changes")}</caption>
                 <thead>

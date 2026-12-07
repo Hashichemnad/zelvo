@@ -41,9 +41,9 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
       {discovery.records.length === 0 ? (
         <p>{t("noSources")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass}>
-            <caption className="text-start font-semibold">{t("sourcesCaption")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("sourcesCaption")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("source")}</th>
@@ -83,9 +83,9 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
         </div>
       )}
       {discovery.software.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className={tableClass} data-testid="ci-software">
-            <caption className="text-start font-semibold">{t("softwareCaption")}</caption>
+            <caption className="px-3 py-2 text-start font-semibold">{t("softwareCaption")}</caption>
             <thead>
               <tr>
                 <th scope="col" className={cellClass}>{t("product")}</th>

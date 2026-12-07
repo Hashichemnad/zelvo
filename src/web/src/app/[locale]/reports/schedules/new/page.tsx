@@ -32,8 +32,7 @@ export default async function NewSchedulePage({ params, searchParams }: PageProp
   const me = { id: user.id, name: user.displayName ?? user.email ?? "" };
   return (
     <section aria-labelledby="schedule-heading" className="space-y-6">
-      <Link href="/reports/schedules" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t("schedules.back")}</Link>
-      <PageHeader titleId="schedule-heading" title={t("schedules.new")} description={t("schedules.formIntro")} />
+      <PageHeader back={{ href: "/reports/schedules", label: t("schedules.back") }} titleId="schedule-heading" title={t("schedules.new")} description={t("schedules.formIntro")} />
       <ScheduleForm initial={newSchedule(me, report, filter.types, filter.groups)} types={scope.types} groups={groups}
         canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
     </section>
