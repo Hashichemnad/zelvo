@@ -1,7 +1,7 @@
 # Zelvo's Keycloak: the upstream image plus Zelvo's extension (email one-time code sign-in and the
 # "zelvo" login and email theme). The extension's tests run while the image is built.
 
-FROM maven:3.9-eclipse-temurin-26 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
 # Maven Central answers busy CI runners with 429 at times: retry those and 503s with a pause.
 ENV MAVEN_ARGS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
