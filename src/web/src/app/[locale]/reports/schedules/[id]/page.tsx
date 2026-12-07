@@ -55,7 +55,7 @@ export default async function SchedulePage({ params }: PageProps<"/[locale]/repo
         <p className="text-sm text-ink-muted">{t("schedules.deliveriesIntro")}</p>
         {!deliveries || deliveries.length === 0 ? <p className="text-ink-muted">{t("schedules.noDeliveries")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0}>
-            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="delivery-log">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="delivery-log">
               <caption className="sr-only">{t("schedules.deliveries")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("schedules.recipient")}</th>

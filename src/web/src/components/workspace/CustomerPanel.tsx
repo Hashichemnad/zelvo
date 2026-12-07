@@ -16,7 +16,7 @@ export function CustomerPanel({ customer, display }: { customer: Customer | null
   const locale = display.locale as Locale;
   const number = (n: number) => formatNumber(n, display.locale, display.digits);
   return (
-    <section aria-labelledby="customer-heading" className="space-y-3 rounded-lg border border-line bg-surface p-3">
+    <section aria-labelledby="customer-heading" className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
       <h2 id="customer-heading" className="text-lg font-bold">{t("title")}</h2>
       {!customer ? (
         <p className="text-ink-muted">{t("unavailable")}</p>
@@ -87,7 +87,7 @@ export function CustomerPanel({ customer, display }: { customer: Customer | null
 export function AiAssistantPlaceholder() {
   const t = useTranslations("workspace.ai");
   return (
-    <section aria-labelledby="ai-heading" className="space-y-2 rounded-lg border border-dashed border-line p-3">
+    <section aria-labelledby="ai-heading" className="space-y-2 rounded-card border border-dashed border-line p-(--space-card) bg-surface shadow-card">
       <h2 id="ai-heading" className="text-lg font-bold">{t("title")}</h2>
       <p className="text-sm text-ink-muted">{t("comingSoon")}</p>
     </section>

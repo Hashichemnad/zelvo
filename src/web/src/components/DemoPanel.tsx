@@ -18,7 +18,7 @@ export interface DemoPanelProps {
 }
 
 const buttonClass =
-  "w-full rounded-md border border-line bg-surface px-3 py-2 text-start text-sm text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "w-full rounded-control border border-line bg-surface px-3 py-2 text-start text-sm text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 function pick(text: LocalizedText, locale: string): string {
   return (locale === "ar" ? (text.ar ?? text.en) : (text.en ?? text.ar)) ?? "";

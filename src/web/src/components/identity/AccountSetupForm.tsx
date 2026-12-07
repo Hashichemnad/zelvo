@@ -83,7 +83,7 @@ export function AccountSetupForm() {
   const signIn = `/auth/login?${new URLSearchParams({ locale, returnTo: `/${locale}/settings/license` })}`;
   return (
     <section aria-labelledby={`${id}-title`} className="max-w-xl space-y-4" data-testid="account-setup">
-      <h1 id={`${id}-title`} className="text-3xl font-bold text-brand">{t("title")}</h1>
+      <h1 id={`${id}-title`} className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t("title")}</h1>
       {state === "checking" && <p role="status">{t("checking")}</p>}
       {state === "invalid" && <p role="alert">{t("invalid")}</p>}
       {state === "done" && (

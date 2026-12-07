@@ -28,7 +28,7 @@ export function ScheduleList({ schedules, csrfToken, display }: { schedules: Rep
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0}>
-        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="schedule-table">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="schedule-table">
           <caption className="sr-only">{t("title")}</caption>
           <thead><tr>
             <th scope="col" className={cell}>{t("name")}</th>

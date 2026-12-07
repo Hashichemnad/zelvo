@@ -56,7 +56,7 @@ export function SlaClocks({ clocks, display }: { clocks: SlaClock[]; display: Da
             const policy = clock.policy ? inLanguage(clock.policy.name, locale) : null;
             const calendar = clock.calendar ? inLanguage(clock.calendar.name, locale) : null;
             return (
-              <div key={clock.metric} className="space-y-2 rounded-lg border border-line bg-surface p-3">
+              <div key={clock.metric} className="space-y-2 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
                 <dt className="flex flex-wrap items-center gap-2 font-semibold">
                   {t(`metrics.${clock.metric}`)} <SlaBadge clock={clock} />
                 </dt>

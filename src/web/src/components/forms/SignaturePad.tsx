@@ -52,7 +52,7 @@ export function SignaturePad({ id, describedBy, disabled, onSave }: { id: string
         role="img"
         aria-label={t("signatureArea")}
         aria-describedby={describedBy}
-        className="block h-auto w-full max-w-xl touch-none rounded-md border border-line bg-white"
+        className="block h-auto w-full max-w-xl touch-none rounded-control border border-line bg-white"
         onPointerDown={(e) => {
           if (disabled) return;
           const context = canvas.current?.getContext("2d");

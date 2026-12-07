@@ -74,7 +74,7 @@ export function BulkBar({ selected, numbers, csrfToken, permissions, settings, a
   const reasonText = (code: string | null) => (code && t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.other"));
   const label = "space-y-1 text-sm";
   return (
-    <form onSubmit={apply} aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border-2 border-brand bg-surface p-3" data-testid="bulk-bar">
+    <form onSubmit={apply} aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border-2 border-brand bg-surface p-(--space-card) shadow-card" data-testid="bulk-bar">
       <h2 id={`${id}-heading`} className="font-semibold">{t("heading", { count: selected.length })}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className={label}>
@@ -168,7 +168,7 @@ export function BulkBar({ selected, numbers, csrfToken, permissions, settings, a
             </label>
           </>
         )}
-        <button type="submit" disabled={status.kind === "working"} className="rounded-md bg-brand px-4 py-2 font-semibold text-surface disabled:opacity-60">
+        <button type="submit" disabled={status.kind === "working"} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           {t("apply")}
         </button>
         <button type="button" onClick={onClear} className={secondaryButtonClass}>{t("clear")}</button>

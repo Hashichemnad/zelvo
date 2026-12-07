@@ -22,8 +22,8 @@ export function IncidentTable({ incidents, settings, basePath, staff, display }:
   const priorities = settings?.priorityMatrix.priorities ?? [];
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+    <div className="overflow-x-auto rounded-card border border-line">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
         <thead className="bg-surface-muted">
           <tr>
             <th scope="col" className="px-3 py-2 text-start">{t("columns.number")}</th>
@@ -81,7 +81,7 @@ export function Pagination({ page, pageSize, totalCount, query, basePath }: {
     return null;
   }
   const href = (to: number) => `${basePath}?${new URLSearchParams({ ...query, page: String(to) })}`;
-  const linkClass = "rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-brand hover:bg-surface-muted";
+  const linkClass = "rounded-control border border-line px-3 py-1.5 text-sm font-semibold text-brand hover:bg-surface-muted";
   return (
     <nav aria-label={t("label")} className="flex items-center gap-3">
       {page > 1 && (

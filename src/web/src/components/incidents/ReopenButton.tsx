@@ -24,7 +24,7 @@ export function ReopenButton({ incidentId, csrfToken }: { incidentId: string; cs
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-line p-4">
+    <div className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
       <p>{t("hint")}</p>
       <button type="button" onClick={() => void reopen()} disabled={status === "saving"} className={buttonClass}>
         {t("button")}

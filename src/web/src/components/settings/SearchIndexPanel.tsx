@@ -118,13 +118,13 @@ export function SearchIndexPanel({
         </dd>
       </dl>
 
-      <div className="max-w-2xl space-y-3 rounded-control border border-line p-4">
+      <div className="max-w-2xl space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <h3 className="text-lg font-semibold">{t("rebuildTitle")}</h3>
         <p>{t("rebuildHelp")}</p>
         <div className="flex flex-wrap items-center gap-3">
           {action === "confirm" ? (
             <>
-              <button type="button" onClick={rebuild} className={`${buttonClass} bg-brand text-surface`}>
+              <button type="button" onClick={rebuild} className={`${buttonClass} bg-brand text-on-brand`}>
                 {t("rebuildConfirm")}
               </button>
               <button type="button" onClick={() => setAction("idle")} className={`${buttonClass} border border-line text-ink`}>
@@ -136,7 +136,7 @@ export function SearchIndexPanel({
               type="button"
               onClick={() => setAction("confirm")}
               disabled={action === "rebuilding" || status.rebuildInProgress}
-              className={`${buttonClass} bg-brand text-surface`}
+              className={`${buttonClass} bg-brand text-on-brand`}
             >
               {action === "rebuilding" ? t("rebuildStarting") : t("rebuild")}
             </button>

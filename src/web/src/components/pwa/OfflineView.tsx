@@ -40,7 +40,7 @@ export function OfflineView() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">{online ? t("backOnline") : t("title")}</h1>
         <p>{online ? t("backOnlineText") : t("intro")}</p>
-        <a href={`/${locale}`} className="inline-block rounded-md bg-brand px-4 py-2 font-semibold text-surface">
+        <a href={`/${locale}`} className="inline-block rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           {online ? t("goHome") : t("tryAgain")}
         </a>
       </header>
@@ -52,14 +52,14 @@ export function OfflineView() {
         ) : (
           <ul className="space-y-2" data-testid="offline-outbox">
             {outbox.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-line p-3">
+              <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <div className="min-w-0 space-y-1">
                   <p className="font-semibold">{item.kind === "incident" ? t("unsentIncident") : t("unsentReply", { number: item.ticketNumber ?? "" })}</p>
                   <p dir="auto" className="break-words">{item.summary}</p>
                   <p className="text-sm text-ink-muted">{t("keptSince", { when: viewed(item.createdAt) })}</p>
                   {item.failed && <p className="text-sm text-bad">{t("refused")}</p>}
                 </div>
-                <button type="button" onClick={() => void remove(item)} className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold">
+                <button type="button" onClick={() => void remove(item)} className="rounded-control border border-line px-3 py-1.5 text-sm font-semibold">
                   {t("discard")}
                 </button>
               </li>
@@ -76,7 +76,7 @@ export function OfflineView() {
         ) : (
           <ul className="space-y-3" data-testid="offline-tickets">
             {tickets.map((ticket) => (
-              <li key={ticket.id} className="rounded-md border border-line p-3">
+              <li key={ticket.id} className="rounded-card border border-line p-(--space-card) bg-surface shadow-card">
                 <details>
                   <summary className="cursor-pointer">
                     <span className="font-semibold">{ticket.number}</span> · <span dir="auto">{ticket.title}</span>
@@ -91,7 +91,7 @@ export function OfflineView() {
                     {ticket.messages.length > 0 && (
                       <ol className="space-y-2">
                         {ticket.messages.map((m, index) => (
-                          <li key={index} className="rounded-md bg-surface-muted p-2">
+                          <li key={index} className="rounded-control bg-surface-muted p-2">
                             <p className="text-sm font-semibold"><bdi>{m.author}</bdi> · {m.at}</p>
                             <p dir="auto" className="whitespace-pre-wrap break-words">{m.text}</p>
                           </li>

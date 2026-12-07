@@ -132,7 +132,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
         <p className="text-sm text-ink-muted">{t("timelineHelp")}</p>
         {visible.length === 0 ? <p>{t("noTimeline")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("timeline")}>
-            <table className="w-full min-w-[36rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="review-timeline">
+            <table className="w-full min-w-[36rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="review-timeline">
               <caption className="sr-only">{t("timeline")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("ref")}</th>

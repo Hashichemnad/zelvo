@@ -98,7 +98,7 @@ export function ViewControls({ filters, views, settings, groups, csrfToken, perm
           )}
         </select>
       </label>
-      <details className="rounded-lg border border-line p-2 text-sm">
+      <details className="rounded-card border border-line p-2 text-sm">
         <summary className="cursor-pointer font-semibold">{t("filters")}</summary>
         <div className="mt-2 grid gap-2">
           <label className="space-y-1">
@@ -175,7 +175,7 @@ export function ViewControls({ filters, views, settings, groups, csrfToken, perm
         )}
       </div>
       {saving && (
-        <form onSubmit={save} className="space-y-2 rounded-lg border border-line p-2 text-sm" aria-label={t("saveForm")}>
+        <form onSubmit={save} className="space-y-2 rounded-card border border-line p-2 text-sm" aria-label={t("saveForm")}>
           <label className="block space-y-1">
             <span className="block font-semibold">{t("nameEn")}</span>
             <input value={saving.en} onChange={(e) => setSaving({ ...saving, en: e.target.value })} lang="en" dir="ltr" maxLength={100} className={select} />
@@ -203,7 +203,7 @@ export function ViewControls({ filters, views, settings, groups, csrfToken, perm
           )}
           <p className="text-xs text-ink-muted">{t("shareHint")}</p>
           <div className="flex gap-2">
-            <button type="submit" className="rounded-md bg-brand px-3 py-1.5 font-semibold text-surface">{t("confirmSave")}</button>
+            <button type="submit" className="rounded-control bg-brand px-3 py-1.5 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("confirmSave")}</button>
             <button type="button" className={secondaryButtonClass} onClick={() => setSaving(null)}>{t("cancel")}</button>
           </div>
         </form>

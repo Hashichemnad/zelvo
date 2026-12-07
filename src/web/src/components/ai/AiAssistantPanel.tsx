@@ -72,7 +72,7 @@ function Sentiment({ insights, display }: { insights: AiInsights; display: DateD
   const t = useTranslations("ai.assist");
   const frustrated = insights.sentiment === "Frustrated";
   return (
-    <div className={`space-y-1 rounded-md border p-2 text-sm ${frustrated ? "border-bad" : "border-line"}`} data-testid="ai-sentiment">
+    <div className={`space-y-1 rounded-control border p-2 text-sm ${frustrated ? "border-bad" : "border-line"}`} data-testid="ai-sentiment">
       <p className="font-semibold">
         {t("sentiment.label")}{" "}
         <span className={frustrated ? "text-bad" : insights.sentiment === "Negative" ? "text-warn" : ""}>{t(`sentiment.${insights.sentiment}`)}</span>

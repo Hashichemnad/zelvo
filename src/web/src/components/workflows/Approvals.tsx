@@ -18,7 +18,7 @@ export function ApprovalList({ approvals, display }: { approvals: ApprovalSummar
   if (approvals.length === 0) return <EmptyState title={t("none")} />;
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface text-ink shadow-card">
-      <table className="w-full border-collapse" data-testid="approval-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="approval-table">
         <thead className="bg-surface-muted text-sm">
           <tr>
             <th scope="col" className={cell}>{t("request")}</th>
@@ -53,14 +53,14 @@ export function ApprovalProcessTimeline({ process, display, headingLevel = 3 }: 
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const id = useId();
   return (
-    <section aria-labelledby={id} className="space-y-2 rounded-lg border border-line p-4" data-testid="approval-process">
+    <section aria-labelledby={id} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="approval-process">
       <Heading id={id} className="text-lg font-semibold">
         {t(`stages.${process.stage}`)} · {t(`processStates.${process.state}`)}
       </Heading>
       {process.reason && <p dir="auto"><span className="font-semibold">{t("reason")}</span> {process.reason}</p>}
       <ol className="space-y-2">
         {process.levels.map((level) => (
-          <li key={level.index} className="rounded-md border border-line p-2" data-testid="approval-level-view">
+          <li key={level.index} className="rounded-control border border-line p-2" data-testid="approval-level-view">
             <p className="font-semibold">
               {t("levelLine", { number: level.index + 1 })} <Localized text={level.name} locale={locale} />
               <span className="ms-2">— {t(`levelStates.${level.state}`)}</span>
@@ -145,7 +145,7 @@ export function ApprovalDecisionForm({ detail, initialChoice, fromEmail, csrfTok
   }
   const needsReason = choice === "Reject" && comment.trim().length === 0;
   return (
-    <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="approval-decision"
+    <form className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" aria-labelledby={`${id}-heading`} data-testid="approval-decision"
       onSubmit={(e) => {
         e.preventDefault();
         if (!choice || needsReason) return;

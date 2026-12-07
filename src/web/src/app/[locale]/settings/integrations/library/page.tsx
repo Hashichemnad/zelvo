@@ -37,7 +37,7 @@ export default async function LibraryPage({ params }: PageProps<"/[locale]/setti
         <h2 id="installed-heading" className="text-xl font-bold">{t("installedHeading")}</h2>
         {state.installed.length === 0 ? <p>{t("noneInstalled")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("installedHeading")}>
-            <table className="w-full min-w-[32rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="library-installed">
+            <table className="w-full min-w-[32rem] border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="library-installed">
               <caption className="sr-only">{t("installedHeading")}</caption>
               <thead><tr>
                 <th scope="col" className={cell}>{t("package")}</th>

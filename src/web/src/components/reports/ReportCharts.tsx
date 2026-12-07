@@ -48,7 +48,7 @@ export function BarList({ caption, rows, max, valueHeading, labelHeading, empty,
         </>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
             <caption className="pb-1 text-start font-semibold">{caption}</caption>
             <thead>
               <tr>
@@ -141,7 +141,7 @@ export function TrendChart({ caption, buckets, series, max, target, bucketHeadin
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold text-brand">{caption}: {bucketHeading}</summary>
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr>

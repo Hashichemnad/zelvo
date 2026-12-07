@@ -137,7 +137,7 @@ function ChatList({
       ) : (
         <ul className="space-y-2">
           {chats.map((chat) => (
-            <li key={chat.id} className={`rounded-md border p-2 ${selected === chat.id ? "border-brand" : "border-line"}`} data-testid="chat-summary">
+            <li key={chat.id} className={`rounded-control border p-2 ${selected === chat.id ? "border-brand" : "border-line"}`} data-testid="chat-summary">
               <p className="break-words font-semibold" dir="auto">{chat.visitorName}</p>
               <p className="text-xs text-ink-muted">
                 {textIn(chat.group, locale)} · <time dateTime={chat.startedAt}>{formatDateTime(new Date(chat.startedAt), display)}</time>
@@ -271,7 +271,7 @@ function ChatPanel({
       </header>
       <ol className="max-h-96 space-y-2 overflow-y-auto" aria-live="polite" aria-label={tChat("messages")}>
         {messages.map((message) => (
-          <li key={message.id} className={message.event === "summary" ? "rounded-md border border-brand p-2" : message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-md bg-surface-muted p-2" : "me-8 rounded-md border border-line p-2"}>
+          <li key={message.id} className={message.event === "summary" ? "rounded-control border border-brand p-2" : message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-control bg-surface-muted p-2" : "me-8 rounded-control border border-line p-2"}>
             {message.event === "summary" ? (
               // Task V1: what the virtual agent collected, for the agent who takes over.
               <>

@@ -63,7 +63,7 @@ export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, 
       ) : (
         <ol className="space-y-3">
           {updates.map((update) => (
-            <li key={update.id} className="rounded-lg border border-line p-3">
+            <li key={update.id} className="rounded-card border border-line p-(--space-card) bg-surface shadow-card">
               <p className="whitespace-pre-wrap">
                 <Localized {...inLanguage(update.body, locale)} />
               </p>
@@ -82,7 +82,7 @@ export function MajorTimeline({ incidentId, updates, canPost, staff, csrfToken, 
         </ol>
       )}
       {canPost && (
-        <form onSubmit={post} className="space-y-3 rounded-lg border border-line p-4">
+        <form onSubmit={post} className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
           <div className="space-y-1">
             <label htmlFor={`${id}-en`} className="block font-semibold">
               {t("english")}

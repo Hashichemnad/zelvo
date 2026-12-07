@@ -273,7 +273,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     return () => element?.close?.();
   }, []);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="shortcuts-heading" className="rounded-lg border border-line bg-surface p-4 text-ink">
+    <dialog ref={dialog} onClose={onClose} aria-labelledby="shortcuts-heading" className="rounded-card border border-line bg-surface p-(--space-card) text-ink shadow-card">
       <h2 id="shortcuts-heading" className="mb-3 text-xl font-bold">{t("title")}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         {shortcuts.map((s) => (
@@ -283,7 +283,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </dl>
-      <button type="button" onClick={onClose} className="mt-4 rounded-md bg-brand px-4 py-2 font-semibold text-surface" autoFocus>{t("close")}</button>
+      <button type="button" onClick={onClose} className="mt-4 rounded-control bg-brand px-4 py-2 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" autoFocus>{t("close")}</button>
     </dialog>
   );
 }

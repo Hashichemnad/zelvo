@@ -81,7 +81,7 @@ export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload
       {attachments.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line">
           {attachments.map((attachment) => (
             <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="min-w-0 space-y-0.5">

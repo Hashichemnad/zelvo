@@ -109,6 +109,46 @@ B4's workspace has three panes: the list (views, filters, bulk actions), the rec
 
 `tests/e2e/specs/portal-redesign.spec.ts` (project `demo-portal`) checks the requester's and the visitor's navigation and runs axe on the home, catalog, a service, its request form, My tickets, a request, help, contact us, approvals, the status page and the open chat in each theme and mode in English and Arabic; with `E2E_SCREENSHOTS=1` it writes `docs/screenshots/u3-*`.
 
+## The remaining pages (task U5)
+
+Every page not covered by U2–U4 now uses the same component library and tokens. No page sets its own colours, radii or shadows any more. Every `<h1>` comes from `PageHeader`, `RecordHeader` or the portal's `PortalHero`, except two pages that are documents of their own: the account setup page and a published help article. The library gained two things:
+
+- `PageHeader` takes `back` (`{ href, label }`): a back link above the title, with its arrow mirrored in Arabic (`data-testid="page-back"`). Pages with "Back to …" links use it instead of a link of their own.
+- `SegmentNav` (with `segmentListClass` and `segmentLinkClass`) is a row of links that switches a list's view. It sits on a muted pill, the current link is raised and gets `aria-current="page"`, and the row scrolls sideways on phones. The improvement register's statuses, post-incident reviews, voice themes, problem suggestions and the assets' sections use it.
+
+**Reports.** Each chart (`BarList`, `TrendChart`) sits on a card, with its series in token colours.
+- `KpiTile` is a card with a coloured inline-start edge (`border-s-ok`, `border-s-bad`, `border-s-brand`) and `data-state`. Its note says met or missed in words, with an icon.
+- `ReportShell` gives every dashboard:
+  - a `PageHeader` that names who the figures cover (`report-scope`)
+  - CSV, Excel, PDF and Schedule as buttons
+  - the dashboards as underlined tabs, with the current one marked
+
+**Registers and records.**
+- The improvement register is a `DataTable` (column choice `improvement`) with:
+  - statuses and "Overdue" as badges
+  - `Pagination`
+  - the themes link and New item in the header
+- An improvement item and a post-incident review open on `RecordHeader`, with their facts on a card.
+- Sections that held only text or a form became `SectionCard`s.
+- The remaining raw tables use the shared table classes: muted header, the theme's row density and hover, inside a card that scrolls.
+
+**Operations.**
+- **Change calendar:** month navigation on a card, conflicts as warning badges, blackouts and maintenance windows on section cards, and an `EmptyState` for a month without changes.
+- **Event console, status page administration, the advisory board and maintenance windows:** the same header, cards and tables.
+- **Apps:** the catalog's Lucide icons in a tinted circle (no emoji), as cards whose link covers the card. An app's page has a back link, a primary "New" action and its menu as a list of links.
+- **Teams tab:** a centred card with the sign-in as a primary button. Outside Teams, a note with a warning edge.
+- **Payment receipt:** a printable card in both languages whose rows use the theme's density.
+
+Components shared with U2's and U3's pages (workspace, incident panels, chats, approvals, the setup wizard, the PWA's offline page, the demo panel) also moved to:
+- `rounded-control` and `rounded-card`
+- `text-on-brand` on brand buttons and selected choices
+
+`tests/e2e/specs/remaining-pages.spec.ts` (project `demo-remaining`, after `demo-portal` and `demo-admin`) runs axe on these pages:
+- **As the administrator:** the reports (overview, SLA, improvement, schedules), the register and its themes, reviews and a review, the status page administration, the event console, the change calendar, the board and a meeting, apps, surveys, AI approvals, payments, privacy requests, knowledge and a new article, maintenance windows, problem suggestions and notifications.
+- **As the team lead:** wellbeing, tasks, chats and customer voice.
+
+It runs each page in each theme and mode, in English and Arabic, with 1.5 s between pages so the per-person API limit isn't reached. With `E2E_SCREENSHOTS=1` it writes `docs/screenshots/u5-*`.
+
 ## Libraries
 
-Radix UI primitives `@radix-ui/react-dialog` 1.3.1 and `@radix-ui/react-dropdown-menu` 2.2.1 (MIT), `lucide-react` 1.73.0 (ISC) and `cmdk` 1.1.1 (MIT); no component framework with its own look.
+Radix UI primitives `@radix-ui/react-dialog` 1.3.1 and `@radix-ui/react-dropdown-menu` 2.2.1 (MIT), `lucide-react` 1.84.0 (ISC) and `cmdk` 1.1.1 (MIT); no component framework with its own look.

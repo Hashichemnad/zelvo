@@ -134,7 +134,7 @@ export async function SlaView({ report, display }: { report: SlaReport; display:
   const table = (caption: string, rows: SlaRow[], label: (r: SlaRow) => string) => (
     <div className="overflow-x-auto" tabIndex={0}>
       {rows.length === 0 ? <><h3 className="font-semibold">{caption}</h3><p className="text-ink-muted">{t("labels.empty")}</p></> : (
-        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
           <caption className="px-3 py-2 text-start font-semibold">{caption}</caption>
           <thead><tr>
             <th scope="col" className={cell}>{t("labels.name")}</th>
@@ -191,7 +191,7 @@ function XlaTable({ t, display, results }: { t: T; display: ReportDisplay; resul
   const cell = "border-b border-line px-3 py-(--space-row) text-start";
   return (
     <div className="overflow-x-auto" tabIndex={0} data-testid="xla-table">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
         <caption className="px-3 py-2 text-start font-semibold">{t("experience.targets")}</caption>
         <thead><tr>
           <th scope="col" className={cell}>{t("labels.name")}</th>
@@ -240,7 +240,7 @@ export async function ExperienceView({ report, display }: { report: ExperienceRe
       ))}
       {report.surveys.length > 0 && (
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
             <caption className="px-3 py-2 text-start font-semibold">{t("experience.surveys")}</caption>
             <thead><tr>
               <th scope="col" className={cell}>{t("labels.name")}</th>
@@ -279,7 +279,7 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
       <p className="text-sm text-ink-muted">{t("labels.agentsExplained")}</p>
       {report.agents.length === 0 ? <p className="text-ink-muted">{t("labels.empty")}</p> : (
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="agents-table">
+          <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="agents-table">
             <caption className="px-3 py-2 text-start font-semibold">{t("dashboards.Agents.title")}</caption>
             <thead><tr>
               <th scope="col" className={cell}>{t("labels.agent")}</th>

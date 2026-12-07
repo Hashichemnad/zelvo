@@ -32,7 +32,7 @@ export function RecordConversation({ recordType, recordId, initial, staff, canWr
       {comments.length === 0 ? <p>{t("none")}</p> : (
         <ol className="space-y-2">
           {comments.map((c) => (
-            <li key={c.id} className={`rounded-md p-2 ${c.visibility === "Internal" ? "border-s-4 border-warn bg-surface-muted" : "bg-surface-muted"}`}>
+            <li key={c.id} className={`rounded-control p-2 ${c.visibility === "Internal" ? "border-s-4 border-warn bg-surface-muted" : "bg-surface-muted"}`}>
               <p className="text-sm text-ink-muted">
                 {t("by", { name: c.author.displayName ?? "—", date: formatDateTime(new Date(c.createdAt), display) })}
                 {c.visibility === "Internal" && <> · <span className="font-semibold">{t("internal")}</span></>}

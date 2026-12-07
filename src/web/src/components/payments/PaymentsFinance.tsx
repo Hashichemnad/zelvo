@@ -76,7 +76,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         <h2 id={`${id}-payments`} className="text-xl font-semibold">{t("payments")}</h2>
         {payments.length === 0 ? <p>{t("noPayments")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="payments-table">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="payments-table">
               <thead>
                 <tr>
                   {["receipt", "request", "service", "payer", "amount", "state", "paidAt"].map((k) => <th key={k} scope="col" className={cell}>{t(`columns.${k}`)}</th>)}
@@ -117,7 +117,7 @@ export function PaymentsFinance({ payments, reconciliations, gateways, from, to,
         </div>
         {days.length === 0 ? <p>{t("noReconciliations")}</p> : (
           <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="reconciliations">
+            <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="reconciliations">
               <thead>
                 <tr>
                   {["day", "gateway", "matched", "mismatched", "unknown", "total", "file"].map((k) => <th key={k} scope="col" className={cell}>{t(`reconColumns.${k}`)}</th>)}

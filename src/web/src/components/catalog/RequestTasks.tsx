@@ -62,7 +62,7 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
   if (tasks.length === 0) return <p>{t("none")}</p>;
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="task-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="task-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("task")}</th>

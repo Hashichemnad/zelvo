@@ -22,7 +22,7 @@ export async function ReleaseComponents({
       {state.components.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <table className="w-full max-w-3xl text-start border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+        <table className="w-full max-w-3xl text-start border-collapse text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
           <thead>
             <tr>
               <th scope="col" className="pe-4 text-start">{t("component")}</th>

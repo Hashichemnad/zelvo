@@ -43,7 +43,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/payme
     ["gateway", receipt.gateway ?? "—"],
   ];
   return (
-    <article aria-labelledby="receipt-heading" className="mx-auto max-w-2xl space-y-4 rounded-card border border-line p-6" data-testid="receipt">
+    <article aria-labelledby="receipt-heading" className="mx-auto max-w-2xl space-y-4 rounded-card border border-line bg-surface p-6 shadow-card print:shadow-none" data-testid="receipt">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold"><Localized text={receipt.organisation} locale={locale as Locale} /></p>
@@ -60,23 +60,23 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/payme
         ))}
       </dl>
       <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+        <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
           <caption className="px-3 py-2 text-start font-semibold">{en("lines")} · <span lang="ar" dir="rtl">{ar("lines")}</span></caption>
           <tbody>
             {receipt.lines.map((line, i) => (
               <tr key={i} className="border-b border-line">
-                <th scope="row" className="py-1 text-start font-normal"><Localized text={line.name} locale={locale as Locale} /></th>
-                <td className="py-1 text-end" dir="ltr">{formatAed(line.amountAed, locale, display.digits)} AED</td>
+                <th scope="row" className="px-3 py-(--space-row) text-start font-normal"><Localized text={line.name} locale={locale as Locale} /></th>
+                <td className="px-3 py-(--space-row) text-end" dir="ltr">{formatAed(line.amountAed, locale, display.digits)} AED</td>
               </tr>
             ))}
             <tr>
-              <th scope="row" className="py-1 text-start">{en("total")} · <span lang="ar" dir="rtl">{ar("total")}</span></th>
-              <td className="py-1 text-end font-bold" dir="ltr">{formatAed(receipt.amountAed, locale, display.digits)} AED</td>
+              <th scope="row" className="px-3 py-(--space-row) text-start">{en("total")} · <span lang="ar" dir="rtl">{ar("total")}</span></th>
+              <td className="px-3 py-(--space-row) text-end font-bold" dir="ltr">{formatAed(receipt.amountAed, locale, display.digits)} AED</td>
             </tr>
             {receipt.refundedAed > 0 && (
               <tr>
-                <th scope="row" className="py-1 text-start">{en("refunded")} · <span lang="ar" dir="rtl">{ar("refunded")}</span></th>
-                <td className="py-1 text-end" dir="ltr">{formatAed(receipt.refundedAed, locale, display.digits)} AED</td>
+                <th scope="row" className="px-3 py-(--space-row) text-start">{en("refunded")} · <span lang="ar" dir="rtl">{ar("refunded")}</span></th>
+                <td className="px-3 py-(--space-row) text-end" dir="ltr">{formatAed(receipt.refundedAed, locale, display.digits)} AED</td>
               </tr>
             )}
           </tbody>

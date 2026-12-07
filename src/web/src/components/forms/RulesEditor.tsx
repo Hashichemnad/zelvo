@@ -60,7 +60,7 @@ export function RulesEditor({ field, allFields, onChange }: { field: FormField; 
       <legend className="font-semibold">{t("rules")}</legend>
       <p className="text-sm text-ink-muted">{t("rulesHint")}</p>
       {rules.map((rule, i) => (
-        <div key={i} className="space-y-2 rounded-md border border-line p-2" role="group" aria-label={t("ruleNumber", { number: i + 1 })}>
+        <div key={i} className="space-y-2 rounded-control border border-line p-2" role="group" aria-label={t("ruleNumber", { number: i + 1 })}>
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
               <label htmlFor={`${id}-${i}-action`} className="block text-sm">{t("ruleAction")}</label>

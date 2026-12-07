@@ -86,7 +86,7 @@ export function IncidentWorkPanel({ incident, settings, csrfToken, permissions, 
 
   const reasons = settings?.onHoldReasons.filter((r) => r.active) ?? [];
   const nextStates = incident.nextStates ?? [];
-  const sectionClass = "space-y-3 rounded-lg border border-line p-4";
+  const sectionClass = "space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card";
 
   return (
     <section aria-labelledby={`${id}-heading`} className="space-y-4" data-testid="incident-work">

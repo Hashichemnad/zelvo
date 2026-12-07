@@ -34,7 +34,7 @@ export function VoiceTable({ records, basePath, staff, display }: { records: Voi
   const cell = "border-b border-line px-3 py-(--space-row) text-start align-top";
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted" data-testid="voice-table">
+      <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6" data-testid="voice-table">
         <thead>
           <tr>
             <th scope="col" className={cell}>{t("fields.number")}</th>

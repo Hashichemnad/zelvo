@@ -87,7 +87,7 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
         <legend className="font-semibold">{t("choose")}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {templates.map((x) => (
-            <div key={x.key} className={`rounded-lg border-2 p-3 ${key === x.key ? "border-brand" : "border-line"}`}>
+            <div key={x.key} className={`rounded-card border-2 p-3 ${key === x.key ? "border-brand" : "border-line"}`}>
               <label className="flex cursor-pointer items-center gap-2 font-semibold">
                 <input type="radio" name={`${id}-template`} value={x.key} checked={key === x.key} onChange={() => choose(x)} aria-describedby={`${id}-${x.key}-description`} />
                 {nameIn(x.name, locale)}
@@ -129,7 +129,7 @@ export function TemplatePicker({ templates, csrfToken, digits, onApplied }: {
             <p className="text-sm text-ink-muted">{t("policiesIntro")}</p>
             {template.policies.map((p) => (
               <div key={p.recordType} className="overflow-x-auto" tabIndex={0}>
-                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted">
+                <table className="w-full border-collapse text-start text-sm [&_thead_th]:bg-surface-muted [&_thead_th]:font-semibold [&_thead_th]:text-ink-muted [&_tbody_tr:hover]:bg-surface-muted [&_td>a]:inline-block [&_td>a]:min-h-6">
                   <caption className="px-3 py-2 text-start font-semibold">{tTypes(p.recordType)}</caption>
                   <thead><tr>
                     <th scope="col" className="border-b border-line px-3 py-(--space-row) text-start">{t("priority")}</th>

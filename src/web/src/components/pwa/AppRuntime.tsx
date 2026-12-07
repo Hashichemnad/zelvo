@@ -152,14 +152,14 @@ export function AppRuntime({ userId, csrfToken, offlineData }: AppRuntimeProps) 
             {installEvent ? (
               <>
                 <span>{t("installText")}</span>
-                <button type="button" onClick={() => void install()} className="rounded-md bg-brand px-3 py-1.5 font-semibold text-surface">
+                <button type="button" onClick={() => void install()} className="rounded-control bg-brand px-3 py-1.5 font-semibold text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                   {t("install")}
                 </button>
               </>
             ) : (
               <span data-testid="ios-guide">{t("iosGuide")}</span>
             )}
-            <button type="button" onClick={dismiss} className="rounded-md border border-line px-3 py-1.5 font-semibold">
+            <button type="button" onClick={dismiss} className="rounded-control border border-line px-3 py-1.5 font-semibold">
               {t("notNow")}
             </button>
           </div>
