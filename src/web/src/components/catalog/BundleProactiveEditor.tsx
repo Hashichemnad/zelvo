@@ -59,7 +59,7 @@ export function BundleEditor({ kind, items, choices, selfId, onChange }: {
           <p className="text-sm text-ink-muted">{t("itemsHint")}</p>
           <ol className="space-y-2">
             {items.map((item, i) => (
-              <li key={i} className="space-y-2 rounded-md border border-line p-3" data-testid="bundle-item">
+              <li key={i} className="space-y-2 rounded-control border border-line p-3" data-testid="bundle-item">
                 <p className="text-sm font-semibold">{t("stage", { number: (stages[i] ?? 0) + 1 })}</p>
                 <div className="space-y-1">
                   <label htmlFor={`${id}-item-${i}`} className="block text-sm font-semibold">{t("service", { number: i + 1 })}</label>
@@ -109,7 +109,7 @@ function TriggerEditor({ trigger, index, choices, selfId, onChange, onRemove }: 
   const set = (patch: Partial<ProactiveTrigger>) => onChange({ ...trigger, ...patch });
   const people = trigger.people;
   return (
-    <li className="space-y-2 rounded-md border border-line p-3" data-testid="proactive-trigger">
+    <li className="space-y-2 rounded-control border border-line p-3" data-testid="proactive-trigger">
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-kind`} className="block text-sm font-semibold">{t("triggerKind", { number: index + 1 })}</label>

@@ -11,6 +11,7 @@ import type { FormField, FormProblem } from "@/lib/forms/types";
 import type { Locale } from "@/lib/incidents";
 import { AttributesEditor } from "./AttributesEditor";
 import { CmdbStatusLine, FamilyLabel, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 type Editing = { mode: "add"; parent: CiClass | null; family: CiFamily } | { mode: "edit"; ciClass: CiClass } | null;
 
@@ -52,6 +53,7 @@ function draftOf(editing: NonNullable<Editing>): Draft {
  * delete classes, choose whether requesters may pick their items, and add Zelvo's standard classes.
  */
 export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiClass[]; csrfToken: string; canManage: boolean }) {
+  const confirm = useConfirm();
   const t = useTranslations("cmdb.classes");
   const tFamilies = useTranslations("cmdb.families");
   const locale = useLocale() as Locale;
@@ -108,7 +110,7 @@ export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiCl
 
   const keyInvalid = editing?.mode === "add" && draft !== null && draft.key !== "" && !keyPattern.test(draft.key);
   const form = editing && draft && (
-    <form className="space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-form-heading`}
+    <form className="space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-form-heading`}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -203,7 +205,7 @@ export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiCl
               const name = nameOf(c);
               return (
                 <li key={c.id} data-testid="cmdb-class" style={{ marginInlineStart: `${(c.depth - 1) * 1.5}rem` }}>
-                  <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface p-2">
+                  <div className="flex flex-wrap items-center gap-2 rounded-control bg-surface p-2">
                     <span className={`font-semibold ${c.active ? "" : "text-ink-muted line-through"}`}>{name}</span>
                     <span className="font-mono text-xs text-ink-muted" dir="ltr">{c.key}</span>
                     <span className="text-sm text-ink-muted">{t("counts", { items: c.itemCount, attributes: (c.attributes ?? []).length })}</span>
@@ -232,7 +234,7 @@ export function ClassesEditor({ initial, csrfToken, canManage }: { initial: CiCl
                           {c.active ? t("deactivate", { name }) : t("activate", { name })}
                         </button>
                         <button type="button" className={smallButton} disabled={busy}
-                          onClick={() => void change(() => deleteRequest(`/v1/cmdb/classes/${c.id}`, csrfToken))}>
+                          onClick={async () => { if (await confirm({ title: t("delete", { name }) })) (() => void change(() => deleteRequest(`/v1/cmdb/classes/${c.id}`, csrfToken)))(); }}>
                           {t("delete", { name })}
                         </button>
                       </span>

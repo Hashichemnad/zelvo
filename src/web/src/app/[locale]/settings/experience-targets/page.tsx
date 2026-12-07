@@ -16,13 +16,10 @@ export default async function ExperienceTargetsPage({ params }: PageProps<"/[loc
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/experience-targets`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "surveys.targets" }),
-    getTranslations({ locale, namespace: "settings.sections.experienceTargets" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "surveys.targets" });
   const permissions = user?.permissions ?? [];
   if (!permissions.includes("xla.manage")) {
-    return <section className="space-y-4"><h2 className="text-2xl font-bold">{tSection("title")}</h2><p role="alert">{t("noAccess")}</p></section>;
+    return <p role="alert">{t("noAccess")}</p>;
   }
   const token = session.data.accessToken;
   const [targets, surveys] = await Promise.all([
@@ -30,8 +27,7 @@ export default async function ExperienceTargetsPage({ params }: PageProps<"/[loc
     permissions.includes("surveys.manage") || permissions.includes("reports.all") ? getJsonAs<Survey[]>("/api/v1/surveys", token, tenant) : Promise.resolve(null),
   ]);
   return (
-    <section aria-labelledby="xla-heading" className="space-y-6">
-      <h2 id="xla-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       <p className="max-w-3xl">{t.rich("intro", { link: (chunks) => <Link href="/reports/experience" className="font-semibold text-brand underline">{chunks}</Link> })}</p>
       {!targets ? <p role="alert">{t("unavailable")}</p> : (
         <ExperienceTargetsEditor targets={targets} csrfToken={session.data.csrfToken}

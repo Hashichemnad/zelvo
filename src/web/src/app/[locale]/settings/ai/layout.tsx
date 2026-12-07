@@ -7,18 +7,14 @@ export default async function AiLayout({ children, params }: LayoutProps<"/[loca
   const { locale } = await params;
   setRequestLocale(locale);
   const { user } = await requireSignedIn(locale, `/${locale}/settings/ai`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "settings.ai" }),
-    getTranslations({ locale, namespace: "settings.sections.ai" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("ai.manage") ?? false;
 
   return (
-    <section aria-labelledby="ai-heading" className="space-y-4">
-      <h2 id="ai-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!allowed ? (
         <p role="alert">{tSettings("noAccess")}</p>
       ) : (

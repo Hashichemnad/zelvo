@@ -36,7 +36,7 @@ export default async function FieldSetBuilderPage({ params }: PageProps<"/[local
       <Link href="/settings/field-sets" className="text-sm font-semibold text-brand underline">{t("backFieldSets")}</Link>
       <h2 id="builder-heading" className="text-2xl font-bold">{t("headingFieldSet", { name })}</h2>
       <p className="max-w-2xl">{t("fieldSetNote")}</p>
-      <details className="rounded-lg border border-line p-3">
+      <details className="rounded-card border border-line p-3">
         <summary className="cursor-pointer font-semibold">{t("detailsSummary")}</summary>
         <div className="mt-3"><FormDetailsPanel kind="fieldSet" initial={set} csrfToken={session.data.csrfToken} /></div>
       </details>

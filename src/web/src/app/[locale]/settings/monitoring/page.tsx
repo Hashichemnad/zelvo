@@ -33,8 +33,7 @@ export default async function MonitoringPage({ params }: PageProps<"/[locale]/se
     return <p role="alert">{t("unavailable")}</p>;
   }
   return (
-    <section aria-labelledby="monitoring-heading" className="space-y-4">
-      <h2 id="monitoring-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <MonitoringPanel initial={sources} csrfToken={session.data.csrfToken} categories={choices.categories} groups={choices.groups ?? []} mailboxes={mailboxes ?? []} display={{ locale, ...display }} />
     </section>
   );

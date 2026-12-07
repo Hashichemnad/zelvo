@@ -2,11 +2,11 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { primaryButton } from "@/components/directory/common";
 import { fieldInput } from "@/components/forms/ui";
 import { putJson } from "@/lib/client-api";
 import type { CmdbSettings } from "@/lib/cmdb";
 import { CmdbStatusLine, useSaver } from "./common";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const prefixPattern = /^[A-Z][A-Z0-9]{0,9}$/;
 
@@ -37,8 +37,7 @@ export function CmdbPrefixForm({ initial, csrfToken, canManage }: { initial: Cmd
       <input id={`${id}-manual`} type="number" inputMode="numeric" min={1} max={100} dir="ltr" value={manual} readOnly={!canManage} aria-describedby={`${id}-manual-hint`}
         aria-invalid={manualInvalid || undefined} onChange={(e) => setManual(e.target.value)} className={`${fieldInput} max-w-28`} />
       <p id={`${id}-manual-hint`} className={`max-w-2xl text-sm ${manualInvalid ? "font-semibold text-bad" : "text-ink-muted"}`}>{t("manualPriorityHint")}</p>
-      {canManage && <button type="submit" className={primaryButton} disabled={busy || invalid}>{t("save")}</button>}
-      <CmdbStatusLine status={status} />
+      {canManage ? <SaveBar busy={busy} disabled={invalid} saveLabel={t("save")} statusSlot={<CmdbStatusLine status={status} />} /> : <CmdbStatusLine status={status} />}
     </form>
   );
 }

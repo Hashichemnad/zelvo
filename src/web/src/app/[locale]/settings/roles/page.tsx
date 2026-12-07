@@ -19,16 +19,14 @@ export default async function RolesPage({ params }: PageProps<"/[locale]/setting
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/roles`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.roles" }),
-    getTranslations({ locale, namespace: "settings.sections.roles" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const roles = user?.permissions.includes("roles.manage") ? await getJsonAs<Role[]>("/api/v1/roles", session.data.accessToken, tenant) : null;
 
   return (
-    <section aria-labelledby="roles-heading" className="space-y-4">
-      <h2 id="roles-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!roles ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

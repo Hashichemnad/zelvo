@@ -4,10 +4,11 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useSaver } from "@/components/directory/common";
-import { fieldButton, fieldInput, primaryAction } from "@/components/forms/ui";
+import { fieldButton, fieldInput } from "@/components/forms/ui";
 import { putJson } from "@/lib/client-api";
 import type { VoiceSettings } from "@/lib/voice";
 import { VoiceStatusLine } from "./VoiceViews";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 type Text = { en: string; ar: string };
 const text = (t: { en: string | null; ar: string | null }): Text => ({ en: t.en ?? "", ar: t.ar ?? "" });
@@ -63,7 +64,7 @@ export function VoiceSettingsForm({ settings, csrfToken }: { settings: VoiceSett
       </select>
     </div>
   );
-  const box = "space-y-3 rounded-lg border border-line p-4";
+  const box = "space-y-3 rounded-card border border-line p-4";
 
   function save(event: React.FormEvent) {
     event.preventDefault();
@@ -156,8 +157,7 @@ export function VoiceSettingsForm({ settings, csrfToken }: { settings: VoiceSett
         ))}
       </section>
 
-      <button type="submit" className={primaryAction} disabled={busy}>{t("save")}</button>
-      <VoiceStatusLine status={status} />
+      <SaveBar busy={busy} saveLabel={t("save")} statusSlot={<VoiceStatusLine status={status} />} />
     </form>
   );
 }

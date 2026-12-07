@@ -44,8 +44,7 @@ export default async function EventRulesPage({ params }: PageProps<"/[locale]/se
     locations: directory.locations,
   };
   return (
-    <section aria-labelledby="event-rules-heading" className="space-y-4">
-      <h2 id="event-rules-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <EventRulesEditor initial={rules} choices={choices} csrfToken={session.data.csrfToken} />
       <EventSettingsForm initial={settings} csrfToken={session.data.csrfToken} />
     </section>

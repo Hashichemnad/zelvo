@@ -9,19 +9,15 @@ export default async function IntegrationsLayout({ children, params }: LayoutPro
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/integrations`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "settings.integrations" }),
-    getTranslations({ locale, namespace: "settings.sections.integrations" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("integrations.manage") ?? false;
   const info = allowed ? await getJsonAs<IntegrationInfo>("/api/v1/integrations/info", session.data.accessToken, tenant) : null;
 
   return (
-    <section aria-labelledby="integrations-heading" className="space-y-4">
-      <h2 id="integrations-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!info ? (
         <p role="alert">{tSettings(allowed ? "unavailable" : "noAccess")}</p>
       ) : (

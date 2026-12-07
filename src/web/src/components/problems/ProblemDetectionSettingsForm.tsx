@@ -2,12 +2,12 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { primaryButton } from "@/components/directory/common";
 import { fieldInput } from "@/components/forms/ui";
 import { Link } from "@/i18n/navigation";
 import { putJson } from "@/lib/client-api";
 import type { ProblemDetectionSettings } from "@/lib/problems";
 import { ProblemStatusLine, useSaver } from "./common";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const inRange = (value: number, min: number, max: number) => Number.isFinite(value) && value >= min && value <= max;
 
@@ -73,8 +73,7 @@ export function ProblemDetectionSettingsForm({ initial, csrfToken }: { initial: 
         {number(t("trendMinimum"), "trendMinimum", 2, 10000, 1, t("trendMinimumHelp"))}
         {number(t("trendFactor"), "trendFactor", 1.1, 10, 0.1, t("trendFactorHelp"))}
       </fieldset>
-      <button type="submit" className={primaryButton} disabled={busy || !valid}>{t("save")}</button>
-      <ProblemStatusLine status={status} />
+      <SaveBar busy={busy} disabled={!valid} saveLabel={t("save")} statusSlot={<ProblemStatusLine status={status} />} />
     </form>
   );
 }

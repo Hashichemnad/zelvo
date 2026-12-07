@@ -12,6 +12,8 @@ import { selectableNodes, textOf, type GroupSummary, type TreeNode } from "@/lib
 import { inLanguage, type Locale } from "@/lib/incidents";
 import { changeApproverKinds } from "@/lib/workflows";
 import { ChangeStatusLine, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const paths = ["low", "medium", "high", "emergency"] as const;
 
@@ -47,12 +49,12 @@ export function ChangeSettingsForm({ initial, choices, csrfToken }: { initial: C
         setApprovalPaths(saved.paths);
       });
     }}>
-      <section className="space-y-4 rounded-lg border border-line p-4">
+      <section className="space-y-4 rounded-card border border-line p-4">
         <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("questionnaire")}</h3>
         <p className="text-sm text-ink-muted">{t("questionnaireHint", { max: maxScore })}</p>
         <ol className="space-y-4">
           {questions.map((q, i) => (
-            <li key={q.key} className="space-y-3 rounded-md border border-line p-3" data-testid="risk-question">
+            <li key={q.key} className="space-y-3 rounded-control border border-line p-3" data-testid="risk-question">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-semibold">{t("questionNumber", { number: i + 1 })}</h4>
                 <div className="flex flex-wrap gap-2">
@@ -107,7 +109,7 @@ export function ChangeSettingsForm({ initial, choices, csrfToken }: { initial: C
           </label>
         </div>
       </section>
-      <section className="space-y-4 rounded-lg border border-line p-4">
+      <section className="space-y-4 rounded-card border border-line p-4">
         <h3 className="text-lg font-semibold">{t("paths")}</h3>
         <p className="text-sm text-ink-muted">{t("pathsHint")}</p>
         {paths.map((p) => (
@@ -115,14 +117,14 @@ export function ChangeSettingsForm({ initial, choices, csrfToken }: { initial: C
             onChange={(levels) => setApprovalPaths((current) => ({ ...current, [p]: levels }))} />
         ))}
       </section>
-      <button type="submit" className={buttonClass} disabled={busy}>{t("save")}</button>
-      <ChangeStatusLine status={status} />
+      <SaveBar busy={busy} saveLabel={t("save")} statusSlot={<ChangeStatusLine status={status} />} />
     </form>
   );
 }
 
 /** Blackout periods for the whole organisation or one configuration item (a business service also covers what it runs on). */
 export function BlackoutsPanel({ initial, csrfToken }: { initial: Blackout[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("changes.settings.blackouts");
   const locale = useLocale() as Locale;
   const id = useId();
@@ -135,23 +137,23 @@ export function BlackoutsPanel({ initial, csrfToken }: { initial: Blackout[]; cs
   const [item, setItem] = useState<{ id: string; name: string } | null>(null);
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="blackouts">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4" data-testid="blackouts">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {blackouts.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {blackouts.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-2">
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface-muted p-2">
               <span>
                 <span className="font-semibold"><Localized text={b.name} locale={locale} /></span>{" "}
                 <span className="text-sm" dir="ltr">{new Date(b.startsAt).toLocaleString(locale === "ar" ? "ar-AE" : "en-GB")} – {new Date(b.endsAt).toLocaleString(locale === "ar" ? "ar-AE" : "en-GB")}</span>{" "}
                 <span className="text-sm text-ink-muted">{b.item ? t("item", { name: b.item.name }) : t("all")}</span>
               </span>
               <button type="button" className={smallButton} disabled={busy} aria-label={t("remove", { name: inLanguage(b.name, locale).value })}
-                onClick={() => void run(async () => {
+                onClick={async () => { if (await confirm({ title: t("removeShort") })) (() => void run(async () => {
                   await deleteRequest(`/v1/change-blackouts/${b.id}`, csrfToken);
                   setBlackouts((current) => current.filter((x) => x.id !== b.id));
-                })}>{t("removeShort")}</button>
+                }))(); }}>{t("removeShort")}</button>
             </li>
           ))}
         </ul>
@@ -231,13 +233,13 @@ export function ChangeTemplatesPanel({ initial, groups, categories, csrfToken }:
   const set = (patch: Partial<TemplateDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-lg border border-line p-4" data-testid="change-templates">
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 rounded-card border border-line p-4" data-testid="change-templates">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("heading")}</h3>
       <p className="text-sm text-ink-muted">{t("hint")}</p>
       {templates.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {templates.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-2">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface-muted p-2">
               <span>
                 <span className="font-semibold"><Localized text={x.name} locale={locale} /></span>{" "}
                 <span className="text-sm text-ink-muted">{t("summary", { tasks: x.tasks.length, changes: x.changeCount })}{x.active ? "" : ` · ${t("inactive")}`}</span>
@@ -251,7 +253,7 @@ export function ChangeTemplatesPanel({ initial, groups, categories, csrfToken }:
       {!draft ? (
         <button type="button" className={secondaryButtonClass} onClick={() => setDraft(draftOf(null))}>{t("add")}</button>
       ) : (
-        <form className="space-y-3 rounded-md border border-line p-3" onSubmit={(e) => {
+        <form className="space-y-3 rounded-control border border-line p-3" onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
             const body = {

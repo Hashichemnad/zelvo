@@ -14,6 +14,7 @@ import {
 } from "@/lib/cmdb";
 import { formatDateTime, formatNumber, type DateDisplayOptions } from "@/lib/format";
 import { cellClass, codeClass, inputClass, primaryButton, secondaryButton, tableClass } from "../settings/integrations/ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** A connector a source may use (from Settings → Connectors). */
 export interface ConnectorChoice {
@@ -119,6 +120,7 @@ export function DiscoverySources({
   csrfToken: string;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("cmdb.discovery");
   const id = useId();
   const [sources, setSources] = useState(initial);
@@ -241,8 +243,8 @@ export function DiscoverySources({
                         </>
                       )}
                       <button type="button" className={secondaryButton} disabled={busy}
-                        onClick={() => {
-                          if (window.confirm(t("confirmDelete", { name: s.name }))) void act(() => deleteRequest(`/v1/cmdb/discovery/sources/${s.id}`, csrfToken), t("deleted"));
+                        onClick={async () => {
+                          if (await confirm({ title: t("delete"), description: t("confirmDelete", { name: s.name }) })) void act(() => deleteRequest(`/v1/cmdb/discovery/sources/${s.id}`, csrfToken), t("deleted"));
                         }}>
                         {t("delete")}
                       </button>
@@ -261,7 +263,7 @@ export function DiscoverySources({
       )}
 
       {test && (
-        <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-md border border-line p-3" data-testid="discovery-test">
+        <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-control border border-line p-3" data-testid="discovery-test">
           <h4 id={`${id}-test`} className="font-semibold">{t("testHeading")}</h4>
           {test.result.ok ? (
             <>
@@ -298,7 +300,7 @@ export function DiscoverySources({
         </div>
       ) : (
         d && (
-          <form onSubmit={(e) => void save(e)} className="max-w-3xl space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-form`}>
+          <form onSubmit={(e) => void save(e)} className="max-w-3xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-form`}>
             <h4 id={`${id}-form`} className="text-lg font-semibold">
               {editing.source ? t("editHeading", { name: editing.source.name }) : t("addHeading", { kind: t(`kinds.${d.kind}`) })}
             </h4>

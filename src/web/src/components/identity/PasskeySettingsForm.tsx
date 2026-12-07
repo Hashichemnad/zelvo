@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { putJson } from "@/lib/client-api";
 import type { PasskeyMode } from "@/lib/passkeys";
-import { primaryButton } from "../settings/integrations/ui";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const modes: PasskeyMode[] = ["Off", "Allowed", "RequiredForStaff"];
 
@@ -40,8 +40,7 @@ export function PasskeySettingsForm({ initial, csrfToken }: { initial: PasskeyMo
         ))}
       </fieldset>
       <p className="text-sm text-ink-muted">{t("addresses")}</p>
-      <button type="submit" className={primaryButton}>{t("save")}</button>
-      <p aria-live="polite" className={message?.ok ? "text-ok" : "text-bad"}>{message?.text ?? ""}</p>
+      <SaveBar saveLabel={t("save")} status={message?.text ?? null} statusTone={message?.ok ? "ok" : "bad"} />
     </form>
   );
 }

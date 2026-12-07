@@ -15,10 +15,7 @@ export default async function ImprovementSettingsPage({ params }: PageProps<"/[l
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/improvement`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "improvement.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.improvement" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "improvement.settings" });
   const canManage = (user?.permissions ?? []).includes("improvement.manage");
   const [themes, register] = canManage
     ? await Promise.all([
@@ -27,8 +24,7 @@ export default async function ImprovementSettingsPage({ params }: PageProps<"/[l
     ])
     : [null, null];
   return (
-    <section aria-labelledby="improvement-settings-heading" className="space-y-6">
-      <h2 id="improvement-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!themes || !register ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

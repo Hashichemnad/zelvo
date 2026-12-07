@@ -15,15 +15,13 @@ export default async function FieldSetsPage({ params }: PageProps<"/[locale]/set
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/field-sets`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "forms.list" }),
-    getTranslations({ locale, namespace: "settings.sections.fieldSets" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const sets = user?.permissions.includes("forms.manage") ? await getJsonAs<FieldSetDetail[]>("/api/v1/field-sets", session.data.accessToken, tenant) : null;
   return (
-    <section aria-labelledby="field-sets-heading" className="space-y-4">
-      <h2 id="field-sets-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!sets ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

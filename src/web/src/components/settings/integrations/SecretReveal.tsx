@@ -22,7 +22,7 @@ export function SecretReveal({ label, value, onDone }: { label: string; value: s
   }
 
   return (
-    <div role="alert" aria-labelledby="secret-title" className="space-y-3 rounded-md border-2 border-brand p-4" data-testid="secret-reveal">
+    <div role="alert" aria-labelledby="secret-title" className="space-y-3 rounded-control border-2 border-brand p-4" data-testid="secret-reveal">
       <h3 id="secret-title" className="text-lg font-semibold">
         {t("title")}
       </h3>

@@ -3,10 +3,10 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { fieldInput } from "@/components/forms/ui";
-import { primaryButton } from "@/components/settings/integrations/ui";
 import { putJson } from "@/lib/client-api";
 import type { AssetSettings } from "@/lib/assets";
 import { CmdbStatusLine, useSaver } from "@/components/cmdb/common";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const prefixPattern = /^[A-Z][A-Z0-9]{0,9}$/;
 
@@ -38,8 +38,7 @@ export function AssetSettingsForm({ initial, csrfToken, canManage }: { initial: 
           onChange={(e) => setDays(e.target.value)} className={`${fieldInput} max-w-28`} />
         <p id={`${id}-days-hint`} className={`text-sm ${daysInvalid ? "font-semibold text-bad" : "text-ink-muted"}`}>{t("daysHint")}</p>
       </div>
-      {canManage && <button type="submit" className={primaryButton} disabled={busy || daysInvalid || prefixInvalid}>{t("save")}</button>}
-      <CmdbStatusLine status={status} />
+      {canManage ? <SaveBar busy={busy} disabled={daysInvalid || prefixInvalid} saveLabel={t("save")} statusSlot={<CmdbStatusLine status={status} />} /> : <CmdbStatusLine status={status} />}
     </form>
   );
 }

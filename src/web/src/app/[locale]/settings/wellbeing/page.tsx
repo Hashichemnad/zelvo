@@ -15,15 +15,11 @@ export default async function WellbeingSettingsPage({ params }: PageProps<"/[loc
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/wellbeing`);
-  const [tSection, tSettings] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.wellbeing" }),
-    getTranslations({ locale, namespace: "settings" }),
-  ]);
+  const tSettings = await getTranslations({ locale, namespace: "settings" });
   const allowed = user?.permissions.includes("wellbeing.manage") ?? false;
   const settings = allowed ? await getJsonAs<WellbeingSettings>("/api/v1/wellbeing/settings", session.data.accessToken, tenant) : null;
   return (
-    <section aria-labelledby="wellbeing-heading" className="space-y-4">
-      <h2 id="wellbeing-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p> : <WellbeingSettingsPanel initial={settings} csrfToken={session.data.csrfToken} />}
     </section>
   );

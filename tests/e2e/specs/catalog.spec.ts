@@ -33,7 +33,7 @@ test.describe("service catalog", () => {
     await completeSecondFactor(page, devUser("admin"));
     for (const locale of ["en", "ar"]) {
       await page.goto(`/${locale}/settings/catalog`);
-      await expect(page.locator("main").getByRole("heading", { level: 2 }).first()).toBeVisible();
+      await expect(page.locator("main").getByRole("heading", { level: 1 }).first()).toBeVisible();
       await expectAccessible(page);
     }
     await page.goto("/en/settings/catalog");

@@ -16,9 +16,8 @@ export default async function FormsPage({ params }: PageProps<"/[locale]/setting
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/forms`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "forms.list" }),
-    getTranslations({ locale, namespace: "settings.sections.forms" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const token = session.data.accessToken;
@@ -32,8 +31,7 @@ export default async function FormsPage({ params }: PageProps<"/[locale]/setting
     : [null, null, null];
 
   return (
-    <section aria-labelledby="forms-heading" className="space-y-6">
-      <h2 id="forms-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!forms || !bindings ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

@@ -20,13 +20,10 @@ export default async function SurveySettingsPage({ params }: PageProps<"/[locale
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/surveys`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "surveys.list" }),
-    getTranslations({ locale, namespace: "settings.sections.surveys" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "surveys.list" });
   const permissions = user?.permissions ?? [];
   if (!permissions.includes("surveys.manage")) {
-    return <section className="space-y-4"><h2 className="text-2xl font-bold">{tSection("title")}</h2><p role="alert">{t("noAccess")}</p></section>;
+    return <p role="alert">{t("noAccess")}</p>;
   }
   const token = session.data.accessToken;
   const [surveys, settings, forms, groups, roles] = await Promise.all([
@@ -40,13 +37,12 @@ export default async function SurveySettingsPage({ params }: PageProps<"/[locale
   const details = await Promise.all(surveyForms.map((f) => getJsonAs<FormDetail>(`/api/v1/forms/${f.id}`, token, tenant)));
   const lang = locale as Locale;
   return (
-    <section aria-labelledby="surveys-heading" className="space-y-8">
-      <h2 id="surveys-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-8">
       <p className="max-w-3xl">{t("intro")}</p>
       {!surveys ? <p role="alert">{t("unavailable")}</p> : surveys.length === 0 ? <p>{t("empty")}</p> : (
         <ul className="space-y-2" data-testid="survey-list">
           {surveys.map((s) => (
-            <li key={s.id} className="rounded-md border border-line p-3">
+            <li key={s.id} className="rounded-control border border-line p-3">
               <Link href={`/settings/surveys/${s.id}`} className="font-semibold text-brand underline-offset-4 hover:underline" dir="auto">{textIn(s.name, lang)}</Link>
               <p className="text-sm">{t(`triggers.${s.trigger}`)} · {s.active ? t("active") : t("inactive")} · {t("counts", { sent: s.sent, answers: s.answers })}{s.anonymous && <> · {t("anonymous")}</>}</p>
             </li>

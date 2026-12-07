@@ -4,7 +4,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, putJson } from "@/lib/client-api";
 import type { KnowledgeSettings } from "@/lib/knowledge";
-import { inputClass, primaryButton } from "./integrations/ui";
+import { inputClass } from "./integrations/ui";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 /** Settings → Knowledge: public reading of external articles and the number prefix. */
 export function KnowledgeSettingsForm({ initial, csrfToken }: { initial: KnowledgeSettings; csrfToken: string }) {
@@ -38,8 +39,7 @@ export function KnowledgeSettingsForm({ initial, csrfToken }: { initial: Knowled
         <input id={`${id}-prefix`} dir="ltr" maxLength={10} value={prefix} onChange={(e) => setPrefix(e.target.value.toUpperCase())} aria-describedby={`${id}-prefix-help`} className={inputClass} />
         <p id={`${id}-prefix-help`} className="text-sm text-ink-muted">{t("numberPrefixHelp")}</p>
       </div>
-      {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-ok" : "text-bad"}>{message.text}</p>}
-      <button type="submit" className={primaryButton}>{t("save")}</button>
+      <SaveBar saveLabel={t("save")} status={message?.text ?? null} statusTone={message?.ok ? "ok" : "bad"} />
     </form>
   );
 }

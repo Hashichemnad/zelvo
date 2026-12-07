@@ -80,7 +80,7 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
 
   return (
     <div className="space-y-6" data-testid="license-panel">
-      <div className={`rounded-lg border-2 p-4 ${state.activated ? "border-ok" : "border-warn"}`} role="status" data-testid="license-status">
+      <div className={`rounded-card border-2 p-4 ${state.activated ? "border-ok" : "border-warn"}`} role="status" data-testid="license-status">
         <p className={`text-lg font-bold ${state.activated ? "text-ok" : "text-warn"}`}>
           {state.activated ? (state.kind === "Development" ? t("statusDevelopment") : t("statusActivated")) : t("statusNotActivated")}
         </p>
@@ -113,7 +113,7 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
           <li>
             <label htmlFor={`${id}-file`} className="block">{t("stepImport")}</label>
             <input id={`${id}-file`} ref={fileInput} type="file" accept=".json,application/json" disabled={busy}
-              className="mt-2 block text-sm file:me-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-2"
+              className="mt-2 block text-sm file:me-3 file:rounded-control file:border file:border-line file:bg-surface file:px-3 file:py-2"
               onChange={(e) => { const file = e.target.files?.[0]; if (file) void importFile(file); }} data-testid="license-file" />
           </li>
         </ol>

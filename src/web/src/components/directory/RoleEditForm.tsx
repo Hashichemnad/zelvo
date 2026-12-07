@@ -7,6 +7,7 @@ import { deleteRequest, patchJson, putJson } from "@/lib/client-api";
 import { fieldAccessLevels, permissionArea, toInput, type FieldAccess, type PermissionCatalog, type Role } from "@/lib/directory";
 import { inLanguage, type Locale } from "@/lib/incidents";
 import { BilingualInputs, SaveStatusLine, cellClass, dangerButton, inputClass, primaryButton, tableClass, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Roles that always need a second factor (A2 guards); the switch is shown but locked. */
 const mfaLocked = new Set(["agent", "team-lead", "tenant-admin"]);
@@ -16,6 +17,7 @@ const mfaLocked = new Set(["agent", "team-lead", "tenant-admin"]);
  * and its field rules. Custom roles can be deleted while nobody has them.
  */
 export function RoleEditForm({ initial, catalog, csrfToken }: { initial: Role; catalog: PermissionCatalog; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("directory.roles");
   const tPermissions = useTranslations("directory.permissions");
   const router = useRouter();
@@ -72,7 +74,7 @@ export function RoleEditForm({ initial, catalog, csrfToken }: { initial: Role; c
         <h3 id={`${id}-permissions`} className="text-xl font-bold">{t("permissions")}</h3>
         <div className="grid gap-4 md:grid-cols-2">
           {areas.map((area) => (
-            <fieldset key={area} className="space-y-1 rounded-lg border border-line p-3">
+            <fieldset key={area} className="space-y-1 rounded-card border border-line p-3">
               <legend className="px-1 font-semibold">{tPermissions.has(`areas.${area}`) ? tPermissions(`areas.${area}`) : area}</legend>
               {catalog.permissions.filter((p) => permissionArea(p) === area).map((permission) => (
                 <label key={permission} className="flex items-start gap-2">
@@ -132,10 +134,10 @@ export function RoleEditForm({ initial, catalog, csrfToken }: { initial: Role; c
         <button type="submit" className={primaryButton} disabled={saver.busy}>{t("save")}</button>
         {!initial.isSystem && (
           <button type="button" className={dangerButton} disabled={saver.busy}
-            onClick={() => void saver.run(async () => {
+            onClick={async () => { if (await confirm({ title: t("delete") })) (() => void saver.run(async () => {
               await deleteRequest(`/v1/roles/${encodeURIComponent(initial.key)}`, csrfToken);
               router.push("/settings/roles");
-            })}>
+            }))(); }}>
             {t("delete")}
           </button>
         )}

@@ -10,6 +10,7 @@ import { textOf, toInput, type Department, type GroupSummary } from "@/lib/direc
 import { serviceStates, type Catalog, type ServiceState, type ServiceSummary, type ServiceTemplate } from "@/lib/catalog";
 import type { Locale, Person } from "@/lib/incidents";
 import { CatalogStatusLine, ServiceStateBadge } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 export interface CatalogSettingsProps {
   services: ServiceSummary[];
@@ -115,7 +116,7 @@ function ServicesSection({ services, catalogs, templates, mayCreate, manager, cs
     <section aria-labelledby={`${id}-heading`} className="space-y-4">
       <h3 id={`${id}-heading`} className="text-xl font-semibold">{t("servicesTitle")}</h3>
       {mayCreate && (
-        <form className="space-y-3 rounded-lg border border-line p-3" aria-label={t("create")}
+        <form className="space-y-3 rounded-card border border-line p-3" aria-label={t("create")}
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
@@ -206,6 +207,7 @@ function draftOf(c: Catalog | null): CatalogDraft {
 function CatalogsSection({ catalogs, departments, groups, manager, csrfToken }: {
   catalogs: Catalog[]; departments: Department[]; groups: GroupSummary[]; manager: boolean; csrfToken: string;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("catalog.settings");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -246,7 +248,7 @@ function CatalogsSection({ catalogs, departments, groups, manager, csrfToken }: 
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className={smallButton} onClick={() => setEditing(c)} aria-label={t("editCatalog", { name: textOf(c.name, locale) })}>{t("edit")}</button>
                         <button type="button" className={smallButton} aria-label={t("deleteCatalog", { name: textOf(c.name, locale) })}
-                          onClick={() => void run(async () => { await deleteRequest(`/v1/catalog/catalogs/${c.id}`, csrfToken); router.refresh(); })}>{t("delete")}</button>
+                          onClick={async () => { if (await confirm({ title: t("delete") })) (() => void run(async () => { await deleteRequest(`/v1/catalog/catalogs/${c.id}`, csrfToken); router.refresh(); }))(); }}>{t("delete")}</button>
                       </div>
                     </td>
                   )}
@@ -282,7 +284,7 @@ export function CatalogForm({ catalog, departments, groups, csrfToken, onDone, o
   const { status, run, busy } = useSaver();
   const set = (patch: Partial<CatalogDraft>) => setDraft((d) => ({ ...d, ...patch }));
   return (
-    <form className="space-y-3 rounded-lg border border-line p-4" aria-label={catalog ? t("editCatalog", { name: textOf(catalog.name, locale) }) : t("addCatalog")}
+    <form className="space-y-3 rounded-card border border-line p-4" aria-label={catalog ? t("editCatalog", { name: textOf(catalog.name, locale) }) : t("addCatalog")}
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
@@ -380,6 +382,7 @@ export function CatalogForm({ catalog, departments, groups, csrfToken, onDone, o
 }
 
 function TemplatesSection({ templates, csrfToken }: { templates: ServiceTemplate[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("catalog.settings");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -391,12 +394,12 @@ function TemplatesSection({ templates, csrfToken }: { templates: ServiceTemplate
       <p className="max-w-2xl text-ink-muted">{t("templatesIntro")}</p>
       <ul className="space-y-2">
         {templates.map((tpl) => (
-          <li key={tpl.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line p-2">
+          <li key={tpl.id} className="flex flex-wrap items-center gap-3 rounded-control border border-line p-2">
             <span className="font-semibold"><Localized text={tpl.name} locale={locale} /></span>
             <span className="text-sm text-ink-muted">{tpl.builtIn ? t("builtIn") : t("savedTemplate")}</span>
             {!tpl.builtIn && (
               <button type="button" className={smallButton} aria-label={t("deleteTemplate", { name: textOf(tpl.name, locale) })}
-                onClick={() => void run(async () => { await deleteRequest(`/v1/catalog/templates/${tpl.id}`, csrfToken); router.refresh(); })}>{t("delete")}</button>
+                onClick={async () => { if (await confirm({ title: t("delete") })) (() => void run(async () => { await deleteRequest(`/v1/catalog/templates/${tpl.id}`, csrfToken); router.refresh(); }))(); }}>{t("delete")}</button>
             )}
           </li>
         ))}

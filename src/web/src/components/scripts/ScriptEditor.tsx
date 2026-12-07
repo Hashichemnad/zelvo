@@ -20,6 +20,7 @@ import {
   type ScriptRunSummary,
   type ScriptVersion,
 } from "@/lib/scripts";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const fieldTypes: ScriptFieldType[] = ["Text", "Number", "Boolean", "Json"];
 const scheduleKinds: ScheduleKind[] = ["None", "Minutes", "Daily", "Weekly", "Monthly"];
@@ -146,6 +147,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
   csrfToken: string;
   display: DateDisplayOptions;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("scripts");
   const locale = useLocale() as "en" | "ar";
   const id = useId();
@@ -211,6 +213,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
   }
 
   async function discardDraft() {
+    if (!(await confirm())) return;
     await draftSaver.run(() => deleteRequest(`/v1/scripts/${script.id}/draft`, csrfToken));
     const fresh = await reload();
     setDraft(draftOf(fresh.current, fallbackRole));
@@ -271,6 +274,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
   }
 
   async function removeSecret(name: string) {
+    if (!(await confirm())) return;
     await secretSaver.run(() => deleteRequest(`/v1/scripts/${script.id}/secrets/${name}`, csrfToken));
     await reload();
   }
@@ -310,7 +314,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
       </section>
 
       {script.current ? (
-        <section aria-labelledby={`${id}-current`} className="space-y-2 rounded-lg border border-line p-4">
+        <section aria-labelledby={`${id}-current`} className="space-y-2 rounded-card border border-line p-4">
           <h3 id={`${id}-current`} className="text-xl font-semibold">{t("currentTitle", { number: script.current.number })}</h3>
           <p className="text-sm">
             {t("approvedBy", { name: script.current.approvedBy ?? "—", at: date(script.current.approvedAt) })}
@@ -386,7 +390,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
           <SaveStatusLine status={draftSaver.status} />
         </form>
         {version ? (
-          <div className="space-y-2 rounded-lg border border-line p-4">
+          <div className="space-y-2 rounded-card border border-line p-4">
             <h4 className="font-semibold">{t("approvalTitle")}</h4>
             {version.problems.length > 0 ? (
               <ul className="list-disc ps-5 text-bad" dir="ltr" lang="en">{version.problems.map((p) => <li key={p}>{p}</li>)}</ul>

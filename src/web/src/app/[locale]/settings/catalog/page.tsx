@@ -16,9 +16,8 @@ export default async function CatalogSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/catalog`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "catalog.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.catalog" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const token = session.data.accessToken;
@@ -34,8 +33,7 @@ export default async function CatalogSettingsPage({ params }: PageProps<"/[local
   ]);
 
   return (
-    <section aria-labelledby="catalog-heading" className="space-y-6">
-      <h2 id="catalog-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!services || !catalogs ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

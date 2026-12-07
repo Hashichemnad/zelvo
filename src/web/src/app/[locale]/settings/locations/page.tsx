@@ -15,9 +15,8 @@ export default async function LocationsPage({ params }: PageProps<"/[locale]/set
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/locations`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.locations" }),
-    getTranslations({ locale, namespace: "settings.sections.locations" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const nodes = user?.permissions.includes("directory.read")
@@ -25,8 +24,7 @@ export default async function LocationsPage({ params }: PageProps<"/[locale]/set
     : null;
 
   return (
-    <section aria-labelledby="locations-heading" className="space-y-4">
-      <h2 id="locations-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!nodes ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

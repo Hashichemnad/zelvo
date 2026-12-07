@@ -6,6 +6,7 @@ import { deleteRequest, getJson, patchJson, putJson } from "@/lib/client-api";
 import { toInput, type DirectoryUser, type Group, type UserPage } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { BilingualInputs, Localized, SaveStatusLine, cellClass, inputClass, primaryButton, secondaryButton, smallButton, tableClass, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 export interface GroupDetailPanelProps {
   initial: Group;
@@ -22,6 +23,7 @@ export interface GroupDetailPanelProps {
  * who are not leads (decision 2026-11-23).
  */
 export function GroupDetailPanel({ initial, csrfToken, canManage, meId }: GroupDetailPanelProps) {
+  const confirm = useConfirm();
   const t = useTranslations("directory.groups");
   const tLanguages = useTranslations("directory.languages");
   const locale = useLocale() as Locale;
@@ -121,7 +123,7 @@ export function GroupDetailPanel({ initial, csrfToken, canManage, meId }: GroupD
                         <td className={cellClass}>
                           {mayChange && (
                             <button type="button" className={smallButton} disabled={busy}
-                              onClick={() => void memberChange(() => deleteRequest(`${base}/members/${member.userId}`, csrfToken))}>
+                              onClick={async () => { if (await confirm({ title: t("remove", { name: who }) })) (() => void memberChange(() => deleteRequest(`${base}/members/${member.userId}`, csrfToken)))(); }}>
                               {t("remove", { name: who })}
                             </button>
                           )}
@@ -136,7 +138,7 @@ export function GroupDetailPanel({ initial, csrfToken, canManage, meId }: GroupD
         )}
 
         {canManageMembers && (
-          <div className="space-y-2 rounded-lg border border-line p-3">
+          <div className="space-y-2 rounded-card border border-line p-3">
             <form
               className="flex flex-wrap items-end gap-2"
               role="search"

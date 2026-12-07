@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { primaryButton, smallButton } from "@/components/directory/common";
+import { smallButton } from "@/components/directory/common";
 import { fieldInput } from "@/components/forms/ui";
 import { putJson } from "@/lib/client-api";
 import type { FishboneCategory, ProblemSettings } from "@/lib/problems";
 import { ProblemStatusLine, useSaver } from "./common";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 const prefixPattern = /^[A-Z][A-Z0-9]{0,9}$/;
 const keyPattern = /^[a-z0-9]([a-z0-9-]{0,48}[a-z0-9])?$/;
@@ -42,7 +43,7 @@ export function ProblemSettingsForm({ initial, csrfToken }: { initial: ProblemSe
         <legend className="font-semibold">{t("categories")}</legend>
         <ol className="space-y-2">
           {categories.map((c, i) => (
-            <li key={i} className="grid gap-2 rounded-md border border-line p-2 sm:grid-cols-4 sm:items-end">
+            <li key={i} className="grid gap-2 rounded-control border border-line p-2 sm:grid-cols-4 sm:items-end">
               <label className="space-y-1 text-sm">
                 <span className="block">{t("key")}</span>
                 <input dir="ltr" value={c.key} maxLength={50} onChange={(e) => update(i, { key: e.target.value })} className={fieldInput} />
@@ -71,8 +72,7 @@ export function ProblemSettingsForm({ initial, csrfToken }: { initial: ProblemSe
           <button type="button" className={smallButton} onClick={() => setCategories([...categories, { key: "", name: { en: "", ar: "" }, active: true }])}>{t("add")}</button>
         )}
       </fieldset>
-      <button type="submit" className={primaryButton} disabled={busy || !valid}>{t("save")}</button>
-      <ProblemStatusLine status={status} />
+      <SaveBar busy={busy} disabled={!valid} saveLabel={t("save")} statusSlot={<ProblemStatusLine status={status} />} />
     </form>
   );
 }

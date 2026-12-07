@@ -17,7 +17,7 @@ export async function MissingTranslationsWarning() {
   }
   const t = await getTranslations("settings");
   return (
-    <p className="rounded-md border-s-4 border-warn bg-surface-muted px-4 py-3 text-sm" data-testid="missing-translations-warning">
+    <p className="rounded-control border-s-4 border-warn bg-surface-muted px-4 py-3 text-sm" data-testid="missing-translations-warning">
       {t("missingWarning", { count: page.totalCount })}{" "}
       <Link href="/settings/translations" className="font-semibold text-brand underline underline-offset-4">
         {t("missingWarningLink")}

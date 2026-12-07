@@ -4,7 +4,7 @@ import { ChevronRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { entryForPath, type NavGroup } from "@/lib/navigation";
+import { trailForPath, type NavGroup } from "@/lib/navigation";
 
 export interface BreadcrumbsProps {
   groups: NavGroup[];
@@ -21,8 +21,9 @@ export interface BreadcrumbsProps {
 export function Breadcrumbs({ groups, pathname, favourite, onToggleFavourite }: BreadcrumbsProps) {
   const t = useTranslations("shell");
   const [heading, setHeading] = useState<string | null>(null);
-  const entry = entryForPath(groups, pathname);
-  const group = entry ? groups.find((g) => g.entries.some((e) => e.key === entry.key)) : null;
+  const trail = trailForPath(groups, pathname);
+  const entry = trail?.entry ?? null;
+  const group = trail?.group ?? null;
   const deeper = !!entry && entry.href !== pathname;
 
   // The page's own name: its h1, once the page has rendered (pages may change it as they load).
@@ -43,6 +44,8 @@ export function Breadcrumbs({ groups, pathname, favourite, onToggleFavourite }: 
 
   const crumbs: { label: string; href?: string }[] = [{ label: t("breadcrumbs.home"), href: "/" }];
   if (group && group.key !== "home") crumbs.push({ label: group.label });
+  // Task U4: a Settings section's category, which leads to its part of the settings index.
+  if (trail?.parent) crumbs.push({ label: trail.parent.label, href: trail.parent.href });
   if (entry && entry.key !== "home") crumbs.push({ label: entry.label, href: deeper ? entry.href : undefined });
   const last = deeper || !entry ? heading : null;
   if (last && last !== entry?.label) crumbs.push({ label: last });

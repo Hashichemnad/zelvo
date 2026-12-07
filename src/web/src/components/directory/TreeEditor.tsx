@@ -6,6 +6,7 @@ import { deleteRequest, getJson, patchJson, postJson } from "@/lib/client-api";
 import { maxTreeDepth, toInput, type TreeKind, type TreeNode } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { BilingualInputs, Localized, SaveStatusLine, primaryButton, smallButton, useSaver } from "./common";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 type Editing = { mode: "add"; parentId: string | null } | { mode: "rename"; node: TreeNode } | null;
 
@@ -15,6 +16,7 @@ type Editing = { mode: "add"; parentId: string | null } | { mode: "rename"; node
  * cannot be deleted and are made inactive instead.
  */
 export function TreeEditor({ kind, initial, csrfToken, canManage }: { kind: TreeKind; initial: TreeNode[]; csrfToken: string; canManage: boolean }) {
+  const confirm = useConfirm();
   const t = useTranslations(`directory.${kind}`);
   const tTree = useTranslations("directory.tree");
   const locale = useLocale() as Locale;
@@ -43,7 +45,7 @@ export function TreeEditor({ kind, initial, csrfToken, canManage }: { kind: Tree
 
   const form = (heading: string) => (
     <form
-      className="space-y-2 rounded-lg border border-line p-3"
+      className="space-y-2 rounded-card border border-line p-3"
       aria-label={heading}
       onSubmit={(e) => {
         e.preventDefault();
@@ -76,7 +78,7 @@ export function TreeEditor({ kind, initial, csrfToken, canManage }: { kind: Tree
           const label = node.name[locale] ?? node.name[locale === "ar" ? "en" : "ar"] ?? "";
           return (
             <li key={node.id} data-testid="tree-node">
-              <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface p-2">
+              <div className="flex flex-wrap items-center gap-2 rounded-control bg-surface p-2">
                 <span className={`font-semibold ${node.active ? "" : "text-ink-muted line-through"}`}>
                   <Localized text={node.name} locale={locale} />
                 </span>
@@ -107,7 +109,7 @@ export function TreeEditor({ kind, initial, csrfToken, canManage }: { kind: Tree
                       {node.active ? tTree("deactivate", { name: label }) : tTree("activate", { name: label })}
                     </button>
                     <button type="button" className={smallButton} disabled={busy}
-                      onClick={() => void change(() => deleteRequest(`${base}/${node.id}`, csrfToken))}>
+                      onClick={async () => { if (await confirm({ title: tTree("delete", { name: label }) })) (() => void change(() => deleteRequest(`${base}/${node.id}`, csrfToken)))(); }}>
                       {tTree("delete", { name: label })}
                     </button>
                   </span>

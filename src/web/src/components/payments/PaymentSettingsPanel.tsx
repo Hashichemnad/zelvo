@@ -8,6 +8,7 @@ import {
   emptyConnector, emptyOperation, linesOf, listOf, mapOf,
   type Gateway, type GatewayConnector, type GatewayOperation, type SignatureSettings,
 } from "@/lib/payments";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 interface Settings {
   enabled: boolean;
@@ -75,7 +76,7 @@ function OperationEditor({ legend, value, onChange }: { legend: string; value: G
     onChange({ ...value, [key]: mapOf(text) });
   };
   return (
-    <fieldset className="space-y-2 rounded-md border border-line p-3" data-testid="gateway-operation">
+    <fieldset className="space-y-2 rounded-control border border-line p-3" data-testid="gateway-operation">
       <legend className="font-semibold">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-4">
         <div className="space-y-1">
@@ -144,7 +145,7 @@ function GatewayEditor({ initial, csrfToken, onSaved, onCancel }: { initial: Gat
   }
 
   return (
-    <form className="space-y-4 rounded-lg border border-line p-4" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="gateway-editor">
+    <form className="space-y-4 rounded-card border border-line p-4" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="gateway-editor">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-name`} className="block font-semibold">{t("name")}</label>
@@ -237,6 +238,7 @@ function GatewayEditor({ initial, csrfToken, onSaved, onCancel }: { initial: Gat
  * generic connector, tested, paid once in sandbox mode, then live.
  */
 export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfToken }: { initialSettings: Settings; initialGateways: Gateway[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("payments.settings");
   const id = useId();
   const [settings, setSettings] = useState(initialSettings);
@@ -255,6 +257,7 @@ export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfTok
   }
 
   async function action(gateway: Gateway, kind: "test" | "pay" | "live" | "test-mode" | "delete") {
+    if (kind === "delete" && !(await confirm({ title: t("delete") }))) return;
     try {
       if (kind === "test") {
         const result = await postJson<{ reachable: boolean; statusCode: number; error: string | null; milliseconds: number }>(`/v1/payments/gateways/${gateway.id}/test-connection`, undefined, csrfToken);
@@ -277,7 +280,7 @@ export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfTok
 
   return (
     <div className="space-y-6" data-testid="payment-settings">
-      <section aria-labelledby={`${id}-switch`} className="space-y-3 rounded-lg border border-line p-4">
+      <section aria-labelledby={`${id}-switch`} className="space-y-3 rounded-card border border-line p-4">
         <h3 id={`${id}-switch`} className="text-lg font-semibold">{t("switchTitle")}</h3>
         <p>{settings.enabled ? t("on") : t("off")}</p>
         <div className="max-w-xs space-y-1">
@@ -295,7 +298,7 @@ export function PaymentSettingsPanel({ initialSettings, initialGateways, csrfTok
         {gateways.length === 0 && <p>{t("noGateways")}</p>}
         <ul className="space-y-2">
           {gateways.map((g) => (
-            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3" data-testid="gateway">
+            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3" data-testid="gateway">
               <div>
                 <p className="font-semibold">{g.name}{g.isDefault && <span className="ms-2 text-sm font-normal">({t("default")})</span>}</p>
                 <p className="text-sm">{t(`modes.${g.mode}`)} · {g.enabled ? t("enabled") : t("disabled")}{g.testPaymentSucceededAt ? ` · ${t("testPassed")}` : ""}</p>

@@ -14,18 +14,14 @@ export default async function ImportExportPage({ params }: PageProps<"/[locale]/
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, user } = await requireSignedIn(locale, `/${locale}/settings/import-export`);
-  const [tSection, tSettings, display] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.importExport" }),
+  const [tSettings, display] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getDisplayFormat(),
   ]);
   const permissions = user?.permissions ?? [];
 
   return (
-    <section aria-labelledby="import-export-heading" className="space-y-4">
-      <h2 id="import-export-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!permissions.includes("users.read") ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

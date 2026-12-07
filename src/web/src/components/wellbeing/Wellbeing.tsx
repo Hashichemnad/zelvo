@@ -139,7 +139,7 @@ function Suggestions({ groupId, agent, csrfToken, onMoved }: { groupId: string; 
       {items === null ? <p>{t("loading")}</p> : items.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {items.map((s) => (
-            <li key={s.ticketId} className="space-y-1 rounded-md border border-line p-2">
+            <li key={s.ticketId} className="space-y-1 rounded-control border border-line p-2">
               <p><span dir="ltr">{s.number}</span> · {s.title}{s.priority ? ` · P${s.priority}` : ""}</p>
               {s.candidates.length === 0 ? <p className="text-sm text-ink-muted">{t("nobody")}</p> : (
                 <div className="flex flex-wrap gap-2">
@@ -215,7 +215,7 @@ export function WellbeingDashboard({ groups, csrfToken, display }: { groups: Wel
             <>
               <ul className="space-y-3" data-testid="wellbeing-agents" aria-label={t("agentsLabel")}>
                 {(detail.agents ?? []).map((agent) => (
-                  <li key={agent.id} className={`space-y-2 rounded-lg border p-3 ${agent.alerts.length > 0 ? "border-2 border-warn" : "border-line"}`}>
+                  <li key={agent.id} className={`space-y-2 rounded-card border p-3 ${agent.alerts.length > 0 ? "border-2 border-warn" : "border-line"}`}>
                     <h3 className="text-lg font-semibold">{agent.name}{!agent.available && <span className="ms-2 text-sm font-normal text-ink-muted">{t("unavailableForAssignment")}</span>}</h3>
                     <Figures figures={agent.figures} days={detail.days} display={display} />
                     <Alerts alerts={agent.alerts} display={display} />
@@ -307,7 +307,7 @@ export function WellbeingSettingsPanel({ initial, csrfToken }: { initial: Wellbe
   return (
     <div className="space-y-6">
       <p className="max-w-3xl">{t("intro")}</p>
-      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-lg border border-line p-4">
+      <section aria-labelledby={`${id}-state`} className="space-y-3 rounded-card border border-line p-4">
         <h3 id={`${id}-state`} className="text-lg font-semibold">{settings.enabled ? t("isOn") : t("isOff")}</h3>
         {settings.enabled ? (
           <>

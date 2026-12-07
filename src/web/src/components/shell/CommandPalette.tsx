@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/routing";
 import { useRouter } from "@/i18n/navigation";
 import { getJson } from "@/lib/client-api";
 import { textOf } from "@/lib/directory";
-import type { CreateAction, NavGroup } from "@/lib/navigation";
+import { allEntries, type CreateAction, type NavGroup } from "@/lib/navigation";
 import type { PortalSearchResult } from "@/lib/portal";
 import type { PageRef } from "@/lib/shell-storage";
 import { NavIconOf } from "./icons";
@@ -77,7 +77,11 @@ export function CommandPalette({ open, onOpenChange, groups, createActions, favo
   const shownResults = query.trim().length >= 2 ? results : null;
 
   const pages = useMemo(
-    () => groups.flatMap((g) => g.entries.map((e) => ({ ...e, group: g.label }))).filter((e) => matches(query, e.label, e.group)),
+    // Task U4: Settings sections too, under their category, matched by their description and other-language name.
+    () => allEntries(groups)
+      .map((e) => ({ ...e, group: e.parent ? `${e.group.label} › ${e.parent.label}` : e.group.label }))
+      .filter((e) => matches(query, e.label, e.group, ...(e.keywords ?? [])))
+      .slice(0, query.trim() ? 40 : 60),
     [groups, query],
   );
   const creates = createActions.filter((a) => matches(query, a.label));

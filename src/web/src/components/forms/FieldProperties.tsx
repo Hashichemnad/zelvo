@@ -270,7 +270,7 @@ export function OptionsEditor({ options, onChange }: { options: FieldOption[]; o
     <fieldset className="space-y-2">
       <legend className="font-semibold">{t("options")}</legend>
       {options.map((option, i) => (
-        <div key={i} className="space-y-1 rounded-md border border-line p-2">
+        <div key={i} className="space-y-1 rounded-control border border-line p-2">
           <div className="grid gap-2 sm:grid-cols-3">
             <div>
               <label htmlFor={`${id}-${i}-value`} className="block text-sm">{t("optionValue", { number: i + 1 })}</label>
@@ -311,7 +311,7 @@ function ColumnsEditor({ field, onChange }: { field: FormField; onChange: (field
     <fieldset className="space-y-2">
       <legend className="font-semibold">{t("columns")}</legend>
       {columns.map((c, i) => (
-        <details key={i} className="rounded-md border border-line p-2">
+        <details key={i} className="rounded-control border border-line p-2">
           <summary className="cursor-pointer font-semibold">{t("columnSummary", { number: i + 1, name: c.label.en || c.label.ar || c.key })}</summary>
           <div className="mt-2 space-y-2">
             <div className="space-y-1">

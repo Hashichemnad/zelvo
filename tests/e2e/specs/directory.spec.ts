@@ -38,7 +38,7 @@ test.describe("directory and assignment", () => {
     for (const locale of ["en", "ar"]) {
       for (const section of directoryPages) {
         await page.goto(`/${locale}/settings/${section}`);
-        await expect(page.locator("main").getByRole("heading", { level: 2 }).first()).toBeVisible();
+        await expect(page.locator("main").getByRole("heading", { level: 1 }).first()).toBeVisible();
         await expectAccessible(page);
       }
     }

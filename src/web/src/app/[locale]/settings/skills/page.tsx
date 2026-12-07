@@ -15,9 +15,8 @@ export default async function SkillsPage({ params }: PageProps<"/[locale]/settin
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/skills`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.skills" }),
-    getTranslations({ locale, namespace: "settings.sections.skills" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const skills = user?.permissions.includes("directory.read")
@@ -25,8 +24,7 @@ export default async function SkillsPage({ params }: PageProps<"/[locale]/settin
     : null;
 
   return (
-    <section aria-labelledby="skills-heading" className="space-y-4">
-      <h2 id="skills-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!skills ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

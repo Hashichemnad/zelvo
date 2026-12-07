@@ -28,6 +28,7 @@ import {
 import { ApprovalLevelsEditor, ConditionsEditor, type WorkflowChoices } from "./WorkflowEditors";
 import { PlainLanguageRule } from "./PlainLanguageRule";
 import { RuleDiagram } from "./RuleDiagram";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const blankRule = (): WorkflowRuleInput => ({
   name: { en: null, ar: null },
@@ -92,7 +93,7 @@ function ActionEditor({ action, index, rule, choices, onChange, onRemove }: {
   const locale = useLocale() as Locale;
   const id = useId();
   return (
-    <li className="space-y-3 rounded-lg border border-line p-3" data-testid="rule-action">
+    <li className="space-y-3 rounded-card border border-line p-3" data-testid="rule-action">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-type`} className="block text-sm font-semibold">{t("actionNumber", { number: index + 1 })}</label>
@@ -270,11 +271,11 @@ export function RuleEditor({ initial, choices, busy, problems, onSubmit, onCance
   const [rule, setRule] = useState(initial);
   const set = (patch: Partial<WorkflowRuleInput>) => setRule((r) => ({ ...r, ...patch }));
   return (
-    <form className="space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="workflow-rule-form"
+    <form className="space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} data-testid="workflow-rule-form"
       onSubmit={(e) => { e.preventDefault(); onSubmit(rule); }}>
       <h3 id={`${id}-heading`} className="text-xl font-bold">{t("ruleEditor")}</h3>
       {problems.length > 0 && (
-        <div role="alert" className="rounded-md border border-bad p-3" data-testid="rule-problems">
+        <div role="alert" className="rounded-control border border-bad p-3" data-testid="rule-problems">
           <p className="font-semibold">{t("problemsTitle")}</p>
           <ul className="list-disc ps-5">
             {problems.map((p, i) => (
@@ -364,6 +365,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
   /** Task K1: whether rules can be described in plain language (the AI feature is on). */
   plainLanguage?: PlainLanguageAvailability;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("workflows");
   const locale = useLocale() as Locale;
   const id = useId();
@@ -427,7 +429,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
             <p role="alert" className="text-bad">{t("saveFailed")}</p>
           )}
           {drafts.map((rule) => (
-            <article key={rule.id} aria-labelledby={`${id}-draft-${rule.id}`} className="space-y-3 rounded-lg border-2 border-warn p-4">
+            <article key={rule.id} aria-labelledby={`${id}-draft-${rule.id}`} className="space-y-3 rounded-card border-2 border-warn p-4">
               <h4 id={`${id}-draft-${rule.id}`} className="font-bold"><Localized text={rule.name} locale={locale} /></h4>
               {rule.sourceText && (
                 <div className="space-y-1">
@@ -448,7 +450,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
                 <button type="button" className={primaryButton} onClick={() => void approve(rule)}>{t("drafts.approve")}</button>
                 <button type="button" className={secondaryButton} onClick={() => { setProblems([]); setEditing(rule); }}>{t("drafts.edit")}</button>
                 <button type="button" className={secondaryButton}
-                  onClick={() => void run(async () => { await deleteRequest(`/v1/workflow-rules/${rule.id}`, csrfToken); setRules((l) => l.filter((r) => r.id !== rule.id)); })}>
+                  onClick={async () => { if (await confirm({ title: t("drafts.discard") })) (() => void run(async () => { await deleteRequest(`/v1/workflow-rules/${rule.id}`, csrfToken); setRules((l) => l.filter((r) => r.id !== rule.id)); }))(); }}>
                   {t("drafts.discard")}</button>
               </div>
             </article>
@@ -469,7 +471,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
         ) : (
           <ol className="space-y-2" data-testid="workflow-rules">
             {rules.map((rule, i) => (
-              <li key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3">
+              <li key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
                 <div>
                   <p className="font-semibold">
                     <Localized text={rule.name} locale={locale} />
@@ -497,7 +499,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
                   <button type="button" className={smallButton} onClick={() => { setProblems([]); setEditing(rule); }}
                     aria-label={t("editRuleNamed", { name: textOf(rule.name, locale) })}>{t("edit")}</button>
                   <button type="button" className={smallButton}
-                    onClick={() => void run(async () => { await deleteRequest(`/v1/workflow-rules/${rule.id}`, csrfToken); setRules((l) => l.filter((r) => r.id !== rule.id)); })}
+                    onClick={async () => { if (await confirm({ title: t("delete") })) (() => void run(async () => { await deleteRequest(`/v1/workflow-rules/${rule.id}`, csrfToken); setRules((l) => l.filter((r) => r.id !== rule.id)); }))(); }}
                     aria-label={t("deleteRuleNamed", { name: textOf(rule.name, locale) })}>{t("delete")}</button>
                 </div>
               </li>
@@ -506,7 +508,7 @@ export function WorkflowRulesPanel({ initialRules, choices, csrfToken, plainLang
         )}
         <SaveStatusLine status={status} />
       </section>
-      <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-lg border border-line p-4">
+      <section aria-labelledby={`${id}-test`} className="space-y-2 rounded-card border border-line p-4">
         <h3 id={`${id}-test`} className="text-lg font-semibold">{t("tryRules")}</h3>
         <form className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => { e.preventDefault(); void run(async () => setTested(await postJson<RuleTestResult[]>("/v1/workflow-rules/test", { number: testNumber, trigger: testTrigger, includeDrafts: drafts.length > 0 }, csrfToken))); }}>

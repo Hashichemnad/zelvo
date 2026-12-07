@@ -15,6 +15,7 @@ import {
   experienceMetrics, isAverage, maxTarget, surveyFrequencies, type ExperienceMetric, type ExperienceTarget, type MySurveyForm, type Survey,
   type SurveyFrequency, type SurveyTrigger,
 } from "@/lib/surveys";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const bilingual = (v: { en: string; ar: string }) => ({ en: v.en.trim() || null, ar: v.ar.trim() || null });
 const fromText = (v: { en: string | null; ar: string | null } | null | undefined) => ({ en: v?.en ?? "", ar: v?.ar ?? "" });
@@ -272,6 +273,7 @@ export function SurveySettingsForm({ frequencyDays, csrfToken }: { frequencyDays
 
 /** Settings → Experience targets (task P3, xla.manage): add, change and remove XLAs. */
 export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targets: ExperienceTarget[]; surveys: Choice[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("surveys.targets");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -298,7 +300,7 @@ export function ExperienceTargetsEditor({ targets, surveys, csrfToken }: { targe
                 </p>
               </div>
               <button type="button" className={smallButton} disabled={busy} aria-label={t("remove", { name: textIn(x.name, locale) })}
-                onClick={async () => { if (await run(async () => { await deleteRequest(`/v1/experience-targets/${x.id}`, csrfToken); return true; })) router.refresh(); }}>
+                onClick={async () => { if (await confirm({ title: t("removeShort") })) (async () => { if (await run(async () => { await deleteRequest(`/v1/experience-targets/${x.id}`, csrfToken); return true; })) router.refresh(); })(); }}>
                 {t("removeShort")}
               </button>
             </li>

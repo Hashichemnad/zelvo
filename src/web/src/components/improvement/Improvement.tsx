@@ -10,6 +10,7 @@ import type { Locale } from "@/lib/incidents";
 import {
   textIn, type ImprovementItem, type ImprovementStatus, type VoiceTheme, type VoiceThemeDetail, type VoiceThemeRun, type VoiceThemeSettings,
 } from "@/lib/improvement";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 const textArea = `${fieldInput} min-h-20`;
 
@@ -83,7 +84,7 @@ export function ThemeActions({ detail, others, csrfToken }: { detail: VoiceTheme
 
   return (
     <div className="space-y-6">
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-rename`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-rename`} onSubmit={async (e) => {
         e.preventDefault();
         if (await run(() => patchJson(`/v1/voice-themes/${theme.id}`, { title: bilingual(title), description: bilingual(description) }, csrfToken, headers))) router.refresh();
       }}>
@@ -99,7 +100,7 @@ export function ThemeActions({ detail, others, csrfToken }: { detail: VoiceTheme
       </div>
 
       {detail.records && detail.records.length > 1 && (
-        <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-split`} onSubmit={async (e) => {
+        <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-split`} onSubmit={async (e) => {
           e.preventDefault();
           const created = await run(() => postJson<VoiceThemeDetail>(`/v1/voice-themes/${theme.id}/split`, { ticketIds: chosen, title: bilingual(splitTitle) }, csrfToken, headers));
           if (created) router.push(`/improvement/themes/${created.theme.id}`);
@@ -128,7 +129,7 @@ export function ThemeActions({ detail, others, csrfToken }: { detail: VoiceTheme
       )}
 
       {others.length > 0 && (
-        <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-merge`} onSubmit={async (e) => {
+        <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-merge`} onSubmit={async (e) => {
           e.preventDefault();
           if (await run(() => postJson(`/v1/voice-themes/${theme.id}/merge`, { intoId: into }, csrfToken, headers))) router.push(`/improvement/themes/${into}`);
         }}>
@@ -145,7 +146,7 @@ export function ThemeActions({ detail, others, csrfToken }: { detail: VoiceTheme
         </form>
       )}
 
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-dismiss`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-dismiss`} onSubmit={async (e) => {
         e.preventDefault();
         if (await run(() => postJson(`/v1/voice-themes/${theme.id}/dismiss`, { reason: reason.trim() }, csrfToken, headers))) router.push("/improvement/themes");
       }}>
@@ -233,7 +234,7 @@ export function ImprovementItemActions({ item, csrfToken, meId }: { item: Improv
   };
   return (
     <div className="space-y-6">
-      <section aria-labelledby={`${id}-status`} className="space-y-3 rounded-lg border border-line p-4">
+      <section aria-labelledby={`${id}-status`} className="space-y-3 rounded-card border border-line p-4">
         <h2 id={`${id}-status`} className="text-xl font-bold">{t("changeStatus")}</h2>
         {item.nextStatuses.includes("Done") && (
           <BilingualAreas id={`${id}-achieved`} label={t("benefitAchieved")} value={achieved} onChange={setAchieved} maxLength={2000} />
@@ -255,7 +256,7 @@ export function ImprovementItemActions({ item, csrfToken, meId }: { item: Improv
         </div>
       </section>
 
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-owner`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-owner`} onSubmit={async (e) => {
         e.preventDefault();
         if (await run(() => patchJson(`/v1/improvement-items/${item.id}`, target ? { targetDate: target } : { clearTargetDate: true }, csrfToken, headers))) router.refresh();
       }}>
@@ -275,7 +276,7 @@ export function ImprovementItemActions({ item, csrfToken, meId }: { item: Improv
         </div>
       </form>
 
-      <form className="space-y-3 rounded-lg border border-line p-4" aria-labelledby={`${id}-link`} onSubmit={async (e) => {
+      <form className="space-y-3 rounded-card border border-line p-4" aria-labelledby={`${id}-link`} onSubmit={async (e) => {
         e.preventDefault();
         if (await run(() => postJson(`/v1/improvement-items/${item.id}/links`, { number: number.trim() }, csrfToken, headers))) {
           setNumber("");
@@ -297,12 +298,13 @@ export function ImprovementItemActions({ item, csrfToken, meId }: { item: Improv
 
 /** "Remove" next to a linked record. */
 export function UnlinkButton({ itemId, ticketId, csrfToken, label }: { itemId: string; ticketId: string; csrfToken: string; label: string }) {
+  const confirm = useConfirm();
   const router = useRouter();
   const { run, busy } = useSaver();
   return (
-    <button type="button" className={smallButton} disabled={busy} aria-label={label} onClick={async () => {
+    <button type="button" className={smallButton} disabled={busy} aria-label={label} onClick={async () => { if (await confirm()) (async () => {
       if (await run(async () => { await deleteRequest(`/v1/improvement-items/${itemId}/links/${ticketId}`, csrfToken); return true; })) router.refresh();
-    }}>{label}</button>
+    })(); }}>{label}</button>
   );
 }
 
@@ -327,7 +329,7 @@ export function ImprovementSettingsForm({ themes, prefix, csrfToken }: { themes:
     }}>
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("themesHeading")}</h2>
       {!themes.aiAvailable && (
-        <p role="note" className="rounded-md border border-warn p-3">
+        <p role="note" className="rounded-control border border-warn p-3">
           {t.rich("aiOff", { link: (chunks) => <Link href="/settings/ai" className="font-semibold text-brand underline">{chunks}</Link> })}
         </p>
       )}

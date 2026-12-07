@@ -6,7 +6,7 @@ import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime, toDigitSystem } from "@/lib/format";
-import { createActionsFor, navigationFor } from "@/lib/navigation";
+import { createActionsFor, navigationFor, settingsNavigation } from "@/lib/navigation";
 import { sectionsFor } from "@/lib/settings-sections";
 import { isThemeKey, type Mode } from "@/lib/themes";
 import { ActivationBanner } from "../ActivationBanner";
@@ -48,8 +48,21 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
     lastReset = formatDateTime(new Date(demo.lastResetAt), { locale, ...demoFormat });
   }
 
-  const showSettings = sectionsFor(user?.permissions ?? []).length > 0;
-  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings };
+  const sections = sectionsFor(user?.permissions ?? []);
+  const showSettings = sections.length > 0;
+  // Task U4: the Settings sections in the Administration area, findable in the palette in either language.
+  const [tSettings, tOtherSettings] = showSettings
+    ? await Promise.all([getTranslations("settings"), getTranslations({ locale: locale === "ar" ? "en" : "ar", namespace: "settings" })])
+    : [null, null];
+  const settingsCategories = tSettings && tOtherSettings
+    ? settingsNavigation(
+      sections,
+      (key) => tSettings(`categories.${key}.title` as never),
+      (key) => tSettings(`sections.${key}.title` as never),
+      (key) => [tSettings(`sections.${key}.description` as never), tOtherSettings(`sections.${key}.title` as never)],
+    )
+    : [];
+  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings, settingsCategories };
   const label = (key: string) => t(key as never);
   const groups = navigationFor(context, label);
   const createActions = createActionsFor(context, label);

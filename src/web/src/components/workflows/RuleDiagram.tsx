@@ -117,7 +117,7 @@ function Arrow() {
 export function RuleDiagram({ rule, choices, id }: { rule: WorkflowRuleInput; choices: WorkflowChoices; id: string }) {
   const t = useTranslations("workflows");
   const { condition, action } = useNamer(choices);
-  const box = "flex-1 space-y-2 rounded-lg border-2 border-line bg-surface p-3";
+  const box = "flex-1 space-y-2 rounded-card border-2 border-line bg-surface p-3";
   return (
     <figure className="space-y-2" aria-labelledby={`${id}-caption`} data-testid="rule-diagram">
       <figcaption id={`${id}-caption`} className="text-sm font-semibold">{t("diagram.caption")}</figcaption>

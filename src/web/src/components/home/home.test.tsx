@@ -29,6 +29,9 @@ describe("homes per role (UI-4, decision 7)", () => {
     expect(homesFor(person(["requests.read"], [], true))).toEqual(["lead", "agent", "portal"]);
     // Leading without working on tickets gives no staff home.
     expect(homesFor(person([], ["team-lead"]))).toEqual(["portal"]);
+    // Task U4: administrators get their own home first.
+    expect(homesFor(person(["settings.manage", "incidents.read"], ["team-lead"]))).toEqual(["admin", "lead", "agent", "portal"]);
+    expect(homesFor(person(["installation.manage"]))).toEqual(["admin", "portal"]);
   });
 
   it("opens the home asked for only when the person has it", () => {

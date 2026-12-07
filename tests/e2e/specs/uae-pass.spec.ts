@@ -77,7 +77,7 @@ test.describe("UAE PASS sign-in", () => {
   test("an admin turns UAE PASS on in Settings with the client ID and secret (GOV-1)", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/en/settings");
-    const menu = page.getByRole("navigation", { name: "Settings sections" });
+    const menu = page.getByRole("main");
     await menu.getByRole("link", { name: "Sign-in" }).click();
     await expect(page).toHaveURL(/\/en\/settings\/sign-in$/);
     await expectAccessible(page);

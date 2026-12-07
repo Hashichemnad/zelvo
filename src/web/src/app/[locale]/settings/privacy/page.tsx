@@ -16,8 +16,7 @@ export default async function PrivacySettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/privacy`);
-  const [tSection, tSettings, t] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.privacy" }),
+  const [tSettings, t] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "privacy.settings" }),
   ]);
@@ -27,8 +26,7 @@ export default async function PrivacySettingsPage({ params }: PageProps<"/[local
     ? await Promise.all([get<PrivacyNotice[]>("/api/v1/privacy/notices"), get<ConsentPurpose[]>("/api/v1/privacy/purposes"), get<PrivacySettings>("/api/v1/settings/privacy"), getDisplayFormat()])
     : [null, null, null, null];
   return (
-    <section aria-labelledby="privacy-settings-heading" className="space-y-8">
-      <h2 id="privacy-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-8">
       {!notices || !purposes || !settings || !format ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

@@ -40,7 +40,7 @@ export default async function LibraryPreviewPage({ params }: PageProps<"/[locale
       </div>
       <p dir="auto" className="max-w-3xl">{textOf(preview.package.description, lang)}</p>
       {preview.installedVersion && (
-        <section aria-labelledby="more-heading" className="space-y-1 rounded-md border border-warn p-3">
+        <section aria-labelledby="more-heading" className="space-y-1 rounded-control border border-warn p-3">
           <h3 id="more-heading" className="font-bold">{t("upgradeFrom", { version: preview.installedVersion })}</h3>
           {preview.more?.any ? (
             <ul className="list-disc ps-5 text-sm">
@@ -87,7 +87,7 @@ export default async function LibraryPreviewPage({ params }: PageProps<"/[locale
         </ul>
       </section>
       {preview.problems.length > 0 && (
-        <div role="alert" className="space-y-1 rounded-md border border-bad p-3">
+        <div role="alert" className="space-y-1 rounded-control border border-bad p-3">
           <p className="font-semibold">{t("problemsHeading")}</p>
           <ul className="list-disc ps-5 text-sm">{preview.problems.map((p, i) => <li key={i}><span dir="auto">{p.message}</span></li>)}</ul>
         </div>

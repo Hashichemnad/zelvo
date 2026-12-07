@@ -9,12 +9,15 @@ import { isKnowledgeStaff } from "./knowledge";
 import { canDecideAiActions } from "./mcp";
 import { canSeeReports, seesDashboards } from "./reports";
 import { moduleShown, modules } from "./license";
+import { sectionsByCategory, type SettingsCategory, type SettingsSection } from "./settings-sections";
 
 /** Icons the shell knows (Lucide names, mapped in components/shell/icons.tsx). */
 export type NavIcon =
   | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "voice" | "records" | "apps"
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
-  | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy";
+  | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
+  // Task U4: the admin home and the categories of Settings.
+  | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
 
 export type NavGroupKey =
   | "home" | "selfService" | "serviceDesk" | "requests" | "knowledge" | "problemsChanges" | "operations" | "cmdbAssets" | "reports" | "administration";
@@ -31,6 +34,18 @@ export interface NavEntry {
   testId?: string;
   /** Other paths that belong to this entry (My tickets: My requests, My incidents, ...). */
   also?: string[];
+  /** Task U4: entries below this one (the sections of a Settings category); this entry is then a disclosure, not a link. */
+  children?: NavEntry[];
+  /** Task U4: more words the command palette matches (a section's description, its name in the other language). */
+  keywords?: string[];
+}
+
+/** Task U4: the Settings sections a person may open, grouped and already translated (see settingsNavigation). */
+export interface SettingsNavCategory {
+  key: string;
+  label: string;
+  icon: NavIcon;
+  entries: NavEntry[];
 }
 
 export interface NavGroup {
@@ -48,6 +63,13 @@ export interface NavContext {
   appCount: number;
   /** Whether the person may open at least one Settings section. */
   settings: boolean;
+  /** Task U4: the Settings categories shown in the Administration area. */
+  settingsCategories?: SettingsNavCategory[];
+}
+
+/** Task U4: who gets the admin home (tenant and installation administrators). */
+export function isAdministrator(permissions: readonly string[] | null): boolean {
+  return !!permissions && ["settings.manage", "setup.manage", "installation.manage"].some((p) => permissions.includes(p));
 }
 
 interface EntryRule {
@@ -109,6 +131,7 @@ const rules: EntryRule[] = [
   { key: "improvement", group: "reports", href: "/improvement", icon: "improvement", testId: "nav-improvement", shown: (c) => c.has("improvement.read") },
   { key: "wellbeing", group: "reports", href: "/wellbeing", icon: "wellbeing", testId: "nav-wellbeing", shown: (c) => c.has("wellbeing.read") },
   // Administration.
+  { key: "adminHome", group: "administration", href: "/admin", icon: "adminHome", testId: "nav-admin-home", shown: (c) => isAdministrator(c.p) },
   { key: "settings", group: "administration", href: "/settings", icon: "settings", shown: (c) => c.settings },
   { key: "privacyRequests", group: "administration", href: "/privacy-requests", icon: "privacy", testId: "nav-privacy-requests", shown: (c) => c.has("privacy.requests") },
 ];
@@ -133,9 +156,36 @@ export function navigationFor(context: NavContext, label: (key: string) => strin
       label: label(`groups.${group}`),
       entries: rules
         .filter((r) => r.group === group && r.shown(c))
-        .map((r) => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, also: r.also, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) })),
+        .map((r): NavEntry => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, also: r.also, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) }))
+        .concat(group === "administration" && context.settings ? settingsCategoryEntries(context.settingsCategories ?? []) : []),
     }))
     .filter((g) => g.entries.length > 0);
+}
+
+/** Task U4: each Settings category as an Administration entry whose children are its sections. */
+function settingsCategoryEntries(categories: SettingsNavCategory[]): NavEntry[] {
+  return categories.map((c) => ({ key: `settings-${c.key}`, href: `/settings#settings-${c.key}`, icon: c.icon, label: c.label, testId: `nav-settings-${c.key}`, children: c.entries }));
+}
+
+/** Every entry, the children of disclosures included (those with children are not pages themselves). */
+export type PlacedEntry = NavEntry & { group: NavGroup; parent: NavEntry | null };
+
+export function allEntries(groups: NavGroup[]): PlacedEntry[] {
+  return groups.flatMap((group) =>
+    group.entries.flatMap((entry): PlacedEntry[] =>
+      entry.children
+        ? entry.children.map((child) => ({ ...child, group, parent: entry }))
+        : [{ ...entry, group, parent: null }],
+    ),
+  );
+}
+
+/** Where a path is: its entry, the entry's group and, for Settings sections, its category. */
+export function trailForPath(groups: NavGroup[], path: string): { group: NavGroup; parent: NavEntry | null; entry: NavEntry } | null {
+  const entry = entryForPath(groups, path);
+  if (!entry) return null;
+  const found = allEntries(groups).find((e) => e.key === entry.key);
+  return found ? { group: found.group, parent: found.parent, entry } : null;
 }
 
 /** The entry a path belongs to: the longest matching `href` (so `/changes/calendar` is Changes). */
@@ -143,7 +193,7 @@ export function entryForPath(groups: NavGroup[], path: string): NavEntry | null 
   let best: NavEntry | null = null;
   let bestLength = 0;
   const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
-  for (const entry of groups.flatMap((g) => g.entries)) {
+  for (const entry of allEntries(groups)) {
     for (const href of [entry.href, ...(entry.also ?? [])]) {
       if (under(href) && (!best || href.length > bestLength)) {
         best = entry;
@@ -176,4 +226,27 @@ export function createActionsFor(context: NavContext, label: (key: string) => st
     { key: "improvementItem", href: "/improvement/new", shown: has("improvement.manage") },
   ];
   return actions.filter((a) => a.shown).map((a) => ({ key: a.key, href: a.href, label: label(`create.${a.key}`) }));
+}
+
+const categoryIcons: Record<SettingsCategory, NavIcon> = {
+  organisation: "organisation", peopleAccess: "peopleAccess", serviceDesk: "serviceDesk", catalog: "catalogForms", channels: "channels",
+  operations: "operations", experience: "experience", platform: "platform", installation: "installation",
+};
+
+/**
+ * Task U4: the Settings sections a person may open as the Administration area's categories.
+ * `title` and `keywords` translate a section key; `category` a category key.
+ */
+export function settingsNavigation(
+  sections: readonly SettingsSection[],
+  category: (key: SettingsCategory) => string,
+  title: (key: SettingsSection["key"]) => string,
+  keywords: (key: SettingsSection["key"]) => string[] = () => [],
+): SettingsNavCategory[] {
+  return sectionsByCategory(sections).map((g) => ({
+    key: g.category,
+    label: category(g.category),
+    icon: categoryIcons[g.category],
+    entries: g.sections.map((s) => ({ key: `settings.${s.key}`, href: s.href, icon: "settings" as NavIcon, label: title(s.key), keywords: keywords(s.key), testId: `nav-section-${s.key}` })),
+  }));
 }

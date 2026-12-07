@@ -8,6 +8,7 @@ import { deleteRequest, getJson, patchJson, postJson, putJson } from "@/lib/clie
 import { selectableNodes, textOf, toInput, type TreeNode } from "@/lib/directory";
 import type { FieldSetDetail, FormBinding, FormDetail, FormSummary } from "@/lib/forms/types";
 import { fieldInput, primaryAction } from "./ui";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 type Locale = "en" | "ar";
 
@@ -21,7 +22,7 @@ function CreateForm({ kind, csrfToken }: { kind: "forms" | "fieldSets"; csrfToke
   const [survey, setSurvey] = useState(false);
   const { status, run, busy } = useSaver();
   return (
-    <form className="space-y-2 rounded-lg border border-line p-3" aria-label={kind === "forms" ? t("createForm") : t("createFieldSet")}
+    <form className="space-y-2 rounded-card border border-line p-3" aria-label={kind === "forms" ? t("createForm") : t("createFieldSet")}
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
@@ -116,6 +117,7 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
   /** Task K2: the tenant's custom record types, which have forms of their own. */
   customTypes?: { id: string; name: { en: string | null; ar: string | null } }[];
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("forms.bindings");
   const tList = useTranslations("forms.list");
   const locale = useLocale() as Locale;
@@ -163,7 +165,7 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
                     </td>
                     <td className={cellClass}>
                       <button type="button" className={smallButton} disabled={busy}
-                        onClick={() => void run(async () => { await deleteRequest(`/v1/form-bindings/${b.id}`, csrfToken); await reload(); })}>
+                        onClick={async () => { if (await confirm({ title: t("remove", { where }) })) (() => void run(async () => { await deleteRequest(`/v1/form-bindings/${b.id}`, csrfToken); await reload(); }))(); }}>
                         {t("remove", { where })}
                       </button>
                     </td>
@@ -174,7 +176,7 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
           </table>
         </div>
       )}
-      <form className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-4" aria-label={t("add")}
+      <form className="grid gap-2 rounded-card border border-line p-3 sm:grid-cols-4" aria-label={t("add")}
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
@@ -259,6 +261,7 @@ export function FieldSetsPanel({ initial, csrfToken }: { initial: FieldSetDetail
 
 /** A form's or field set's key, names and description, and its life cycle actions. */
 export function FormDetailsPanel({ kind, initial, csrfToken }: { kind: "form" | "fieldSet"; initial: FormDetail | FieldSetDetail; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("forms.details");
   const router = useRouter();
   const id = useId();
@@ -292,7 +295,7 @@ export function FormDetailsPanel({ kind, initial, csrfToken }: { kind: "form" | 
         {detail.state === "Retired" && <button type="button" className={smallButton} disabled={busy} onClick={() => void act("reactivate")}>{t("reactivate")}</button>}
         {detail.publishedVersion === null && (
           <button type="button" className={smallButton} disabled={busy}
-            onClick={() => void run(async () => { await deleteRequest(`${base}/${detail.id}`, csrfToken); router.push(kind === "form" ? "/settings/forms" : "/settings/field-sets"); })}>
+            onClick={async () => { if (await confirm({ title: t("delete") })) (() => void run(async () => { await deleteRequest(`${base}/${detail.id}`, csrfToken); router.push(kind === "form" ? "/settings/forms" : "/settings/field-sets"); }))(); }}>
             {t("delete")}
           </button>
         )}

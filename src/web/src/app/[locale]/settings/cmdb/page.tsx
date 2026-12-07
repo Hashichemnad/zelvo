@@ -20,9 +20,8 @@ export default async function CmdbSettingsPage({ params }: PageProps<"/[locale]/
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/cmdb`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "cmdb.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.cmdb" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const permissions = user?.permissions ?? [];
@@ -48,8 +47,7 @@ export default async function CmdbSettingsPage({ params }: PageProps<"/[locale]/
   const display = { locale, ...format };
 
   return (
-    <section aria-labelledby="cmdb-settings-heading" className="space-y-8">
-      <h2 id="cmdb-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-8">
       {!classes || !types || !settings ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

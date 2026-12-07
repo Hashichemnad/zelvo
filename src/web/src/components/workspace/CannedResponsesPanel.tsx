@@ -7,6 +7,7 @@ import type { GroupSummary } from "@/lib/directory";
 import { inLanguage, type Locale } from "@/lib/incidents";
 import { responsePlaceholders, type CannedResponse, type WorkspaceScope } from "@/lib/workspace";
 import { inputClass, secondaryButtonClass } from "@/components/incidents/ReportIncidentForm";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 interface Draft {
   id: string | null;
@@ -31,6 +32,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
   permissions: string[];
   csrfToken: string;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("workspace.responses");
   const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
@@ -78,6 +80,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
   }
 
   async function remove(response: CannedResponse) {
+    if (!(await confirm())) return;
     try {
       await deleteRequest(`/v1/canned-responses/${response.id}`, csrfToken);
       setMessage({ ok: true, text: t("removed") });
@@ -98,13 +101,13 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
       <p className="max-w-2xl text-sm text-ink-muted">
         {t("placeholders")} {responsePlaceholders.map((p) => <code key={p} dir="ltr" className="me-2">{`{{${p}}}`}</code>)}
       </p>
-      <button type="button" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setDraft({ ...empty })}>
+      <button type="button" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface" onClick={() => setDraft({ ...empty })}>
         {t("new")}
       </button>
       <p aria-live="polite" className={message?.ok === false ? "text-bad" : "text-ok"}>{message?.text}</p>
 
       {draft && (
-        <form onSubmit={save} aria-labelledby={`${id}-form`} className="space-y-3 rounded-lg border border-line p-3">
+        <form onSubmit={save} aria-labelledby={`${id}-form`} className="space-y-3 rounded-card border border-line p-3">
           <h3 id={`${id}-form`} className="text-lg font-semibold">{draft.id ? t("editHeading") : t("newHeading")}</h3>
           <div className="flex flex-wrap gap-3">
             <label className="space-y-1 text-sm">
@@ -154,7 +157,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
             </fieldset>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="rounded-md bg-brand px-4 py-2 font-semibold text-surface">{t("save")}</button>
+            <button type="submit" className="rounded-control bg-brand px-4 py-2 font-semibold text-surface">{t("save")}</button>
             <button type="button" className={secondaryButtonClass} onClick={() => setDraft(null)}>{t("cancel")}</button>
           </div>
         </form>
@@ -168,7 +171,7 @@ export function CannedResponsesPanel({ initial, groups, permissions, csrfToken }
             const title = inLanguage(r.title, locale);
             const missing = [...new Set([...(r.title.missing ?? []), ...(r.body.missing ?? [])])];
             return (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-3">
                 <div className="space-y-1">
                   <p className="font-semibold" lang={title.lang} dir={title.dir}>{title.value}</p>
                   <p className="text-sm text-ink-muted">

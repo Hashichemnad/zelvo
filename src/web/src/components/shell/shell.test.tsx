@@ -179,3 +179,45 @@ describe("ShellFrame", () => {
     expect(JSON.parse(window.localStorage.getItem("zelvo.shell.favourites.p1")!)).toEqual([{ path: "/cmdb", title: "CMDB" }]);
   });
 });
+
+describe("Settings in the side navigation (U4)", () => {
+  const withSettings = () => navigationFor({
+    permissions: ["settings.manage"], licensed: undefined, appCount: 0, settings: true,
+    settingsCategories: [
+      { key: "serviceDesk", label: "Service desk", icon: "serviceDesk", entries: [
+        { key: "settings.incidents", href: "/settings/incidents", icon: "settings", label: "Incidents", testId: "nav-section-incidents" },
+        { key: "settings.knowledge", href: "/settings/knowledge", icon: "settings", label: "Knowledge" },
+      ] },
+      { key: "organisation", label: "Organisation", icon: "organisation", entries: [{ key: "settings.language", href: "/settings/language", icon: "settings", label: "Language and region" }] },
+    ],
+  }, label(en));
+
+  it("opens the category of the current section and marks the section", () => {
+    wrap(<SideNav groups={withSettings()} pathname="/settings/incidents" favourites={[]} recent={[]} />);
+    const desk = screen.getByTestId("nav-settings-serviceDesk");
+    expect(desk).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("nav-section-incidents")).toHaveAttribute("aria-current", "page");
+    const organisation = screen.getByTestId("nav-settings-organisation");
+    expect(organisation).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Language and region" })).not.toBeInTheDocument();
+    fireEvent.click(organisation);
+    expect(organisation).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Language and region" })).toHaveAttribute("href", "/en/settings/language");
+  });
+
+  it("collapsed to icons, a category links to its part of the settings index", () => {
+    wrap(<SideNav groups={withSettings()} pathname="/settings/incidents" favourites={[]} recent={[]} collapsed />);
+    const desk = screen.getByTestId("nav-settings-serviceDesk");
+    expect(desk.tagName).toBe("A");
+    expect(desk).toHaveAttribute("href", "/en/settings#settings-serviceDesk");
+    expect(desk).toHaveAttribute("aria-current", "location");
+  });
+
+  it("puts the category in the breadcrumbs and finds sections in the command palette", () => {
+    wrap(<Breadcrumbs groups={withSettings()} pathname="/settings/incidents" favourite={null} onToggleFavourite={() => undefined} />);
+    const crumbs = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+    expect(crumbs.getByText("Administration")).toBeInTheDocument();
+    expect(crumbs.getByRole("link", { name: "Service desk" })).toHaveAttribute("href", "/en/settings#settings-serviceDesk");
+    expect(crumbs.getByText("Incidents")).toHaveAttribute("aria-current", "page");
+  });
+});

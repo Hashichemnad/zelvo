@@ -113,7 +113,7 @@ function ProviderCard({
   }
 
   return (
-    <article className="space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-name`}>
+    <article className="space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-name`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`${id}-name`} className="text-lg font-semibold">
           {provider.name}
@@ -180,7 +180,7 @@ function ProviderCard({
       {models && <p className="text-sm" role="status">{models.length === 0 ? t("noModelsListed") : t("modelsListed", { count: models.length })}</p>}
 
       {result && (
-        <div role="status" data-testid="ai-test-result" className={`rounded-md border p-3 ${result.succeeded ? "border-ok" : "border-bad"}`}>
+        <div role="status" data-testid="ai-test-result" className={`rounded-control border p-3 ${result.succeeded ? "border-ok" : "border-bad"}`}>
           {result.succeeded ? (
             <>
               <p className="font-semibold text-ok">{t("testOk", { ms: number(result.durationMs) })}</p>
@@ -269,7 +269,7 @@ function ProviderForm({ csrfToken, existing, onSaved }: { csrfToken: string; exi
   const title = existing ? t("editTitle", { name: existing.name }) : t("createTitle");
 
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
+    <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
       <h3 id={`${id}-title`} className="text-lg font-semibold">{title}</h3>
       {!existing && (
         <div>

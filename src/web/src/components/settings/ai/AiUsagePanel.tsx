@@ -98,7 +98,7 @@ export function AiUsagePanel({ initial, csrfToken, display }: { initial: AiUsage
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-line p-4">
+    <div className="rounded-control border border-line p-4">
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd className="text-2xl font-bold">{value}</dd>
     </div>
@@ -133,7 +133,7 @@ function BudgetSection({ budget, csrfToken, display, onSaved }: { budget: AiBudg
 
   const percent = Math.min(100, budget.percent ?? 0);
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-md border border-line p-4" data-testid="ai-budget">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-control border border-line p-4" data-testid="ai-budget">
       <h3 id={`${id}-title`} className="text-lg font-semibold">{t("limitTitle")}</h3>
       {budget.state === "NoLimit" ? (
         <p>{t("noLimit", { spent: usd(budget.spentUsd) })}</p>

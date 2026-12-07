@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdminHome } from "@/components/home/AdminHome";
 import { AgentHome, TeamLeadHome } from "@/components/home/StaffHome";
 import { HomeSwitch } from "@/components/home/HomeParts";
 import { chooseHome, homesFor } from "@/lib/home";
@@ -50,6 +51,7 @@ export default async function PortalHomePage({ params, searchParams }: PageProps
   const home = chooseHome(homes, search.home);
   if (session && user && home !== "portal") {
     const context = { user, token, tenant, locale, display: { locale, ...display }, homes };
+    if (home === "admin") return <AdminHome user={user} token={token} tenant={tenant} locale={locale} display={display} homes={homes} />;
     return home === "lead" ? <TeamLeadHome {...context} /> : <AgentHome {...context} />;
   }
   const [open, catalog, voice, outages, status] = await Promise.all([

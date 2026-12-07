@@ -15,17 +15,13 @@ export default async function ReviewSettingsPage({ params }: PageProps<"/[locale
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/reviews`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "reviews.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.reviews" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "reviews.settings" });
   const permissions = user?.permissions ?? [];
   const value = permissions.includes("settings.manage") && permissions.includes("reviews.read")
     ? await getJsonAs<ReviewSettings>("/api/v1/settings/reviews", session.data.accessToken, tenant)
     : null;
   return (
-    <section aria-labelledby="review-settings-heading" className="space-y-6">
-      <h2 id="review-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!value ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

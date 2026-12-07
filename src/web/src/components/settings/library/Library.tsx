@@ -7,13 +7,14 @@ import { fieldInput } from "@/components/forms/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, deleteRequest, postFile, postJson, putJson } from "@/lib/client-api";
 import { textOf, type LibraryInstall, type LibraryPreview, type LibraryProblem, type LibraryState } from "@/lib/library";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /** Problems the API listed for a refused package. */
 function Problems({ problems }: { problems: LibraryProblem[] }) {
   const t = useTranslations("library");
   if (problems.length === 0) return null;
   return (
-    <div role="alert" className="space-y-1 rounded-md border border-bad p-3">
+    <div role="alert" className="space-y-1 rounded-control border border-bad p-3">
       <p className="font-semibold">{t("problemsHeading")}</p>
       <ul className="list-disc space-y-1 ps-5 text-sm">
         {problems.map((p, i) => <li key={i}><span className="font-mono" dir="ltr">{p.path}</span>: <span dir="auto">{p.message}</span></li>)}
@@ -50,7 +51,7 @@ export function LibraryImport({ state, csrfToken }: { state: LibraryState; csrfT
     }
   };
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-4">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("importHeading")}</h2>
       <p className="text-sm text-ink-muted">{t("importHelp")}</p>
       <div className="flex flex-wrap items-end gap-3">
@@ -95,7 +96,7 @@ export function LibraryApproval({ preview, csrfToken }: { preview: LibraryPrevie
   const existing = preview.items.filter((i) => i.exists);
   const [choices, setChoices] = useState<Record<string, "keep" | "replace">>(Object.fromEntries(existing.map((i) => [i.choice, "replace" as const])));
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-4">
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("decision")}</h2>
       {existing.length > 0 && (
         <fieldset className="space-y-2">
@@ -142,7 +143,7 @@ export function LibraryConfiguration({ install, csrfToken }: { install: LibraryI
   const [tokens, setTokens] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   return (
-    <form className="space-y-4 rounded-lg border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
+    <form className="space-y-4 rounded-card border border-line p-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
       e.preventDefault();
       setErrors({});
       const body = { settings, secrets: Object.fromEntries(Object.entries(secrets).filter(([, v]) => v.length > 0)) };
@@ -187,7 +188,7 @@ export function LibraryConfiguration({ install, csrfToken }: { install: LibraryI
       <button type="submit" className={primaryButton} disabled={busy} data-testid="configure-package">{t("configure")}</button>
       <SaveStatusLine status={status} />
       {Object.keys(tokens).length > 0 && (
-        <div role="status" className="space-y-1 rounded-md border border-warn p-3">
+        <div role="status" className="space-y-1 rounded-control border border-warn p-3">
           <p className="font-semibold">{t("tokensHeading")}</p>
           {Object.entries(tokens).map(([key, token]) => <p key={key}><span className="font-semibold">{key}</span>: <code className="break-all" dir="ltr">{token}</code></p>)}
           <p className="text-sm">{t("tokensHelp")}</p>
@@ -199,6 +200,7 @@ export function LibraryConfiguration({ install, csrfToken }: { install: LibraryI
 
 /** Remove an installed package: switched off, its data kept. */
 export function RemovePackageButton({ packageKey, csrfToken }: { packageKey: string; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("library");
   const router = useRouter();
   const { status, run, busy } = useSaver();
@@ -209,9 +211,9 @@ export function RemovePackageButton({ packageKey, csrfToken }: { packageKey: str
         <input type="checkbox" className="mt-1" checked={sure} onChange={(e) => setSure(e.target.checked)} />
         <span>{t("removeConfirm")}</span>
       </label>
-      <button type="button" className={smallButton} disabled={busy || !sure} onClick={async () => {
+      <button type="button" className={smallButton} disabled={busy || !sure} onClick={async () => { if (await confirm({ title: t("remove") })) (async () => {
         if (await run(async () => { await deleteRequest(`/v1/library/installs/${packageKey}`, csrfToken); return true; })) router.refresh();
-      }}>{t("remove")}</button>
+      })(); }}>{t("remove")}</button>
       <SaveStatusLine status={status} />
     </div>
   );

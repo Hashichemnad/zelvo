@@ -30,8 +30,7 @@ export default async function MailboxesPage({ params }: PageProps<"/[locale]/set
     return <p role="alert">{t("unavailable")}</p>;
   }
   return (
-    <section aria-labelledby="mailboxes-heading" className="space-y-4">
-      <h2 id="mailboxes-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <MailboxesPanel initial={mailboxes} csrfToken={session.data.csrfToken} categories={choices.categories} groups={choices.groups ?? []} display={{ locale, ...display }} />
     </section>
   );

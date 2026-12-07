@@ -21,10 +21,7 @@ export default async function ChangeSettingsPage({ params }: PageProps<"/[locale
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/changes`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "changes.settings" }),
-    getTranslations({ locale, namespace: "settings.sections.changes" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "changes.settings" });
   const canManage = (user?.permissions ?? []).includes("changes.manage");
   const get = <T,>(path: string) => getJsonAs<T>(path, session.data.accessToken, tenant);
   const [settings, blackouts, templates, groups, roles, categories, departments, boards] = canManage
@@ -42,8 +39,7 @@ export default async function ChangeSettingsPage({ params }: PageProps<"/[locale
   const csrfToken = session.data.csrfToken;
 
   return (
-    <section aria-labelledby="change-settings-heading" className="space-y-6">
-      <h2 id="change-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!settings ? <p role="alert">{t("noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

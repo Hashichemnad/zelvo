@@ -15,9 +15,8 @@ export default async function DepartmentsPage({ params }: PageProps<"/[locale]/s
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/departments`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "directory.departments" }),
-    getTranslations({ locale, namespace: "settings.sections.departments" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const departments = user?.permissions.includes("directory.read")
@@ -25,8 +24,7 @@ export default async function DepartmentsPage({ params }: PageProps<"/[locale]/s
     : null;
 
   return (
-    <section aria-labelledby="departments-heading" className="space-y-4">
-      <h2 id="departments-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!departments ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

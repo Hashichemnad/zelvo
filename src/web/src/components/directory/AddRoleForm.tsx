@@ -20,7 +20,7 @@ export function AddRoleForm({ csrfToken }: { csrfToken: string }) {
 
   return (
     <form
-      className="max-w-2xl space-y-3 rounded-lg border border-line p-4"
+      className="max-w-2xl space-y-3 rounded-card border border-line p-4"
       aria-labelledby={`${id}-heading`}
       onSubmit={(e) => {
         e.preventDefault();

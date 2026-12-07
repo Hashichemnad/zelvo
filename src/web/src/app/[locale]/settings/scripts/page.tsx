@@ -16,10 +16,7 @@ export default async function ScriptsSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/scripts`);
-  const [t, tSection] = await Promise.all([
-    getTranslations({ locale, namespace: "scripts" }),
-    getTranslations({ locale, namespace: "settings.sections.scripts" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "scripts" });
   const permissions = user?.permissions ?? [];
   const canManage = permissions.includes("scripts.manage");
   const token = session.data.accessToken;
@@ -33,8 +30,7 @@ export default async function ScriptsSettingsPage({ params }: PageProps<"/[local
     : [null, null, null, null];
 
   return (
-    <section aria-labelledby="scripts-heading" className="space-y-6">
-      <h2 id="scripts-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-6">
       {!scripts || !options || !settings || !display ? (
         <p role="alert">{t("noAccess")}</p>
       ) : (

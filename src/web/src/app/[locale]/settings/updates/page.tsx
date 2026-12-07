@@ -17,8 +17,7 @@ export default async function UpdatesSettingsPage({ params }: PageProps<"/[local
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/updates`);
-  const [tSection, tSettings, t] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.updates" }),
+  const [tSettings, t] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "updates" }),
   ]);
@@ -27,8 +26,7 @@ export default async function UpdatesSettingsPage({ params }: PageProps<"/[local
     ? await Promise.all([getJsonAs<UpdatesState>("/api/v1/updates", session.data.accessToken, tenant), getDisplayFormat()])
     : [null, null];
   return (
-    <section aria-labelledby="updates-heading" className="space-y-4">
-      <h2 id="updates-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <UpdatesTabs current="packages" />
       {!updates || !format ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>

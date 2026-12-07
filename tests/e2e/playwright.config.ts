@@ -19,6 +19,8 @@ const shell = /shell\.spec\.ts/;
 const lists = /workspace-lists\.spec\.ts/;
 /** UI redesign task U3: the portal and requester pages in every theme. */
 const portalRedesign = /portal-redesign\.spec\.ts/;
+/** UI redesign task U4: Settings, the admin home and the branding preview in the three themes; after demo.spec.ts. */
+const admin = /admin\.spec\.ts/;
 const demoRun = process.env.E2E_DEMO === "1";
 
 /** Task F7: prepares an installation for the load tests (tests/load/README.md); only with E2E_LOAD=1. */
@@ -76,14 +78,16 @@ export default defineConfig({
         { name: "demo-lists", use: { ...devices["Desktop Chrome"] }, testMatch: lists, dependencies: ["demo-shell"] },
         // After demo-shell and demo-lists: they change the sample people's own themes too.
         { name: "demo-portal", use: { ...devices["Desktop Chrome"] }, testMatch: portalRedesign, dependencies: ["demo-lists"] },
+        // Task U4: Settings and administration.
+        { name: "demo-admin", use: { ...devices["Desktop Chrome"] }, testMatch: admin, dependencies: ["demo"] },
       ]
     : loadRun
     ? [{ name: "load-provision", use: { ...devices["Desktop Chrome"] }, testDir: "./load", testMatch: /provision\.spec\.ts$/ }]
     : [
         // Sets up the staff users' authenticators once, before the parallel projects (see the setup file).
         { name: "second-factor", use: { ...devices["Desktop Chrome"] }, testDir: "./setup", testMatch: /\.setup\.ts$/ },
-        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign], dependencies: ["second-factor"] },
-        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign], dependencies: ["second-factor"] },
+        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin], dependencies: ["second-factor"] },
+        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin], dependencies: ["second-factor"] },
         // Changes tenant-wide defaults, so it runs after every other test, on its own.
         {
           name: "tenant-settings",

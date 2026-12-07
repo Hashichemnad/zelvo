@@ -15,9 +15,8 @@ export default async function IncidentSettingsPage({ params }: PageProps<"/[loca
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/incidents`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "settings.incidents" }),
-    getTranslations({ locale, namespace: "settings.sections.incidents" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const settings = user?.permissions.includes("settings.manage")
@@ -25,10 +24,7 @@ export default async function IncidentSettingsPage({ params }: PageProps<"/[loca
     : null;
 
   return (
-    <section aria-labelledby="incident-settings-heading" className="space-y-4">
-      <h2 id="incident-settings-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : (

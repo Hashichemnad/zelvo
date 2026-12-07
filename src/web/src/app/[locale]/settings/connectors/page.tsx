@@ -30,8 +30,7 @@ export default async function ConnectorsPage({ params }: PageProps<"/[locale]/se
     return <p role="alert">{t("unavailable")}</p>;
   }
   return (
-    <section aria-labelledby="connectors-heading" className="space-y-4">
-      <h2 id="connectors-heading" className="text-2xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       <ConnectorsPanel initial={connectors} csrfToken={session.data.csrfToken} groups={choices.groups ?? []} display={{ locale, ...display }} />
     </section>
   );

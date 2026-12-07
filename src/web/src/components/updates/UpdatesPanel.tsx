@@ -6,6 +6,7 @@ import { fieldButton, fieldInput, primaryAction } from "@/components/forms/ui";
 import { ApiError, deleteRequest, getJson, postForm, postJson } from "@/lib/client-api";
 import { formatDateTime, formatNumber, type CalendarSystem, type DigitSystem } from "@/lib/format";
 import { isActive, localToIso, megabytes, packageProblemKey, type UpdateInstall, type UpdatesState } from "@/lib/updates";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 /**
  * Settings → Updates (module 13, task F4): the installed version and the updater, importing a
@@ -20,6 +21,7 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
   digits: DigitSystem;
   timeZone: string;
 }) {
+  const confirm = useConfirm();
   const t = useTranslations("updates");
   const locale = useLocale();
   const id = useId();
@@ -75,14 +77,14 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
     if (fileInput.current) fileInput.current.value = "";
   }
 
-  function install(packageId: string, now: boolean) {
+  async function install(packageId: string, now: boolean) {
     const chosen = schedule[packageId];
     const body = now ? {} : { scheduledFor: localToIso(chosen?.when ?? ""), noticeFrom: localToIso(chosen?.notice ?? "") };
     if (!now && !body.scheduledFor) {
       setMessage({ ok: false, text: t("chooseTime") });
       return;
     }
-    if (!window.confirm(t(now ? "confirmNow" : "confirmSchedule"))) return;
+    if (!(await confirm({ title: t(now ? "installNow" : "schedule"), description: t(now ? "confirmNow" : "confirmSchedule"), danger: false }))) return;
     void run(async () => { await postJson(`/v1/updates/packages/${packageId}/install`, body, csrfToken); }, t(now ? "started" : "scheduled"));
   }
 
@@ -101,14 +103,14 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
       {unreachable && <p role="status" className="text-warn">{t("restarting")}</p>}
 
       {active && <InstallProgress install={active} when={when} n={n} onCancel={active.state === "Scheduled"
-        ? () => void run(async () => { await deleteRequest(`/v1/updates/installs/${active.id}`, csrfToken); }, t("cancelled")) : undefined} busy={busy} />}
+        ? async () => { if (await confirm()) void run(async () => { await deleteRequest(`/v1/updates/installs/${active.id}`, csrfToken); }, t("cancelled")); } : undefined} busy={busy} />}
 
       <section aria-labelledby={`${id}-import`} className="space-y-3">
         <h3 id={`${id}-import`} className="text-xl font-bold">{t("importTitle")}</h3>
         <p className="max-w-2xl text-sm">{t("importIntro")}</p>
         <label htmlFor={`${id}-file`} className="block font-semibold">{t("uploadLabel", { size: n(megabytes(state.maxPackageBytes)) })}</label>
         <input id={`${id}-file`} ref={fileInput} type="file" accept=".zpkg" disabled={busy} data-testid="package-file"
-          className="block text-sm file:me-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-2"
+          className="block text-sm file:me-3 file:rounded-control file:border file:border-line file:bg-surface file:px-3 file:py-2"
           onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
         <h4 className="font-semibold">{t("inboxTitle")}</h4>
         {state.inbox.length === 0 ? <p className="text-sm text-ink-muted">{t("inboxEmpty")}</p> : (
@@ -130,7 +132,7 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
       <section aria-labelledby={`${id}-packages`} className="space-y-3">
         <h3 id={`${id}-packages`} className="text-xl font-bold">{t("packagesTitle")}</h3>
         {state.packages.length === 0 ? <p className="text-sm text-ink-muted">{t("noPackages")}</p> : state.packages.map((p) => (
-          <article key={p.id} className="space-y-2 rounded-lg border border-line p-4" data-testid={`package-${p.version}`} aria-labelledby={`${id}-pkg-${p.id}`}>
+          <article key={p.id} className="space-y-2 rounded-card border border-line p-4" data-testid={`package-${p.version}`} aria-labelledby={`${id}-pkg-${p.id}`}>
             <h4 id={`${id}-pkg-${p.id}`} className="text-lg font-bold">
               <bdi dir="ltr">{p.version}</bdi> · {t(`types.${p.type}`)} · {t(`packageStatus.${p.status}`)}
             </h4>
@@ -141,7 +143,7 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
             {p.status === "Imported" && !p.installable && <p className="text-warn" role="note">{t(`problems.${packageProblemKey(p.problem)}`)}</p>}
             {p.status === "Imported" && p.installable && !active && (
               <div className="flex flex-wrap items-end gap-3">
-                <button type="button" className={primaryAction} disabled={busy} onClick={() => install(p.id, true)} data-testid="install-now">{t("installNow")}</button>
+                <button type="button" className={primaryAction} disabled={busy} onClick={() => void install(p.id, true)} data-testid="install-now">{t("installNow")}</button>
                 <div className="space-y-1">
                   <label htmlFor={`${id}-when-${p.id}`} className="block text-sm">{t("windowLabel")}</label>
                   <input id={`${id}-when-${p.id}`} type="datetime-local" className={fieldInput} value={schedule[p.id]?.when ?? ""}
@@ -152,12 +154,12 @@ export function UpdatesPanel({ initial, csrfToken, calendar, digits, timeZone }:
                   <input id={`${id}-notice-${p.id}`} type="datetime-local" className={fieldInput} value={schedule[p.id]?.notice ?? ""}
                     onChange={(e) => setSchedule({ ...schedule, [p.id]: { when: schedule[p.id]?.when ?? "", notice: e.target.value } })} />
                 </div>
-                <button type="button" className={fieldButton} disabled={busy} onClick={() => install(p.id, false)} data-testid="install-schedule">{t("schedule")}</button>
+                <button type="button" className={fieldButton} disabled={busy} onClick={() => void install(p.id, false)} data-testid="install-schedule">{t("schedule")}</button>
               </div>
             )}
             {p.status === "Imported" && !active && (
               <button type="button" className="text-sm font-semibold text-danger underline-offset-4 hover:underline" disabled={busy}
-                onClick={() => { if (window.confirm(t("confirmRemove"))) void run(async () => { await deleteRequest(`/v1/updates/packages/${p.id}`, csrfToken); }, t("removed")); }}>
+                onClick={async () => { if (await confirm({ title: t("remove"), description: t("confirmRemove") })) void run(async () => { await deleteRequest(`/v1/updates/packages/${p.id}`, csrfToken); }, t("removed")); }}>
                 {t("remove")}
               </button>
             )}
@@ -205,7 +207,7 @@ function InstallProgress({ install, when, n, onCancel, busy }: {
   const t = useTranslations("updates");
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-progress`} className="space-y-3 rounded-lg border-2 border-brand p-4" data-testid="install-progress">
+    <section aria-labelledby={`${id}-progress`} className="space-y-3 rounded-card border-2 border-brand p-4" data-testid="install-progress">
       <h3 id={`${id}-progress`} className="text-xl font-bold">
         {t(install.state === "Scheduled" ? "scheduledTitle" : "runningTitle", { version: install.toVersion })}
       </h3>

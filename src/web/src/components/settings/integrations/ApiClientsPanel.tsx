@@ -257,7 +257,7 @@ function ApiClientForm({
 
   const heading = existing ? `${tc("edit")}: ${existing.name}` : tc("createTitle");
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-title`}>
+    <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`} className="text-lg font-semibold">
         {heading}
       </h3>

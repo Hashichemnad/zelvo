@@ -22,9 +22,8 @@ export default async function TranslationsPage({ params }: PageProps<"/[locale]/
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/translations`);
-  const [t, tSection, tSettings, tDisplay, format] = await Promise.all([
+  const [t, tSettings, tDisplay, format] = await Promise.all([
     getTranslations({ locale, namespace: "settings.translations" }),
-    getTranslations({ locale, namespace: "settings.sections.translations" }),
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "display" }),
     getFormatter({ locale }),
@@ -40,10 +39,7 @@ export default async function TranslationsPage({ params }: PageProps<"/[locale]/
   const label = (group: "entityTypes" | "fields", key: string) => (t.has(`${group}.${key}`) ? t(`${group}.${key}`) : key);
 
   return (
-    <section aria-labelledby="translations-heading" className="space-y-4">
-      <h2 id="translations-heading" className="text-2xl font-bold">
-        {tSection("title")}
-      </h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!page ? (
         <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p>
       ) : page.totalCount === 0 ? (

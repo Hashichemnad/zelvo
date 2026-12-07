@@ -15,16 +15,14 @@ export default async function KnowledgeSettingsPage({ params }: PageProps<"/[loc
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/knowledge`);
-  const [t, tSection, tSettings] = await Promise.all([
+  const [t, tSettings] = await Promise.all([
     getTranslations({ locale, namespace: "settings.knowledge" }),
-    getTranslations({ locale, namespace: "settings.sections.knowledge" }),
     getTranslations({ locale, namespace: "settings" }),
   ]);
   const allowed = user?.permissions.includes("settings.manage") ?? false;
   const settings = allowed ? await getJsonAs<KnowledgeSettings>("/api/v1/settings/knowledge", session.data.accessToken, tenant) : null;
   return (
-    <section aria-labelledby="knowledge-settings-heading" className="space-y-4">
-      <h2 id="knowledge-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? (
         <p role="alert">{tSettings(allowed ? "unavailable" : "noAccess")}</p>
       ) : (

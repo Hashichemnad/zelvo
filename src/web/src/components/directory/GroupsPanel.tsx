@@ -52,7 +52,7 @@ export function GroupsPanel({ groups, csrfToken, canManage }: { groups: GroupSum
       )}
       {canManage && (
         <form
-          className="space-y-2 rounded-lg border border-line p-3"
+          className="space-y-2 rounded-card border border-line p-3"
           aria-label={t("add")}
           onSubmit={(e) => {
             e.preventDefault();

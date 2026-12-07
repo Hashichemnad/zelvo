@@ -12,6 +12,7 @@ import {
   parseDays, ticketTypes,
   type ConsentPurpose, type PrivacyNotice, type PrivacySettings, type RetentionPreview, type RetentionTicketType,
 } from "@/lib/privacy";
+import { useConfirm } from "@/components/ui/useConfirm";
 
 type Status = "idle" | "saving" | "saved" | "failed" | "invalid";
 
@@ -26,6 +27,7 @@ function StatusLine({ status }: { status: Status }) {
 
 /** Settings → Privacy, the privacy notice: versions, the draft in English and Arabic side by side with a preview, publishing. */
 export function NoticeEditor({ initial, display, csrfToken }: { initial: PrivacyNotice[]; display: DateDisplayOptions; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("privacy.settings.notice");
   const id = useId();
   const [notices, setNotices] = useState(initial);
@@ -70,6 +72,7 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
   }
 
   async function discard() {
+    if (!(await confirm())) return;
     setStatus("saving");
     try {
       await deleteRequest("/v1/privacy/notices/draft", csrfToken);
@@ -90,7 +93,7 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
         <input id={`${id}-${titleKey}`} className={fieldInput} maxLength={200} value={text[titleKey]} onChange={(e) => setText({ ...text, [titleKey]: e.target.value })} />
         <label htmlFor={`${id}-${bodyKey}`} className="block font-semibold">{t(`body_${lang}`)}</label>
         {preview
-          ? <div className="rounded-md border border-line p-3"><MarkdownView markdown={text[bodyKey]} articleId={null} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} /></div>
+          ? <div className="rounded-control border border-line p-3"><MarkdownView markdown={text[bodyKey]} articleId={null} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} /></div>
           : <textarea id={`${id}-${bodyKey}`} className={`${fieldInput} font-mono`} rows={14} maxLength={50000} value={text[bodyKey]} onChange={(e) => setText({ ...text, [bodyKey]: e.target.value })} />}
       </div>
     );
@@ -211,7 +214,7 @@ export function PurposesEditor({ initial, csrfToken }: { initial: ConsentPurpose
       {purposes.length === 0 ? <p>{t("none")}</p> : (
         <ul className="space-y-2">
           {purposes.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
               <span>
                 <span className="font-semibold">{textOf(p.name, locale)}</span>
                 <span className="ms-2 font-mono text-sm" dir="ltr">{p.key}</span>
@@ -225,7 +228,7 @@ export function PurposesEditor({ initial, csrfToken }: { initial: ConsentPurpose
         </ul>
       )}
       {editing ? (
-        <form onSubmit={submit} className="space-y-3 rounded-lg border border-line p-4" noValidate>
+        <form onSubmit={submit} className="space-y-3 rounded-card border border-line p-4" noValidate>
           {!editing.id && field("key", t("key"))}
           {!editing.id && <p className="text-sm text-ink-muted">{t("keyHint")}</p>}
           <div className="grid gap-3 md:grid-cols-2">
@@ -349,7 +352,7 @@ export function RetentionEditor({ initial, csrfToken }: { initial: PrivacySettin
           <button type="submit" className={primaryAction} disabled={status === "saving"}>{t("save")}</button>
         </div>
         {preview && (
-          <div role="status" className="rounded-md border border-line p-3" data-testid="retention-preview">
+          <div role="status" className="rounded-control border border-line p-3" data-testid="retention-preview">
             <p className="font-semibold">{t("previewHeading")}</p>
             <ul className="list-disc ps-6">
               {Object.entries(preview.tickets).map(([type, count]) => <li key={type}>{t("previewTickets", { type: tTypes(type as RetentionTicketType), count: count ?? 0 })}</li>)}

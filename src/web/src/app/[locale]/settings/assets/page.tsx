@@ -15,16 +15,14 @@ export default async function AssetSettingsPage({ params }: PageProps<"/[locale]
   const { locale } = await params;
   setRequestLocale(locale);
   const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/settings/assets`);
-  const [tSection, tSettings, t] = await Promise.all([
-    getTranslations({ locale, namespace: "settings.sections.assets" }),
+  const [tSettings, t] = await Promise.all([
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale, namespace: "assets.settings" }),
   ]);
   const permissions = user?.permissions ?? [];
   const settings = permissions.includes("assets.manage") ? await getJsonAs<AssetSettings>("/api/v1/assets/settings", session.data.accessToken, tenant) : null;
   return (
-    <section aria-labelledby="asset-settings-heading" className="space-y-4">
-      <h2 id="asset-settings-heading" className="text-2xl font-bold">{tSection("title")}</h2>
+    <section aria-labelledby="settings-heading" className="space-y-4">
       {!settings ? <p role="alert">{tSettings(user ? "noAccess" : "unavailable")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")}</p>

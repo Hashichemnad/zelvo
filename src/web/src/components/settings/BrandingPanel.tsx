@@ -4,23 +4,24 @@ import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, deleteRequest, getJson, postFile, postJson, putJson } from "@/lib/client-api";
 import { InstallableApp } from "./InstallableApp";
+import { Tabs } from "@/components/ui/Tabs";
+import { brandTokens, isThemeKey, themeKeys, themes, type ThemeKey } from "@/lib/themes";
 import {
   brandingImagePath,
   brandingSlots,
   contrastChecks,
-  darkSurface,
   isColour,
-  lightSurface,
   type BrandingSettings,
   type BrandingSlot,
   type CustomDomain,
   type DnsRecord,
   type SenderDomain,
 } from "@/lib/branding";
+import { useConfirm } from "@/components/ui/useConfirm";
 
-const input = "block w-full rounded-md border border-line bg-surface px-3 py-2";
+const input = "block w-full rounded-control border border-line bg-surface px-3 py-2";
 const primary = "rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60";
-const secondary = "rounded-md border border-line px-4 py-2 font-semibold disabled:opacity-60";
+const secondary = "rounded-control border border-line px-4 py-2 font-semibold disabled:opacity-60";
 const camel = (slot: BrandingSlot) => slot[0]!.toLowerCase() + slot.slice(1);
 
 /**
@@ -166,44 +167,77 @@ function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSet
           <button type="submit" className={primary} disabled={!valid}>{t("saveDraft")}</button>
           <p aria-live="polite" className={message?.ok === false ? "text-bad" : "text-ink-muted"}>{message?.text ?? ""}</p>
         </div>
-        <div className="space-y-3" aria-label={t("preview.title")} role="group">
-          <h3 className="font-semibold">{t("preview.title")}</h3>
-          {(["light", "dark"] as const).map((mode) => (
-            <div key={mode} className="grid gap-2 sm:grid-cols-2" data-testid={`preview-${mode}`}>
-              {(["en", "ar"] as const).map((language) => (
-                <Preview key={language} language={language} mode={mode} colour={mode === "light" ? light : dark} family={family}
-                  name={(language === "ar" ? nameAr || nameEn : nameEn || nameAr) || (language === "ar" ? "زيلفو" : "Zelvo")}
-                  logo={mode === "dark" ? logoDark : logo} />
-              ))}
-            </div>
-          ))}
-        </div>
+        <ThemePreviews theme={theme} light={light} dark={dark} family={family} nameEn={nameEn} nameAr={nameAr} logo={logo} logoDark={logoDark} />
       </form>
     </section>
   );
 }
 
-function Preview({ language, mode, colour, family, name, logo }: { language: "en" | "ar"; mode: "light" | "dark"; colour: string; family: string; name: string; logo: string | null }) {
+/**
+ * Task U4: the preview in all three themes (UI-3), each in light and dark and in both languages,
+ * with the brand colour fitted to the theme as the app does (`brandTokens`): where it would fail
+ * AA on a theme, the nearest shade that passes is shown, and the preview says so.
+ */
+function ThemePreviews({ theme, light, dark, family, nameEn, nameAr, logo, logoDark }: {
+  theme: string; light: string; dark: string; family: string; nameEn: string; nameAr: string; logo: string | null; logoDark: string | null;
+}) {
   const t = useTranslations("settings.branding.preview");
-  const brand = isColour(colour.toLowerCase()) ? colour.toLowerCase() : "#000000";
-  const surface = mode === "light" ? lightSurface : darkSurface;
-  const ink = mode === "light" ? "#1a1f24" : "#e8edf2";
+  const tThemes = useTranslations("themes");
+  const [shown, setShown] = useState<string>(isThemeKey(theme) ? theme : "classic");
+  const items = themeKeys.map((key) => ({
+    key,
+    label: <>{tThemes(`names.${key}`)}{key === theme ? <span className="sr-only"> ({t("chosen")})</span> : null}{key === theme && <span aria-hidden="true"> ✓</span>}</>,
+    content: (
+      <div className="space-y-2" data-testid={`preview-theme-${key}`}>
+        {(["light", "dark"] as const).map((mode) => (
+          <div key={mode} className="grid gap-2 sm:grid-cols-2" data-testid={key === shown ? `preview-${mode}` : undefined}>
+            {(["en", "ar"] as const).map((language) => (
+              <Preview key={language} themeKey={key} language={language} mode={mode} colour={mode === "light" ? light : dark} family={family}
+                name={(language === "ar" ? nameAr || nameEn : nameEn || nameAr) || (language === "ar" ? "زيلفو" : "Zelvo")}
+                logo={mode === "dark" ? logoDark : logo} />
+            ))}
+          </div>
+        ))}
+      </div>
+    ),
+  }));
   return (
-    <div dir={language === "ar" ? "rtl" : "ltr"} className="space-y-2 rounded-md border border-line p-3"
-      style={{ background: surface, color: ink, fontFamily: `"${family}", sans-serif` }}>
-      <p className="flex items-center gap-2 text-lg font-bold" style={{ color: brand }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {logo && <img src={logo} alt="" className="h-6 w-auto" />}
-        <span lang={language}>{name}</span>
-      </p>
-      <p className="text-sm">{t("text")}</p>
-      <p className="text-sm font-semibold underline" style={{ color: brand }}>{t("link")}</p>
-      <span className="inline-block rounded-md px-3 py-1 text-sm font-semibold" style={{ background: brand, color: surface }}>{t("button")}</span>
+    <div className="space-y-3" aria-label={t("title")} role="group">
+      <h3 className="font-semibold">{t("title")}</h3>
+      <p className="text-sm text-ink-muted">{t("themesHint")}</p>
+      <Tabs label={t("themesLabel")} items={items} value={shown} onChange={setShown} />
+    </div>
+  );
+}
+
+function Preview({ themeKey, language, mode, colour, family, name, logo }: { themeKey: ThemeKey; language: "en" | "ar"; mode: "light" | "dark"; colour: string; family: string; name: string; logo: string | null }) {
+  const t = useTranslations("settings.branding.preview");
+  const theme = themes[themeKey];
+  const palette = theme[mode];
+  const entered = isColour(colour.toLowerCase()) ? colour.toLowerCase() : null;
+  const brand = brandTokens(theme, mode, entered);
+  const adjusted = entered !== null && brand.brand.toLowerCase() !== entered;
+  return (
+    <div dir={language === "ar" ? "rtl" : "ltr"} className="space-y-2 border p-3" data-testid={`preview-${themeKey}-${mode}-${language}`}
+      style={{ background: palette.canvas, color: palette.ink, borderColor: palette.line, borderRadius: theme.radius.card, fontFamily: `"${family}", sans-serif` }}>
+      <div className="space-y-2 p-3" style={{ background: palette.surface, borderRadius: theme.radius.card, boxShadow: theme.shadow.card, border: `1px solid ${palette.line}` }}>
+        <p className="flex items-center gap-2 text-lg font-bold" style={{ color: brand.brand }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logo && <img src={logo} alt="" className="h-6 w-auto" />}
+          <span lang={language}>{name}</span>
+        </p>
+        <p className="text-sm"><bdi>{t("text")}</bdi></p>
+        <p className="text-sm" style={{ color: palette.inkMuted }}><bdi>{t("muted")}</bdi></p>
+        <p className="text-sm font-semibold underline" style={{ color: brand.brand }}><bdi>{t("link")}</bdi></p>
+        <span className="inline-block px-3 py-1 text-sm font-semibold" style={{ background: brand.brand, color: brand.onBrand, borderRadius: theme.radius.control }}><bdi>{t("button")}</bdi></span>
+        {adjusted && <p className="text-xs" style={{ color: palette.inkMuted }} data-testid="preview-adjusted">{t("adjusted", { colour: brand.brand })}</p>}
+      </div>
     </div>
   );
 }
 
 function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingSettings; onChange: (s: BrandingSettings) => void; tenant: string; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.branding");
   const failure = useFailure();
   const id = useId();
@@ -224,6 +258,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
   }
 
   async function remove(slot: BrandingSlot) {
+    if (!(await confirm())) return;
     setMessage(null);
     try {
       await deleteRequest(`/v1/settings/branding/images/${slot}`, csrfToken);
@@ -242,7 +277,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
           const image = settings.images[camel(slot)] ?? null;
           const src = brandingImagePath(tenant, slot, image?.url);
           return (
-            <li key={slot} className="min-w-0 space-y-2 rounded-md border border-line p-3" data-testid={`branding-image-${slot}`}>
+            <li key={slot} className="min-w-0 space-y-2 rounded-control border border-line p-3" data-testid={`branding-image-${slot}`}>
               <h3 className="font-semibold">{t(`images.slots.${slot}`)}</h3>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {src && image?.scanStatus !== "Pending" && <img src={src} alt={t("images.previewAlt", { name: t(`images.slots.${slot}`) })} className="max-h-24 w-auto" />}
@@ -286,7 +321,7 @@ function Publish({ settings, onChange, csrfToken }: { settings: BrandingSettings
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-md border border-line p-4">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-control border border-line p-4">
       <h2 id={`${id}-title`} className="text-xl font-semibold">{t("publish.title")}</h2>
       <p>{settings.unpublished ? t("publish.unpublished") : t("publish.upToDate")}</p>
       {settings.problems.length > 0 && (
@@ -332,6 +367,7 @@ function Records({ records }: { records: DnsRecord[] }) {
 }
 
 function Domains({ initial, csrfToken }: { initial: CustomDomain[]; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.branding.domains");
   const failure = useFailure();
   const id = useId();
@@ -367,7 +403,7 @@ function Domains({ initial, csrfToken }: { initial: CustomDomain[]; csrfToken: s
       <p className="max-w-3xl text-sm text-ink-muted">{t("help")}</p>
       <ul className="space-y-4">
         {domains.map((d) => (
-          <li key={d.id} className="space-y-2 rounded-md border border-line p-3" data-testid="custom-domain">
+          <li key={d.id} className="space-y-2 rounded-control border border-line p-3" data-testid="custom-domain">
             <h3 className="font-semibold" dir="ltr">{d.host}</h3>
             <p className={d.status === "Verified" ? "text-ok" : ""}>
               {t(`status.${d.status}`)}{d.lastError && d.status !== "Verified" ? ` — ${t(`errors.${d.lastError === "txt-wrong" ? "txtWrong" : "txtMissing"}`)}` : ""}
@@ -379,15 +415,15 @@ function Domains({ initial, csrfToken }: { initial: CustomDomain[]; csrfToken: s
                 {t("verify")}
               </button>
               {d.certificateMode === "Uploaded" && (
-                <button type="button" className={secondary} onClick={() => void run(async () => {
+                <button type="button" className={secondary} onClick={async () => { if (await confirm({ title: t("certificate.useAutomatic") })) (() => void run(async () => {
                   await deleteRequest(`/v1/settings/branding/domains/${d.id}/certificate`, csrfToken);
                   setDomains(await getJson<CustomDomain[]>("/v1/settings/branding/domains"));
-                })}>{t("certificate.useAutomatic")}</button>
+                }))(); }}>{t("certificate.useAutomatic")}</button>
               )}
-              <button type="button" className={`${secondary} text-bad`} onClick={() => void run(async () => {
+              <button type="button" className={`${secondary} text-bad`} onClick={async () => { if (await confirm({ title: t("remove") })) (() => void run(async () => {
                 await deleteRequest(`/v1/settings/branding/domains/${d.id}`, csrfToken);
                 setDomains((current) => current.filter((x) => x.id !== d.id));
-              })}>{t("remove")}</button>
+              }))(); }}>{t("remove")}</button>
             </div>
             <CertificateForm domain={d} csrfToken={csrfToken} onSaved={replace} />
           </li>
@@ -442,6 +478,7 @@ function CertificateForm({ domain, csrfToken, onSaved }: { domain: CustomDomain;
 }
 
 function Sender({ initial, csrfToken }: { initial: SenderDomain | null; csrfToken: string }) {
+  const confirm = useConfirm();
   const t = useTranslations("settings.branding.sender");
   const failure = useFailure();
   const id = useId();
@@ -486,10 +523,10 @@ function Sender({ initial, csrfToken }: { initial: SenderDomain | null; csrfToke
           {sender.lastCheckedAt && <p className="text-sm text-ink-muted">{t("lastChecked", { time: new Date(sender.lastCheckedAt).toLocaleString(locale === "ar" ? "ar-AE" : "en-GB") })}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={secondary} onClick={() => void run(async () => setSender(await postJson<SenderDomain>("/v1/settings/branding/email/check", {}, csrfToken)))}>{t("check")}</button>
-            <button type="button" className={`${secondary} text-bad`} onClick={() => void run(async () => {
+            <button type="button" className={`${secondary} text-bad`} onClick={async () => { if (await confirm({ title: t("remove") })) (() => void run(async () => {
               await deleteRequest("/v1/settings/branding/email", csrfToken);
               setSender(null);
-            })}>{t("remove")}</button>
+            }))(); }}>{t("remove")}</button>
           </div>
         </div>
       )}

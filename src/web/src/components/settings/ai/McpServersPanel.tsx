@@ -88,7 +88,7 @@ export function McpServersPanel({ initial, csrfToken, display }: { initial: McpS
         />
       ))}
 
-      <form onSubmit={add} className="max-w-3xl space-y-4 rounded-md border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
+      <form onSubmit={add} className="max-w-3xl space-y-4 rounded-control border border-line p-4" aria-labelledby={`${id}-title`} noValidate>
         <h3 id={`${id}-title`} className="text-lg font-semibold">{t("addTitle")}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -137,7 +137,7 @@ function ServerCard({
   const update = (name: string, change: Partial<McpServerTool>) => setTools(tools.map((tool) => (tool.name === name ? { ...tool, ...change } : tool)));
 
   return (
-    <section className="max-w-4xl space-y-3 rounded-md border border-line p-4" aria-labelledby={`${id}-name`} data-testid="mcp-server">
+    <section className="max-w-4xl space-y-3 rounded-control border border-line p-4" aria-labelledby={`${id}-name`} data-testid="mcp-server">
       <h3 id={`${id}-name`} className="text-lg font-semibold">{server.name}</h3>
       <p><code dir="ltr" lang="en">{server.url}</code></p>
       <p className="text-sm">

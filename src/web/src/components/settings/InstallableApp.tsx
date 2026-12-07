@@ -59,7 +59,7 @@ export function InstallableApp({ initial, domains, csrfToken }: {
       <p className="max-w-3xl text-sm text-ink-muted">{t("intro")}</p>
       <div className="flex flex-wrap items-start gap-6">
         <figure className="space-y-2">
-          <svg role="img" aria-labelledby={`${id}-qr`} viewBox={`0 0 ${qr.size} ${qr.size}`} className="h-48 w-48 rounded-md border border-line" shapeRendering="crispEdges" data-testid="app-qr">
+          <svg role="img" aria-labelledby={`${id}-qr`} viewBox={`0 0 ${qr.size} ${qr.size}`} className="h-48 w-48 rounded-control border border-line" shapeRendering="crispEdges" data-testid="app-qr">
             <title id={`${id}-qr`}>{t("qrAlt", { address })}</title>
             <rect width="100%" height="100%" fill="#ffffff" />
             <path fill="#000000" d={qr.path} />
@@ -70,13 +70,13 @@ export function InstallableApp({ initial, domains, csrfToken }: {
           {addresses.length > 1 && (
             <label className="block space-y-1 text-sm">
               <span className="block font-semibold">{t("address")}</span>
-              <select value={address} onChange={(e) => setAddress(e.target.value)} className="block rounded-md border border-line bg-surface px-3 py-2" dir="ltr">
+              <select value={address} onChange={(e) => setAddress(e.target.value)} className="block rounded-control border border-line bg-surface px-3 py-2" dir="ltr">
                 {addresses.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
           )}
           <p className="max-w-md text-sm">{t("qrHelp")}</p>
-          <a href={download} download="app-qr-code.svg" className="inline-block rounded-md border border-line px-4 py-2 font-semibold">
+          <a href={download} download="app-qr-code.svg" className="inline-block rounded-control border border-line px-4 py-2 font-semibold">
             {t("downloadQr")}
           </a>
         </div>

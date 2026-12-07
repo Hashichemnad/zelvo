@@ -3,9 +3,10 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SaveStatusLine, useSaver } from "@/components/directory/common";
-import { fieldInput, primaryAction } from "@/components/forms/ui";
+import { fieldInput } from "@/components/forms/ui";
 import { putJson } from "@/lib/client-api";
 import type { ReportTargets } from "@/lib/reports";
+import { SaveBar } from "@/components/ui/SaveBar";
 
 /** Settings → Reports (task F2): the targets the dashboards compare SLA compliance and happiness with. */
 export function ReportTargetsForm({ targets, csrfToken }: { targets: ReportTargets; csrfToken: string }) {
@@ -30,8 +31,7 @@ export function ReportTargetsForm({ targets, csrfToken }: { targets: ReportTarge
         <p id={`${id}-happiness-hint`} className="text-sm text-ink-muted">{t("happinessHint")}</p>
       </div>
       {(!valid(sla) || !valid(happiness)) && <p role="alert" className="text-bad">{t("invalid")}</p>}
-      <button type="submit" disabled={busy} className={primaryAction}>{t("save")}</button>
-      <SaveStatusLine status={status} />
+      <SaveBar busy={busy} saveLabel={t("save")} statusSlot={<SaveStatusLine status={status} />} />
     </form>
   );
 }

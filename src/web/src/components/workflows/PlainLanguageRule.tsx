@@ -40,7 +40,7 @@ export function PlainLanguageRule({ availability, csrfToken, onDrafted }: {
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-lg border border-line p-4" data-testid="plain-language-rule">
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-card border border-line p-4" data-testid="plain-language-rule">
       <h3 id={`${id}-heading`} className="text-lg font-semibold">{t("title")}</h3>
       <p className="max-w-2xl">{t("intro")}</p>
       {!availability.available ? (
@@ -56,7 +56,7 @@ export function PlainLanguageRule({ availability, csrfToken, onDrafted }: {
         </form>
       )}
       {error && (
-        <div role="alert" className="space-y-1 rounded-md border border-bad p-3" data-testid="plain-language-error">
+        <div role="alert" className="space-y-1 rounded-control border border-bad p-3" data-testid="plain-language-error">
           <p className="font-semibold">{t.has(`errors.${error.code}`) ? t(`errors.${error.code}`) : t("errors.failed")}</p>
           {error.unmapped.length > 0 && (
             <ul className="list-disc ps-5" lang="en" dir="ltr">

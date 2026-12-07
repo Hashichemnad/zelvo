@@ -104,7 +104,7 @@ function ConditionRow({
   const operators = idListFields.includes(kind) || nameListFields.includes(kind) ? listOperators : numberFields.includes(kind) ? numberOperators : answerOperators;
   const values = Array.isArray(condition.value) ? condition.value.map(String) : [];
   return (
-    <li className="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-[1fr_1fr_2fr_auto]" data-testid="condition-row">
+    <li className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-[1fr_1fr_2fr_auto]" data-testid="condition-row">
       <div className="space-y-1">
         <label htmlFor={`${id}-field`} className="block text-sm">{t("conditionField", { number: index + 1 })}</label>
         <select id={`${id}-field`} className={inputClass} value={kind}
@@ -200,7 +200,7 @@ function ApproverRow({ approver, choices, onChange, onRemove, label, kinds = app
   const locale = useLocale() as Locale;
   const id = useId();
   return (
-    <li className="space-y-2 rounded-md border border-line p-2" data-testid="approver-row">
+    <li className="space-y-2 rounded-control border border-line p-2" data-testid="approver-row">
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-kind`} className="block text-sm">{label}</label>
@@ -285,7 +285,7 @@ export function ApprovalLevelsEditor({
       {hint && <p id={`${id}-hint`} className="text-sm text-ink-muted">{hint}</p>}
       <ol className="space-y-3">
         {levels.map((level, i) => (
-          <li key={i} className="space-y-3 rounded-lg border border-line p-3" data-testid="approval-level">
+          <li key={i} className="space-y-3 rounded-card border border-line p-3" data-testid="approval-level">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold">{t("levelNumber", { number: i + 1 })}</h4>
               <div className="flex gap-2">

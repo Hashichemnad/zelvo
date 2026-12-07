@@ -76,7 +76,7 @@ export function FulfilmentEditor({ value, choices, onChange }: { value: ServiceF
         <p className="text-sm text-ink-muted">{t("overridesHint")}</p>
         <ol className="space-y-3">
           {value.overrides.map((o, i) => (
-            <li key={i} className="space-y-2 rounded-md border border-line p-3" data-testid="group-override">
+            <li key={i} className="space-y-2 rounded-control border border-line p-3" data-testid="group-override">
               <GroupChoice id={`${id}-override-${i}`} label={t("overrideGroup", { number: i + 1 })} groupId={o.groupId} method={o.method} choices={choices} none={t("chooseGroup")}
                 onChange={(groupId, method) => set({ overrides: value.overrides.map((x, j) => (j === i ? { ...x, groupId, method } : x)) })} />
               <ConditionsEditor legend={t("whenAnswers")} conditions={o.conditions} choices={choices}
@@ -109,7 +109,7 @@ export function FulfilmentEditor({ value, choices, onChange }: { value: ServiceF
         </div>
         <ol className="space-y-2">
           {value.escalations.map((e, i) => (
-            <li key={i} className="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-3" data-testid="service-escalation">
+            <li key={i} className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-3" data-testid="service-escalation">
               <div className="space-y-1">
                 <label htmlFor={`${id}-esc-${i}-percent`} className="block text-sm">{t("percent", { number: i + 1 })}</label>
                 <input id={`${id}-esc-${i}-percent`} type="number" min={1} max={300} dir="ltr" className={fieldInput} value={e.percent}
@@ -149,7 +149,7 @@ export function FulfilmentEditor({ value, choices, onChange }: { value: ServiceF
         <p className="text-sm text-ink-muted">{t("tasksHint")}</p>
         <ol className="space-y-3">
           {value.tasks.map((task, i) => (
-            <li key={i} className="space-y-2 rounded-md border border-line p-3" data-testid="fulfilment-task">
+            <li key={i} className="space-y-2 rounded-control border border-line p-3" data-testid="fulfilment-task">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{t("taskNumber", { number: i + 1 })}</span>
                 <button type="button" className={smallButton} disabled={i === 0} onClick={() => set({ tasks: swap(value.tasks, i, i - 1) })}
