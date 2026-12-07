@@ -719,7 +719,7 @@ services:
   loki:
     <<: *hardened
     profiles: [observability]
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     read_only: true
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
