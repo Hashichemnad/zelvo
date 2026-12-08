@@ -26,8 +26,9 @@ export function SlaCell({ clocks, display }: { clocks: SlaClock[] | undefined; d
   const t = useTranslations("sla.clock");
   const clock = mostUrgent(clocks);
   if (!clock) return <span className="text-ink-muted">—</span>;
+  // data-volatile: the state depends on the current time (visual-regression tests replace it).
   return (
-    <span className="space-y-1">
+    <span className="space-y-1" data-volatile="sla">
       <SlaBadge clock={clock} />
       {clock.dueAt && clock.status !== "Breached" && (
         <span className="block text-xs text-ink-muted">{t("due", { date: formatDateTime(new Date(clock.dueAt), display) })}</span>

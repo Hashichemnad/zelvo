@@ -2,10 +2,14 @@
 # own Compose files (see README.md). Only for load tests: it raises the per-person API rate limit,
 # because every load-test agent's web session belongs to the same development agent, who would
 # otherwise be held to the 600 calls a minute one person may make. Integrations keep their own
-# limits (the provisioned keys allow 100,000 a minute each). Everything else stays as installed.
+# limits (the provisioned keys allow 100,000 a minute each). Task L2 also raises the per-address
+# limit of visitors (120 a minute), because the status page's visitors all come from the one load
+# generator; in an outage they come from many addresses, each under the limit. Everything else
+# stays as installed.
 #
 #   docker compose -f deploy/compose/compose.yaml -f tests/load/compose.load.yaml up -d api
 services:
   api:
     environment:
       RateLimiting__SignedInPermits: ${ZELVO_LOAD_SIGNED_IN_PERMITS:-1000000}
+      RateLimiting__VisitorPermits: ${ZELVO_LOAD_VISITOR_PERMITS:-1000000}

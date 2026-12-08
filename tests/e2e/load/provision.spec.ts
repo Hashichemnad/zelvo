@@ -24,6 +24,15 @@ import { completeSecondFactor, csrfToken, devUser, signInWithPassword } from "..
  *    for people only). LOAD_CMDB=0 leaves step 4 out. The configuration items themselves are
  *    pushed afterwards by tests/load/cmdb/provision-cmdb.mjs, which also links them to these
  *    problems and changes.
+ * 5. Task L2 (Phase 3; LOAD_PHASE3=0 leaves it out): the administrator makes (or reuses) the
+ *    monitoring source "Load test alerts" of format Api with its own rule (new groups raise
+ *    incidents, as a real source does) and an API key that sends alerts to it (tenant
+ *    administrator role, scopes events.write and events.read); turns the public status page on;
+ *    allows authors to approve their own scripts and raises the tenant's script runs a minute to
+ *    LOAD_SCRIPT_RUNS_PER_MINUTE (default 600, the most allowed), then makes and approves the
+ *    script "load-test-echo" (it returns its input; no outside hosts) and keeps the administrator's
+ *    web session, as running a script now is for people with scripts.manage only. These change
+ *    tenant settings: provision a dedicated load-test tenant, never a customer's.
  *
  * Everything is written to tests/load/.credentials/load.json (git-ignored): keys and session
  * cookies are real credentials of that installation. Revoke the keys in Settings → Integrations
@@ -38,6 +47,10 @@ const sessionCount = Number(process.env.LOAD_SESSIONS ?? "50");
 const problemCount = Number(process.env.LOAD_PROBLEMS ?? "50");
 const changeCount = Number(process.env.LOAD_CHANGES ?? "100");
 const phase2 = process.env.LOAD_CMDB !== "0";
+const phase3 = process.env.LOAD_PHASE3 !== "0";
+const scriptRunsPerMinute = Number(process.env.LOAD_SCRIPT_RUNS_PER_MINUTE ?? "600");
+const alertSourceName = "Load test alerts";
+const loadScriptKey = "load-test-echo";
 const output = path.resolve(__dirname, "../../load/.credentials/load.json");
 // Reading only: integrations may not change incidents or write comments (people only). Task L1
 // adds the Phase 2 reads the agent role holds: problems and known errors, changes, the CMDB.
@@ -94,6 +107,9 @@ test.describe("load-test provisioning", () => {
     problems: { id: string; incidentIds: string[] }[];
     changes: { id: string; plannedStart: string; plannedEnd: string; configurationItemIds: string[] }[];
     cmdb?: { sourceId: string; key: { id: string; key: string }; items: number; itemIds: string[]; impactIds: string[]; mapIds: string[] };
+    alerts?: { sourceId: string; key: { id: string; key: string } };
+    scripts?: { scriptId: string; admin: { cookie: string; csrf: string } };
+    statusPage?: boolean;
   } = {
     createdAt: new Date().toISOString(),
     apiUrl,
@@ -152,6 +168,52 @@ test.describe("load-test provisioning", () => {
         rateLimitPerMinute: 100_000,
       });
       result.cmdb = { sourceId: source.id, key: { id: pusher.client.id, key: pusher.apiKey }, items: 0, itemIds: [], impactIds: [], mapIds: [] };
+    }
+
+    if (phase3) {
+      // Task L2: alert intake (decision 13 of the Phase 3 plan), the public status page and script runs.
+      const monitoring = await bff<{ id: string; name: string; format: string }[]>(page, "GET", "monitoring/sources");
+      const alertSource =
+        monitoring.find((s) => s.name === alertSourceName && s.format === "Api") ??
+        (await bff<{ source: { id: string } }>(page, "POST", "monitoring/sources", { name: alertSourceName, format: "Api" })).source;
+      const sender = await bff<{ client: { id: string }; apiKey: string }>(page, "POST", "integrations/clients", {
+        kind: "ApiKey",
+        name: `Load test alerts ${stamp}`,
+        description: "Task L2 load test: sends alerts through the events API; revoke after the run.",
+        role: "tenant-admin",
+        scopes: ["events.write", "events.read"],
+        rateLimitPerMinute: 100_000,
+      });
+      result.alerts = { sourceId: alertSource.id, key: { id: sender.client.id, key: sender.apiKey } };
+
+      const status = await bff<{ enabled: boolean; automaticPublishing: boolean; host: string | null }>(page, "GET", "settings/status-page");
+      await bff(page, "PUT", "settings/status-page", { ...status, enabled: true });
+      result.statusPage = true;
+
+      await bff(page, "PUT", "settings/scripts", { selfApproval: true, runsPerMinute: scriptRunsPerMinute });
+      const roles = await bff<{ id: string; key: string }[]>(page, "GET", "roles");
+      const agentRole = roles.find((r) => r.key === "agent")!.id;
+      const scripts = await bff<{ items?: { id: string; key: string }[] } | { id: string; key: string }[]>(page, "GET", "scripts");
+      const list = Array.isArray(scripts) ? scripts : scripts.items ?? [];
+      const draft = {
+        code: "function run(input) { return { echo: input.text, length: (input.text || '').length }; }",
+        roleId: agentRole,
+        scopes: ["incidents.read"],
+        inputs: [{ key: "text", type: "Text", required: true, label: { en: "Text", ar: "النص" } }],
+        outputs: [],
+        hosts: [],
+        timeoutSeconds: 5,
+      };
+      let scriptId = list.find((s) => s.key === loadScriptKey)?.id;
+      if (!scriptId) {
+        scriptId = (await bff<{ id: string }>(page, "POST", "scripts", {
+          key: loadScriptKey,
+          name: { en: "Load test echo", ar: "صدى اختبار الحمل" },
+          draft,
+        })).id;
+        await bff(page, "POST", `scripts/${scriptId}/draft/approve`);
+      }
+      result.scripts = { scriptId, admin: await sessionOf(page.context(), page) };
     }
   });
 

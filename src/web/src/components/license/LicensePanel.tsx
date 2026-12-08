@@ -154,7 +154,7 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
                   {state.fingerprint.map((p) => (
                     <tr key={p.key} className="border-b border-line">
                       <th scope="row" className="py-2 text-start font-semibold">{t(`parts.${p.key}`)}</th>
-                      <td className="py-2"><bdi dir="ltr" className="break-all">{p.value ?? "—"}</bdi></td>
+                      <td className="py-2"><bdi dir="ltr" className="break-all" data-volatile>{p.value ?? "—"}</bdi></td>
                       <td className="py-2">{p.matches === null ? "—" : t(p.matches ? "yes" : "no")}</td>
                     </tr>
                   ))}

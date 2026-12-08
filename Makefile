@@ -1,4 +1,4 @@
-.PHONY: up down reset logs demo demo-down demo-wipe test-installation test-installation-down test-installation-wipe test test-api test-keycloak test-web e2e e2e-demo
+.PHONY: up down reset logs demo demo-down demo-wipe test-installation test-installation-down test-installation-wipe test test-api test-keycloak test-web e2e e2e-demo e2e-visual e2e-visual-update e2e-themes
 
 up: ## Build and start the whole stack (creates deploy/compose/.env on first run)
 	./scripts/dev-up.sh
@@ -46,3 +46,12 @@ e2e: ## End-to-end tests against the running stack (run make up first)
 
 e2e-demo: ## End-to-end tests of demo mode, then the WCAG 2.2 AA audit of every page, against the running demo (run make demo first)
 	cd tests/e2e && npm ci && E2E_DEMO=1 npx playwright test
+
+e2e-visual: ## Visual-regression screenshots of every theme against a freshly started demo, in the Playwright container (run make demo first)
+	./scripts/e2e-visual.sh
+
+e2e-visual-update: ## Make new visual-regression baselines (commit them in a pull request that shows them)
+	./scripts/e2e-visual.sh --update-snapshots
+
+e2e-themes: ## The WCAG 2.2 AA audit of every page in one theme and mode: make e2e-themes THEME=enterprise MODE=dark (run make demo first)
+	cd tests/e2e && npm ci && E2E_DEMO=1 E2E_THEME=$(THEME) E2E_MODE=$(MODE) npx playwright test --project demo-accessibility --no-deps

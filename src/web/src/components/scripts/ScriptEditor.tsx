@@ -372,7 +372,7 @@ export function ScriptEditor({ initial, options, canApprove, csrfToken, display 
               <ul className="grid gap-1 sm:grid-cols-2">
                 {offeredScopes.map((scope) => (
                   <li key={scope}>
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className="flex min-h-[24px] items-center gap-2 text-sm">
                       <input type="checkbox" checked={draft.scopes.includes(scope)}
                         onChange={(e) => setDraft({ ...draft, scopes: e.target.checked ? [...draft.scopes, scope] : draft.scopes.filter((s) => s !== scope) })} />
                       <span dir="ltr" lang="en">{scope}</span>

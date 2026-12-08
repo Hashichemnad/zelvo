@@ -134,8 +134,8 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
             <legend className="font-semibold">{t("recordTypes")}</legend>
             {types.length === 0 && <p className="text-sm">{t("noTypes")}</p>}
             {types.map((type) => (
-              <label key={type.key} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-brand" checked={memberTypes.includes(type.key)} onChange={(e) => toggle(memberTypes, setMemberTypes, type.key, e.target.checked)} />
+              <label key={type.key} className="flex min-h-[24px] items-center gap-2 text-sm">
+                <input type="checkbox" className="size-[20px] accent-brand" checked={memberTypes.includes(type.key)} onChange={(e) => toggle(memberTypes, setMemberTypes, type.key, e.target.checked)} />
                 {inLanguage(type.name, locale).value}
               </label>
             ))}
@@ -144,8 +144,8 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
             <legend className="font-semibold">{t("dataLists")}</legend>
             {lists.length === 0 && <p className="text-sm">{t("noLists")}</p>}
             {lists.map((list) => (
-              <label key={list.key} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-brand" checked={memberLists.includes(list.key)} onChange={(e) => toggle(memberLists, setMemberLists, list.key, e.target.checked)} />
+              <label key={list.key} className="flex min-h-[24px] items-center gap-2 text-sm">
+                <input type="checkbox" className="size-[20px] accent-brand" checked={memberLists.includes(list.key)} onChange={(e) => toggle(memberLists, setMemberLists, list.key, e.target.checked)} />
                 {inLanguage(list.name, locale).value}
               </label>
             ))}
@@ -154,8 +154,8 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
             <legend className="font-semibold">{t("roles")}</legend>
             {roles.filter((r) => !r.isSystem).length === 0 && <p className="text-sm">{t("noRoles")}</p>}
             {roles.filter((r) => !r.isSystem).map((role) => (
-              <label key={role.key} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-brand" checked={memberRoles.includes(role.key)} onChange={(e) => toggle(memberRoles, setMemberRoles, role.key, e.target.checked)} />
+              <label key={role.key} className="flex min-h-[24px] items-center gap-2 text-sm">
+                <input type="checkbox" className="size-[20px] accent-brand" checked={memberRoles.includes(role.key)} onChange={(e) => toggle(memberRoles, setMemberRoles, role.key, e.target.checked)} />
                 {(locale === "ar" ? role.name.ar ?? role.name.en : role.name.en ?? role.name.ar) ?? role.key}
               </label>
             ))}
@@ -203,7 +203,7 @@ export function AppEditor({ app, types, lists, roles, csrfToken }: {
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" className="size-5 accent-brand" checked={!!view.open} onChange={(e) => set({ open: e.target.checked })} />
+                        <input type="checkbox" className="size-[20px] accent-brand" checked={!!view.open} onChange={(e) => set({ open: e.target.checked })} />
                         {t("viewOpen", { n: i + 1 })}
                       </label>
                       <button type="button" className={smallButton} onClick={() => setViews(views.filter((_, j) => j !== i))}>{t("removeEntry", { n: i + 1 })}</button>
