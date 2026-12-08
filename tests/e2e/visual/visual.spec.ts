@@ -122,7 +122,14 @@ async function normalise(page: Page) {
       new RegExp(`(?:in\\s+)?${d}+\\s+(?:second|minute|hour|day|week|month|year)s?(?:\\s+ago)?`, "gu"),
       /منذ\s+\S+(?:\s+\S+)?/gu,
     ];
-    for (const el of Array.from(document.querySelectorAll("time, [data-volatile]"))) el.textContent = placeholder;
+    // Dates and SLA states, and what is counted or listed by SLA state: the API works these out
+    // against the real time on business calendars, so they change with the day the demo runs.
+    const changing = [
+      "time", "[data-volatile]",
+      '[data-testid="tile-at-risk"] > span:first-child', '[data-testid="tile-breached"] > span:first-child',
+      '[data-testid^="home-sla-list"]', '[data-col="atRisk"] a',
+    ].join(", ");
+    for (const el of Array.from(document.querySelectorAll(changing))) el.textContent = placeholder;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
