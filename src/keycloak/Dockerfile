@@ -3,13 +3,19 @@
 
 FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
-# Maven Central answers busy CI runners with 429 at times: retry those and 503s with a pause.
-ENV MAVEN_ARGS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
+# Maven Central answers busy CI runners with 429 at times: retry those and 503s with a pause. Both
+# names of the settings: Maven Resolver 1.x reads aether.connector.http.*, 2.x aether.transport.http.*.
+ENV MAVEN_ARGS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503 -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000 -Daether.transport.http.retryHandler.serviceUnavailable=429,503"
 COPY pom.xml ./
 # Full plugin coordinates: the short "dependency:" prefix makes Maven look the plugin up in Maven
 # Central's plugin group metadata, and when that lookup fails the build stops with "No plugin found
 # for prefix 'dependency'" (Dependabot PR #36).
-RUN mvn -B -q org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline
+# When Maven still gives up, the whole download is tried again after a longer pause (up to 4 times).
+RUN for attempt in 1 2 3 4; do \
+      mvn -B -q org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline && exit 0; \
+      echo "Maven download failed (attempt $attempt), trying again in $((attempt * 30)) s" >&2; \
+      sleep $((attempt * 30)); \
+    done; exit 1
 COPY src ./src
 RUN mvn -B -q verify
 
