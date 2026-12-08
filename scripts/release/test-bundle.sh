@@ -12,7 +12,12 @@ rm -rf "$parts" && mkdir -p "$parts/release-manifest"
 
 build() { # name dockerfile context app-dir [exclude]
   local name=$1 dockerfile=$2 context=$3 app=${4:-} exclude=${5:-}
-  docker build --quiet --build-arg ZELVO_OBFUSCATE=true -f "$repo/$dockerfile" -t "zelvo/$name:$version" "$repo/$context" > /dev/null
+  # CI: the Keycloak image build starts from the Maven files CI keeps in its cache (src/keycloak/Dockerfile).
+  local seed=()
+  if [[ "$name" == keycloak && -n "${ZELVO_MAVEN_SEED:-}" && -d "${ZELVO_MAVEN_SEED}" ]]; then
+    seed=(--build-context "maven-seed=${ZELVO_MAVEN_SEED}")
+  fi
+  docker build --quiet "${seed[@]}" --build-arg ZELVO_OBFUSCATE=true -f "$repo/$dockerfile" -t "zelvo/$name:$version" "$repo/$context" > /dev/null
   mkdir -p "$parts/image-$name/components" "$parts/image-$name/images"
   "$repo/scripts/release/component.sh" "$name" "zelvo/$name:$version" "registry.test/zelvo-$name" "sha256:$(printf '%064d' 0)" ${app:+"$app"} ${exclude:+$exclude} \
     > "$parts/image-$name/components/$name.json"

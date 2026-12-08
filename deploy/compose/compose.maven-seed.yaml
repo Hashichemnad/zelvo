@@ -1,0 +1,8 @@
+# Added by scripts/dev-up.sh when ZELVO_MAVEN_SEED names a Maven repository directory (CI restores
+# its cached ~/.m2/repository and sets it): the Keycloak image build starts from those files instead
+# of downloading them all from Maven Central (decided 2026-12-08). See src/keycloak/Dockerfile.
+services:
+  keycloak:
+    build:
+      additional_contexts:
+        maven-seed: ${ZELVO_MAVEN_SEED:?set by scripts/dev-up.sh}

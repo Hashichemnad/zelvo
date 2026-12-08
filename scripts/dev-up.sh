@@ -106,6 +106,11 @@ if [[ "${ZELVO_PROFILE:-}" == "demo" ]]; then
 elif [[ "${ZELVO_PROFILE:-}" == "test" ]]; then
   export COMPOSE_PROJECT_NAME=zelvo-test COMPOSE_FILE=compose.yaml:compose.test.yaml
 fi
+# CI: the Keycloak image build starts from the Maven files CI keeps in its cache (compose.maven-seed.yaml).
+if [[ -n "${ZELVO_MAVEN_SEED:-}" && -d "${ZELVO_MAVEN_SEED}" ]]; then
+  export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml}:compose.maven-seed.yaml"
+  echo "Keycloak image build starts from the Maven files in ${ZELVO_MAVEN_SEED}"
+fi
 docker compose up --build --detach --wait --wait-timeout "${ZELVO_WAIT_TIMEOUT:-900}" "$@"
 
 # shellcheck disable=SC1090
