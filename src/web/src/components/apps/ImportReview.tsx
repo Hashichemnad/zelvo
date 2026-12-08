@@ -120,11 +120,11 @@ export function ImportReview({ item, csrfToken }: { item: AppImport; csrfToken: 
               </p>
               <p className="text-sm text-ink-muted">{t(`replaceMeans.${c.kind}`)}</p>
               <label className="flex items-center gap-2">
-                <input type="radio" name={c.id} className="size-5 accent-brand" checked={choices[c.id] === "keep"} onChange={() => setChoices({ ...choices, [c.id]: "keep" })} />
+                <input type="radio" name={c.id} className="size-[20px] accent-brand" checked={choices[c.id] === "keep"} onChange={() => setChoices({ ...choices, [c.id]: "keep" })} />
                 {t("keep")}
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" name={c.id} className="size-5 accent-brand" checked={choices[c.id] === "replace"} onChange={() => setChoices({ ...choices, [c.id]: "replace" })} />
+                <input type="radio" name={c.id} className="size-[20px] accent-brand" checked={choices[c.id] === "replace"} onChange={() => setChoices({ ...choices, [c.id]: "replace" })} />
                 {t("replace")}
               </label>
             </div>
@@ -134,7 +134,7 @@ export function ImportReview({ item, csrfToken }: { item: AppImport; csrfToken: 
 
       <div className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card">
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1 size-5 accent-brand" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+          <input type="checkbox" className="mt-1 size-[20px] accent-brand" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           <span>{t("confirm")}</span>
         </label>
         <div className="flex flex-wrap gap-2">

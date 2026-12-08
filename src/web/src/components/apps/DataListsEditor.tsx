@@ -195,7 +195,7 @@ export function DataListsEditor({ initial, csrfToken }: { initial: DataList[]; c
                   ))}
                   <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
                     <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={item.active} onChange={(e) => setItem(i, { active: e.target.checked })} className="size-5 accent-brand" />
+                      <input type="checkbox" checked={item.active} onChange={(e) => setItem(i, { active: e.target.checked })} className="size-[20px] accent-brand" />
                       {t("itemActive", { n: i + 1 })}
                     </label>
                     <button type="button" className={smallButton} disabled={i === 0} onClick={() => moveItem(i, -1)}>{t("moveUp", { n: i + 1 })}</button>

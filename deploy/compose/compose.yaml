@@ -429,6 +429,27 @@ services:
       timeout: 5s
       retries: 20
 
+  # Development and demo only (task L2): stands in for the DMZ web server that receives the status
+  # page's static copy (task N4). The API publishes each tenant's copy to it every 5 minutes and
+  # after changes; http://localhost:8093/<tenant>/en/index.html shows it, and the WCAG audit checks it.
+  status-mirror:
+    <<: *restart
+    image: node:24-alpine
+    command: ["node", "/app/server.mjs"]
+    user: node
+    working_dir: /app
+    environment:
+      PORT: "8093"
+    volumes:
+      - ./status-mirror:/app:ro
+    ports:
+      - "127.0.0.1:${STATUS_MIRROR_PORT:-8093}:8093"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8093/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Development only: an OpenAI-compatible AI provider for trying Settings → AI without a real
   # provider or key. Use http://ai-mock:8097/v1 as the endpoint of an "OpenAI-compatible" provider;
   # http://localhost:8097/received lists what it got (newest first).
@@ -523,6 +544,15 @@ services:
       RateLimiting__VisitorPermits: ${ZELVO_RATE_LIMIT_VISITORS:-1200}
       # New attachments wait for the worker's malware scan unless scanning is off (B1).
       AttachmentScanning__Enabled: ${ZELVO_ATTACHMENT_SCANNING:-true}
+      # Task L2: the status page's static copy (N4) goes to the local status-mirror over plain HTTP
+      # on the Compose network; installs set a real target (ZELVO_STATUS_SNAPSHOT_* in the hardened
+      # Compose) or none.
+      StatusPage__Snapshot__Target: Http
+      StatusPage__Snapshot__Url: http://status-mirror:8093/{tenant}/
+      StatusPage__AllowInsecureHttp: "true"
+      StatusPage__AllowedPrivateNetworks__0: 172.16.0.0/12
+      StatusPage__AllowedPrivateNetworks__1: 192.168.0.0/16
+      StatusPage__AllowedPrivateNetworks__2: 10.0.0.0/8
     secrets: [zelvo-master-key]
     volumes: [*ca-volume, *machine-id, *updates-volume]
     # Task X1: the script runner reaches only the API, on the internal scripts network.

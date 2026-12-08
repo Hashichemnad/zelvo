@@ -1,4 +1,4 @@
-# Load tests (tasks F7 and L1)
+# Load tests (tasks F7, L1 and L2)
 
 Scripts that check the performance targets of `docs/requirements.md` on a **dedicated test server**. The step-by-step runbook (sizing, commands, reading the results, clean-up and report) is `docs/release-readiness/load-test-guide.md`.
 
@@ -7,6 +7,9 @@ Scripts that check the performance targets of `docs/requirements.md` on a **dedi
 | API under 200 ms at the 95th percentile | `k6/api-latency.js` | p95 of every endpoint and of all calls under 200 ms, errors under 1 % |
 | 1,000 concurrent agents per tenant | `k6/agents.js` with `live/live-connections.mjs` | the same p95 and error rate with 1,000 agents working at once; 99 % of their live-update connections open, connecting under 1 s at p95 |
 | CMDB size (Phase 2 plan, decision 12): 50,000 configuration items per tenant on Small, 500,000 on Medium | `cmdb/provision-cmdb.mjs` fills the CMDB, then both k6 scripts | the same p95 and error rate for the CMDB, problem and change endpoints with that many items in the tenant |
+| Alert intake (Phase 3 plan, decision 13): 100 alerts a second for 10 minutes per tenant on Small, 500 a second on Medium | `k6/alerts.js` | p95 of `POST /events/alerts` under 200 ms, errors under 1 %, and afterwards every host of the stream in exactly one alert group with one alert per key (deduplicated, none lost) |
+| The public status page under visitor load (module 26) | `k6/status-page.js` | p95 under 200 ms for the page in English and Arabic, its JSON, its feed and the API's summary, errors under 1 % |
+| Script runs (module 28) | `k6/scripts.js` | p95 of a trivial script's "Run now" under 1 s (runner included), errors under 1 %, the runner never busy at the rate allowed |
 
 They are written now and run later on a server sized like the published minimum (Small: 8 vCPU, 32 GB RAM, 500 GB SSD, one server with Docker Compose; Medium and Large when the Helm charts of task F6 exist). The results confirm or correct the server sizing in `docs/requirements.md`. They are **not** part of CI (CI only checks that the scripts load); a shared CI runner says nothing about a customer's server.
 
@@ -37,6 +40,14 @@ Every call is tagged with its endpoint, so the k6 summary has a p95 per endpoint
 - **`api-latency.js`** sends rounds without pauses at a constant rate, reading straight from the API with API keys (changes through web sessions, with their own thresholds): `RATE` rounds a second (50, about 300 requests a second) for `DURATION` (10 minutes). This isolates what the API adds; with 1,000 agents at a round a minute, 300 requests a second is well above their average load. A second scenario sends `PHASE2_RATE` (15) problem, change or CMDB rounds a second (about 90 requests a second) at the same time (0 leaves it out).
 - **`live/live-connections.mjs`** (Node.js 24, no dependencies) holds `CONNECTIONS` (1,000) live-update connections (SignalR over Server-Sent Events through the web proxy, task B4) for `DURATION_MINUTES` (30), opened over `RAMP_SECONDS` (300). k6 cannot hold event streams, so this runs next to `agents.js`; the notes and incidents the agents write are what the connections hear.
 
+## Phase 3 (task L2)
+
+`k6/lib/phase3.js` holds the Phase 3 calls; each target has its own script, run on its own (they measure different paths and should not hide each other):
+
+- **`alerts.js`**: a stream of `ALERTS_PER_SECOND` (100; 500 for Medium) alerts in batches of `BATCH` (10) through the events API (`POST /events/alerts`, Zelvo's format) with the provisioned events key, for `DURATION` (10 minutes). The stream has `HOSTS` (50) hosts with `KEYS_PER_HOST` (10) checks each; host names start with the run's prefix (`RUN_ID`, else the start time) and match no configuration item, so the engine groups them by host (decision 10 of the Phase 3 plan). The first 500 alerts open the groups; every later alert repeats a key, so deduplication, flapping checks and notes on the groups' incidents carry the rest of the load, as with a real monitoring tool. Afterwards (`teardown`) it reads the event console (`GET /alert-groups?state=all`) and checks that every host has exactly one open group with exactly `KEYS_PER_HOST` alerts; its two checks have thresholds of 100 %. The provisioned source has its own event rule, so each new group raises an incident, as a real source does: 50 incidents a run, to resolve or delete after the run.
+- **`status-page.js`**: `VISITORS_PER_SECOND` (200) visitors a second, without a session, read the public page in English and Arabic (`/en/status`, `/ar/status`), its JSON (`/status.json`), its Atom feed (`/status.atom`) and the API's summary (`GET /public/status`); `STATUS_HOST` sends the page's own host when it has one. The summary is kept 30 seconds per tenant, so this measures the cached path and the web app's rendering. `compose.load.yaml` raises the per-address limit of visitors for the run (all visitors come from the load generator).
+- **`scripts.js`**: `RUNS_PER_SECOND` (5) runs a second of the provisioned script `load-test-echo` ("Run now", `POST /scripts/{id}/run`, through the web app as the administrator; running scripts is for people with `scripts.manage`), each one API → script-runner → API with a new Jint engine, a run token and a kept run record. The tenant allows at most 600 runs a minute (10 a second), and the runner takes 4 at a time; above that the answers are 429 `script-rate-limited` or `runner-busy`, which count as errors. The run's p95 target is `SCRIPT_P95_MS` (1,000 ms), not the API's 200 ms: it includes the runner's container and the engine's start.
+
 ## Credentials and sample data
 
 `tests/e2e/load/provision.spec.ts` prepares the installation (run it once per test server; Node.js 24 and Playwright, as for the end-to-end tests):
@@ -45,9 +56,10 @@ Every call is tagged with its endpoint, so the k6 summary has a p95 per endpoint
 - the development agent signs in once with the second factor and `LOAD_SESSIONS` (50) web sessions are opened from Keycloak's single sign-on;
 - the agent raises `LOAD_INCIDENTS` (500) open sample incidents in English and Arabic for the development requester. The installation must not require form answers for incidents without a category (otherwise provisioning stops with the form's validation error);
 - task L1: the administrator adds Zelvo's standard CMDB classes, makes (or reuses) the discovery API source **"Load test discovery"** and one more key, **"Load test CMDB …"**, with the tenant administrator role narrowed to `cmdb.read`, `cmdb.manage`, `problems.read`, `problems.edit`, `changes.read` and `changes.edit` (pushing records and linking items; making a source needs `cmdb.discovery.manage`, which stays with people);
+- task L2 (`LOAD_PHASE3=0` leaves it out): the administrator makes (or reuses) the monitoring source **"Load test alerts"** of format Api, with its event rule, and the key **"Load test alerts …"** (tenant administrator role narrowed to `events.write` and `events.read`); turns the public status page on; allows authors to approve their own scripts and sets the tenant's script runs a minute to `LOAD_SCRIPT_RUNS_PER_MINUTE` (600), then makes and approves the script `load-test-echo` (returns its input, no outside hosts) and keeps the administrator's web session for running it. These change tenant settings: use a load-test tenant, never a customer's, and set them back after the run;
 - the agent raises `LOAD_PROBLEMS` (50) problems from three sample incidents each, with a bilingual known error, and `LOAD_CHANGES` (100) normal changes with plans and evening windows over the next 30 days (changes `i`, `i + 30`, `i + 60` and `i + 90` share a window). Raising problems and changes is for people only. `LOAD_CMDB=0` leaves this step out.
 
-It writes `tests/load/.credentials/load.json` (git-ignored, readable only by you). These are **real credentials** of the tested installation: revoke the keys in Settings → Integrations ("Load test …", also "Load test CMDB …") and sign the agent out after the run.
+It writes `tests/load/.credentials/load.json` (git-ignored, readable only by you). These are **real credentials** of the tested installation: revoke the keys in Settings → Integrations ("Load test …", also "Load test CMDB …" and "Load test alerts …") and sign the agent out after the run.
 
 Then `cmdb/provision-cmdb.mjs` (Node.js 24, no dependencies) fills the CMDB through the discovery API (`POST /cmdb/discovery/sources/{id}/records`, 1,000 records a call) with the "Load test CMDB" key:
 
@@ -90,6 +102,18 @@ k6 run --summary-export tests/load/results/api-latency.json tests/load/k6/api-la
 ```bash
 node tests/load/live/live-connections.mjs > tests/load/results/live.log &
 k6 run --summary-export tests/load/results/agents.json tests/load/k6/agents.js
+```
+
+```bash
+k6 run --summary-export tests/load/results/alerts.json tests/load/k6/alerts.js
+```
+
+```bash
+k6 run --summary-export tests/load/results/status-page.json tests/load/k6/status-page.js
+```
+
+```bash
+k6 run --summary-export tests/load/results/scripts.json tests/load/k6/scripts.js
 ```
 
 k6 runs as a binary or as its container (`docker run --rm --network host -v "$PWD/tests/load:/load" -w /load grafana/k6 run k6/agents.js`). k6 exits non-zero when a threshold is missed. Settings are environment variables (`-e NAME=value` for k6): `API_URL`, `WEB_URL`, `LOAD_TENANT`, `LOAD_CREDENTIALS`, `WEB_ORIGIN`, `P95_TARGET_MS` (200), `ERROR_RATE_TARGET` (0.01), `PHASE2_RATE` and `PHASE2_SHARE`, and the per-script ones above.

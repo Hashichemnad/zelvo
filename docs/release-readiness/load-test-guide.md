@@ -1,4 +1,4 @@
-# Load-test guide (tasks F7 and L1)
+# Load-test guide (tasks F7, L1 and L2)
 
 Step-by-step instructions for running Zelvo's load tests on a dedicated test server and judging the results against the performance targets. The scripts and what they do are described in `tests/load/README.md`; this guide is the runbook around them.
 
@@ -9,6 +9,9 @@ Step-by-step instructions for running Zelvo's load tests on a dedicated test ser
 | API under 200 ms at the 95th percentile | `tests/load/k6/api-latency.js` | p95 of every endpoint and of all calls under 200 ms; failed requests under 1 % |
 | 1,000 concurrent agents per tenant | `tests/load/k6/agents.js` with `tests/load/live/live-connections.mjs` | the same p95 and error rate with 1,000 agents working at once; at least 990 of 1,000 live-update connections open while holding, connecting in under 1 s at p95 |
 | CMDB size (Phase 2 plan, decision 12): 50,000 configuration items per tenant on Small, 500,000 on Medium | Runs A to C with 50,000 items, D and E with 500,000 (`tests/load/cmdb/provision-cmdb.mjs` fills the CMDB) | the problem, change and CMDB endpoints meet the same p95 and error rate as the rest with that many items |
+| Alert intake (Phase 3 plan, decision 13): 100 alerts a second for 10 minutes per tenant on Small, 500 a second on Medium | `tests/load/k6/alerts.js` (runs F and G) | p95 of `alert-intake` under 200 ms, failed requests under 1 %, and both grouping checks at 100 % (one group per host, one alert per key) |
+| Public status page under visitor load (module 26) | `tests/load/k6/status-page.js` (run H) | p95 of each status endpoint under 200 ms at 200 visitors a second; failed requests under 1 % |
+| Script runs (module 28) | `tests/load/k6/scripts.js` (run I) | p95 of `script-run` under 1 s at 5 runs a second, no failed run |
 | Server sizing is right | All runs, with Grafana | the published sizes (table below) carry their number of agents within the targets |
 
 ## 1. What to run, on which hardware
@@ -22,6 +25,10 @@ The published sizes (`docs/requirements.md`, "Server sizing") rate the **Small**
 | C. Small ceiling | Small | `agents.js` at 100, 200, 400 and 800 agents, one run each | how far the Small server goes before p95 crosses 200 ms; confirms or corrects the sizing table |
 | D. 1,000 agents | Large test server (below) | `agents.js`, `AGENTS=1000`, with 1,000 live connections | the 1,000-agent target |
 | E. Medium CMDB | Large test server | `api-latency.js` as in run A, with 500,000 configuration items | the API stays under 200 ms at p95 with a Medium installation's CMDB |
+| F. Alert intake, Small | Small | `alerts.js`, `ALERTS_PER_SECOND=100` for 10 minutes | the Small server takes decision 13's alert rate with correct grouping |
+| G. Alert intake, Medium | Large test server | `alerts.js`, `ALERTS_PER_SECOND=500` for 10 minutes | the Medium target (single-server result until the Helm chart has run on a cluster) |
+| H. Status page | Small | `status-page.js`, `VISITORS_PER_SECOND=200` for 10 minutes, then 1,000 a second for the ceiling | visitors reading the page during an outage do not slow it down |
+| I. Script runs | Small | `scripts.js`, `RUNS_PER_SECOND=5`, then 10 (the tenant's most) | the script runner keeps up with the runs a tenant may start |
 
 Since task L1 both scripts also send rounds on problems, changes and the CMDB (see `tests/load/README.md`). Runs A to C run with **50,000 configuration items** in the tenant (the Small target), runs D and E with **500,000** (the Medium target), so the large test server is provisioned once with 500,000.
 
@@ -167,6 +174,26 @@ Wait for the live-connection script to finish too (`wait`), then check its exit 
 k6 run --summary-export tests/load/results/E-api-latency.json tests/load/k6/api-latency.js 2>&1 | tee tests/load/results/E-api-latency.txt
 ```
 
+**Runs F to I, Phase 3** (task L2; each on its own, about 12 minutes each, after provisioning with `LOAD_PHASE3` on, the default):
+
+```bash
+k6 run --summary-export tests/load/results/F-alerts.json tests/load/k6/alerts.js 2>&1 | tee tests/load/results/F-alerts.txt
+```
+
+```bash
+k6 run -e ALERTS_PER_SECOND=500 --summary-export tests/load/results/G-alerts.json tests/load/k6/alerts.js 2>&1 | tee tests/load/results/G-alerts.txt
+```
+
+```bash
+k6 run --summary-export tests/load/results/H-status-page.json tests/load/k6/status-page.js 2>&1 | tee tests/load/results/H-status-page.txt
+```
+
+```bash
+k6 run --summary-export tests/load/results/I-scripts.json tests/load/k6/scripts.js 2>&1 | tee tests/load/results/I-scripts.txt
+```
+
+Run F and G each open 50 alert groups and their incidents (a new host prefix per run). The alert run's grouping checks are printed at the end of the summary; when they fail, the first 20 hosts with too many groups or too few alerts are printed above it. Between runs, resolve the load-test incidents (they are all in the source's group) so the agents' queues stay as provisioned.
+
 While each run holds its load, take screenshots of Grafana's **Zelvo → Zelvo overview** dashboard with the time range of the run (section 6).
 
 ## 5. Read the results
@@ -223,6 +250,10 @@ docker compose -f deploy/compose/compose.yaml exec postgres sh -c 'psql -U "$POS
 | "Memory (working set)" of a .NET service rising without levelling off | A leak | Report it as a defect, with the dashboard screenshot |
 | `ci-search`, `ci-lookup` or `ci-list` slow only with many items | The item list and picker search names with `ILIKE`, and pages with an offset | The query's trace in Tempo; a trigram index on names (through a migration) is the usual fix |
 | `ci-impact`, `ci-map` or `change-what-if` slow | Impact traversal reads relationships level by level (up to 5,000 items); what-if also scores past changes | The trace shows how many queries a call makes; note the item and the depth |
+| `alert-intake` slow, rising with the run | The event engine takes one tenant's alerts one call at a time (a per-tenant lock), so calls queue behind each other | The trace shows the wait before the engine; larger `BATCH` (fewer calls) is what real tools do, and the result says how many alerts a second one tenant can take |
+| Grouping check fails: two groups for a host | A group cleared or its incident closed during the run (another person or rule), or the grouping window (Settings → Event rules) shorter than the gap between a host's alerts | The groups of the host in the event console; repeat with no one working on the load-test incidents |
+| `status-page-*` slow only for the first seconds | The summary cache (30 seconds) was cold | Normal; the p95 over 10 minutes decides |
+| `script-run` answers 503 `runner-busy` or 429 `script-rate-limited` | The rate is above the runner's 4 runs at a time or the tenant's runs a minute | Lower `RUNS_PER_SECOND`; the highest rate without them is the measured capacity |
 | "Server errors" above 0 | A defect | "Warnings and errors" (or Explore → Loki, `{service_namespace="zelvo"} \| detected_level="error"`) has the exceptions |
 
 Keep the `docker stats` output from the hold phase of each run in the results folder.
@@ -232,7 +263,7 @@ Keep the `docker stats` output from the hold phase of each run in the results fo
 Every time, also after a failed run:
 
 1. Stop the live-connection script if it still runs (`kill %1`).
-2. In Zelvo, sign in as the development administrator and revoke the "Load test …" API keys, also "Load test CMDB …" (Settings → Integrations). The "Load test discovery" source and its items go with step 4.
+2. In Zelvo, sign in as the development administrator and revoke the "Load test …" API keys, also "Load test CMDB …" and "Load test alerts …" (Settings → Integrations). The "Load test discovery" and "Load test alerts" sources, their items, alert groups and incidents, the script `load-test-echo` and the script settings go with step 4.
 3. Delete the credentials on both machines:
 
    ```bash
@@ -252,6 +283,7 @@ Write a short release-readiness report with, for each run: the run letter, date,
 - Update the **Server sizing** table in `docs/requirements.md` with what was measured (run C for Small, run D for 1,000 agents), with the product owner's approval.
 - Record defects found as issues, with the trace or log that shows them.
 - Say for the CMDB size target whether 50,000 items on Small (runs A to C) and 500,000 on the large test server (runs D and E) met it, naming any `ci-`, `problem-` or `change-` endpoint that did not; until the Helm chart has run on a Medium cluster, record that the 500,000 figures are from a single server.
-- Mark the load-test step of F7 and L1 done in `CLAUDE.md`.
+- Say for the alert target whether runs F (100 a second, Small) and G (500 a second, single large server) met decision 13, with the grouping checks; and the status page's and script runner's p95 at the rates of runs H and I and where they stopped holding.
+- Mark the load-test step of F7, L1 and L2 done in `CLAUDE.md`.
 
 The k6 summaries and logs in `tests/load/results/` are git-ignored; attach them to the report instead of committing them.
