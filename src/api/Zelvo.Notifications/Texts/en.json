@@ -226,6 +226,8 @@
     "assistant.action-sign-in": "For this, please sign in to the portal and ask me there: {url}",
     "assistant.action-code-sent": "To confirm it is you, I have sent a code to your email address. Please reply with the code.",
     "assistant.action-code-wrong": "That code is not right. Please try again.",
+    "assistant.action-link": "Or open this link and sign in with your account instead of typing the code: {url}",
+    "assistant.action-link-proven": "Thank you, your identity is confirmed.",
     "assistant.action-code-expired": "The code has expired or was tried too often, so I have stopped this. You can ask again.",
     "assistant.action-confirm": "I will {action}{details}. Reply \"yes\" to go ahead or \"no\" to cancel.",
     "assistant.action-pending": "A member of staff will approve \"{action}\" first. I will tell you here when it is done.",
@@ -235,7 +237,10 @@
     "assistant.action-cancelled": "I have cancelled it.",
     "push.title.review.requested": "A post-incident review waits for approval",
     "push.title.review.approved": "A post-incident review was approved",
-    "push.title.review.action-assigned": "An action from a post-incident review"
+    "push.title.review.action-assigned": "An action from a post-incident review",
+    "push.title.review.started": "A post-incident review was started",
+    "push.title.improvement.due": "An improvement item is due soon",
+    "push.title.improvement.overdue": "An improvement item is overdue"
   },
   "templates": {
     "incident.received": {
@@ -675,6 +680,24 @@
       "inApp": "An action from post-incident review {{review.number}} ({{ticket.number}}) is yours or waits in {{ticket.group}}: {{task.name}}, due {{task.dueAt}}.",
       "body": "Dear {{recipient.name}},\n\nThe post-incident review {{review.number}} of the major incident {{ticket.number}} raised an action for you or your group {{ticket.group}}.\n\nAction: {{task.name}}\nDue: {{task.dueAt}}\nReview: {{review.title}}\n\nPlease find it under My tasks and mark it done when it is complete.\n\nKind regards,\n{{tenant.name}}",
       "action": "Open My tasks"
+    },
+    "review.started": {
+      "subject": "Post-incident review {{review.number}} was started for {{ticket.number}}",
+      "inApp": "Zelvo started the required post-incident review {{review.number}} of the major incident {{ticket.number}}: {{review.title}}.",
+      "body": "Dear {{recipient.name}},\n\nThe major incident {{ticket.number}} ({{ticket.title}}) was resolved, and this organisation requires a post-incident review of every major incident. Zelvo started the review {{review.number}} with its timeline and impact figures.\n\nReview: {{review.title}}\n\nPlease complete it with the people who worked on the incident, then send it for approval.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the review"
+    },
+    "improvement.due": {
+      "subject": "Improvement {{improvement.number}} is due on {{improvement.target}}",
+      "inApp": "The improvement item {{improvement.number}} is due on {{improvement.target}}: {{improvement.title}}.",
+      "body": "Dear {{recipient.name}},\n\nThe improvement item {{improvement.number}} that you own is due on {{improvement.target}}.\n\nItem: {{improvement.title}}\n\nPlease bring it to Done, or agree a new target date and update it in the register.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the item"
+    },
+    "improvement.overdue": {
+      "subject": "Improvement {{improvement.number}} is overdue",
+      "inApp": "The improvement item {{improvement.number}} passed its target date of {{improvement.target}}: {{improvement.title}}.",
+      "body": "Dear {{recipient.name}},\n\nThe improvement item {{improvement.number}} that you own passed its target date of {{improvement.target}} and is not done yet.\n\nItem: {{improvement.title}}\n\nPlease update its status, or agree a new target date and record it in the register.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the item"
     }
   },
   "samples": {
@@ -701,6 +724,9 @@
     "alert.title": "Disk space low on web01",
     "alert.source": "Prometheus",
     "alert.item": "CI-000042 web01",
-    "review.title": "E-services portal outage"
+    "review.title": "E-services portal outage",
+    "improvement.number": "CSI-000042",
+    "improvement.title": "Shorter waiting time at the service centre",
+    "improvement.target": "2026-12-31"
   }
 }

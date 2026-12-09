@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Zelvo.Ai;
 using Zelvo.Api.Reviews;
@@ -207,6 +208,14 @@ public sealed class ReviewApiTests(DatabaseFixture database) : IAsyncDisposable
         var jobs = _factory.Services.GetRequiredService<ReviewJobs>();
         Assert.Equal(1, await jobs.RunTenantAsync(s.Tenant.Id, s.Tenant.Slug, DateTimeOffset.UtcNow, Ct));
         Assert.Equal(0, await jobs.RunTenantAsync(s.Tenant.Id, s.Tenant.Slug, DateTimeOffset.UtcNow, Ct));
+        await using (var db = TestData.AppContext(database, s.Tenant))
+        {
+            // Task M4: the incident managers are told Zelvo started the review.
+            var told = await db.Notifications.AsNoTracking().Where(n => n.EventType == "review.started").Select(n => n.RecipientId).ToListAsync(Ct);
+            Assert.Contains(s.LeadUser.Id, told);
+            Assert.DoesNotContain(s.AgentUser.Id, told);
+        }
+
         var state = await lead.SendOkAsync(HttpMethod.Get, $"/api/v1/incidents/{s.Incident}/review");
         var id = Guid.Parse((string)state["review"]!["id"]!);
 

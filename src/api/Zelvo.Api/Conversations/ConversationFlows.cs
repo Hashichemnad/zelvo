@@ -688,7 +688,9 @@ internal sealed class ConversationFlows(
 
             draft.Verified = true;
             draft.CodeHash = null;
-            audit.Add(AuditCategory.Security, "channels.virtual-agent.identity-proven", "chat_session", session.Id.ToString());
+            draft.LinkHash = null;
+            audit.Add(AuditCategory.Security, "channels.virtual-agent.identity-proven", "chat_session", session.Id.ToString(),
+                new Dictionary<string, object?>(StringComparer.Ordinal) { ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal) { ["by"] = "code" } });
             await NextActionStepAsync(conversations, session, state, person, action, cancellationToken);
             return TurnOutcome.Answered;
         }
@@ -735,7 +737,8 @@ internal sealed class ConversationFlows(
                 return;
             }
 
-            await conversations.SayAsync(session, T(language, "assistant.action-code-sent"), cancellationToken);
+            await conversations.SayAsync(session, T(language, "assistant.action-code-sent") + "\n" + T(language, "assistant.action-link")
+                .Replace("{url}", conversations.PageUrl(language, "/assistant/verify#" + NewLink(session, draft)), StringComparison.Ordinal), cancellationToken);
             return;
         }
 
@@ -749,6 +752,83 @@ internal sealed class ConversationFlows(
         await conversations.SayAsync(session, T(language, "assistant.action-confirm")
             .Replace("{action}", In(action.Name, language) ?? action.Key, StringComparison.Ordinal)
             .Replace("{details}", InputsText(language, action, draft), StringComparison.Ordinal), cancellationToken);
+    }
+
+    // Task M4: a new one-time sign-in link for the action's proof: "<chat id>.<secret>", only the secret's hash kept.
+    private static string NewLink(ChatSession session, ActionDraft draft)
+    {
+        var secret = Base64Url(RandomNumberGenerator.GetBytes(32));
+        draft.LinkHash = Hash(secret);
+        return $"{session.Id:N}.{secret}";
+    }
+
+    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>
+    /// Task M4 (Phase 4 plan decision 22): the person opened the conversation's one-time sign-in link
+    /// and signed in. When the signed-in account is the conversation's person and the link is the
+    /// current one and not expired, their identity is proven and the action goes on in the
+    /// conversation. The chat row is locked so the background answers never overwrite the proof.
+    /// Returns whether the link was accepted; every outcome is audited.
+    /// </summary>
+    public async Task<LinkProof> ProveByLinkAsync(VirtualAgentConversations conversations, string? token, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conversations);
+        var parts = (token ?? string.Empty).Split('.', 2);
+        if (user.Account is not { } person || parts.Length != 2 || !Guid.TryParseExact(parts[0], "N", out var sessionId) || parts[1].Length is < 20 or > 100)
+        {
+            return LinkProof.NotValid;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Lock the row first, then read it through the model (row-level security applies to both).
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM chat_sessions WHERE id = {sessionId} FOR UPDATE", cancellationToken);
+        var session = await db.ChatSessions.SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
+        var state = ConversationState.Read(session?.Collected);
+        var draft = state.Action;
+        if (session is null || session.State == ChatState.Ended || draft is null || draft.Verified || draft.LinkHash is not { } hash
+            || draft.CodeExpiresAt < time.GetUtcNow()
+            || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash(parts[1])), Encoding.ASCII.GetBytes(hash)))
+        {
+            audit.Add(AuditCategory.Security, "channels.virtual-agent.link-refused", "chat_session", session?.Id.ToString() ?? sessionId.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return LinkProof.NotValid;
+        }
+
+        if (session.VisitorUserId != person.Id)
+        {
+            // Someone else signed in: the link is used up so it cannot be tried again.
+            draft.LinkHash = null;
+            session.Collected = state.Write();
+            audit.Add(AuditCategory.Security, "channels.virtual-agent.link-other-person", "chat_session", session.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return LinkProof.OtherPerson;
+        }
+
+        draft.Verified = true;
+        draft.CodeHash = null;
+        draft.LinkHash = null;
+        audit.Add(AuditCategory.Security, "channels.virtual-agent.identity-proven", "chat_session", session.Id.ToString(),
+            new Dictionary<string, object?>(StringComparer.Ordinal) { ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal) { ["by"] = "link" } });
+        var action = await db.VirtualAgentActions.AsNoTracking().FirstOrDefaultAsync(a => a.Id == draft.ActionId && a.Active, cancellationToken);
+        var account = await db.Users.AsNoTracking().SingleAsync(u => u.Id == person.Id, cancellationToken);
+        if (action is null)
+        {
+            state.Action = null;
+            await conversations.SayAsync(session, T(session.Language, "assistant.action-cancelled"), cancellationToken);
+        }
+        else
+        {
+            await conversations.SayAsync(session, T(session.Language, "assistant.action-link-proven"), cancellationToken);
+            await NextActionStepAsync(conversations, session, state, account, action, cancellationToken);
+        }
+
+        session.Collected = state.Write();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return LinkProof.Proven;
     }
 
     // A one-time code to the person's own email, by B5's email delivery; never by the channel being proven.
@@ -901,4 +981,17 @@ internal sealed class ConversationFlows(
     }
 
     private static bool Same(string? a, string b) => a is not null && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Task M4: how a one-time sign-in link of the virtual agent ended.</summary>
+internal enum LinkProof
+{
+    /// <summary>The person's identity was proven.</summary>
+    Proven,
+
+    /// <summary>The link does not exist, was used or expired.</summary>
+    NotValid,
+
+    /// <summary>Someone other than the conversation's person signed in; the link is used up.</summary>
+    OtherPerson,
 }

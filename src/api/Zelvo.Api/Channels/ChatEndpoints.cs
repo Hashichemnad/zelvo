@@ -142,6 +142,16 @@ internal static partial class ChatEndpoints
             .WithSummary("Task V1: a file the visitor sent, once scanned clean. Needs chat.handle and a chat of the caller's groups; audited as a view.")
             .RequirePermission(Permissions.ChatHandle)
             .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream");
+        agent.MapPost("/sessions/{id:guid}/agent/files", AgentUploadFileAsync)
+            .WithName("SendChatFileAsAgent")
+            .WithSummary("Task M4: the agent of an active chat sends a file to the visitor (multipart field 'file'), with the same checks as the visitor's files: the tenant's size limit and file types, content checked against its type and scanned for malware before the visitor can download it. It moves to the ticket the chat becomes. Needs chat.handle; 10 per chat in 10 minutes; audited.")
+            .RequirePermission(Permissions.ChatHandle)
+            .DisableAntiforgery()
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(IncidentAttachmentEndpoints.RequestLimit))
+            .Accepts<IFormFile>("multipart/form-data")
+            .Produces<ChatMessageResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
         agent.MapPost("/sessions/{id:guid}/accept", AcceptAsync)
             .WithName("AcceptChat")
             .WithSummary("Accepts a waiting chat of one of the caller's groups, while the caller is available and under the group's limit. Only one agent wins. Needs chat.handle; audited.")
@@ -681,53 +691,14 @@ internal static partial class ChatEndpoints
             return limited;
         }
 
-        if (file is null || file.Length == 0)
+        var (attachment, refused) = await StoreFileAsync(file, session, user.Account?.Id ?? session.VisitorUserId, db, settings, store, scanning.Value, cancellationToken);
+        if (refused is not null)
         {
-            return UserEndpoints.Validation("file", "Choose a file to send.");
+            return refused;
         }
 
-        var policy = await settings.GetAsync(IncidentSettings.Attachments, cancellationToken);
-        if (file.Length > policy.MaxBytes)
-        {
-            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-too-large", $"Files can be at most {policy.MaxSizeMb} MB.");
-        }
-
-        var name = FileTypes.CleanFileName(file.FileName);
-        var type = FileTypes.Find(FileTypes.ExtensionOf(name));
-        if (name.Length == 0 || type is null || !policy.AllowedExtensions.Contains(type.Extension, StringComparer.Ordinal))
-        {
-            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-type-not-allowed", $"This type of file is not accepted. Accepted: {string.Join(", ", policy.AllowedExtensions)}.");
-        }
-
-        byte[] content;
-        await using (var stream = file.OpenReadStream())
-        using (var buffer = new MemoryStream((int)file.Length))
-        {
-            await stream.CopyToAsync(buffer, cancellationToken);
-            content = buffer.ToArray();
-        }
-
-        if (!type.Check(content))
-        {
-            return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-content-mismatch", "The file's content does not match its type.");
-        }
-
-        var attachment = new TicketAttachment
-        {
-            ChatSessionId = session.Id,
-            // Once the chat has its ticket, files go straight to it.
-            TicketId = session.TicketId,
-            FileName = name,
-            ContentType = type.ContentType,
-            Size = content.LongLength,
-            Sha256 = Convert.ToHexStringLower(SHA256.HashData(content)),
-            ScanStatus = scanning.Value.Enabled ? AttachmentScanStatus.Pending : AttachmentScanStatus.NotScanned,
-            UploadedById = user.Account?.Id ?? session.VisitorUserId,
-        };
-        db.TicketAttachments.Add(attachment);
-        store.Add(attachment.Id, content);
         var now = DateTimeOffset.UtcNow;
-        var message = new ChatMessage { SessionId = session.Id, Sender = ChatSender.Visitor, Body = name, AttachmentId = attachment.Id, CreatedAt = now };
+        var message = new ChatMessage { SessionId = session.Id, Sender = ChatSender.Visitor, Body = attachment!.FileName, AttachmentId = attachment.Id, CreatedAt = now };
         db.ChatMessages.Add(message);
         session.LastVisitorActivityAt = now;
         var state = ConversationState.Read(session.Collected);
@@ -750,6 +721,105 @@ internal static partial class ChatEndpoints
         await db.SaveChangesAsync(cancellationToken);
         var refs = await CitationsAsync(db, [message], cancellationToken);
         return TypedResults.Created($"/api/v1/chat/sessions/{id}/files/{attachment.Id}", ChatMessageResponse.From(message, null, refs));
+    }
+
+    /// <summary>
+    /// Checks a file sent in a chat (task V1: the tenant's size limit and file types, the content
+    /// against its type) and adds it, waiting for the malware scan, to the chat and its ticket.
+    /// Used for the visitor's files and, from task M4, the agent's.
+    /// </summary>
+    private static async Task<(TicketAttachment? Attachment, IResult? Refused)> StoreFileAsync(
+        IFormFile? file, ChatSession session, Guid? uploadedById, ZelvoDbContext db, TenantSettingsStore settings, IAttachmentStore store,
+        AttachmentScanningOptions scanning, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return (null, UserEndpoints.Validation("file", "Choose a file to send."));
+        }
+
+        var policy = await settings.GetAsync(IncidentSettings.Attachments, cancellationToken);
+        if (file.Length > policy.MaxBytes)
+        {
+            return (null, ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-too-large", $"Files can be at most {policy.MaxSizeMb} MB."));
+        }
+
+        var name = FileTypes.CleanFileName(file.FileName);
+        var type = FileTypes.Find(FileTypes.ExtensionOf(name));
+        if (name.Length == 0 || type is null || !policy.AllowedExtensions.Contains(type.Extension, StringComparer.Ordinal))
+        {
+            return (null, ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-type-not-allowed", $"This type of file is not accepted. Accepted: {string.Join(", ", policy.AllowedExtensions)}."));
+        }
+
+        byte[] content;
+        await using (var stream = file.OpenReadStream())
+        using (var buffer = new MemoryStream((int)file.Length))
+        {
+            await stream.CopyToAsync(buffer, cancellationToken);
+            content = buffer.ToArray();
+        }
+
+        if (!type.Check(content))
+        {
+            return (null, ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-content-mismatch", "The file's content does not match its type."));
+        }
+
+        var attachment = new TicketAttachment
+        {
+            ChatSessionId = session.Id,
+            // Once the chat has its ticket, files go straight to it.
+            TicketId = session.TicketId,
+            FileName = name,
+            ContentType = type.ContentType,
+            Size = content.LongLength,
+            Sha256 = Convert.ToHexStringLower(SHA256.HashData(content)),
+            ScanStatus = scanning.Enabled ? AttachmentScanStatus.Pending : AttachmentScanStatus.NotScanned,
+            UploadedById = uploadedById,
+        };
+        db.TicketAttachments.Add(attachment);
+        store.Add(attachment.Id, content);
+        return (attachment, null);
+    }
+
+    internal static async Task<IResult> AgentUploadFileAsync(
+        Guid id, IFormFile? file, HttpContext http, ZelvoDbContext db, CurrentUser user, IRateLimitStore limits, TenantSettingsStore settings, IAttachmentStore store,
+        IAuditLog audit, Microsoft.Extensions.Options.IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken)
+    {
+        var session = await AgentSessionAsync(db, user, id, cancellationToken, track: true);
+        if (session is null)
+        {
+            return ChatNotFound();
+        }
+
+        if (session.State != ChatState.Active || session.AgentId != user.Account!.Id)
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "chat-not-yours", "Accept the chat before sending files in it.");
+        }
+
+        if (await LimitedAsync(limits, http, "chat-agent-file", session.Id.ToString(), 10, TimeSpan.FromMinutes(10), cancellationToken) is { } limited)
+        {
+            return limited;
+        }
+
+        var (attachment, refused) = await StoreFileAsync(file, session, user.Account.Id, db, settings, store, scanning.Value, cancellationToken);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        var message = new ChatMessage
+        {
+            SessionId = session.Id, Sender = ChatSender.Agent, AuthorId = user.Account.Id, Body = attachment!.FileName, AttachmentId = attachment.Id, CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.ChatMessages.Add(message);
+        audit.Add(AuditCategory.Change, "channels.chat.agent-file-sent", "chat_session", session.Id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["attachmentId"] = attachment.Id.ToString(), ["fileName"] = attachment.FileName, ["size"] = attachment.Size, ["sha256"] = attachment.Sha256,
+            },
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Created($"/api/v1/chat/sessions/{id}/agent/files/{attachment.Id}", ChatMessageResponse.From(message, user.Account.DisplayName));
     }
 
     internal static async Task<IResult> VisitorFileAsync(

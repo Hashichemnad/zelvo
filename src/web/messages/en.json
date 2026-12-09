@@ -2953,7 +2953,10 @@
       "assistant_code": "A verification code for the virtual agent",
       "review_requested": "A post-incident review waits for your approval",
       "review_approved": "A post-incident review you wrote was approved",
-      "review_action_assigned": "An action from a post-incident review is yours or your group's"
+      "review_action_assigned": "An action from a post-incident review is yours or your group's",
+      "review_started": "A post-incident review was started for a major incident",
+      "improvement_due": "An improvement item you own is due soon",
+      "improvement_overdue": "An improvement item you own is overdue"
     },
     "audiences": {
       "Requester": "Your incidents",
@@ -4535,6 +4538,20 @@
         "other": "That did not work. Please try again."
       },
       "summary": "What the virtual agent collected"
+    },
+    "verify": {
+      "title": "Confirm it is you",
+      "intro": "The virtual agent asked you to confirm who you are before it carries out what you asked for in your conversation.",
+      "signInTitle": "Sign in to confirm",
+      "signInText": "Sign in with your own account. When you are signed in, this page confirms it is you and the conversation goes on.",
+      "signIn": "Sign in",
+      "resultTitle": "Result",
+      "working": "Confirming…",
+      "proven": "Thank you, it is confirmed. Go back to your conversation to continue.",
+      "notValid": "This link was already used, has expired or is not valid. Ask for it again in your conversation.",
+      "otherPerson": "This link was sent to someone else. Sign out, then open it and sign in with the account the conversation belongs to, or ask again in your conversation.",
+      "noLink": "Open the link from your conversation to confirm it is you.",
+      "failed": "That did not work. Please open the link from your conversation again."
     },
     "mailboxes": {
       "title": "Mailboxes",

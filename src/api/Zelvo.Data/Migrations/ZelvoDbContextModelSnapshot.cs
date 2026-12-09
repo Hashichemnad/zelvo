@@ -7938,11 +7938,19 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_id");
 
+                    b.Property<DateOnly?>("DueAlertedFor")
+                        .HasColumnType("date")
+                        .HasColumnName("due_alerted_for");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("number");
+
+                    b.Property<DateOnly?>("OverdueAlertedFor")
+                        .HasColumnType("date")
+                        .HasColumnName("overdue_alerted_for");
 
                     b.Property<Guid?>("OwnerGroupId")
                         .HasColumnType("uuid")
