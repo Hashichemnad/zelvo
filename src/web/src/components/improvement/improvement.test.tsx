@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
 import { isOverdue, recordHref, textIn, type ImprovementItem, type VoiceThemeDetail } from "@/lib/improvement";
-import { DetectThemesButton, ImprovementItemActions, ImprovementSettingsForm, ThemeActions } from "./Improvement";
+import { DetectThemesButton, ImprovementItemActions, ImprovementSettingsForm, NewImprovementItemForm, ThemeActions } from "./Improvement";
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -111,6 +111,19 @@ describe("the improvement register", () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toContain("/transitions");
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({ status: "Done", benefitAchieved: { en: "Twenty spaces marked.", ar: null } });
+  });
+
+  // Task M4: found by the e2e journey; the API refuses an empty bilingual value, so empty optional texts are left out.
+  it("makes an item from a theme without a description or expected benefit", async () => {
+    const created = item({ status: "Proposed" });
+    const fetchMock = vi.fn().mockResolvedValue(ok(created, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    const theme = detail().theme;
+    withIntl(<NewImprovementItemForm csrfToken="csrf" theme={theme} groups={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add to the register" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/improvement/${created.id}`));
+    const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+    expect(body).toEqual({ title: { en: "Waiting times", ar: "أوقات الانتظار" }, themeId: theme.id });
   });
 
   it("saves the theme settings and the number prefix", async () => {

@@ -152,3 +152,5 @@ Seeder `e2-channels`: a support mailbox per sample organisation (IMAP, **turned 
 ## Chat files and the virtual agent's summary (task V1)
 
 Visitors send files and camera photos in the chat (`POST /chat/sessions/{id}/files`, checked and scanned like every upload), which move to the ticket the chat becomes; at handover the agent sees a summary of what the virtual agent collected. See `virtual-agent.md`.
+
+**Staff send files too** (task M4): the agent who has accepted an active chat sends a file or a camera photo from the Chats page ("Attach a file", J1's camera buttons) through `POST /chat/sessions/{id}/agent/files` (`chat.handle`; anyone else, or a chat not yet accepted, 409 `chat-not-yours`) with the visitor's checks (the tenant's size limit and file types, content against its type, malware scan before the visitor can download it, 10 per chat in 10 minutes), shown in the chat as the agent's message, downloaded by the visitor through `GET /chat/sessions/{id}/files/{fileId}`, moved to the ticket with the transcript like the visitor's files; audited `channels.chat.agent-file-sent`.

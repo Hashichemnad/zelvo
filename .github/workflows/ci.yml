@@ -187,6 +187,13 @@ jobs:
           cache-dependency-path: |
             src/keycloak/pom.xml
             src/keycloak/Dockerfile
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # Task M4: a throwaway key signs the library's Jira package for the connector package journey;
+      # the demo trusts that key only (its public half in deploy/compose/.env, written before the start).
+      - name: Sign a connector package for the end-to-end tests
+        run: echo "E2E_CONNECTOR_PACKAGE=$(scripts/e2e-connector-package.sh "$RUNNER_TEMP/connector")" >> "$GITHUB_ENV"
       - name: Start the demo installation with one command
         run: ZELVO_MAVEN_SEED="$HOME/.m2/repository" make demo
       - name: Install Playwright

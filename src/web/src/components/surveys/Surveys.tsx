@@ -18,6 +18,8 @@ import {
 import { useConfirm } from "@/components/ui/useConfirm";
 
 const bilingual = (v: { en: string; ar: string }) => ({ en: v.en.trim() || null, ar: v.ar.trim() || null });
+/** An optional text: left out when empty in both languages (the API refuses an empty bilingual value). */
+const optionalBilingual = (v: { en: string; ar: string }) => (v.en.trim() || v.ar.trim() ? bilingual(v) : undefined);
 const fromText = (v: { en: string | null; ar: string | null } | null | undefined) => ({ en: v?.en ?? "", ar: v?.ar ?? "" });
 const emptyReferences = { users: {}, locations: {}, files: {} } as unknown as FormReferences;
 
@@ -112,7 +114,7 @@ export function SurveyEditor({ survey, forms, groups, roles, csrfToken }: {
     <form className="space-y-5" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
       e.preventDefault();
       const body: Record<string, unknown> = {
-        name: bilingual(name), intro: bilingual(intro), formId, anonymous, samplePercent: Number(sample), expiryDays: Number(expiry),
+        name: bilingual(name), intro: optionalBilingual(intro), formId, anonymous, samplePercent: Number(sample), expiryDays: Number(expiry),
         scoreField, effortField, frequency, interval: Number(interval),
       };
       if (!survey) body.trigger = trigger;

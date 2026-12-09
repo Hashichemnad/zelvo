@@ -291,7 +291,7 @@ function ChatPanel({
           </p>
         )}
       </header>
-      <ol className="max-h-96 space-y-2 overflow-y-auto" aria-live="polite" aria-label={tChat("messages")}>
+      <ol tabIndex={0} className="max-h-96 space-y-2 overflow-y-auto rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-live="polite" aria-label={tChat("messages")}>
         {messages.map((message) => (
           <li key={message.id} className={message.event === "summary" ? "rounded-control border border-brand p-2" : message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-control bg-surface-muted p-2" : "me-8 rounded-control border border-line p-2"}>
             {message.event === "summary" ? (

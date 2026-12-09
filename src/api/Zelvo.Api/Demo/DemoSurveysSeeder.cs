@@ -103,6 +103,20 @@ internal sealed class DemoSurveysSeeder : IDemoSeeder
             });
         }
 
+        // Task M4: the sample requester has one invitation still to answer, about their latest resolved ticket.
+        var requesterEmail = context.Organisation.User("requester") is { } r ? context.Organisation.UsernameOf(r) : null;
+        var requesterId = requesterEmail is null ? null
+            : await db.Users.AsNoTracking().Where(u => u.Email == requesterEmail).Select(u => (Guid?)u.Id).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var answered = chosen.Select(c => c.Id).ToHashSet();
+        if (tickets.LastOrDefault(t => t.RequesterId == requesterId && !answered.Contains(t.Id)) is { } open)
+        {
+            db.SurveyInvitations.Add(new SurveyInvitation
+            {
+                SurveyId = survey.Id, UserId = open.RequesterId, TicketId = open.Id, Occurrence = open.Id.ToString(),
+                SentAt = now.AddHours(-1), ExpiresAt = now.AddDays(13),
+            });
+        }
+
         db.ExperienceTargets.Add(new ExperienceTarget
         {
             Name = T("Survey score of 8 or more", "درجة استبيان 8 فأكثر"), Metric = ExperienceMetric.SurveyScore, SurveyId = survey.Id, Target = 8m,

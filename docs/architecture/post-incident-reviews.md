@@ -18,7 +18,7 @@ Task **P1** builds AI post-incident reviews for major incidents (requirements mo
 ## Which incidents are reviewed (decision 16)
 
 - **Major incidents and P1 incidents, once resolved or closed** (`ReviewService.NotReviewable`): 422 `not-reviewable` otherwise; one review per incident (409 `review-exists`).
-- Settings → Post-incident reviews (`reviews.settings`, `settings.manage`): **Offered** (default: the staff incident page offers "Start the review" to incident managers; P1 incidents on request) or **Required** (the API job `ReviewJobs`, every 5 minutes for tenants found by `zelvo_review_job_tenants()`, under an advisory lock per tenant, starts a review for each major incident resolved in the last 30 days without one, at most 20 a run, and drafts it with the AI when the feature is on). A required review is started as the system and audited `reviews.created` with `by: zelvo`.
+- Settings → Post-incident reviews (`reviews.settings`, `settings.manage`): **Offered** (default: the staff incident page offers "Start the review" to incident managers; P1 incidents on request) or **Required** (the API job `ReviewJobs`, every 5 minutes for tenants found by `zelvo_review_job_tenants()`, under an advisory lock per tenant, starts a review for each major incident resolved in the last 30 days without one, at most 20 a run, and drafts it with the AI when the feature is on). A required review is started as the system and audited `reviews.created` with `by: zelvo`, and the incident managers (holders of `incidents.major`) get **`review.started`** (task M4; in the app and by email, English and formal Arabic, linking the review).
 - Numbers `PIR-000123` (prefix in the settings, `review_number_sequences`, never reused).
 
 ## The timeline and impact
@@ -78,4 +78,4 @@ Three tables with row-level security: `incident_reviews` (one per incident), `re
 
 ## Not built
 
-A separate notification when Zelvo starts a required review (the incident page and the review list show it), editing the AI's prompt, and attachments on reviews.
+Editing the AI's prompt, and attachments on reviews. (Task M4 added the notification when Zelvo starts a required review: `review.started`, see Notifications.)

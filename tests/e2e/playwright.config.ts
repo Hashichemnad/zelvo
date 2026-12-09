@@ -23,6 +23,8 @@ const portalRedesign = /portal-redesign\.spec\.ts/;
 const admin = /admin\.spec\.ts/;
 /** UI redesign task U5: the remaining pages (reports, improvement, reviews, operations and more) in every theme. */
 const remaining = /remaining-pages\.spec\.ts/;
+/** Task M4: the Phase 3 journeys; they change sample data, so they run after the other demo projects. */
+const phase3 = /phase3\.spec\.ts/;
 const demoRun = process.env.E2E_DEMO === "1";
 
 /** Task F7: prepares an installation for the load tests (tests/load/README.md); only with E2E_LOAD=1. */
@@ -108,6 +110,7 @@ export default defineConfig({
         { name: "demo-admin", use: { ...devices["Desktop Chrome"] }, testMatch: admin, dependencies: ["demo"] },
         // Task U5: after demo-portal and demo-admin, which change the same people's own themes.
         { name: "demo-remaining", use: { ...devices["Desktop Chrome"] }, testMatch: remaining, dependencies: ["demo-portal", "demo-admin"] },
+        { name: "demo-phase3", use: { ...devices["Desktop Chrome"] }, testMatch: phase3, dependencies: ["demo-remaining", "demo-changes", "demo-cmdb", "demo-problems"] },
       ]
     : loadRun
     ? [{ name: "load-provision", use: { ...devices["Desktop Chrome"] }, testDir: "./load", testMatch: /provision\.spec\.ts$/ }]

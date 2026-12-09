@@ -706,6 +706,10 @@ internal static partial class ChatEndpoints
         // Task V2: a document or file the virtual agent is asking for in a request by conversation.
         if (session.State == ChatState.Assistant && session.VisitorUserId is not null && user.Account?.Id == session.VisitorUserId)
         {
+            // The file comes before the virtual agent's answer to it in the conversation (one save
+            // does not keep the order of the two messages).
+            session.Collected = state.Write();
+            await db.SaveChangesAsync(cancellationToken);
             await http.RequestServices.GetRequiredService<ConversationFlows>()
                 .TakeFileAsync(http.RequestServices.GetRequiredService<VirtualAgentConversations>(), session, state, attachment, cancellationToken);
         }
