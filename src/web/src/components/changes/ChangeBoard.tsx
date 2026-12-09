@@ -186,7 +186,7 @@ export function MeetingView({ initial, csrfToken, display }: { initial: Meeting;
     <div className="space-y-6">
       <dl className="grid gap-3 rounded-card border border-line p-(--space-card) sm:grid-cols-2 bg-surface shadow-card" data-testid="meeting-facts">
         <div><dt className="font-semibold">{t("when")}</dt><dd>{formatDateTime(new Date(meeting.startsAt), display)} – {formatDateTime(new Date(meeting.endsAt), display)}</dd></div>
-        <div><dt className="font-semibold">{t("where")}</dt><dd dir="auto">{meeting.location ?? "—"}</dd></div>
+        <div><dt className="font-semibold">{t("where")}</dt><dd><span dir="auto">{meeting.location ?? "—"}</span></dd></div>
         <div><dt className="font-semibold">{t("chair")}</dt><dd>{meeting.chair.displayName ?? "—"}</dd></div>
         <div><dt className="font-semibold">{t("state")}</dt><dd>{t(`states.${meeting.state}`)}</dd></div>
         <div className="sm:col-span-2"><dt className="font-semibold">{t("members")}</dt><dd>{meeting.members.map((m) => m.displayName ?? "—").join(", ") || "—"}</dd></div>

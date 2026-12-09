@@ -281,7 +281,7 @@ export function ProactiveEditor({ value, choices, serviceId, display, onChange }
               <tbody>
                 {runs.map((r) => (
                   <tr key={r.id} className="border-t border-line" data-testid="proactive-run">
-                    <td className="p-1" dir="auto">{r.person.displayName ?? "—"}</td>
+                    <td className="p-1"><span dir="auto">{r.person.displayName ?? "—"}</span></td>
                     <td className="p-1" dir="ltr">{r.trigger}</td>
                     <td className="p-1">{formatLongDate(new Date(`${r.dueOn}T12:00:00Z`), display)}</td>
                     <td className="p-1">{t(`states.${r.state}`)}{r.reason ? <span className="block text-ink-muted" dir="ltr">{r.reason}</span> : null}</td>

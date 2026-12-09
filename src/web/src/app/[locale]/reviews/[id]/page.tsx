@@ -80,7 +80,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.duration")}</dt><dd>{facts.durationMinutes === null ? "—" : t("facts.minutes", { count: facts.durationMinutes })}</dd></div>
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.children")}</dt><dd>{facts.childIncidents}</dd></div>
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.requesters")}</dt><dd>{facts.requesters}</dd></div>
-            <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.services")}</dt><dd dir="auto">{facts.services.length === 0 ? "—" : facts.services.map((s) => s.name).join(lang === "ar" ? "، " : ", ")}</dd></div>
+            <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.services")}</dt><dd dir={facts.services.length === 0 ? undefined : "auto"}>{facts.services.length === 0 ? "—" : facts.services.map((s) => s.name).join(lang === "ar" ? "، " : ", ")}</dd></div>
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.people")}</dt><dd>{facts.peopleAffected}</dd></div>
             <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("facts.alerts")}</dt><dd>{facts.alerts}</dd></div>
             {facts.sla.map((s) => (

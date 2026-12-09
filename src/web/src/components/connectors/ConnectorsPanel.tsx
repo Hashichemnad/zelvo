@@ -463,7 +463,7 @@ export function RestBuilder({ settings, onChange, credential, onCredential, keep
                   {Object.keys(outcome.results).length > 0 && (
                     <dl className="grid gap-1 sm:grid-cols-2">
                       {Object.entries(outcome.results).map(([key, value]) => (
-                        <div key={key}><dt className="text-ink-muted" dir="ltr">{key}</dt><dd dir="auto">{value ?? "—"}</dd></div>
+                        <div key={key}><dt className="text-ink-muted" dir="ltr">{key}</dt><dd><span dir="auto">{value ?? "—"}</span></dd></div>
                       ))}
                     </dl>
                   )}

@@ -25,6 +25,7 @@ const admin = /admin\.spec\.ts/;
 const remaining = /remaining-pages\.spec\.ts/;
 /** Task M4: the Phase 3 journeys; they change sample data, so they run after the other demo projects. */
 const phase3 = /phase3\.spec\.ts/;
+const phase3Screens = /phase3-screenshots\.spec\.ts/;
 const demoRun = process.env.E2E_DEMO === "1";
 
 /** Task F7: prepares an installation for the load tests (tests/load/README.md); only with E2E_LOAD=1. */
@@ -111,14 +112,15 @@ export default defineConfig({
         // Task U5: after demo-portal and demo-admin, which change the same people's own themes.
         { name: "demo-remaining", use: { ...devices["Desktop Chrome"] }, testMatch: remaining, dependencies: ["demo-portal", "demo-admin"] },
         { name: "demo-phase3", use: { ...devices["Desktop Chrome"] }, testMatch: phase3, dependencies: ["demo-remaining", "demo-changes", "demo-cmdb", "demo-problems"] },
+        { name: "demo-phase3-screens", use: { ...devices["Desktop Chrome"] }, testMatch: phase3Screens, dependencies: ["demo-phase3"] },
       ]
     : loadRun
     ? [{ name: "load-provision", use: { ...devices["Desktop Chrome"] }, testDir: "./load", testMatch: /provision\.spec\.ts$/ }]
     : [
         // Sets up the staff users' authenticators once, before the parallel projects (see the setup file).
         { name: "second-factor", use: { ...devices["Desktop Chrome"] }, testDir: "./setup", testMatch: /\.setup\.ts$/ },
-        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin, remaining], dependencies: ["second-factor"] },
-        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin, remaining], dependencies: ["second-factor"] },
+        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin, remaining, phase3, phase3Screens], dependencies: ["second-factor"] },
+        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [...tenantWide, demo, accessibility, cmdb, problems, changes, shell, lists, portalRedesign, admin, remaining, phase3, phase3Screens], dependencies: ["second-factor"] },
         // Changes tenant-wide defaults, so it runs after every other test, on its own.
         {
           name: "tenant-settings",
