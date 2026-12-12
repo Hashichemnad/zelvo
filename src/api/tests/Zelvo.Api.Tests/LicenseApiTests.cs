@@ -112,7 +112,9 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
             // Task P3: module 25 too.
             "/api/v1/surveys", "/api/v1/experience-targets", "/api/v1/me/surveys",
             // Task N3: module 26.
-            "/api/v1/status-page/components", "/api/v1/public/status", "/api/v1/portal/outages" })
+            "/api/v1/status-page/components", "/api/v1/public/status", "/api/v1/portal/outages",
+            // Task M4: modules 22 (events), 23 (virtual agent), 24 (reviews), 27 (library) and 28 (scripts).
+            "/api/v1/alert-groups", "/api/v1/event-rules", "/api/v1/ai/virtual-agent/actions", "/api/v1/incident-reviews", "/api/v1/library", "/api/v1/scripts" })
         {
             var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
             Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");
@@ -121,7 +123,8 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
 
         Assert.DoesNotContain(after, p => p.StartsWith("problems.", StringComparison.Ordinal) || p.StartsWith("changes.", StringComparison.Ordinal)
             || p.StartsWith("cmdb.", StringComparison.Ordinal) || p.StartsWith("assets.", StringComparison.Ordinal) || p.StartsWith("wellbeing.", StringComparison.Ordinal)
-            || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal) || p is "surveys.manage" or "xla.manage" or "statuspage.manage");
+            || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal) || p is "surveys.manage" or "xla.manage" or "statuspage.manage"
+            || p.StartsWith("events.", StringComparison.Ordinal) || p.StartsWith("reviews.", StringComparison.Ordinal) || p.StartsWith("scripts.", StringComparison.Ordinal) || p is "virtualagent.approve");
         Assert.False((bool)(await admin.SendOkAsync(HttpMethod.Get, "/api/v1/app"))["offlineData"]!);
         Assert.DoesNotContain(LicensedModules.Payments, (await admin.GetFromJsonAsync<JsonObject>("/api/v1/system/info", Ct))!["modules"]!.AsArray().Select(m => (string?)m));
 

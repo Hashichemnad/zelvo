@@ -376,7 +376,7 @@ export function ChatWindow({
           <p role="status" className="text-sm text-ink-muted">
             {chat?.state === "Active" ? t("with", { agent: chat.agentName ?? "" }) : chat?.state === "Ended" ? t("ended") : chat?.state === "Assistant" ? t("withAssistant") : t("waiting")}
           </p>
-          <ol ref={list} className="flex-1 space-y-2 overflow-y-auto" aria-live="polite" aria-label={t("messages")}>
+          <ol ref={list} tabIndex={0} className="flex-1 space-y-2 overflow-y-auto rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-live="polite" aria-label={t("messages")}>
             {messages.map((message) => (
               <li key={message.id} className={message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Visitor" ? "ms-8 rounded-card rounded-ee-none bg-brand-soft p-3 text-ink" : "me-8 rounded-card rounded-es-none border border-line bg-surface-muted p-3 text-ink"}>
                 {message.sender === "System" ? (

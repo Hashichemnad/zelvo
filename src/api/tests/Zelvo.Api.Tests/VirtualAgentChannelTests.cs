@@ -270,12 +270,48 @@ public sealed class VirtualAgentChannelTests : IAsyncDisposable
 
         // The ticket made from the chat takes the file, with the comment of its message.
         await agent.SendOkAsync(HttpMethod.Post, $"/api/v1/chat/sessions/{session}/accept");
+
+        // Task M4: the agent sends a file back; only the agent who has the chat may, and the visitor downloads it.
+        MultipartFormDataContent Png(string name)
+        {
+            var content = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. new byte[32]]);
+            content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            return new MultipartFormDataContent { { content, "file", name } };
+        }
+
+        var colleagueUser = await _database.CreateUserAsync(tenant, BuiltInRoles.Agent);
+        using (var colleague = _factory.ForTenant(tenant).As(colleagueUser))
+        using (var notYours = Png("form.png"))
+        using (var refused = await colleague.PostAsync(new Uri($"/api/v1/chat/sessions/{session}/agent/files", UriKind.Relative), notYours, Ct))
+        {
+            Assert.True(refused.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound, refused.StatusCode.ToString());
+        }
+
+        using (var agentForm = Png("replacement-form.png"))
+        using (var sent = await agent.PostAsync(new Uri($"/api/v1/chat/sessions/{session}/agent/files", UriKind.Relative), agentForm, Ct))
+        {
+            Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
+        }
+
+        var agentFile = (await visitor.SendOkAsync(HttpMethod.Get, $"/api/v1/chat/sessions/{session}"))["messages"]!.AsArray()
+            .Single(m => m!["file"] is JsonObject f && (string?)f["fileName"] == "replacement-form.png")!;
+        Assert.Equal("Agent", (string?)agentFile["sender"]);
+        using (var visitorDownload = await visitor.GetAsync(new Uri($"/api/v1/chat/sessions/{session}/files/{(string)agentFile["file"]!["id"]!}", UriKind.Relative), Ct))
+        {
+            Assert.Equal(HttpStatusCode.OK, visitorDownload.StatusCode);
+        }
+
+        await using (var audits = TestData.AppContext(_database, tenant))
+        {
+            Assert.True(await audits.AuditEvents.AnyAsync(e => e.Action == "channels.chat.agent-file-sent", Ct));
+        }
+
         var made = await agent.SendOkAsync(HttpMethod.Post, $"/api/v1/chat/sessions/{session}/ticket", new { title = "Lost parking permit" });
         var ticketId = Guid.Parse((string)made["ticketId"]!);
         await using var db = TestData.AppContext(_database, tenant);
-        var moved = await db.TicketAttachments.SingleAsync(a => a.TicketId == ticketId, Ct);
-        Assert.Equal("receipt.png", moved.FileName);
-        Assert.NotNull(moved.CommentId);
+        var moved = await db.TicketAttachments.Where(a => a.TicketId == ticketId).OrderBy(a => a.FileName).ToListAsync(Ct);
+        Assert.Equal(["receipt.png", "replacement-form.png"], moved.Select(a => a.FileName).Order().ToArray());
+        Assert.All(moved, a => Assert.NotNull(a.CommentId));
     }
 
     private async Task PublishArticleAsync(Tenant tenant, string number, string title, string body, string arabicTitle)

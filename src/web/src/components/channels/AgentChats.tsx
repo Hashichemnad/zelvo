@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useLive } from "@/lib/live";
 import { usePolling } from "@/lib/use-polling";
-import { ApiError, getJson, postJson, putJson } from "@/lib/client-api";
+import { ApiError, getJson, postFile, postJson, putJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import { mergeMessages, textIn, type AgentChat, type ChatMessage, type ChatQueue, type ChatSummary } from "@/lib/channels";
 import { TranslateButton } from "@/components/ai/TranslateButton";
+import { CameraButtons } from "@/components/pwa/CameraButtons";
 
 interface GroupDetail {
   id: string;
@@ -240,6 +241,27 @@ function ChatPanel({
     }
   }
 
+  // Task M4: the agent sends a file to the visitor, through the same checks and malware scan as the visitor's files.
+  const filePicker = useRef<HTMLInputElement>(null);
+  const [sending, setSending] = useState(false);
+  async function sendFile(file: File) {
+    setError(null);
+    setSending(true);
+    try {
+      await postFile(`/v1/chat/sessions/${sessionId}/agent/files`, file, csrfToken);
+      await load();
+    } catch (refused) {
+      const code = refused instanceof ApiError ? refused.code : null;
+      setError(
+        code === "attachment-type-not-allowed" ? tChat("fileType") : code === "attachment-too-large" ? tChat("fileTooLarge")
+          : code === "attachment-content-mismatch" ? tChat("fileMismatch") : refused instanceof ApiError && refused.status === 429 ? tChat("rateLimited")
+            : t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.other"),
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function write(event: FormEvent) {
     event.preventDefault();
     if (!text.trim()) return;
@@ -269,7 +291,7 @@ function ChatPanel({
           </p>
         )}
       </header>
-      <ol className="max-h-96 space-y-2 overflow-y-auto" aria-live="polite" aria-label={tChat("messages")}>
+      <ol tabIndex={0} className="max-h-96 space-y-2 overflow-y-auto rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-live="polite" aria-label={tChat("messages")}>
         {messages.map((message) => (
           <li key={message.id} className={message.event === "summary" ? "rounded-control border border-brand p-2" : message.sender === "System" ? "text-center text-sm text-ink-muted" : message.sender === "Agent" ? "ms-8 rounded-control bg-surface-muted p-2" : "me-8 rounded-control border border-line p-2"}>
             {message.event === "summary" ? (
@@ -315,7 +337,26 @@ function ChatPanel({
         <form onSubmit={write} className="space-y-2" noValidate>
           <label htmlFor={`${id}-text`} className="font-semibold">{t("answer")}</label>
           <textarea id={`${id}-text`} dir="auto" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-control border border-line bg-surface px-3 py-2" />
-          <button type="submit" disabled={!text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{tChat("send")}</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={!text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{tChat("send")}</button>
+            <button type="button" disabled={sending} onClick={() => filePicker.current?.click()} className="rounded-control border border-line px-4 py-2 font-semibold disabled:opacity-60" data-testid="agent-chat-attach">
+              {tChat("attach")}
+            </button>
+            <input
+              ref={filePicker}
+              type="file"
+              hidden
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="agent-chat-file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void sendFile(file);
+              }}
+            />
+            <CameraButtons onFile={(file) => void sendFile(file)} disabled={sending} />
+          </div>
         </form>
       )}
       {chat.state !== "Ended" && (

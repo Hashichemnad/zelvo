@@ -124,12 +124,27 @@ async function normalise(page: Page) {
     ];
     // Dates and SLA states, and what is counted or listed by SLA state: the API works these out
     // against the real time on business calendars, so they change with the day the demo runs.
+    // The demo's sample history (F2) is seeded back from the install day, skipping weekends, so
+    // which tickets are still open, who has them and the unread count change with the weekday
+    // the demo was installed: the homes' figures, the person's own work list, the team's figures
+    // and the notification count are made the same too.
     const changing = [
       "time", "[data-volatile]",
-      '[data-testid="tile-at-risk"] > span:first-child', '[data-testid="tile-breached"] > span:first-child',
-      '[data-testid^="home-sla-list"]', '[data-col="atRisk"] a',
+      '[data-testid^="tile-"] > span:first-child',
+      '[data-testid^="home-sla-list"]', '[data-col="atRisk"] a', '[data-col="incidents"] a', 'td[data-col="requests"]',
+      '[data-testid="home-team"] td[data-col]:not([data-col="name"])', '[data-testid="home-wellbeing"] dd',
+      '[data-testid="notification-count"] > span',
     ].join(", ");
     for (const el of Array.from(document.querySelectorAll(changing))) el.textContent = placeholder;
+    // A list of a different length would move everything below it: keep the section's heading
+    // and put one placeholder line in place of its lists.
+    for (const section of Array.from(document.querySelectorAll('[data-testid="home-my-work"]'))) {
+      for (const child of Array.from(section.children).slice(1)) child.remove();
+      const line = document.createElement("p");
+      line.className = "text-sm text-ink-muted";
+      line.textContent = placeholder;
+      section.append(line);
+    }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);

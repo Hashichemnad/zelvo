@@ -285,6 +285,100 @@ public sealed partial class VirtualAgentRequestActionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task On_WhatsApp_the_one_time_sign_in_link_proves_the_person_instead_of_the_code()
+    {
+        // Task M4 (decision 22): the sign-in link sent with the code; only the conversation's person proves it, once.
+        var tenant = await _database.CreateTenantAsync("m4link");
+        await using var fake = await FakeAiProvider.StartAsync();
+        fake.Respond = body => body.Contains("Task: virtualAgent.", StringComparison.Ordinal)
+            ? """{"answer": "I can reset your password.", "action": "a1", "handover": false}""" : null;
+        using var admin = await AdminWithAiAsync(tenant, fake);
+        var group = await admin.GroupAsync("Desk");
+        _systems.RestBody = """{"status":"sent"}""";
+        var connector = (await admin.SendOkAsync(HttpMethod.Post, "/api/v1/connectors", new
+        {
+            name = "Directory", kind = "Rest", credential = MessagingApi.Secret("dir"),
+            rest = new JsonObject
+            {
+                ["baseUrl"] = "https://directory.entity.example.ae/api", ["auth"] = "Bearer",
+                ["operations"] = new JsonArray(new JsonObject
+                {
+                    ["key"] = "password-reset", ["name"] = Text("Reset password", "إعادة تعيين كلمة المرور"), ["method"] = "POST",
+                    ["path"] = "/employees/{{requester.employeeId}}/password-reset",
+                    ["results"] = new JsonArray(new JsonObject { ["key"] = "status", ["name"] = Text("Reset link", "رابط إعادة التعيين"), ["path"] = "status" }),
+                }),
+            },
+        }, HttpStatusCode.Created)).Id();
+        await admin.SendOkAsync(HttpMethod.Post, "/api/v1/ai/virtual-agent/actions", new
+        {
+            key = "password_reset", name = new { en = "reset your password", ar = "إعادة تعيين كلمة المرور" },
+            kind = "Connector", connectorId = connector, operation = "password-reset", sensitive = true, approval = "PersonConfirms",
+        }, HttpStatusCode.Created);
+        var appSecret = MessagingApi.Secret("app");
+        var channel = (await admin.SendOkAsync(HttpMethod.Post, "/api/v1/messaging/channels", new
+        {
+            name = "Care", kind = "WhatsApp", provider = "WhatsAppCloud", accountId = "1098765432", sender = "+97142345678",
+            credential = MessagingApi.Secret("wa"), appSecret, groupId = group, virtualAgent = true,
+        }, HttpStatusCode.Created)).Id();
+        var person = await _database.CreateUserAsync(tenant, BuiltInRoles.Requester);
+        await _database.ExecuteAsOwnerAsync("UPDATE users SET phone = '+971502220001', employee_id = 'E-2042' WHERE id = @u", ("u", person.Id));
+        using var meta = _factory.ForTenant(tenant);
+        var n = 0;
+        async Task<string> WriteAsync(string text)
+        {
+            _providers.Sent.Clear();
+            await meta.WhatsAppAsync(channel, MessagingApi.WhatsAppMessage("1098765432", "971502220001", $"wamid.l{++n}", MessagingApi.TextContent(text)), appSecret);
+            await _factory.Services.GetRequiredService<VirtualAgentJobs>().RunOnceAsync(Ct);
+            await _factory.RunMessagingAsync(tenant);
+            return string.Join("\n", _providers.SentTo("+971502220001").Select(s => s.Message.Text));
+        }
+
+        var asked = await WriteAsync("I forgot my password");
+        Assert.Contains("sent a code to your email", asked, StringComparison.Ordinal);
+        var token = LinkPattern().Match(asked).Groups[1].Value;
+        Assert.NotEmpty(token);
+        await using (var db = TestData.AppContext(_database, tenant))
+        {
+            // Only the hash of the link's secret is kept.
+            Assert.DoesNotContain(token.Split('.')[1], (await db.ChatSessions.SingleAsync(Ct)).Collected!, StringComparison.Ordinal);
+        }
+
+        // Someone else signed in: refused, and the link is used up.
+        var other = await _database.CreateUserAsync(tenant, BuiltInRoles.Requester);
+        using (var stranger = _factory.ForTenant(tenant).As(other, mfa: false))
+        using (var refused = await stranger.SendAsync(HttpMethod.Post, "/api/v1/assistant/verify", new { token }))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        }
+
+        using var owner = _factory.ForTenant(tenant).As(person, mfa: false);
+        using (var used = await owner.SendAsync(HttpMethod.Post, "/api/v1/assistant/verify", new { token }))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, used.StatusCode);
+        }
+
+        // Asked again: a new link; the person signs in and the conversation goes on to the confirmation.
+        Assert.Contains("cancelled", (await WriteAsync("cancel")).ToLowerInvariant(), StringComparison.Ordinal);
+        var again = LinkPattern().Match(await WriteAsync("I forgot my password")).Groups[1].Value;
+        _providers.Sent.Clear();
+        var proven = await owner.SendOkAsync(HttpMethod.Post, "/api/v1/assistant/verify", new { token = again });
+        Assert.True((bool)proven["proven"]!);
+        await _factory.RunMessagingAsync(tenant);
+        var told = string.Join("\n", _providers.SentTo("+971502220001").Select(s => s.Message.Text));
+        Assert.Contains("identity is confirmed", told, StringComparison.Ordinal);
+        Assert.Contains("Reply \"yes\" to go ahead", told, StringComparison.Ordinal);
+        Assert.Contains("Reset link: sent", await WriteAsync("yes"), StringComparison.Ordinal);
+        Assert.Single(_systems.RestCalls);
+
+        await using var check = TestData.AppContext(_database, tenant);
+        var audits = await check.AuditEvents.AsNoTracking().Where(e => e.Action.StartsWith("channels.virtual-agent.link") || e.Action == "channels.virtual-agent.identity-proven")
+            .Select(e => e.Action).ToListAsync(Ct);
+        Assert.Contains("channels.virtual-agent.link-other-person", audits);
+        Assert.Contains("channels.virtual-agent.link-refused", audits);
+        Assert.Contains("channels.virtual-agent.identity-proven", audits);
+    }
+
+    [Fact]
     public async Task Actions_needing_staff_wait_in_ai_approvals_and_the_person_is_told_the_outcome()
     {
         var tenant = await _database.CreateTenantAsync("v2st");
@@ -347,6 +441,9 @@ public sealed partial class VirtualAgentRequestActionTests : IAsyncDisposable
 
     [GeneratedRegex(@"[A-Z]{2,10}-\d{6,}", RegexOptions.CultureInvariant)]
     private static partial Regex NumberPattern();
+
+    [GeneratedRegex(@"/assistant/verify#([0-9a-f]{32}\.[A-Za-z0-9_-]+)")]
+    private static partial Regex LinkPattern();
 
     [GeneratedRegex(@"\b\d{6}\b", RegexOptions.CultureInvariant)]
     private static partial Regex CodePattern();

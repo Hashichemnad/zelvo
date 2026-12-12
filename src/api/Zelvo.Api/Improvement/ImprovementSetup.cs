@@ -21,6 +21,9 @@ internal static class ImprovementSetup
 
         // Task P3: experience surveys, sent in the background.
         services.AddScoped<SurveySender>();
+        services.AddScoped<ImprovementDueAlerts>();
+        services.AddSingleton<ImprovementJobs>();
+        services.AddHostedService(sp => sp.GetRequiredService<ImprovementJobs>());
         services.AddSingleton<SurveyJobs>();
         services.AddHostedService(sp => sp.GetRequiredService<SurveyJobs>());
         return services;

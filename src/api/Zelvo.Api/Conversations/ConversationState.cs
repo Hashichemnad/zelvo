@@ -122,6 +122,12 @@ internal sealed record ActionDraft
     /// <summary>Wrong codes so far.</summary>
     public int CodeAttempts { get; set; }
 
+    /// <summary>
+    /// Task M4 (decision 22): SHA-256 of the secret of the one-time sign-in link sent with the code;
+    /// opening it and signing in as the conversation's person proves who they are. Expires with the code.
+    /// </summary>
+    public string? LinkHash { get; set; }
+
     /// <summary>The person's identity was proven for this action.</summary>
     public bool Verified { get; set; }
 

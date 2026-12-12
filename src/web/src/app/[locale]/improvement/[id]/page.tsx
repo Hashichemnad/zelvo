@@ -53,7 +53,7 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
           {isOverdue(item, today) && <> <span className="font-semibold text-bad">{t("overdue")}</span></>}</dd></div>
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("source")}</dt><dd>{t(`sources.${item.source}`)}
           {item.theme && <> · <Link href={`/improvement/themes/${item.theme.id}`} className="text-brand underline-offset-4 hover:underline"><Localized text={item.theme.title} locale={lang} /></Link></>}</dd></div>
-        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("owner")}</dt><dd dir="auto">{item.owner?.displayName ?? "—"}{item.ownerGroup && <> · <Localized text={item.ownerGroup.name} locale={lang} /></>}</dd></div>
+        <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("owner")}</dt><dd><span dir="auto">{item.owner?.displayName ?? "—"}</span>{item.ownerGroup && <> · <Localized text={item.ownerGroup.name} locale={lang} /></>}</dd></div>
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("targetDate")}</dt><dd>{item.targetDate ? formatDay(item.targetDate, display) : "—"}</dd></div>
         {item.completedAt && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("completedAt")}</dt><dd>{formatDateTime(new Date(item.completedAt), display)}</dd></div>}
         {item.rejectionReason && <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("rejectReason")}</dt><dd dir="auto">{item.rejectionReason}</dd></div>}

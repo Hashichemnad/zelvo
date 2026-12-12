@@ -249,4 +249,55 @@ public sealed class ImprovementApiTests(DatabaseFixture database) : IAsyncDispos
         Assert.Equal(2, (int)report["register"]!["total"]!);
         Assert.Equal(1, (int)report["register"]!["done"]!);
     }
+
+    [Fact]
+    public async Task Owners_are_told_once_when_an_item_is_due_and_once_when_it_is_overdue()
+    {
+        // Task M4 (decision 22): improvement.due within 7 days of the target date, improvement.overdue after it.
+        var tenant = await database.CreateTenantAsync("m4due");
+        using var admin = await _factory.ForTenant(tenant).SignedInAsync(database, tenant, BuiltInRoles.TenantAdmin);
+        var ownerUser = await database.CreateUserAsync(tenant, BuiltInRoles.TeamLead);
+        var leadUser = await database.CreateUserAsync(tenant, BuiltInRoles.TeamLead);
+        var memberUser = await database.CreateUserAsync(tenant, BuiltInRoles.Agent);
+        var group = await admin.GroupAsync("Improvement team", leadUser, memberUser);
+        await database.ExecuteAsOwnerAsync("UPDATE support_group_members SET is_lead = true WHERE user_id = @u", ("u", leadUser.Id));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        string Day(int days) => today.AddDays(days).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        async Task<Guid> ItemAsync(string title, int days, Guid? ownerId, Guid? ownerGroupId) =>
+            (await admin.SendOkAsync(HttpMethod.Post, "/api/v1/improvement-items",
+                new { title = new { en = title }, targetDate = Day(days), ownerId, ownerGroupId }, HttpStatusCode.Created)).Id();
+
+        var due = await ItemAsync("Shorter forms", 3, ownerUser.Id, group);
+        var overdue = await ItemAsync("Signs at the entrance", -2, null, group);
+        await ItemAsync("Later work", 30, ownerUser.Id, null);
+        var done = await ItemAsync("Delivered work", -5, ownerUser.Id, null);
+        await database.ExecuteAsOwnerAsync("UPDATE improvement_items SET status = 'Done', completed_at = now() WHERE id = @i", ("i", done));
+
+        var jobs = _factory.Services.GetRequiredService<ImprovementJobs>();
+        Assert.Equal(2, await jobs.RunTenantAsync(tenant.Id, tenant.Slug, today, Ct));
+        Assert.Equal(0, await jobs.RunTenantAsync(tenant.Id, tenant.Slug, today, Ct));
+
+        await using (var db = TestData.AppContext(database, tenant))
+        {
+            var sent = await db.Notifications.AsNoTracking().Where(n => n.EventType.StartsWith("improvement."))
+                .Select(n => new { n.EventType, n.RecipientId }).ToListAsync(Ct);
+            // The owner, else the owner group's team leads (never its other members).
+            Assert.Equal(2, sent.Count);
+            Assert.Contains(sent, n => n.EventType == "improvement.due" && n.RecipientId == ownerUser.Id);
+            Assert.Contains(sent, n => n.EventType == "improvement.overdue" && n.RecipientId == leadUser.Id);
+            Assert.DoesNotContain(sent, n => n.RecipientId == memberUser.Id);
+            Assert.Equal(2, await db.AuditEvents.CountAsync(e => e.Action == "improvement.item.due-alerted" || e.Action == "improvement.item.overdue-alerted", Ct));
+        }
+
+        // Once its date has passed, the item due earlier is told it is overdue; a new target date is told again.
+        Assert.Equal(1, await jobs.RunTenantAsync(tenant.Id, tenant.Slug, today.AddDays(4), Ct));
+        await admin.SendOkAsync(HttpMethod.Patch, $"/api/v1/improvement-items/{overdue}", new { targetDate = Day(5) });
+        Assert.Equal(1, await jobs.RunTenantAsync(tenant.Id, tenant.Slug, today, Ct));
+        await using var check = TestData.AppContext(database, tenant);
+        Assert.Equal(2, await check.Notifications.CountAsync(n => n.EventType == "improvement.due", Ct));
+        Assert.Equal(2, await check.Notifications.CountAsync(n => n.EventType == "improvement.overdue", Ct));
+        Assert.True(await check.Notifications.AnyAsync(n => n.EventType == "improvement.overdue" && n.LinkPath == $"/improvement/{due}", Ct));
+    }
+
 }

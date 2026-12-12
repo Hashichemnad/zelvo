@@ -226,6 +226,8 @@
     "assistant.action-sign-in": "لإتمام ذلك، يُرجى تسجيل الدخول إلى البوابة وطلبه مني هناك: {url}",
     "assistant.action-code-sent": "للتحقق من هويتكم، أرسلنا رمزًا إلى بريدكم الإلكتروني. يُرجى الرد بالرمز.",
     "assistant.action-code-wrong": "الرمز غير صحيح. يُرجى المحاولة مرة أخرى.",
+    "assistant.action-link": "أو افتحوا هذا الرابط وسجّلوا الدخول بحسابكم بدلًا من كتابة الرمز: {url}",
+    "assistant.action-link-proven": "شكرًا لكم، تم التحقق من هويتكم.",
     "assistant.action-code-expired": "انتهت صلاحية الرمز أو تجاوزتم عدد المحاولات المسموح به، لذا تم إيقاف هذا الإجراء. ويمكنكم طلبه مجددًا.",
     "assistant.action-confirm": "سأقوم بـ{action}{details}. يُرجى الرد بكلمة «نعم» للمتابعة أو «لا» للإلغاء.",
     "assistant.action-pending": "سيعتمد أحد الموظفين «{action}» أولًا، وسأبلغكم هنا عند إتمامه.",
@@ -235,7 +237,10 @@
     "assistant.action-cancelled": "تم الإلغاء.",
     "push.title.review.requested": "مراجعة ما بعد الحادث بانتظار الاعتماد",
     "push.title.review.approved": "تم اعتماد مراجعة ما بعد الحادث",
-    "push.title.review.action-assigned": "إجراء من مراجعة ما بعد الحادث"
+    "push.title.review.action-assigned": "إجراء من مراجعة ما بعد الحادث",
+    "push.title.review.started": "بدأت مراجعة ما بعد الحادث",
+    "push.title.improvement.due": "اقترب موعد بند تحسين",
+    "push.title.improvement.overdue": "تجاوز بند تحسين موعده المستهدف"
   },
   "templates": {
     "incident.received": {
@@ -675,6 +680,24 @@
       "inApp": "أُسند إليكم أو إلى مجموعة {{ticket.group}} إجراء من مراجعة ما بعد الحادث {{review.number}} ({{ticket.number}}): {{task.name}}، وموعد إنجازه {{task.dueAt}}.",
       "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن مراجعة ما بعد الحادث {{review.number}} الخاصة بالحادث الجسيم {{ticket.number}} قد أسفرت عن إجراء مُسند إليكم أو إلى مجموعتكم {{ticket.group}}.\n\nالإجراء: {{task.name}}\nموعد الإنجاز: {{task.dueAt}}\nالمراجعة: {{review.title}}\n\nيُرجى الاطلاع عليه ضمن مهامي، وتحديده كمنجز عند الانتهاء منه.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
       "action": "فتح مهامي"
+    },
+    "review.started": {
+      "subject": "بدأت مراجعة ما بعد الحادث {{review.number}} للبلاغ {{ticket.number}}",
+      "inApp": "بدأ زيلفو مراجعة ما بعد الحادث المطلوبة {{review.number}} للحادث الجسيم {{ticket.number}}: {{review.title}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأنه قد تمت معالجة الحادث الجسيم {{ticket.number}} ({{ticket.title}})، وتشترط الجهة إجراء مراجعة ما بعد الحادث لكل حادث جسيم. وقد بدأ زيلفو المراجعة {{review.number}} مع تسلسلها الزمني وأرقام الأثر.\n\nالمراجعة: {{review.title}}\n\nيُرجى استكمالها مع المعنيين بالحادث، ثم إرسالها للاعتماد.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح المراجعة"
+    },
+    "improvement.due": {
+      "subject": "موعد بند التحسين {{improvement.number}} هو {{improvement.target}}",
+      "inApp": "يحين موعد بند التحسين {{improvement.number}} في {{improvement.target}}: {{improvement.title}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن موعد بند التحسين {{improvement.number}} المسند إليكم هو {{improvement.target}}.\n\nالبند: {{improvement.title}}\n\nيُرجى إنجازه، أو الاتفاق على موعد مستهدف جديد وتحديثه في السجل.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح البند"
+    },
+    "improvement.overdue": {
+      "subject": "تجاوز بند التحسين {{improvement.number}} موعده المستهدف",
+      "inApp": "تجاوز بند التحسين {{improvement.number}} موعده المستهدف {{improvement.target}}: {{improvement.title}}.",
+      "body": "السيد/السيدة {{recipient.name}} المحترم/المحترمة،\n\nتحية طيبة وبعد،\n\nنود إفادتكم بأن بند التحسين {{improvement.number}} المسند إليكم قد تجاوز موعده المستهدف {{improvement.target}} ولم يُنجز بعد.\n\nالبند: {{improvement.title}}\n\nيُرجى تحديث حالته، أو الاتفاق على موعد مستهدف جديد وتسجيله في السجل.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،\n{{tenant.name}}",
+      "action": "فتح البند"
     }
   },
   "samples": {
@@ -701,6 +724,9 @@
     "alert.title": "مساحة القرص منخفضة على web01",
     "alert.source": "Prometheus",
     "alert.item": "CI-000042 web01",
-    "review.title": "انقطاع بوابة الخدمات الإلكترونية"
+    "review.title": "انقطاع بوابة الخدمات الإلكترونية",
+    "improvement.number": "CSI-000042",
+    "improvement.title": "تقليل وقت الانتظار في مركز الخدمة",
+    "improvement.target": "2026-12-31"
   }
 }

@@ -1,3 +1,4 @@
+using Zelvo.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Zelvo.Api.Installation;
@@ -148,6 +149,14 @@ internal sealed partial class ReviewJobs(IServiceScopeFactory scopes, IConfigura
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             var review = await reviews.CreateAsync(incident, null, now, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
+            // Task M4 (decision 22): the incident managers are told that Zelvo started the review.
+            if (services.GetService<PendingNotifications>() is { } notifications
+                && await ReviewEndpoints.ManagersAsync(db, cancellationToken) is { Count: > 0 } managers)
+            {
+                notifications.Add(new NotificationRequest(NotificationEvents.ReviewStarted, managers, await ReviewEndpoints.ValuesAsync(db, review, cancellationToken),
+                    $"/reviews/{review.Id}", TicketId: review.IncidentId));
+                await db.SaveChangesAsync(cancellationToken);
+            }
             if (draft)
             {
                 // A failed draft leaves the review to the incident manager.

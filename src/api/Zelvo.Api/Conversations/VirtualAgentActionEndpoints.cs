@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Zelvo.Ai;
 using Zelvo.Api.Conventions;
 using Zelvo.Api.Identity;
+using Zelvo.Api.Integrations;
 using Zelvo.Api.Connectors;
 using Zelvo.Api.Mcp;
 using Zelvo.Api.ServiceDesk;
@@ -53,8 +54,27 @@ internal static partial class VirtualAgentActionEndpoints
             .WithSummary("Removes an action that never ran; one that did is switched off instead (409 action-in-use). Needs ai.manage; audited.")
             .RequirePermission(Permissions.AiManage)
             .Produces(StatusCodes.Status204NoContent);
+        group.MapPost("/assistant/verify", ProveAsync)
+            .WithName("ProveVirtualAgentIdentity")
+            .WithTags("AI")
+            .RequireTenant()
+            .RequirePerson()
+            .WithSummary("Task M4: the person opened the one-time sign-in link the virtual agent sent in a WhatsApp, SMS or Teams conversation for a sensitive action, and signed in. When they are the conversation's person and the link is current (10 minutes, once), their identity is proven and the action goes on in the conversation; otherwise 404 link-not-valid, or 403 link-other-person (the link is then used up). Signed-in people only; audited.")
+            .Produces<ProveIdentityResponse>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return group;
     }
+
+    internal static async Task<IResult> ProveAsync(
+        ProveIdentityRequest request, ConversationFlows flows, VirtualAgentConversations conversations, CancellationToken cancellationToken) =>
+        await flows.ProveByLinkAsync(conversations, request.Token, cancellationToken) switch
+        {
+            LinkProof.Proven => TypedResults.Ok(new ProveIdentityResponse(true)),
+            LinkProof.OtherPerson => ApiProblem.Create(StatusCodes.Status403Forbidden, "link-other-person",
+                "This link was sent to someone else. Sign in with the account the conversation belongs to, or ask for the action again."),
+            _ => ApiProblem.Create(StatusCodes.Status404NotFound, "link-not-valid", "The link was used, has expired or does not exist. Ask for the action again in the conversation."),
+        };
 
     internal static async Task<IResult> ListAsync(ZelvoDbContext db, CancellationToken cancellationToken) =>
         TypedResults.Ok((await db.VirtualAgentActions.AsNoTracking().OrderBy(a => a.Key).ToListAsync(cancellationToken)).Select(VirtualAgentActionResponse.From).ToList());
@@ -393,3 +413,9 @@ internal sealed record ActionRoleChoice(string Key, LocalizedTextDto Name);
 internal sealed record VirtualAgentActionChoices(
     IReadOnlyList<ActionAgentChoice> Agents, IReadOnlyList<ActionServerChoice> Servers, IReadOnlyList<ActionConnectorChoice> Connectors,
     IReadOnlyList<ActionScriptChoice> Scripts, IReadOnlyList<ActionRoleChoice> Roles, IReadOnlyList<NamedRef> CustomerGroups);
+
+/// <summary>Task M4: the token of a one-time sign-in link (from the link's fragment, never its query).</summary>
+internal sealed record ProveIdentityRequest(string? Token);
+
+/// <summary>Task M4: the identity was proven; the conversation goes on.</summary>
+internal sealed record ProveIdentityResponse(bool Proven);

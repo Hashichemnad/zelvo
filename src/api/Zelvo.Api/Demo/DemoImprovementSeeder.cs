@@ -164,10 +164,10 @@ internal sealed class DemoImprovementSeeder : IDemoSeeder
 
         // 3. Proposed by hand.
         await ItemAsync(
-            new LocalizedText("Clearer rejection messages", g ? "رسائل رفض أوضح" : null),
-            new LocalizedText("Every rejection names what to correct and links to the guide.", g ? "أن تذكر كل رسالة رفض ما يلزم تصحيحه مع رابط للدليل." : null),
+            new LocalizedText("Clearer rejection messages", "رسائل رفض أوضح"),
+            new LocalizedText("Every rejection names what to correct and links to the guide.", "أن تذكر كل رسالة رفض ما يلزم تصحيحه مع رابط للدليل."),
             ImprovementSource.Manual, null, ImprovementStatus.Proposed, today.AddDays(60),
-            new LocalizedText("Fewer applications sent again with the same mistake.", g ? "تقليل الطلبات المعادة بالخطأ نفسه." : null), [], 3).ConfigureAwait(false);
+            new LocalizedText("Fewer applications sent again with the same mistake.", "تقليل الطلبات المعادة بالخطأ نفسه."), [], 3).ConfigureAwait(false);
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

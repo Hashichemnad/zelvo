@@ -651,7 +651,7 @@ internal static class ReviewEndpoints
             .Where(u => u.Status == Data.Identity.UserStatus.Active && u.ErasedAt == null && u.Roles.Any(r => r.Role!.Permissions.Any(p => p.Permission == Permissions.IncidentsMajor)))
             .Select(u => u.Id).Take(50).ToListAsync(cancellationToken);
 
-    private static async Task<Dictionary<string, PlaceholderValue>> ValuesAsync(ZelvoDbContext db, IncidentReview review, CancellationToken cancellationToken)
+    internal static async Task<Dictionary<string, PlaceholderValue>> ValuesAsync(ZelvoDbContext db, IncidentReview review, CancellationToken cancellationToken)
     {
         var incident = await db.Tickets.AsNoTracking().Where(t => t.Id == review.IncidentId).Select(t => new { t.Number, t.Title }).SingleAsync(cancellationToken);
         return new Dictionary<string, PlaceholderValue>(StringComparer.Ordinal)

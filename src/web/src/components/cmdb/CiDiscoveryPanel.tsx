@@ -97,7 +97,7 @@ export function CiDiscoveryPanel({ discovery, attributes, display }: { discovery
               {discovery.software.map((s, i) => (
                 <tr key={`${s.name}-${s.version}-${i}`}>
                   <td className={cellClass} dir="auto">{s.name}</td>
-                  <td className={cellClass} dir="auto">{s.publisher ?? "—"}</td>
+                  <td className={cellClass}><span dir="auto">{s.publisher ?? "—"}</span></td>
                   <td className={cellClass} dir="ltr">{s.version ?? "—"}</td>
                 </tr>
               ))}

@@ -232,6 +232,12 @@ public sealed class ImprovementItem : ITenantOwned, IAuditedEntity
     /// <summary>When it was done.</summary>
     public DateTimeOffset? CompletedAt { get; set; }
 
+    /// <summary>The target date the owner was told is coming (task M4, <c>improvement.due</c>); once per target date.</summary>
+    public DateOnly? DueAlertedFor { get; set; }
+
+    /// <summary>The target date the owner was told has passed (task M4, <c>improvement.overdue</c>); once per target date.</summary>
+    public DateOnly? OverdueAlertedFor { get; set; }
+
     /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>).</summary>
     public uint Version { get; init; }
 }

@@ -280,6 +280,21 @@ public static class NotificationEvents
     /// </summary>
     public const string ReviewRequested = "review.requested";
 
+    /// <summary>
+    /// Task M4 (Phase 4 plan decision 22): Zelvo started a required post-incident review of a major
+    /// incident by itself; to the incident managers (holders of <c>incidents.major</c>).
+    /// </summary>
+    public const string ReviewStarted = "review.started";
+
+    /// <summary>
+    /// Task M4 (decision 22): an item of the continual improvement register reaches its target date
+    /// within the warning period (7 days); once per target date, to its owner, else the owner group's team leads.
+    /// </summary>
+    public const string ImprovementDue = "improvement.due";
+
+    /// <summary>Task M4 (decision 22): an improvement item passed its target date and is not done; once per target date.</summary>
+    public const string ImprovementOverdue = "improvement.overdue";
+
     /// <summary>Task P1: a post-incident review was approved; to the people who wrote and sent it.</summary>
     public const string ReviewApproved = "review.approved";
 
@@ -411,6 +426,10 @@ public static class NotificationEvents
         new(ReviewApproved, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
         new(ReviewActionAssigned, NotificationAudience.Staff, true,
             [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TaskName, Placeholders.TaskDueAt, Placeholders.TicketGroup]),
+        // Task M4 (decision 22): a required review Zelvo started, and improvement items due or overdue.
+        new(ReviewStarted, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
+        new(ImprovementDue, NotificationAudience.Staff, true, [Placeholders.ImprovementNumber, Placeholders.ImprovementTitle, Placeholders.ImprovementTargetDate]),
+        new(ImprovementOverdue, NotificationAudience.Staff, true, [Placeholders.ImprovementNumber, Placeholders.ImprovementTitle, Placeholders.ImprovementTargetDate]),
     ];
 
     /// <summary>Events that are not set up in Settings (their wording comes from elsewhere).</summary>
@@ -675,4 +694,13 @@ public static class Placeholders
 
     /// <summary>A post-incident review's title in the recipient's language (task P1).</summary>
     public const string ReviewTitle = "review.title";
+
+    /// <summary>An improvement item's number (task M4), for example <c>CSI-000123</c>.</summary>
+    public const string ImprovementNumber = "improvement.number";
+
+    /// <summary>An improvement item's title in the recipient's language (task M4).</summary>
+    public const string ImprovementTitle = "improvement.title";
+
+    /// <summary>An improvement item's target date (task M4), as yyyy-MM-dd.</summary>
+    public const string ImprovementTargetDate = "improvement.target";
 }

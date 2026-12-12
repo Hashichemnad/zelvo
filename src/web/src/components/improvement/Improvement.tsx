@@ -35,6 +35,8 @@ function BilingualAreas({ id, label, value, onChange, maxLength }: {
 }
 
 const bilingual = (v: { en: string; ar: string }) => ({ en: v.en.trim() || null, ar: v.ar.trim() || null });
+/** An optional text: left out when empty in both languages (the API refuses an empty bilingual value). */
+const optionalBilingual = (v: { en: string; ar: string }) => (v.en.trim() || v.ar.trim() ? bilingual(v) : undefined);
 const fromText = (v: { en: string | null; ar: string | null } | null | undefined) => ({ en: v?.en ?? "", ar: v?.ar ?? "" });
 
 /** "Look now": looks for themes at once and reloads the list. */
@@ -181,7 +183,7 @@ export function NewImprovementItemForm({ csrfToken, theme, groups }: {
     <form className="space-y-4" aria-labelledby={`${id}-heading`} onSubmit={async (e) => {
       e.preventDefault();
       const created = await run(() => postJson<ImprovementItem>("/v1/improvement-items", {
-        title: bilingual(title), description: bilingual(description), benefitExpected: bilingual(benefit), themeId: theme?.id,
+        title: bilingual(title), description: optionalBilingual(description), benefitExpected: optionalBilingual(benefit), themeId: theme?.id,
         ownerGroupId: groupId || undefined, targetDate: target || undefined,
       }, csrfToken));
       if (created) router.push(`/improvement/${created.id}`);
