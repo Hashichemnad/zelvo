@@ -22,6 +22,7 @@ using Zelvo.Api.Health;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Improvement;
 using Zelvo.Api.Conversations;
+using Zelvo.Api.Recording;
 using Zelvo.Api.Reviews;
 using Zelvo.Api.Library;
 using Zelvo.Api.Incidents;
@@ -244,6 +245,8 @@ v1.ForModule(LicensedModules.Changes).MapZelvoChangeEndpoints();
 v1.ForModule(LicensedModules.EventManagement).MapZelvoEventEndpoints();
 // Task N3 (module 26): the public status page, its components and notices, and the portal's outage notice.
 v1.ForModule(LicensedModules.StatusPage).MapZelvoStatusPageEndpoints();
+// Task S1 (module 31): screen recording options, Settings → Recording and co-browse, and agents' requests for a recording.
+v1.ForModule(LicensedModules.RecordingCobrowse).MapRecordingEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();

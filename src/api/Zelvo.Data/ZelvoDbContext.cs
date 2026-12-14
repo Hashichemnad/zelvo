@@ -1238,6 +1238,8 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
                 table.HasCheckConstraint("ck_ticket_attachments_branding_slot", $"branding_slot IS NULL OR {EnumCheck("branding_slot", Enum.GetNames<BrandingSlot>())}");
                 table.HasCheckConstraint("ck_ticket_attachments_form_field_key", "form_field_key ~ '^[a-z][a-zA-Z0-9]{0,59}$'");
                 table.HasCheckConstraint("ck_ticket_attachments_comment", "comment_id IS NULL OR ticket_id IS NOT NULL");
+                // Task S1: a screen recording's length.
+                table.HasCheckConstraint("ck_ticket_attachments_recording_seconds", "recording_seconds IS NULL OR recording_seconds > 0");
             });
             attachment.HasKey(a => a.Id);
             attachment.Property(a => a.Id).ValueGeneratedNever();

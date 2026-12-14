@@ -107,7 +107,7 @@ const pages: Record<Persona, Target[]> = {
     "/settings/mailboxes", "/settings/messaging", "/settings/monitoring", "/settings/notifications",
     "/settings/notifications/deliveries", "/settings/payments", "/settings/privacy", "/settings/reports", "/settings/roles",
     "/settings/search", "/settings/sign-in", "/settings/sign-in/uae-pass", "/settings/sign-in/passkeys", "/settings/skills", "/settings/sla-policies",
-    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement", "/settings/reviews",
+    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement", "/settings/reviews", "/settings/recording",
     // Task P3: surveys (with the demo's resolution survey and its results), experience targets and the experience dashboard.
     "/settings/surveys", "/settings/experience-targets", "/reports/experience",
     { from: "/settings/surveys", link: /\/settings\/surveys\/[0-9a-f-]{36}$/, name: "/settings/surveys/[id]" },

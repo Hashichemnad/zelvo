@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { ApiError, getJson, postFile, postJson } from "@/lib/client-api";
 import { CameraButtons } from "@/components/pwa/CameraButtons";
+import { ScreenRecorder } from "@/components/recording/ScreenRecorder";
+import { withRecordingSeconds, type RecordingOptions } from "@/lib/recording";
 import { offlineWorkAllowed } from "@/lib/pwa/app-state";
 import { isConnectionFailure, queueWork } from "@/lib/pwa/offline-store";
 import { FormRenderer } from "@/components/forms/FormRenderer";
@@ -37,13 +39,17 @@ export interface ReportIncidentFormProps {
   attachments?: { maxSizeMb: number; allowedExtensions: string[] } | null;
   /** Task N3: active outages shown before the incident is raised (requesters), narrowed by the chosen category; null while the status page is off or not licensed. */
   outages?: PortalOutage[] | null;
+  /** Task S1: "Record my screen" for requesters (module 31); null while off or not licensed. */
+  recording?: RecordingOptions | null;
+  /** Task S1: open the recorder at once (`?record=1`, the Create menu's "Record my screen"). */
+  recordOnOpen?: boolean;
 }
 
 /**
  * "Report an incident" for requesters (title and description; the portal, D2, reuses it) and
  * "Log an incident" for staff, who also choose the requester, channel, impact, urgency and assignee.
  */
-export function ReportIncidentForm({ csrfToken, settings, basePath, staff, followUpOf, directory, attachments, outages }: ReportIncidentFormProps) {
+export function ReportIncidentForm({ csrfToken, settings, basePath, staff, followUpOf, directory, attachments, outages, recording, recordOnOpen = false }: ReportIncidentFormProps) {
   const t = useTranslations("incidents.form");
   const tIncidents = useTranslations("incidents");
   const tCommon = useTranslations("common");
@@ -67,6 +73,8 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
   const [formErrors, setFormErrors] = useState<AnswerError[]>([]);
   const [formReload, setFormReload] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
+  // Task S1: the length of each kept screen recording among the files, uploaded as a recording.
+  const [recordings, setRecordings] = useState<Map<File, number>>(() => new Map());
   const [filesProblem, setFilesProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -123,7 +131,9 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
       // Task J1: the photos and files go through the incident's checked and scanned upload.
       let refused = 0;
       for (const file of files) {
-        await postFile(`/v1/incidents/${created.id}/attachments`, file, csrfToken).catch(() => {
+        const seconds = recordings.get(file);
+        const path = `/v1/incidents/${created.id}/attachments`;
+        await postFile(seconds ? withRecordingSeconds(path, seconds) : path, file, csrfToken).catch(() => {
           refused++;
         });
       }
@@ -304,6 +314,12 @@ export function ReportIncidentForm({ csrfToken, settings, basePath, staff, follo
               e.target.value = "";
             }} />
           <CameraButtons allowed={attachments.allowedExtensions} onFile={(file) => addFiles([file])} />
+          <ScreenRecorder options={recording ?? null} autoOpen={recordOnOpen} allowed={attachments.allowedExtensions}
+            onFile={(file) => addFiles([file])}
+            onKeep={async (file, seconds) => {
+              setRecordings((current) => new Map(current).set(file, seconds));
+              setFiles((current) => [...current, file]);
+            }} />
           <p id={`${id}-files-hint`} className="text-sm text-ink-muted">
             {t("filesHint", { size: attachments.maxSizeMb, types: attachments.allowedExtensions.join(", ") })}
           </p>

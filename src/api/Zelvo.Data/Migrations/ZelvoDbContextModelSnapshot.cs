@@ -15253,6 +15253,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("form_field_key");
 
+                    b.Property<int?>("RecordingSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("recording_seconds");
+
                     b.Property<int>("ScanAttempts")
                         .HasColumnType("integer")
                         .HasColumnName("scan_attempts");
@@ -15350,6 +15354,8 @@ namespace Zelvo.Data.Migrations
                             t.HasCheckConstraint("ck_ticket_attachments_form_field_key", "form_field_key ~ '^[a-z][a-zA-Z0-9]{0,59}$'");
 
                             t.HasCheckConstraint("ck_ticket_attachments_owner", "num_nonnulls(ticket_id, article_id, service_id, branding_slot) = 1 OR (ticket_id IS NULL AND article_id IS NULL AND service_id IS NULL AND branding_slot IS NULL AND (form_field_key IS NOT NULL OR chat_session_id IS NOT NULL))");
+
+                            t.HasCheckConstraint("ck_ticket_attachments_recording_seconds", "recording_seconds IS NULL OR recording_seconds > 0");
 
                             t.HasCheckConstraint("ck_ticket_attachments_scan_status", "scan_status IN ('Pending', 'Clean', 'Infected', 'NotScanned')");
 

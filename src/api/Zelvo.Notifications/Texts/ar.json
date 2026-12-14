@@ -240,7 +240,8 @@
     "push.title.review.action-assigned": "إجراء من مراجعة ما بعد الحادث",
     "push.title.review.started": "بدأت مراجعة ما بعد الحادث",
     "push.title.improvement.due": "اقترب موعد بند تحسين",
-    "push.title.improvement.overdue": "تجاوز بند تحسين موعده المستهدف"
+    "push.title.improvement.overdue": "تجاوز بند تحسين موعده المستهدف",
+    "recording.request": "نرجو منكم التكرم بتسجيل شاشتكم أثناء حدوث المشكلة، إذ يساعدنا ذلك على الاطلاع على ما يظهر لديكم تمامًا. يُرجى فتح البلاغ واختيار «تسجيل شاشتي»، ويمكنكم مشاهدة التسجيل قبل إرساله: {{link}}"
   },
   "templates": {
     "incident.received": {

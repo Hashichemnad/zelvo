@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
       frame.title = text.dialog;
       frame.src = app + "/chat-widget/" + lang + "/" + widget + "?origin=" + encodeURIComponent(location.origin);
       frame.style.cssText = "position:fixed;bottom:76px;" + side + ":16px;z-index:2147483647;width:360px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 100px);border:1px solid #d1d5db;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2)";
-      frame.setAttribute("allow", "");
+      // Task S1: the chat frame may record the screen (and the microphone) when the visitor chooses to.
+      frame.setAttribute("allow", "display-capture; microphone");
       document.body.appendChild(frame);
     }
     if (frame) frame.style.display = open ? "block" : "none";

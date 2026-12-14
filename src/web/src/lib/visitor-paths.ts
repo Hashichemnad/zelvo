@@ -37,6 +37,10 @@ export function isVisitorPath(method: string, path: string[]): boolean {
   if (area === "identity" && kind === "account-setup" && sub === undefined) {
     return method === "POST" && (id === undefined || id === "check");
   }
+  // Task S1: whether visitors may record their screen in a chat (module 31), and its limits.
+  if (area === "recording" && kind === undefined) {
+    return method === "GET";
+  }
   // Task F5: the published privacy notice, which visitors read before they chat or send a message.
   if (area === "privacy" && kind === "notice" && id === undefined) {
     return method === "GET";

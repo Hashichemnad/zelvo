@@ -108,7 +108,7 @@ internal static partial class ChatEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
         sessions.MapPost("/{id:guid}/files", UploadFileAsync)
             .WithName("SendChatFile")
-            .WithSummary("Task V1: the visitor sends a file or a photo from the device's camera (multipart field 'file'): within the tenant's size limit and file types, content checked against its type and scanned for malware before anyone can download it. It moves to the ticket the chat becomes. The chat's token or the signed-in visitor; 10 per chat in 10 minutes; audited.")
+            .WithSummary("Task V1: the visitor sends a file or a photo from the device's camera (multipart field 'file'): within the tenant's size limit and file types, content checked against its type and scanned for malware before anyone can download it. It moves to the ticket the chat becomes. The chat's token or the signed-in visitor; 10 per chat in 10 minutes; audited. Task S1: a screen recording made in the chat window is sent with recordingSeconds (module 31 and recording on).")
             .AllowAnonymousAccess()
             .DisableAntiforgery()
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(IncidentAttachmentEndpoints.RequestLimit))
@@ -673,7 +673,7 @@ internal static partial class ChatEndpoints
 
     internal static async Task<IResult> UploadFileAsync(
         Guid id, IFormFile? file, HttpContext http, ZelvoDbContext db, CurrentUser user, IRateLimitStore limits, TenantSettingsStore settings, IAttachmentStore store,
-        IAuditLog audit, Microsoft.Extensions.Options.IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken)
+        IAuditLog audit, Microsoft.Extensions.Options.IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken, int? recordingSeconds = null)
     {
         var session = await VisitorSessionAsync(db, http, user, id, cancellationToken, track: true);
         if (session is null)
@@ -691,7 +691,8 @@ internal static partial class ChatEndpoints
             return limited;
         }
 
-        var (attachment, refused) = await StoreFileAsync(file, session, user.Account?.Id ?? session.VisitorUserId, db, settings, store, scanning.Value, cancellationToken);
+        var (attachment, refused) = await StoreFileAsync(file, session, user.Account?.Id ?? session.VisitorUserId, db, settings, store, scanning.Value, cancellationToken,
+            recordingSeconds, http.RequestServices);
         if (refused is not null)
         {
             return refused;
@@ -720,6 +721,7 @@ internal static partial class ChatEndpoints
             ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["attachmentId"] = attachment.Id.ToString(), ["fileName"] = attachment.FileName, ["size"] = attachment.Size, ["sha256"] = attachment.Sha256,
+                ["recordingSeconds"] = attachment.RecordingSeconds,
             },
         });
         await db.SaveChangesAsync(cancellationToken);
@@ -734,7 +736,7 @@ internal static partial class ChatEndpoints
     /// </summary>
     private static async Task<(TicketAttachment? Attachment, IResult? Refused)> StoreFileAsync(
         IFormFile? file, ChatSession session, Guid? uploadedById, ZelvoDbContext db, TenantSettingsStore settings, IAttachmentStore store,
-        AttachmentScanningOptions scanning, CancellationToken cancellationToken)
+        AttachmentScanningOptions scanning, CancellationToken cancellationToken, int? recordingSeconds = null, IServiceProvider? services = null)
     {
         if (file is null || file.Length == 0)
         {
@@ -767,8 +769,15 @@ internal static partial class ChatEndpoints
             return (null, ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, "attachment-content-mismatch", "The file's content does not match its type."));
         }
 
+        // Task S1: the visitor's screen recording, made in the chat window.
+        if (services is not null && await Recording.RecordingSettings.CheckAsync(recordingSeconds, type.Extension, services, settings, cancellationToken) is { } refusedRecording)
+        {
+            return (null, refusedRecording);
+        }
+
         var attachment = new TicketAttachment
         {
+            RecordingSeconds = services is null ? null : recordingSeconds,
             ChatSessionId = session.Id,
             // Once the chat has its ticket, files go straight to it.
             TicketId = session.TicketId,

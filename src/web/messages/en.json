@@ -429,6 +429,10 @@
       "reviews": {
         "title": "Post-incident reviews",
         "description": "Whether major incidents need a review, who approves it, and the number prefix."
+      },
+      "recording": {
+        "title": "Recording and co-browse",
+        "description": "Whether requesters may record their screen, for how long and with their voice."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -1681,6 +1685,22 @@
       "none": "No settings match your search.",
       "clear": "Clear the search",
       "open": "Open {name}"
+    },
+    "recording": {
+      "intro": "Requesters can record their screen while a problem happens and attach the recording to their incident or chat. They watch it first and choose whether to send it. Recordings are attachments: they are checked, scanned for malware and kept, copied and erased like any other file.",
+      "recordingTitle": "Screen recording",
+      "enabled": "Let requesters record their screen",
+      "enabledHelp": "Shows “Record my screen” on Report an incident, the requester's incident page and the chat window, and lets agents ask for a recording.",
+      "typesMissing": "Screen recordings are WebM or MP4 files. Add webm or mp4 to the allowed file types in Settings → Attachments, or recording stays hidden.",
+      "maxLength": "Longest recording",
+      "maxLengthHelp": "Recordings also stop at the attachment size limit.",
+      "seconds": "{n, plural, one {# second} other {# seconds}}",
+      "minutes": "{n, plural, one {# minute} other {# minutes}}",
+      "microphone": "Allow the microphone",
+      "microphoneHelp": "Requesters may add their voice to the recording; they choose each time.",
+      "save": "Save",
+      "saved": "Settings saved.",
+      "failed": "The settings could not be saved."
     }
   },
   "demo": {
@@ -4484,7 +4504,8 @@
       "fileDownload": "File: {name}",
       "fileChecking": "File: {name} (being checked)",
       "fileRejected": "File: {name} (rejected: malware was found)",
-      "services": "Services:"
+      "services": "Services:",
+      "recordingRefused": "The recording could not be sent: it is too long, of a type not accepted, or recording is turned off."
     },
     "agent": {
       "nav": "Chats",
@@ -6989,7 +7010,8 @@
       "m28-developer-extensions": "Developer extensions (scripts)",
       "m26-status-page": "Public status page",
       "m24-post-incident-reviews": "AI post-incident reviews",
-      "m27-integration-library": "Integration library (connector packages)"
+      "m27-integration-library": "Integration library (connector packages)",
+      "m31-recording-cobrowse": "Screen recording and co-browse"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -10581,7 +10603,8 @@
       "change": "Change",
       "configurationItem": "Configuration item",
       "asset": "Asset",
-      "improvementItem": "Improvement item"
+      "improvementItem": "Improvement item",
+      "recordScreen": "Record my screen"
     },
     "sideNav": {
       "favourites": "Favourites",
@@ -10854,6 +10877,65 @@
         "system": "Zelvo",
         "other": "An integration"
       }
+    }
+  },
+  "recording": {
+    "open": "Record my screen",
+    "unsupported": "This device cannot record its screen here. Take a photo or record a video with the camera, or record a voice note.",
+    "voiceNote": "Record a voice note",
+    "noFormat": "This browser cannot make a recording in a file type your organisation accepts.",
+    "cancelled": "Screen recording was not started.",
+    "failed": "The recording could not be made. Try again, or attach a photo or file instead.",
+    "tooLarge": "The recording is larger than {size} MB and cannot be attached. Record a shorter part.",
+    "stopped": "Recording stopped. Watch it before you decide.",
+    "started": "Recording your screen. Press Stop when you are done.",
+    "microphoneRefused": "The microphone was not allowed, so the recording has no sound.",
+    "attached": "Recording attached.",
+    "uploadFailed": "The recording could not be attached. Try again.",
+    "discarded": "Recording discarded. Nothing was sent.",
+    "pending": "Recording of {length} ready to send with your report.",
+    "introTitle": "Record your screen",
+    "introLead": "You can record up to {length}.",
+    "cancel": "Cancel",
+    "starting": "Waiting for you to choose what to share…",
+    "start": "Choose what to share",
+    "noticePersonal": "Your screen may show personal information, such as names, emails or messages. Close anything you do not want us to see before you start.",
+    "noticeChoose": "Your browser asks which tab, window or screen to share. Only what you choose is recorded.",
+    "noticePreview": "You watch the recording before it is sent, and you can discard it.",
+    "microphone": "Also record my voice (microphone)",
+    "microphoneHelp": "Explain what you are doing as you go. Your browser asks for permission.",
+    "barLabel": "Screen recording",
+    "recording": "Recording",
+    "timerLabel": "Time recorded",
+    "elapsed": "{elapsed} of {max}",
+    "stop": "Stop",
+    "previewTitle": "Your recording",
+    "previewLead": "Length {length}. Watch it, then keep it to attach it or discard it.",
+    "keepIt": "Keep it",
+    "discardConfirm": "Discard",
+    "discard": "Discard",
+    "attaching": "Attaching…",
+    "keep": "Keep and attach",
+    "stoppedBy": {
+      "time": "The recording stopped at the longest length allowed.",
+      "size": "The recording stopped at the largest file size allowed.",
+      "ended": "Sharing ended, so the recording stopped."
+    },
+    "discardQuestion": "Discard this recording? It has not been sent.",
+    "label": "Screen recording, {length}",
+    "errors": {
+      "recording-off": "Screen recording is turned off for your organisation.",
+      "recording-too-long": "The recording is longer than your organisation allows.",
+      "recording-type": "Your organisation does not accept this type of recording.",
+      "recording-requester-only": "Only the person who reported the incident can attach a screen recording.",
+      "module-not-licensed": "Screen recording is not included in this installation's license."
+    },
+    "ask": {
+      "button": "Ask for a screen recording",
+      "sending": "Asking…",
+      "sent": "A reply asking for a recording was added to the conversation.",
+      "failed": "The request could not be sent. Try again.",
+      "off": "Screen recording is turned off in Settings."
     }
   }
 }

@@ -26,6 +26,14 @@ describe("navigation model (UI-1)", () => {
     expect(createActionsFor({ permissions, licensed: undefined, appCount: 0, settings: true }, label).map((a) => a.key)).toEqual(["reportProblem", "requestService", "contactUs", "logIncident", "problem"]);
   });
 
+  it("offers requesters 'Record my screen' only with module 31 (task S1)", () => {
+    const licensed = ["m01-incidents", "m04-portal", "m31-recording-cobrowse"];
+    const requester = createActionsFor({ permissions: [], licensed, appCount: 0, settings: false }, label);
+    expect(requester.find((a) => a.key === "recordScreen")).toEqual({ key: "recordScreen", href: "/my-incidents/new?record=1", label: "Record my screen" });
+    expect(createActionsFor({ permissions: [], licensed: ["m01-incidents", "m04-portal"], appCount: 0, settings: false }, label).map((a) => a.key)).not.toContain("recordScreen");
+    expect(createActionsFor({ permissions: ["incidents.edit"], licensed, appCount: 0, settings: false }, label).map((a) => a.key)).not.toContain("recordScreen");
+  });
+
   it("leaves out modules the license does not include", () => {
     const groups = navigationFor({ permissions: [], licensed: ["m01-incidents"], appCount: 0, settings: false }, label);
     expect(keys(groups)).toEqual(["home", "approvals"]);

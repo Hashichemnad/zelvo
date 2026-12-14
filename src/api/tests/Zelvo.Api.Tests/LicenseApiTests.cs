@@ -114,7 +114,9 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
             // Task N3: module 26.
             "/api/v1/status-page/components", "/api/v1/public/status", "/api/v1/portal/outages",
             // Task M4: modules 22 (events), 23 (virtual agent), 24 (reviews), 27 (library) and 28 (scripts).
-            "/api/v1/alert-groups", "/api/v1/event-rules", "/api/v1/ai/virtual-agent/actions", "/api/v1/incident-reviews", "/api/v1/library", "/api/v1/scripts" })
+            "/api/v1/alert-groups", "/api/v1/event-rules", "/api/v1/ai/virtual-agent/actions", "/api/v1/incident-reviews", "/api/v1/library", "/api/v1/scripts",
+            // Task S1: module 31.
+            "/api/v1/recording", "/api/v1/settings/recording" })
         {
             var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
             Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");

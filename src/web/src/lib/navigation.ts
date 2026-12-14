@@ -216,6 +216,8 @@ export function createActionsFor(context: NavContext, label: (key: string) => st
   const has = (permission: string) => p !== null && p.includes(permission);
   const actions: { key: string; href: string; shown: boolean }[] = [
     { key: "reportProblem", href: "/my-incidents/new", shown: p !== null && moduleShown(context.licensed, modules.portal) },
+    // Task S1: "Record my screen" opens Report an incident with the recorder (module 31).
+    { key: "recordScreen", href: "/my-incidents/new?record=1", shown: p !== null && !has("incidents.edit") && context.licensed !== undefined && context.licensed.includes(modules.recordingCobrowse) && moduleShown(context.licensed, modules.portal) },
     { key: "requestService", href: "/catalog", shown: moduleShown(context.licensed, modules.serviceCatalog) },
     { key: "contactUs", href: "/contact", shown: moduleShown(context.licensed, modules.customerVoice) },
     { key: "logIncident", href: "/incidents/new", shown: has("incidents.create") },

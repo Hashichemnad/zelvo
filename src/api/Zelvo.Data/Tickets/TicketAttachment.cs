@@ -53,6 +53,12 @@ public sealed class TicketAttachment : ITenantOwned, IAuditedEntity
     /// </summary>
     public Guid? ChatSessionId { get; set; }
 
+    /// <summary>
+    /// Task S1 (module 31): a screen recording the requester made in the browser and kept after its
+    /// preview, and its length in seconds. Otherwise an ordinary file.
+    /// </summary>
+    public int? RecordingSeconds { get; init; }
+
     /// <summary>File name as uploaded, cleaned of paths and control characters.</summary>
     public required string FileName { get; init; }
 

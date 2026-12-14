@@ -240,7 +240,8 @@
     "push.title.review.action-assigned": "An action from a post-incident review",
     "push.title.review.started": "A post-incident review was started",
     "push.title.improvement.due": "An improvement item is due soon",
-    "push.title.improvement.overdue": "An improvement item is overdue"
+    "push.title.improvement.overdue": "An improvement item is overdue",
+    "recording.request": "Could you record your screen while the problem happens? It helps us see exactly what you see. Open your incident and choose “Record my screen”; you can watch the recording before you send it: {{link}}"
   },
   "templates": {
     "incident.received": {

@@ -8,6 +8,8 @@ import { FormAnswersView } from "@/components/forms/FormAnswersView";
 import { CreateArticleFromIncident } from "@/components/knowledge/NewArticle";
 import { IncidentKnownErrors } from "@/components/problems/IncidentKnownErrors";
 import { IncidentReviewPanel } from "@/components/reviews/IncidentReviewPanel";
+import { AskForRecording } from "@/components/recording/AskForRecording";
+import type { RecordingOptions } from "@/lib/recording";
 import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
 import { buttonClass, type RecordTab } from "@/components/ui";
 import { Composer, ConversationList } from "@/components/workspace/Conversation";
@@ -70,7 +72,7 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
   const tStatusPage = await getTranslations({ locale, namespace: "statusPage.admin" });
   const get = <T,>(path: string) => getJsonAs<T>(path, token, tenant);
   const mayEdit = permissions.includes("incidents.edit");
-  const [data, assignees, choices, comments, customer, insights, responses, reviewState, aiStatus] = await Promise.all([
+  const [data, assignees, choices, comments, customer, insights, responses, reviewState, aiStatus, recording] = await Promise.all([
     loadIncident(id, token, tenant, locale, { staff: true }),
     permissions.includes("incidents.assign") ? loadAssignees(token, tenant) : Promise.resolve(null),
     loadDirectoryChoices(token, tenant, permissions),
@@ -82,6 +84,8 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
     // Task P1: the incident's post-incident review.
     view === "page" && permissions.includes("reviews.read") ? get<IncidentReviewState>(`/api/v1/incidents/${id}/review`) : Promise.resolve(null),
     view === "page" ? get<{ features: { feature: string; available: boolean }[] }>("/api/v1/ai/status") : Promise.resolve(null),
+    // Task S1: whether requesters may record their screen (null without module 31).
+    mayEdit ? get<RecordingOptions>("/api/v1/recording") : Promise.resolve(null),
   ]);
   const articleDraftsOn = aiStatus?.features.some((f) => f.feature === "articleDrafts" && f.available) ?? false;
   const { incident, settings, attachments, attachmentSettings, updates, history, display, form } = data;
@@ -138,6 +142,7 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
             <Composer incidentId={incident.id} csrfToken={csrfToken} staff requesterLanguage={customer?.preferredLanguage ?? null}
               responses={responses ?? []} people={assignees ?? []} ai={{ reply: available.has("reply"), translation: available.has("translation") }} />
           )}
+          {mayEdit && !closed && recording?.enabled && <AskForRecording incidentId={incident.id} csrfToken={csrfToken} />}
           {closed && <p className="text-ink-muted">{tWorkspace("conversation.closed")}</p>}
         </section>
       </>
