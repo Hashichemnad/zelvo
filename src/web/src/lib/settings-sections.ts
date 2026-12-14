@@ -44,6 +44,7 @@ export interface SettingsSection {
     | "wellbeing"
     | "improvement"
     | "reviews"
+    | "recording"
     | "surveys"
     | "experienceTargets"
     | "knowledge"
@@ -136,6 +137,8 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "improvement", category: "experience", href: "/settings/improvement", permission: "improvement.manage" },
   // Task P1: post-incident reviews offered or required (module 24).
   { key: "reviews", category: "serviceDesk", href: "/settings/reviews", permission: "settings.manage" },
+  // Task S1: screen recording and, with S2, co-browse of the portal (module 31).
+  { key: "recording", category: "serviceDesk", href: "/settings/recording", permission: "settings.manage" },
   // Task P3: experience surveys and experience targets (XLAs) (module 25).
   { key: "surveys", category: "experience", href: "/settings/surveys", permission: "surveys.manage" },
   { key: "experienceTargets", category: "experience", href: "/settings/experience-targets", permission: "xla.manage" },

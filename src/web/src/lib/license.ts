@@ -32,6 +32,7 @@ export const modules = {
   customerVoice: "m03-customer-voice",
   portal: "m04-portal",
   knowledge: "m07-knowledge",
+  recordingCobrowse: "m31-recording-cobrowse",
 } as const;
 
 /**

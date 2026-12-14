@@ -5,7 +5,10 @@ import type { Locale } from "@/lib/incidents";
 import type { Page } from "@/lib/integrations";
 import type { PublishedSummary } from "@/lib/knowledge";
 import { PortalPage } from "@/components/portal/PortalLayout";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, buttonClass } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { getSystemInfo } from "@/lib/api";
+import { moduleShown, modules } from "@/lib/license";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/help">) {
   const { locale } = await params;
@@ -18,10 +21,16 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "knowledge.help" });
+  // Task S2: "Get help" with a code for the service desk (module 31).
+  const cobrowse = moduleShown((await getSystemInfo())?.modules, modules.recordingCobrowse);
   const { result, signInRequired } = await loadHelp<Page<PublishedSummary>>("/api/v1/knowledge/published?pageSize=25&visibility=External");
   return (
     <PortalPage testId="help-page">
-      <PageHeader title={t("title")} description={t("intro")} />
+      <PageHeader
+        title={t("title")}
+        description={t("intro")}
+        actions={cobrowse ? <Link href="/get-help" className={buttonClass("secondary")} data-testid="get-help-link">{t("getHelp")}</Link> : undefined}
+      />
       {signInRequired ? (
         <p role="alert">
           {t("signInRequired")}{" "}

@@ -10,6 +10,7 @@ import { Composer, ConversationList } from "@/components/workspace/Conversation"
 import { ExportPdfButton } from "@/components/ExportPdfButton";
 import { Link } from "@/i18n/navigation";
 import { getAppInfo, getJsonAs } from "@/lib/api";
+import type { RecordingOptions } from "@/lib/recording";
 import { formatDateTime } from "@/lib/format";
 import { RememberTicket } from "@/components/pwa/RememberTicket";
 import { isId, loadIncident } from "@/lib/incident-pages";
@@ -32,7 +33,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/my-incid
 export default async function MyIncidentPage({ params, searchParams }: PageProps<"/[locale]/my-incidents/[id]">) {
   const { locale, id } = await params;
   // Task J1: files added with the report that the upload refused (type, size).
-  const filesRefused = Math.min(10, Number((await searchParams).filesRefused) || 0);
+  const query = await searchParams;
+  const filesRefused = Math.min(10, Number(query.filesRefused) || 0);
+  // Task S1: the agent's link opens the screen recorder (`?record=1`).
+  const recordOnOpen = query.record === "1";
   setRequestLocale(locale);
   if (!isId(id)) notFound();
   const { session, tenant } = await requireSignedIn(locale, `/${locale}/my-incidents/${id}`);
@@ -40,11 +44,13 @@ export default async function MyIncidentPage({ params, searchParams }: PageProps
     getTranslations({ locale, namespace: "incidents" }),
     getTranslations({ locale, namespace: "workspace.conversation" }),
   ]);
-  const [{ incident, settings, attachments, attachmentSettings, updates, display, form }, comments, aiStatus] = await Promise.all([
+  const [{ incident, settings, attachments, attachmentSettings, updates, display, form }, comments, aiStatus, recording] = await Promise.all([
     loadIncident(id, session.data.accessToken, tenant, locale, { staff: false }),
     getJsonAs<Comment[]>(`/api/v1/incidents/${encodeURIComponent(id)}/comments`, session.data.accessToken, tenant),
     // Task E5: requesters translate staff replies with one click when the AI feature is on (LANG-7).
     getJsonAs<{ features: { feature: string; available: boolean }[] }>("/api/v1/ai/status", session.data.accessToken, tenant),
+    // Task S1 (module 31): "Record my screen", while the license and the tenant allow it.
+    getJsonAs<RecordingOptions>("/api/v1/recording", session.data.accessToken, tenant),
   ]);
   const canTranslate = aiStatus?.features.some((f) => f.feature === "translation" && f.available) ?? false;
   if (!incident) {
@@ -116,6 +122,8 @@ export default async function MyIncidentPage({ params, searchParams }: PageProps
         canUpload={!closed}
         limits={attachmentSettings}
         display={display}
+        recording={recording}
+        recordOnOpen={recordOnOpen}
       />
       {form && <FormAnswersView view={form} attachmentBase={`/bff/api/v1/incidents/${incident.id}/attachments`} />}
       </WithSidePanel>

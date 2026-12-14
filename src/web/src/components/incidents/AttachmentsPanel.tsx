@@ -7,6 +7,9 @@ import { ApiError, deleteRequest, postFile } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import { formatSize, type Attachment } from "@/lib/incidents";
 import { CameraButtons } from "@/components/pwa/CameraButtons";
+import { ScreenRecorder } from "@/components/recording/ScreenRecorder";
+import { clock, withRecordingSeconds, type RecordingOptions } from "@/lib/recording";
+import { formatNumber } from "@/lib/format";
 import { secondaryButtonClass } from "./ReportIncidentForm";
 
 export interface AttachmentsPanelProps {
@@ -17,14 +20,19 @@ export interface AttachmentsPanelProps {
   canUpload: boolean;
   limits: { maxSizeMb: number; allowedExtensions: string[] } | null;
   display: DateDisplayOptions;
+  /** Task S1: the requester's "Record my screen" (the recorder's options; null or absent: not offered). */
+  recording?: RecordingOptions | null;
+  /** Task S1: open the recorder's notice at once (the agent's link, `?record=1`). */
+  recordOnOpen?: boolean;
 }
 
 /**
  * Files attached to an incident (decision 2026-11-22): each shows its malware scan status, and
  * only files scanned clean can be downloaded.
  */
-export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload, limits, display }: AttachmentsPanelProps) {
+export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload, limits, display, recording, recordOnOpen = false }: AttachmentsPanelProps) {
   const t = useTranslations("incidents.attachments");
+  const tRecording = useTranslations("recording");
   const tCommon = useTranslations("common");
   const router = useRouter();
   const id = useId();
@@ -56,6 +64,17 @@ export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload
       });
     } finally {
       setBusy(false);
+    }
+  }
+
+  // Task S1: a kept screen recording goes through the same checked and scanned upload, with its length.
+  async function keepRecording(file: File, seconds: number) {
+    try {
+      await postFile(withRecordingSeconds(base, seconds), file, csrfToken);
+      router.refresh();
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      throw new Error(code && tRecording.has(`errors.${code}`) ? tRecording(`errors.${code}`) : code && t.has(`errors.${code}`) ? t(`errors.${code}`) : tRecording("uploadFailed"));
     }
   }
 
@@ -101,6 +120,11 @@ export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload
                   </span>
                 )}
                 <p className="text-sm text-ink-muted">
+                  {attachment.recordingSeconds != null && (
+                    <span className="font-semibold text-ink" data-testid="attachment-recording">
+                      {tRecording("label", { length: clock(attachment.recordingSeconds, (n) => formatNumber(n, display.locale, numbering)) })} ·{" "}
+                    </span>
+                  )}
                   {formatSize(attachment.size, display.locale, numbering)} ·{" "}
                   <span className={attachment.scanStatus === "Infected" ? "font-semibold text-bad" : attachment.scanStatus === "Pending" ? "text-warn" : ""}>
                     {t(`status.${attachment.scanStatus}`)}
@@ -140,6 +164,10 @@ export function AttachmentsPanel({ incidentId, attachments, csrfToken, canUpload
             {busy ? t("uploading") : t("upload")}
           </button>
           <CameraButtons allowed={limits?.allowedExtensions} disabled={busy} onFile={(file) => void send(file)} />
+          {recording && (
+            <ScreenRecorder options={recording} onKeep={keepRecording} onFile={(file) => void send(file)} allowed={limits?.allowedExtensions}
+              autoOpen={recordOnOpen} disabled={busy} digits={numbering} />
+          )}
         </form>
       )}
       <p role="status" aria-live="polite" className={message?.bad ? "text-bad" : "text-ok"}>

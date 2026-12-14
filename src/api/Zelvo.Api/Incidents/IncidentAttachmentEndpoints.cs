@@ -36,7 +36,7 @@ internal static class IncidentAttachmentEndpoints
             .WithName("UploadIncidentAttachment")
             // These record the person who acts; integrations cannot do them yet (E1).
             .RequirePerson()
-            .WithSummary("Attach one file (multipart field 'file'). The requester or holders of incidents.edit; within the tenant's size limit and file types, and its content must match its type. The file is scanned for malware before anyone can download it; audited.")
+            .WithSummary("Attach one file (multipart field 'file'). The requester or holders of incidents.edit; within the tenant's size limit and file types, and its content must match its type. The file is scanned for malware before anyone can download it; audited. Task S1: the requester's screen recording (WebM or MP4) is sent with recordingSeconds, its length, which needs module 31 and recording on (409 recording-off, 422 recording-too-long or recording-type, 403 recording-requester-only).")
             .RequireAuthorization()
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(RequestLimit))
@@ -78,7 +78,7 @@ internal static class IncidentAttachmentEndpoints
 
     internal static async Task<Results<Created<AttachmentResponse>, ValidationProblem, ProblemHttpResult>> UploadAsync(
         Guid id, IFormFile? file, ZelvoDbContext db, CurrentUser user, TenantSettingsStore settings, IAttachmentStore store,
-        IAuditLog audit, IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken)
+        IAuditLog audit, IOptions<AttachmentScanningOptions> scanning, HttpContext http, CancellationToken cancellationToken, int? recordingSeconds = null)
     {
         var ticket = await IncidentEndpoints.FindVisibleAsync(db, user, id, cancellationToken);
         if (ticket is null)
@@ -128,8 +128,20 @@ internal static class IncidentAttachmentEndpoints
             return Refused("attachment-content-mismatch", "The file's content does not match its type.");
         }
 
+        // Task S1 (decision 15): only the requester attaches a screen recording, while module 31 and recording are on.
+        if (recordingSeconds is not null && ticket.RequesterId != user.Account!.Id)
+        {
+            return (ProblemHttpResult)ApiProblem.Create(StatusCodes.Status403Forbidden, "recording-requester-only", "Only the requester records their screen.");
+        }
+
+        if (await Recording.RecordingSettings.CheckAsync(recordingSeconds, type.Extension, http.RequestServices, settings, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
         var attachment = new TicketAttachment
         {
+            RecordingSeconds = recordingSeconds,
             TicketId = ticket.Id,
             FileName = name,
             ContentType = type.ContentType,
@@ -140,7 +152,7 @@ internal static class IncidentAttachmentEndpoints
         };
         db.TicketAttachments.Add(attachment);
         store.Add(attachment.Id, content);
-        audit.Add(AuditCategory.Change, "tickets.attachment.added", "ticket", ticket.Id.ToString(), Details(attachment));
+        audit.Add(AuditCategory.Change, attachment.RecordingSeconds is null ? "tickets.attachment.added" : "tickets.attachment.recording-added", "ticket", ticket.Id.ToString(), Details(attachment));
         await db.SaveChangesAsync(cancellationToken);
 
         var names = await IncidentEndpoints.Names(db, [attachment.UploadedById.Value], cancellationToken);
@@ -218,6 +230,7 @@ internal static class IncidentAttachmentEndpoints
         ["fileName"] = attachment.FileName,
         ["size"] = attachment.Size,
         ["sha256"] = attachment.Sha256,
+        ["recordingSeconds"] = attachment.RecordingSeconds,
     };
 
     private static ProblemHttpResult Refused(string code, string title) =>
@@ -237,13 +250,14 @@ internal static class IncidentAttachmentEndpoints
 /// <param name="CanDelete">Whether the caller may remove it.</param>
 /// <param name="UploadedBy">Who attached it.</param>
 /// <param name="UploadedAt">When.</param>
+/// <param name="RecordingSeconds">Task S1: a screen recording the requester made, and its length in seconds.</param>
 internal sealed record AttachmentResponse(
     Guid Id, string FileName, string ContentType, long Size, AttachmentScanStatus ScanStatus, bool Downloadable, bool CanDelete,
-    PersonResponse? UploadedBy, DateTimeOffset UploadedAt)
+    PersonResponse? UploadedBy, DateTimeOffset UploadedAt, int? RecordingSeconds = null)
 {
     public static AttachmentResponse From(TicketAttachment a, Dictionary<Guid, string?> names, CurrentUser user, Ticket ticket) => new(
         a.Id, a.FileName, a.ContentType, a.Size, a.ScanStatus, IncidentAttachmentEndpoints.IsDownloadable(a),
         ticket.State != TicketState.Closed && (user.Has(Permissions.IncidentsEdit) || a.UploadedById == user.Account?.Id),
         a.UploadedById is { } uploader ? new PersonResponse(uploader, names.GetValueOrDefault(uploader)) : null,
-        a.UploadedAt);
+        a.UploadedAt, a.RecordingSeconds);
 }

@@ -10,7 +10,7 @@ import { CiLookup, lookupPath } from "@/components/cmdb/CiLookup";
 import type { CiPick } from "@/lib/cmdb";
 import { effectiveAnswers, errorsFor, maxConfigurationItems } from "@/lib/forms/check";
 import { evaluate, type FieldState } from "@/lib/forms/rules";
-import { isFallback, scaleOf, textIn, type AnswerError, type Answers, type FormField, type FormReferences, type FormUpload, type JsonValue, type ResolvedField, type Text } from "@/lib/forms/types";
+import { isFallback, isPersonalData, scaleOf, textIn, type AnswerError, type Answers, type FormField, type FormReferences, type FormUpload, type JsonValue, type ResolvedField, type Text } from "@/lib/forms/types";
 import { SignaturePad } from "./SignaturePad";
 import { fieldButton, fieldInput } from "./ui";
 
@@ -121,9 +121,12 @@ function FieldView(props: FieldViewProps) {
     </>
   );
 
+  // Task S2: personal-data answers never leave the browser in a co-browse session.
+  const masked = isPersonalData(field) ? "mask" : undefined;
+
   if (field.type === "Checkbox") {
     return (
-      <div className="space-y-1" data-field={field.key}>
+      <div className="space-y-1" data-field={field.key} data-cobrowse={masked}>
         <div className="flex items-center gap-2">
           {body}
           <label htmlFor={id} className="font-semibold">
@@ -137,7 +140,7 @@ function FieldView(props: FieldViewProps) {
 
   if (grouped) {
     return (
-      <fieldset className="space-y-2" data-field={field.key} aria-describedby={describedBy}>
+      <fieldset className="space-y-2" data-field={field.key} data-cobrowse={masked} aria-describedby={describedBy}>
         <legend className="font-semibold">{label}</legend>
         {body}
         {footer}
@@ -146,7 +149,7 @@ function FieldView(props: FieldViewProps) {
   }
 
   return (
-    <div className="space-y-1" data-field={field.key}>
+    <div className="space-y-1" data-field={field.key} data-cobrowse={masked}>
       <label htmlFor={id} className="block font-semibold">
         {label}
       </label>
