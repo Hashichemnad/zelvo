@@ -432,7 +432,7 @@
       },
       "recording": {
         "title": "Recording and co-browse",
-        "description": "Whether requesters may record their screen, for how long and with their voice."
+        "description": "Whether requesters may record their screen and share their portal tab with the service desk."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -717,7 +717,9 @@
         "scripts_approve": "Approve script versions written by others",
         "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
         "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
-        "reviews_read": "See post-incident reviews and work on their action items"
+        "reviews_read": "See post-incident reviews and work on their action items",
+        "cobrowse_use": "Co-browse a requester's portal tab with their consent",
+        "cobrowse_review": "See every co-browse session and the agents' notes"
       },
       "events": {
         "user_created": "A user was created",
@@ -1700,7 +1702,10 @@
       "microphoneHelp": "Requesters may add their voice to the recording; they choose each time.",
       "save": "Save",
       "saved": "Settings saved.",
-      "failed": "The settings could not be saved."
+      "failed": "The settings could not be saved.",
+      "cobrowseLegend": "Co-browse",
+      "cobrowseEnabled": "Agents may co-browse requesters' portal tabs",
+      "cobrowseHelp": "Agents ask from an incident or chat, or join with a requester's \"Get help\" code. The requester allows it first; hidden fields and private pages never leave their browser, and nothing is recorded."
     }
   },
   "demo": {
@@ -2288,7 +2293,8 @@
         "scripts": "Scripts",
         "virtualagent": "Virtual agent",
         "statuspage": "Status page",
-        "reviews": "Post-incident reviews"
+        "reviews": "Post-incident reviews",
+        "cobrowse": "Co-browse"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2375,7 +2381,9 @@
       "scripts_approve": "Approve script versions written by others",
       "virtualagent_approve": "Approve the virtual agent's actions that need a member of staff",
       "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
-      "reviews_read": "See post-incident reviews and work on their action items"
+      "reviews_read": "See post-incident reviews and work on their action items",
+      "cobrowse_use": "Co-browse a requester's portal tab with their consent",
+      "cobrowse_review": "See every co-browse session and the agents' notes"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -2530,7 +2538,8 @@
       "signInRequired": "Sign in to read the help articles.",
       "signIn": "Sign in",
       "notFound": "The article does not exist or is no longer available.",
-      "back": "All help articles"
+      "back": "All help articles",
+      "getHelp": "Get help with a code"
     },
     "editor": {
       "heading": "Article editor",
@@ -10673,7 +10682,8 @@
       "settings": "Settings",
       "privacyRequests": "Privacy requests",
       "knownErrors": "Known error database",
-      "adminHome": "Admin home"
+      "adminHome": "Admin home",
+      "cobrowse": "Co-browse"
     }
   },
   "themes": {
@@ -10808,6 +10818,11 @@
       "withAlerts": "With a workload alert",
       "noTeam": "No agent figures for your groups yet.",
       "noReports": "You cannot see your team's figures."
+    },
+    "cobrowse": {
+      "title": "Co-browse",
+      "active": "Running",
+      "waiting": "Waiting for the requester"
     }
   },
   "admin": {
@@ -10936,6 +10951,174 @@
       "sent": "A reply asking for a recording was added to the conversation.",
       "failed": "The request could not be sent. Try again.",
       "off": "Screen recording is turned off in Settings."
+    }
+  },
+  "cobrowse": {
+    "host": {
+      "someone": "Someone from the service desk",
+      "consentTitle": "{agent} asks to see this tab",
+      "consentText": "The service desk can help you better when they see what you see. Nothing is shared until you allow it.",
+      "seesThisTab": "They see this portal tab only: not your other tabs, windows or your desktop.",
+      "hidden": "Passwords, personal details in forms, payments, your account and privacy pages stay hidden.",
+      "noRecording": "The session is not recorded. Only that it took place, and the agent's note, are kept.",
+      "stopAnyTime": "You can stop at any time with the Stop button at the bottom of the page.",
+      "accept": "Allow viewing",
+      "decline": "Not now",
+      "controlTitle": "{agent} asks to click and type for you",
+      "controlText": "They can then click links and buttons and type into fields of this tab. Your page carries out each request itself; it never types into hidden fields, never sends a form for you and never leaves the portal. You can take control back at any time.",
+      "controlAllow": "Allow control",
+      "controlRefuse": "Keep control",
+      "barLabel": "Co-browse",
+      "viewing": "{agent} is viewing this tab",
+      "controlling": "{agent} is viewing this tab and may click and type",
+      "privatePage": "This page stays private.",
+      "controlWithdraw": "Take back control",
+      "stop": "Stop sharing",
+      "highlighted": "The service desk points at something on this page.",
+      "clicked": "The service desk clicked something on this page.",
+      "typed": "The service desk typed into a field.",
+      "refused": {
+        "no-control": "A click was not carried out: you have not allowed control.",
+        "private-page": "A request was not carried out: this page stays private.",
+        "masked": "A request was not carried out: that field stays hidden.",
+        "not-found": "A request was not carried out: the page has changed.",
+        "submit": "A click was not carried out: only you send forms.",
+        "outside": "A click was not carried out: it would leave the portal.",
+        "not-typeable": "Typing was not carried out: that is not a text field."
+      }
+    },
+    "viewer": {
+      "title": "Co-browse",
+      "heading": "Co-browse with {name}",
+      "description": "The requester's portal tab as they see it, rebuilt from the page itself. Hidden fields show as asterisks and private pages are not shown. Nothing is recorded.",
+      "notFound": "This co-browse session was not found, or it is not yours.",
+      "sessionTitle": "Session",
+      "pageTitle": "The requester's tab",
+      "state": {
+        "WaitingForAgent": "Waiting for an agent",
+        "Requested": "Waiting for the requester",
+        "Active": "Running",
+        "Ended": "Ended"
+      },
+      "control": {
+        "None": "Viewing only",
+        "Requested": "Control asked",
+        "Granted": "Control allowed"
+      },
+      "endReason": {
+        "Requester": "stopped by the requester",
+        "Agent": "ended by the agent",
+        "Declined": "declined",
+        "Expired": "not answered in time",
+        "Idle": "idle for 30 minutes",
+        "LeftPortal": "the tab left the portal"
+      },
+      "ended": {
+        "Requester": "The requester stopped sharing.",
+        "Agent": "You ended the session.",
+        "Declined": "The requester declined.",
+        "Expired": "The requester did not answer within 10 minutes.",
+        "Idle": "The session ended after 30 minutes without activity.",
+        "LeftPortal": "The requester's tab left the portal or was closed."
+      },
+      "waiting": "Waiting for the requester to allow viewing.",
+      "onPage": "On page",
+      "askControl": "Ask for control",
+      "reload": "Show the page again",
+      "end": "End session",
+      "endTitle": "End this co-browse session?",
+      "endText": "The requester's tab stops sharing at once. You can add a note afterwards.",
+      "modeLabel": "What a click does",
+      "mode": {
+        "point": "Point",
+        "control": "Click for them"
+      },
+      "helpPoint": "Click, or move the pointer with the arrow keys and press Enter, to outline an element on the requester's screen.",
+      "helpControl": "Click, or move the pointer with the arrow keys and press Enter, to click that element for the requester. Forms are never sent for them.",
+      "stageLabel": "The requester's page",
+      "privatePage": "The requester is on a page that stays private (sign-in, payments, account or privacy). It shows again when they leave it.",
+      "typeLabel": "Type into the field you clicked",
+      "typeSend": "Type it",
+      "highlightSent": "Outlined on the requester's screen.",
+      "pointerSent": "Pointer shown on the requester's screen.",
+      "clickSent": "Click sent; the requester's page checks and carries it out.",
+      "typeSent": "Text sent; the requester's page checks and types it.",
+      "controlAsked": "Asked the requester for control.",
+      "controlNotGranted": "The requester has not allowed control.",
+      "noteTitle": "Note",
+      "noteHelp": "What you helped with, for the session's record. Up to 2,000 characters; the page itself is never kept.",
+      "noteSave": "Save note",
+      "noteSaved": "Note saved.",
+      "failed": "That did not work. Try again."
+    },
+    "start": {
+      "button": "Co-browse",
+      "sending": "Asking…",
+      "failed": "The co-browse request could not be sent.",
+      "problems": {
+        "cobrowse-off": "Co-browse is turned off for this organisation.",
+        "cobrowse-busy": "This person already has a co-browse session.",
+        "own-ticket": "You cannot co-browse your own portal.",
+        "visitor-not-signed-in": "Co-browse is for people signed in to the portal: ask the visitor to sign in first."
+      }
+    },
+    "join": {
+      "label": "Code",
+      "hint": "The six digits the requester reads out from \"Get help\".",
+      "join": "Join",
+      "sixDigits": "Enter the six digits of the code.",
+      "failed": "The code could not be checked. Try again.",
+      "problems": {
+        "cobrowse-code-unknown": "No one is waiting with this code. Codes work for 10 minutes.",
+        "cobrowse-code-tries": "Too many wrong codes. Try again in a few minutes.",
+        "cobrowse-off": "Co-browse is turned off for this organisation.",
+        "own-ticket": "You cannot co-browse your own portal."
+      }
+    },
+    "getHelp": {
+      "title": "Get help",
+      "intro": "Make a code and read it out to the service desk. They can then ask to see this portal tab and point at what to do.",
+      "codeTitle": "Your code",
+      "make": "Make a code",
+      "again": "Make a new code",
+      "yourCode": "Read this code to the service desk:",
+      "validFor": "It works for 10 minutes. You will be asked before anything is shared.",
+      "failed": "The code could not be made. Try again.",
+      "problems": {
+        "cobrowse-off": "Getting help this way is not available for this organisation.",
+        "cobrowse-busy": "You already have a co-browse session."
+      },
+      "whatTitle": "What the service desk will see",
+      "what": {
+        "tab": "Only this portal tab, as you see it: not your other tabs, windows or desktop.",
+        "masked": "Passwords, personal details in forms, payments, your account and privacy pages stay hidden.",
+        "ask": "You are asked first, and nothing is shared until you allow it.",
+        "control": "They may click and type for you only if you allow that too, and you can take it back.",
+        "stop": "A Stop button stays at the bottom of the page.",
+        "noRecording": "Nothing is recorded; only that the session took place is kept."
+      }
+    },
+    "list": {
+      "title": "Co-browse sessions",
+      "description": "Your co-browse sessions. Join a requester who made a \"Get help\" code, or start from an incident or chat.",
+      "descriptionLead": "Every co-browse session of the organisation, with who took part and the agents' notes.",
+      "noAccess": "You do not have access to co-browse.",
+      "unavailable": "Co-browse sessions could not be loaded.",
+      "joinTitle": "Join with a code",
+      "show": "Show",
+      "open": "Open",
+      "all": "All",
+      "requester": "Requester",
+      "agent": "Agent",
+      "from": "From",
+      "fromChat": "Chat",
+      "fromCode": "Code",
+      "state": "State",
+      "started": "Started",
+      "ended": "Ended",
+      "note": "Note",
+      "empty": "No co-browse sessions yet.",
+      "emptyOpen": "No open co-browse sessions."
     }
   }
 }

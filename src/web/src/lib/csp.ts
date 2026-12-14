@@ -5,7 +5,8 @@
  * scripts they load, run. Inline styles stay allowed: React `style` attributes (progress bars,
  * charts, drag and drop) and the tenant's checked branding variables need them, and styles run
  * no code. Fetches, live updates (Server-Sent Events) and images stay on this site; frames only
- * show this site's own sandboxed previews. Only the chat widget page may be framed, by the
+ * show this site's own sandboxed previews (task S2's co-browse replay is a same-origin frame without
+ * scripts, so it needed no change). Only the chat widget page may be framed, by the
  * websites listed for the widget.
  */
 export interface CspOptions {

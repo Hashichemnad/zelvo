@@ -34,6 +34,13 @@ describe("navigation model (UI-1)", () => {
     expect(createActionsFor({ permissions: ["incidents.edit"], licensed, appCount: 0, settings: false }, label).map((a) => a.key)).not.toContain("recordScreen");
   });
 
+  it("lists co-browse sessions under Service desk for agents who may co-browse (task S2)", () => {
+    const groups = navigationFor({ permissions: ["incidents.read", "cobrowse.use"], licensed: undefined, appCount: 0, settings: false }, label);
+    expect(groups.find((g) => g.key === "serviceDesk")?.entries.map((e) => e.key)).toContain("cobrowse");
+    const without = navigationFor({ permissions: ["incidents.read"], licensed: undefined, appCount: 0, settings: false }, label);
+    expect(without.find((g) => g.key === "serviceDesk")?.entries.map((e) => e.key)).not.toContain("cobrowse");
+  });
+
   it("leaves out modules the license does not include", () => {
     const groups = navigationFor({ permissions: [], licensed: ["m01-incidents"], appCount: 0, settings: false }, label);
     expect(keys(groups)).toEqual(["home", "approvals"]);

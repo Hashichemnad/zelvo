@@ -73,6 +73,18 @@ export function RecordingSettingsForm({ initial, csrfToken, fileTypesAllowed }: 
           </span>
         </label>
       </fieldset>
+      {/* Task S2: co-browse of the portal. */}
+      <fieldset className="space-y-3">
+        <legend className="text-lg font-semibold">{t("cobrowseLegend")}</legend>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" checked={value.cobrowseEnabled} className="mt-1" aria-describedby={`${id}-cobrowse-help`} data-testid="cobrowse-enabled"
+            onChange={(e) => setValue({ ...value, cobrowseEnabled: e.target.checked })} />
+          <span>
+            <span className="font-semibold">{t("cobrowseEnabled")}</span>
+            <span id={`${id}-cobrowse-help`} className="block text-sm text-ink-muted">{t("cobrowseHelp")}</span>
+          </span>
+        </label>
+      </fieldset>
       <SaveBar dirty={dirty} busy={busy} saveLabel={t("save")} onDiscard={() => { setValue(saved); setMessage(null); }}
         status={message?.text ?? null} statusTone={message?.ok ? "ok" : "bad"} />
     </form>

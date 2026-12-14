@@ -13,7 +13,7 @@ import { sectionsByCategory, type SettingsCategory, type SettingsSection } from 
 
 /** Icons the shell knows (Lucide names, mapped in components/shell/icons.tsx). */
 export type NavIcon =
-  | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "voice" | "records" | "apps"
+  | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "cobrowse" | "voice" | "records" | "apps"
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
   | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
   // Task U4: the admin home and the categories of Settings.
@@ -101,6 +101,8 @@ const rules: EntryRule[] = [
   { key: "workspace", group: "serviceDesk", href: "/workspace", icon: "workspace", shown: (c) => c.has("incidents.read") },
   { key: "incidents", group: "serviceDesk", href: "/incidents", icon: "incidents", shown: (c) => c.has("incidents.read") },
   { key: "chats", group: "serviceDesk", href: "/chats", icon: "chats", shown: (c) => c.has("chat.handle") },
+  // Task S2: co-browse sessions and "Join with a code" (cobrowse.use is granted only with module 31).
+  { key: "cobrowse", group: "serviceDesk", href: "/cobrowse", icon: "cobrowse", testId: "nav-cobrowse", shown: (c) => c.has("cobrowse.use") },
   { key: "customerVoice", group: "serviceDesk", href: "/customer-voice", icon: "voice", shown: (c) => c.has("voice.read") },
   { key: "records", group: "serviceDesk", href: "/records", icon: "records", testId: "nav-records", shown: (c) => c.p !== null && hasRecordPermission(c.p) },
   { key: "apps", group: "serviceDesk", href: "/apps", icon: "apps", testId: "nav-apps", shown: (c) => c.appCount > 0 },

@@ -26,7 +26,8 @@ namespace Zelvo.Api.Recording;
 /// <param name="RecordingEnabled">Requesters may record their screen and attach it.</param>
 /// <param name="MaxSeconds">Longest recording, 30 seconds to 30 minutes (default 5 minutes).</param>
 /// <param name="Microphone">The person may add their voice from the microphone.</param>
-public sealed record RecordingSettingsValue(bool RecordingEnabled = true, int MaxSeconds = RecordingSettingsValue.DefaultSeconds, bool Microphone = true)
+/// <param name="CobrowseEnabled">Task S2: agents may ask requesters to co-browse their portal tab, and requesters may start "Get help".</param>
+public sealed record RecordingSettingsValue(bool RecordingEnabled = true, int MaxSeconds = RecordingSettingsValue.DefaultSeconds, bool Microphone = true, bool CobrowseEnabled = true)
 {
     /// <summary>Decision 14: five minutes.</summary>
     public const int DefaultSeconds = 300;
@@ -109,10 +110,10 @@ internal static class RecordingEndpoints
             .AllowAnonymousAccess().Produces<RecordingOptionsResponse>();
         var settings = group.MapGroup("/settings/recording").WithTags("Settings").RequireTenant();
         settings.MapGet("/", async (TenantSettingsStore store, CancellationToken ct) => TypedResults.Ok(await store.GetAsync(RecordingSettings.Value, ct)))
-            .WithName("GetRecordingSettings").WithSummary("Settings → Recording and co-browse: whether requesters may record their screen, the longest recording in seconds and whether the microphone is allowed. Needs settings.manage.")
+            .WithName("GetRecordingSettings").WithSummary("Settings → Recording and co-browse: whether requesters may record their screen, the longest recording in seconds, whether the microphone is allowed and whether co-browse is on. Needs settings.manage.")
             .RequirePermission(Permissions.SettingsManage).Produces<RecordingSettingsValue>();
         settings.MapPut("/", UpdateSettingsAsync).WithName("UpdateRecordingSettings")
-            .WithSummary("Change the recording settings (only what is sent): recordingEnabled, maxSeconds of 30–1800, microphone. Needs settings.manage; audited.")
+            .WithSummary("Change the recording and co-browse settings (only what is sent): recordingEnabled, maxSeconds of 30–1800, microphone, cobrowseEnabled. Needs settings.manage; audited.")
             .RequirePermission(Permissions.SettingsManage).Produces<RecordingSettingsValue>().ProducesValidationProblem();
         group.MapPost("/incidents/{id:guid}/recording-requests", RequestAsync).WithTags("Recording and co-browse").WithName("RequestScreenRecording").RequireTenant()
             .WithSummary("Ask the incident's requester for a screen recording (decision 15: staff ask, only the requester records): a public reply in the requester's language with the link to the recorder on their incident's page, so they are notified as for any reply. 409 recording-off while recording is turned off. Needs incidents.edit and a person; audited.")
@@ -125,7 +126,7 @@ internal static class RecordingEndpoints
         var value = await settings.GetAsync(RecordingSettings.Value, cancellationToken);
         var policy = await settings.GetAsync(IncidentSettings.Attachments, cancellationToken);
         var types = RecordingSettings.FileTypes.Where(t => policy.AllowedExtensions.Contains(t, StringComparer.Ordinal)).ToList();
-        return TypedResults.Ok(new RecordingOptionsResponse(value.RecordingEnabled && types.Count > 0, value.MaxSeconds, value.Microphone, policy.MaxBytes, policy.MaxSizeMb, types));
+        return TypedResults.Ok(new RecordingOptionsResponse(value.RecordingEnabled && types.Count > 0, value.MaxSeconds, value.Microphone, policy.MaxBytes, policy.MaxSizeMb, types, value.CobrowseEnabled));
     }
 
     internal static async Task<Results<Ok<RecordingSettingsValue>, ValidationProblem>> UpdateSettingsAsync(
@@ -137,6 +138,7 @@ internal static class RecordingEndpoints
             RecordingEnabled = request.RecordingEnabled ?? current.RecordingEnabled,
             MaxSeconds = request.MaxSeconds ?? current.MaxSeconds,
             Microphone = request.Microphone ?? current.Microphone,
+            CobrowseEnabled = request.CobrowseEnabled ?? current.CobrowseEnabled,
         };
         if (!value.IsValid())
         {
@@ -206,7 +208,7 @@ internal static class RecordingEndpoints
 /// <param name="MaxBytes">Largest file: the tenant's attachment limit.</param>
 /// <param name="MaxSizeMb">The same in megabytes.</param>
 /// <param name="FileTypes">Which of webm and mp4 the tenant accepts.</param>
-internal sealed record RecordingOptionsResponse(bool Enabled, int MaxSeconds, bool Microphone, long MaxBytes, int MaxSizeMb, IReadOnlyList<string> FileTypes);
+internal sealed record RecordingOptionsResponse(bool Enabled, int MaxSeconds, bool Microphone, long MaxBytes, int MaxSizeMb, IReadOnlyList<string> FileTypes, bool Cobrowse);
 
 /// <summary>The public reply that asks for a recording.</summary>
 /// <param name="CommentId">The reply.</param>
@@ -226,4 +228,7 @@ public sealed class UpdateRecordingSettingsRequest
 
     /// <summary>The microphone may be used.</summary>
     public bool? Microphone { get; init; }
+
+    /// <summary>Task S2: co-browse of the portal is on.</summary>
+    public bool? CobrowseEnabled { get; init; }
 }

@@ -35,6 +35,7 @@ export default async function ChatsPage({ params }: PageProps<"/[locale]/chats">
         initial={queue}
         csrfToken={session.data.csrfToken}
         canCreateTickets={user.permissions.includes("incidents.create")}
+        canCobrowse={user.permissions.includes("cobrowse.use")}
         display={{ locale, ...display }}
       />
     </section>

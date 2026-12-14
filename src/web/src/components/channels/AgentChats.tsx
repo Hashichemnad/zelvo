@@ -1,5 +1,6 @@
 "use client";
 
+import { StartCobrowse } from "@/components/cobrowse/StartCobrowse";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -26,11 +27,14 @@ export function AgentChats({
   initial,
   csrfToken,
   canCreateTickets,
+  canCobrowse = false,
   display,
 }: {
   initial: ChatQueue;
   csrfToken: string;
   canCreateTickets: boolean;
+  /** Task S2: the agent may ask signed-in visitors to co-browse. */
+  canCobrowse?: boolean;
   display: DateDisplayOptions;
 }) {
   const t = useTranslations("channels.agent");
@@ -105,7 +109,7 @@ export function AgentChats({
         />
       </div>
       {openId ? (
-        <ChatPanel key={openId} sessionId={openId} csrfToken={csrfToken} canCreateTickets={canCreateTickets} display={display} onChanged={reload} />
+        <ChatPanel key={openId} sessionId={openId} csrfToken={csrfToken} canCreateTickets={canCreateTickets} canCobrowse={canCobrowse} display={display} onChanged={reload} />
       ) : (
         <p className="text-ink-muted">{t("pick")}</p>
       )}
@@ -157,12 +161,14 @@ function ChatPanel({
   sessionId,
   csrfToken,
   canCreateTickets,
+  canCobrowse,
   display,
   onChanged,
 }: {
   sessionId: string;
   csrfToken: string;
   canCreateTickets: boolean;
+  canCobrowse: boolean;
   display: DateDisplayOptions;
   onChanged: () => Promise<void>;
 }) {
@@ -359,6 +365,8 @@ function ChatPanel({
           </div>
         </form>
       )}
+      {/* Task S2: a signed-in visitor's portal tab, with their consent. */}
+      {canCobrowse && chat.state === "Active" && chat.visitorUserId && <StartCobrowse chatSessionId={sessionId} csrfToken={csrfToken} />}
       {chat.state !== "Ended" && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 max-w-full">

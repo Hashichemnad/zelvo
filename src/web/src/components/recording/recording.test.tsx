@@ -6,7 +6,7 @@ import en from "../../../messages/en.json";
 import { bitsPerSecond, clock, pickFormat, recordingFileName, withRecordingSeconds, type RecordingOptions } from "@/lib/recording";
 import { ScreenRecorder } from "./ScreenRecorder";
 
-const options: RecordingOptions = { enabled: true, maxSeconds: 300, microphone: true, maxBytes: 25 * 1024 * 1024, maxSizeMb: 25, fileTypes: ["webm"] };
+const options: RecordingOptions = { enabled: true, maxSeconds: 300, microphone: true, maxBytes: 25 * 1024 * 1024, maxSizeMb: 25, fileTypes: ["webm"], cobrowse: true };
 
 function wrap(node: ReactNode, locale: "en" | "ar" = "en") {
   return render(<NextIntlClientProvider locale={locale} messages={locale === "ar" ? ar : en}>{node}</NextIntlClientProvider>);

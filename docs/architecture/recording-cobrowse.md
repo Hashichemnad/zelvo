@@ -48,3 +48,55 @@ Settings → Service desk → **Recording and co-browse** (`/settings/recording`
 ### Audit
 
 `recording.requested` (the agent's request, with the reply), `tickets.attachment.recording-added` (with the length), chat file uploads with `recordingSeconds`, and changes of `recording.settings` through the settings store.
+
+## Co-browse of the portal (task S2)
+
+Decisions 16–18 of the Phase 4 plan, built as recommended and still open for the product owner's confirmation: **rrweb** (MIT, 2.4.0) mirrors the requester's portal tab as its **document**, not as video; events are **relayed through Zelvo** with the live channel saying when there is something new (no WebSockets); **nothing is recorded**.
+
+### Starting a session
+
+- **From a ticket or chat**: an agent holding `cobrowse.use` (agents and team leads; module 31) clicks **Co-browse** on the staff incident page (conversation tab) or on an active chat of a signed-in visitor (`POST /cobrowse/sessions` with `ticketId` or `chatSessionId`). The ticket must be one the agent may read; a chat must be the agent's own and its visitor signed in (409 `visitor-not-signed-in`). Agents never co-browse themselves (409 `own-ticket`), and a person has one open session at a time (409 `cobrowse-busy`).
+- **"Get help"**: a signed-in person opens Help → **Get help with a code** (`/get-help`) and makes a six-digit code (`POST /me/cobrowse/code`: `RandomNumberGenerator`, only its SHA-256 kept, 10 minutes). The agent types it on **Co-browse sessions** (`/cobrowse`, "Join with a code"; Arabic-Indic digits accepted). Five wrong codes in ten minutes per agent answer 429 `cobrowse-code-tries`; an unknown or expired code 404 `cobrowse-code-unknown`.
+
+Either way the session waits as `Requested` for 10 minutes; unanswered ones end as `Expired`.
+
+### Consent and what is shared
+
+Every page of a signed-in person with module 31 carries the **co-browse host** (`components/cobrowse/CobrowseHost.tsx`, in the locale layout). It looks for a request when the live channel says so (`cobrowseChanged` to the person) and every 30 seconds without it. The **first dialog** names the agent and says what they will see: this portal tab only, never other tabs, windows or the desktop; what stays hidden; that nothing is recorded; that Stop is always there. Nothing is sent before **Allow viewing** (`POST /me/cobrowse/{id}/accept`); **Not now** declines.
+
+While the session runs, rrweb records the tab and the host sends batches every 0.5 s (`POST /me/cobrowse/{id}/events`, up to 1,000 events, 2 MB). A full snapshot starts its own batch, and the API then drops the earlier ones, so the agent always starts from the latest snapshot. **Masked at the source**, before anything leaves the browser:
+
+- every input passes through `maskInput`: password and hidden fields, card fields (`autocomplete="cc-…"`), one-time codes and anything inside `[data-cobrowse="mask"]` are replaced with asterisks;
+- text inside `[data-cobrowse="mask"]` is masked by rrweb; C1 form fields that hold personal data (`isPersonalData`: marked fields, signatures, Emirates ID, phone, email and IBAN formats, profile defaults for email, phone and Emirates ID) carry the attribute, and so does the co-browse bar itself;
+- **private pages** are not recorded at all: sign-in (`/auth`), account set-up, the person's account pages, privacy, payments and the virtual agent's sign-in proof (`isPrivatePath`). The host stops rrweb there and sends only `masked: true`; the agent sees "the requester is on a page that stays private" until a full snapshot of the next public page arrives.
+
+A **bar** at the bottom of the page ("… is viewing this tab", **Stop sharing**) stays visible for the whole session; it is a region with a name and is itself masked.
+
+### What the agent sees and does
+
+The agent's viewer (`/cobrowse/{id}`, `CobrowseViewer`) rebuilds the page with rrweb's `Replayer` in live mode inside its sandboxed frame (`allow-same-origin`, never scripts: rrweb replaces them), scaled to fit. Batches are read with `GET /cobrowse/sessions/{id}/events?after=` when the live channel says so and every 2 seconds without it (10 seconds with it, as a fallback).
+
+- **Point** (always): a click on the replay, or the keyboard pointer (arrow keys, Shift for bigger steps, Enter), sends `highlight` with rrweb's id of the element under it, or `pointer` with its place; the requester's page outlines the element for 3 seconds and says so in its status line.
+- **Control** only after a **second, separate consent**: the agent asks (`POST …/control`), the requester's page asks again (**Allow control** / **Keep control**, `PUT /me/cobrowse/{id}/control`) and can **Take back control** at any time. With control, the agent's clicks, typing and scrolling are *requests* (`click`, `type`, `scroll`) that the requester's page checks and carries out itself (`clickRefusal`, `typeRefusal`): never on a private page or a masked element, never a button that sends a form (only the requester sends forms), never a link out of the portal, typing only into text fields (React sees it as typing). Each refusal is said on the requester's bar. The API refuses `click`, `type` and `scroll` without control (409 `control-not-granted`).
+
+### Ending
+
+Either side ends it (`POST /me/cobrowse/{id}/end`, `POST /cobrowse/sessions/{id}/end`); the requester's tab ends it when it is closed, reloaded or leaves the portal (`pagehide`, `leftPortal`); `CobrowseJobs` (API, every minute, `zelvo_cobrowse_tenants()`, advisory lock per tenant) ends sessions **idle for 30 minutes** and requests not answered within 10. When a session ends **its relayed batches are deleted**; only the session row stays: who, when, the ticket or chat, how it ended and the agent's **note** (up to 2,000 characters, `PUT …/note`).
+
+### Data and audit
+
+`cobrowse_sessions` and `cobrowse_events` (row-level security, migration `Cobrowse`); the events table only holds batches of running sessions. Audited: `cobrowse.requested`, `cobrowse.code-created`, `cobrowse.joined`, `cobrowse.code-failed`, `cobrowse.accepted`, `cobrowse.control-requested`, `cobrowse.control-granted`, `cobrowse.control-refused`, `cobrowse.control-withdrawn`, `cobrowse.ended` (reason and seconds), `cobrowse.note`. The page itself never reaches the audit log.
+
+**Co-browse sessions** (`/cobrowse`, Service desk in the side navigation) lists the agent's own sessions; team leads (`cobrowse.review`) see every session with the agents' notes. The agent's home lists their open sessions. Both permissions are never for integrations (for approval).
+
+### Rate limits and browser policy
+
+The relay has its own rate-limit bucket (`cobrowse`, 1,200 calls a minute per person; `RateLimitOptions.CobrowsePermits`), so a running session does not use up the person's ordinary API limit. The Content-Security-Policy needed no change: the replay frame is same-origin `about:blank`, inline styles were already allowed, images and fonts come from the site or `data:`, and rrweb never runs the page's scripts.
+
+### Settings
+
+Settings → Recording and co-browse gains **Agents may co-browse requesters' portal tabs** (`cobrowseEnabled`, on by default); off, starting answers 409 `cobrowse-off`. `GET /recording` says whether co-browse is on (`cobrowse`).
+
+### Not built
+
+MSP client scope (T1 is not built yet), co-browse from service requests and customer voice records (incidents and chats only), and co-browse of other websites or the desktop (out of scope by design).

@@ -9,6 +9,7 @@ import { CreateArticleFromIncident } from "@/components/knowledge/NewArticle";
 import { IncidentKnownErrors } from "@/components/problems/IncidentKnownErrors";
 import { IncidentReviewPanel } from "@/components/reviews/IncidentReviewPanel";
 import { AskForRecording } from "@/components/recording/AskForRecording";
+import { StartCobrowse } from "@/components/cobrowse/StartCobrowse";
 import type { RecordingOptions } from "@/lib/recording";
 import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
 import { buttonClass, type RecordTab } from "@/components/ui";
@@ -143,6 +144,8 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
               responses={responses ?? []} people={assignees ?? []} ai={{ reply: available.has("reply"), translation: available.has("translation") }} />
           )}
           {mayEdit && !closed && recording?.enabled && <AskForRecording incidentId={incident.id} csrfToken={csrfToken} />}
+          {/* Task S2: co-browse the requester's portal tab, with their consent. */}
+          {!closed && recording?.cobrowse && permissions.includes("cobrowse.use") && <StartCobrowse ticketId={incident.id} csrfToken={csrfToken} />}
           {closed && <p className="text-ink-muted">{tWorkspace("conversation.closed")}</p>}
         </section>
       </>

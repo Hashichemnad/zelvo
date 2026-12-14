@@ -18,6 +18,8 @@ export interface RecordingOptions {
   maxSizeMb: number;
   /** Which of webm and mp4 the tenant accepts. */
   fileTypes: string[];
+  /** Task S2: co-browse is on. */
+  cobrowse: boolean;
 }
 
 /** Settings → Recording and co-browse (settings.manage). */
@@ -25,6 +27,8 @@ export interface RecordingSettings {
   recordingEnabled: boolean;
   maxSeconds: number;
   microphone: boolean;
+  /** Task S2: co-browse of the portal. */
+  cobrowseEnabled: boolean;
 }
 
 /** Choices of the longest recording, in seconds (30 seconds to 30 minutes). */

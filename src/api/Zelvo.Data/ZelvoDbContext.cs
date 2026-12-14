@@ -473,6 +473,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureStatusPage(modelBuilder);
         ConfigureReviews(modelBuilder);
         ConfigureLibrary(modelBuilder);
+        ConfigureCobrowse(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {

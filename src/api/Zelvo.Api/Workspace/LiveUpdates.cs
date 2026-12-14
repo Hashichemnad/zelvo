@@ -35,6 +35,9 @@ internal sealed class LiveHub : Hub
     /// <summary>Message: alert groups changed (task N1). Argument: <c>{ groupId }</c> (null when several did). Sent to holders of events.read.</summary>
     public const string EventsChanged = "eventsChanged";
 
+    /// <summary>Task S2: a co-browse session the person takes part in changed; the browser loads it.</summary>
+    public const string CobrowseChanged = "cobrowseChanged";
+
     public static string StaffGroup(Guid tenant) => $"staff:{tenant:N}";
 
     public static string EventsGroup(Guid tenant) => $"events:{tenant:N}";
@@ -141,6 +144,7 @@ internal sealed partial class LiveListener(IHubContext<LiveHub> hub, IConfigurat
             LiveEvent.RefreshAll => hub.Clients.Group(LiveHub.StaffGroup(live.Tenant)).SendAsync(LiveHub.Refresh),
             LiveEvent.Notifications when live.Id is { } user => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, user)).SendAsync(LiveHub.NotificationsChanged),
             LiveEvent.Chat => hub.Clients.Group(LiveHub.ChatAgentsGroup(live.Tenant)).SendAsync(LiveHub.ChatChanged, new { chatId = live.Id }),
+            LiveEvent.Cobrowse when live.Id is { } person => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, person)).SendAsync(LiveHub.CobrowseChanged),
             LiveEvent.Events => hub.Clients.Group(LiveHub.EventsGroup(live.Tenant)).SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             _ => Task.CompletedTask,
         };

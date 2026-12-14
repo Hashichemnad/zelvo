@@ -134,3 +134,110 @@ test.describe("Phase 4: screen recording (S1)", () => {
     await noViolations(page);
   });
 });
+
+/**
+ * Task S2: co-browse. The agent asks from the requester's incident, the requester allows viewing in
+ * their own browser, the agent sees the requester's page rebuilt from its document and outlines an
+ * element on it; control needs a second consent and is taken back; the session ends with a note,
+ * and nothing of the page is kept. Then "Get help": the requester's code, joined by the agent.
+ */
+test.describe("Phase 4: co-browse (S2)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("the agent co-browses the requester's tab with their consent", async ({ browser, baseURL }) => {
+    const requester = await browser.newPage();
+    await signInAs(requester, "requester", baseURL);
+    await requester.goto("/en/catalog");
+    const mine = await api(requester, "GET", "/incidents?pageSize=50");
+    const open = (mine.json.items as { id: string; state: string }[]).find((i) => i.state !== "Closed" && i.state !== "Resolved");
+    expect(open, "an open incident of the sample requester").toBeTruthy();
+
+    const agent = await browser.newPage();
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto(`/en/incidents/${open!.id}#tab-conversation`);
+    await agent.getByTestId("start-cobrowse").getByRole("button", { name: "Co-browse" }).click();
+    await expect(agent).toHaveURL(/\/en\/cobrowse\/[0-9a-f-]+$/);
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Waiting for the requester");
+
+    // The requester is asked first, with what stays hidden.
+    const consent = requester.getByRole("dialog", { name: /asks to see this tab/ });
+    await expect(consent).toBeVisible({ timeout: 40_000 });
+    await expect(consent).toContainText("Passwords, personal details in forms");
+    await noViolations(requester);
+    await consent.getByRole("button", { name: "Allow viewing" }).click();
+    const bar = requester.getByTestId("cobrowse-bar");
+    await expect(bar).toContainText("is viewing this tab");
+
+    // The agent sees the page rebuilt and points at something on it.
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Running", { timeout: 20_000 });
+    const stage = agent.getByTestId("cobrowse-stage");
+    await expect(stage).toBeVisible();
+    await expect(agent.locator("[data-replay] iframe")).toBeAttached({ timeout: 20_000 });
+    await expect(agent.getByText("/catalog", { exact: false }).first()).toBeVisible({ timeout: 20_000 });
+    await stage.focus();
+    await agent.keyboard.press("Enter");
+    await expect(agent.getByTestId("cobrowse-status")).toContainText(/Outlined|Pointer shown/);
+    await expect(requester.getByTestId("cobrowse-highlight")).toBeVisible({ timeout: 20_000 });
+    await noViolations(agent);
+
+    // Control needs a second consent and is taken back.
+    await agent.getByTestId("cobrowse-ask-control").click();
+    const control = requester.getByRole("dialog", { name: /asks to click and type for you/ });
+    await expect(control).toBeVisible({ timeout: 20_000 });
+    await control.getByRole("button", { name: "Allow control" }).click();
+    await expect(bar).toContainText("may click and type");
+    await expect(agent.getByTestId("cobrowse-control")).toContainText("Control allowed", { timeout: 20_000 });
+    await bar.getByRole("button", { name: "Take back control" }).click();
+    await expect(agent.getByTestId("cobrowse-control")).toContainText("Viewing only", { timeout: 20_000 });
+
+    // A private page is never shown.
+    await requester.goto("/en/account");
+    await expect(agent.getByTestId("cobrowse-private")).toBeVisible({ timeout: 30_000 });
+
+    // The agent ends it and adds a note.
+    await agent.getByTestId("cobrowse-end").click();
+    await agent.getByRole("dialog", { name: "End this co-browse session?" }).getByRole("button", { name: "End session" }).click();
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Ended");
+    await agent.getByTestId("cobrowse-note").fill("Showed where to find the laptop request.");
+    await agent.getByTestId("cobrowse-note-save").click();
+    await expect(agent.getByTestId("cobrowse-status")).toContainText("Note saved.");
+    await expect(requester.getByTestId("cobrowse-bar")).toHaveCount(0, { timeout: 40_000 });
+    await requester.close();
+
+    // The team lead sees every session with the agent's note.
+    const lead = await browser.newPage();
+    await signInAs(lead, "lead", baseURL);
+    await lead.goto("/en/cobrowse?show=all");
+    await expect(lead.getByTestId("cobrowse-table")).toContainText("Showed where to find the laptop request.");
+    await noViolations(lead);
+    await lead.close();
+    await agent.close();
+  });
+
+  test("the requester makes a Get help code and the agent joins with it", async ({ browser, baseURL }) => {
+    const requester = await browser.newPage();
+    await signInAs(requester, "requester", baseURL);
+    await requester.goto("/en/help");
+    await requester.getByTestId("get-help-link").click();
+    await expect(requester.getByRole("heading", { level: 1, name: "Get help" })).toBeVisible();
+    await requester.getByTestId("get-help-code-make").click();
+    const code = (await requester.getByTestId("get-help-code-value").textContent())!.trim();
+    expect(code).toMatch(/^\d{6}$/);
+    await noViolations(requester);
+
+    const agent = await browser.newPage();
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto("/en/cobrowse");
+    await noViolations(agent);
+    await agent.getByTestId("cobrowse-code").fill(code);
+    await agent.getByTestId("cobrowse-join").click();
+    await expect(agent).toHaveURL(/\/en\/cobrowse\/[0-9a-f-]+$/);
+
+    const consent = requester.getByRole("dialog", { name: /asks to see this tab/ });
+    await expect(consent).toBeVisible({ timeout: 40_000 });
+    await consent.getByRole("button", { name: "Not now" }).click();
+    await expect(agent.getByTestId("cobrowse-status")).toContainText("The requester declined.", { timeout: 20_000 });
+    await requester.close();
+    await agent.close();
+  });
+});
