@@ -667,7 +667,7 @@ services:
   otel-collector:
     <<: *hardened
     profiles: [observability]
-    image: otel/opentelemetry-collector:0.166.0
+    image: otel/opentelemetry-collector:0.167.0
     read_only: true
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
