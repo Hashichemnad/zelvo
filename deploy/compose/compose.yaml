@@ -798,7 +798,7 @@ services:
   # Traces, kept 7 days. The image has no shell, so Compose cannot check its health.
   tempo:
     <<: *restart
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./observability/tempo.yaml:/etc/tempo.yaml:ro
