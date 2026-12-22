@@ -97,6 +97,9 @@ export function CobrowseViewer({ initial, csrfToken }: { initial: CobrowseSessio
             UNSAFE_replayCanvas: false,
             showWarning: false,
           });
+          // rrweb's frame has no name of its own (WCAG 4.1.2): the page names it.
+          const root = stage.current!.querySelector<HTMLElement>("[data-replay]")!;
+          player.iframe.setAttribute("title", root.dataset.frameTitle ?? "");
           player.startLive(events[0]!.timestamp - 500);
           replayer.current = player;
           fit();
@@ -226,6 +229,7 @@ export function CobrowseViewer({ initial, csrfToken }: { initial: CobrowseSessio
     if (!(await confirm({ title: t("endTitle"), description: t("endText"), confirmLabel: t("end"), danger: true }))) return;
     try {
       setSession(await postJson<CobrowseSession>(`/v1/cobrowse/sessions/${initial.id}/end`, {}, csrfToken));
+      setStatus("");
       replayer.current?.destroy();
       replayer.current = null;
       router.refresh();
@@ -263,7 +267,11 @@ export function CobrowseViewer({ initial, csrfToken }: { initial: CobrowseSessio
           </div>
         </div>
         <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm text-ink-muted" data-testid="cobrowse-status">
-          {session.state === "Requested" ? t("waiting") : session.state === "Ended" ? t(`ended.${session.endReason ?? "Agent"}`) : status}
+          {session.state === "Requested"
+            ? t("waiting")
+            : session.state === "Ended"
+              ? [t(`ended.${session.endReason ?? "Agent"}`), status].filter(Boolean).join(" ")
+              : status}
         </p>
       </SectionCard>
 
@@ -283,6 +291,7 @@ export function CobrowseViewer({ initial, csrfToken }: { initial: CobrowseSessio
           <div ref={stage} className="relative w-full overflow-hidden rounded-control border border-line bg-surface-muted" style={{ height: `${relay.current.size.height * scale}px` }}>
             <div
               data-replay=""
+              data-frame-title={t("pageTitle")}
               dir="ltr"
               className="origin-top-left"
               style={{ width: `${relay.current.size.width}px`, height: `${relay.current.size.height}px`, transform: `scale(${scale})` }}

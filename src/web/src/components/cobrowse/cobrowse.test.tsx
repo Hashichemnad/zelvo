@@ -36,6 +36,7 @@ function json(body: unknown, status = 200) {
 }
 
 afterEach(() => {
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
   push.mockReset();
   document.body.innerHTML = "";
@@ -134,11 +135,26 @@ describe("co-browse screens (task S2)", () => {
       if (url.includes("/commands") || url.includes("/events")) return json({ state: "Active", control: current.control, items: [] });
       return json(current);
     }));
+    window.sessionStorage.setItem("zelvo.cobrowse.session", current.id);
     wrap(<CobrowseHost csrfToken="csrf" />, "ar");
     expect(await screen.findByRole("dialog", { name: "يطلب Aisha Agent النقر والكتابة نيابةً عنكم" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "السماح بالتحكم" }));
     fireEvent.click(await screen.findByRole("button", { name: "استعادة التحكم" }));
     await waitFor(() => expect(screen.getByTestId("cobrowse-bar")).toHaveTextContent("يطّلع Aisha Agent على هذه الصفحة"));
+  });
+
+  it("leaves the person's other tabs alone: only the tab that allowed it is mirrored and shows the bar", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      urls.push(url);
+      return json(session({ state: "Active", control: "Requested" }));
+    }));
+    wrap(<CobrowseHost csrfToken="csrf" />);
+    await waitFor(() => expect(urls.some((u) => u.endsWith("/me/cobrowse"))).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId("cobrowse-bar")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(urls.some((u) => u.includes("/events") || u.includes("/commands"))).toBe(false);
   });
 
   it("shows nothing when no one asks", async () => {

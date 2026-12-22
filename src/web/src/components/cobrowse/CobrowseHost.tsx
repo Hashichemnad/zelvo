@@ -20,6 +20,25 @@ const flushEvery = 500;
 const commandsEvery = 3000;
 /** How often the page looks for a request when the live channel is not connected. */
 const lookEvery = 30000;
+/** The session this tab agreed to share: only that tab is mirrored and shows the bar ("this tab only"). */
+const tabKey = "zelvo.cobrowse.session";
+
+function sharedByThisTab(id: string): boolean {
+  try {
+    return window.sessionStorage.getItem(tabKey) === id;
+  } catch {
+    return false;
+  }
+}
+
+function rememberThisTab(id: string | null) {
+  try {
+    if (id) window.sessionStorage.setItem(tabKey, id);
+    else window.sessionStorage.removeItem(tabKey);
+  } catch {
+    // Storage refused: the session then has no tab to mirror, and the agent sees nothing.
+  }
+}
 
 /**
  * The requester's side of co-browse (module 31, task S2), on every page of a signed-in person with
@@ -68,6 +87,8 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
       const next = method === "put"
         ? await putJson<CobrowseSession>(`/v1/me/cobrowse/${session!.id}${path}`, body, csrfToken)
         : await postJson<CobrowseSession>(`/v1/me/cobrowse/${session!.id}${path}`, body, csrfToken);
+      if (path === "/accept" && next.state === "Active") rememberThisTab(next.id);
+      if (next.state === "Ended") rememberThisTab(null);
       setSession(next.state === "Ended" ? null : next);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) setSession(null);
@@ -77,6 +98,8 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
   }
 
   const agent = session?.agentName ?? t("someone");
+  // Other tabs of the same person neither mirror themselves nor show the bar.
+  const active = session?.state === "Active" && sharedByThisTab(session.id) ? session : null;
 
   return (
     <>
@@ -101,7 +124,7 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
       </Dialog>
 
       <Dialog
-        open={session?.state === "Active" && session.control === "Requested"}
+        open={active?.control === "Requested"}
         onOpenChange={(open) => { if (!open && !busy) void act("/control", { granted: false }, "put"); }}
         title={t("controlTitle", { agent })}
         description={t("controlText")}
@@ -113,14 +136,14 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
         )}
       />
 
-      {session?.state === "Active" && (
+      {active && (
         <>
           <Mirror
-            session={session}
+            session={active}
             csrfToken={csrfToken}
             pathname={pathname}
             onNotice={setNotice}
-            onEnded={() => setSession(null)}
+            onEnded={() => { rememberThisTab(null); setSession(null); }}
             tick={tick}
           />
           <div
@@ -133,11 +156,11 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
               <Eye aria-hidden="true" className="size-5 text-brand" />
               <p className="flex-1 font-semibold">
-                {session.control === "Granted" ? t("controlling", { agent }) : t("viewing", { agent })}
+                {active.control === "Granted" ? t("controlling", { agent }) : t("viewing", { agent })}
                 {isPrivatePath(pathname) && <span className="ms-2 font-normal text-ink-muted">{t("privatePage")}</span>}
               </p>
               <p role="status" aria-live="polite" className="text-sm text-ink-muted">{notice ?? ""}</p>
-              {session.control === "Granted" && (
+              {active.control === "Granted" && (
                 <Button variant="secondary" size="sm" onClick={() => void act("/control", { granted: false }, "put")} disabled={busy} data-testid="cobrowse-control-withdraw">
                   <MousePointerClick aria-hidden="true" className="size-4" />
                   {t("controlWithdraw")}
