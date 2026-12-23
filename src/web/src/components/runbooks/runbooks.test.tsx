@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/components/ui/useConfirm";
 import { moveStep, newStep, placeholdersFor, typedInput, type Run, type Runbook, type RunbookChoice, type RunbookParts, type RunbookStep } from "@/lib/runbooks";
 import { RunbookEditor } from "./RunbookEditor";
 import { RunbookPanel } from "./RunbookPanel";
+import { RunbookRecord } from "./RunbookRecord";
 import { RunView } from "./RunView";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -110,5 +111,32 @@ describe("RunbookPanel", () => {
     fireEvent.click(screen.getByTestId("runbook-start"));
     expect(await screen.findByRole("alert")).toHaveTextContent("blackout period");
     expect(screen.getByLabelText("Number of the approved emergency change")).toBeInTheDocument();
+  });
+});
+
+describe("a draft's dry run", () => {
+  it.each([["en", "Start a dry run", "Server", "Free space"], ["ar", "بدء تنفيذ تجريبي", "الخادم", "المساحة"]] as const)("asks for the runbook's values and sends them (%s)", async (locale, button, server, space) => {
+    const fetched = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => json(run()));
+    vi.stubGlobal("fetch", fetched);
+    const draft = runbook();
+    draft.draft!.inputs = [
+      { key: "host", type: "Text", required: true, label: { en: "Server", ar: "الخادم" }, default: "{{item.hostName}}" },
+      { key: "minimumFree", type: "Number", required: true, label: { en: "Free space", ar: "المساحة" }, default: "20" },
+    ];
+    window.history.replaceState(null, "", "#tab-versions");
+    renderWithIntl(<RunbookRecord initial={draft} parts={null} classes={[]} groups={[]} canManage canApprove={false} csrfToken="c" display={display} runs={null} runCount={0} history={null} />, { locale });
+    const section = await screen.findByTestId("runbook-draft");
+    // What comes from the item a run is for has no default here; a plain one is filled in.
+    const host = within(section).getByRole("textbox", { name: new RegExp(`^${server}`) });
+    expect(host).toHaveValue("");
+    expect(host).toBeRequired();
+    expect(within(section).getByRole("textbox", { name: new RegExp(`^${space}`) })).toHaveValue("20");
+    fireEvent.change(host, { target: { value: "web-01" } });
+    fireEvent.click(within(section).getByRole("button", { name: button }));
+    await waitFor(() => expect(fetched).toHaveBeenCalled());
+    const [url, init] = fetched.mock.calls[0]!;
+    expect(url).toContain("/v1/runbooks/r1/dry-run");
+    expect(JSON.parse(init!.body as string)).toEqual({ versionId: "v1", inputs: { host: "web-01", minimumFree: 20 } });
+    window.history.replaceState(null, "", "#");
   });
 });

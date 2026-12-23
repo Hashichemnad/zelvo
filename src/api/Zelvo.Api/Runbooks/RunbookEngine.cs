@@ -180,10 +180,11 @@ internal sealed class RunbookEngine(
         await EndAsync(stopped ? RunbookRunStatus.Stopped : _run.Code is null ? RunbookRunStatus.Expired : RunbookRunStatus.Rejected, rows, cancellationToken);
     }
 
-    // Task R2: after its last step a run waits for its alerts to clear (decision 13).
+    // Task R2: after its last step an automatic run waits for its alerts to clear (decision 13).
+    // A run a person started ends with its steps: they see the alerts and judge the result themselves.
     private async Task<bool> StartVerifyingAsync(CancellationToken cancellationToken)
     {
-        var minutes = RunbookDocuments.ReadAutomatic(_version.Automatic)?.VerifyMinutes ?? (RunbookRun.IsAutomatic(_run.Trigger) ? RunbookAutomatic.Default.VerifyMinutes : 0);
+        var minutes = RunbookRun.IsAutomatic(_run.Trigger) ? (RunbookDocuments.ReadAutomatic(_version.Automatic) ?? RunbookAutomatic.Default).VerifyMinutes : 0;
         if (_run.DryRun || minutes == 0 || await AlertStateAsync(cancellationToken) is null or nameof(AlertGroupState.Cleared))
         {
             return false;

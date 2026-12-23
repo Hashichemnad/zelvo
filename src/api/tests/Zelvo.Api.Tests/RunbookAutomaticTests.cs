@@ -82,6 +82,12 @@ public sealed partial class RunbookApiTests
         await using var db = TestData.AppContext(_database, w.Tenant);
         var run = await db.RunbookRuns.AsNoTracking().SingleAsync(r => !r.DryRun, Ct);
         Assert.Equal((RunbookTrigger.Alert, RunbookRunStatus.Verifying, (Guid?)w.Server, (Guid?)null), (run.Trigger, run.Status, run.ConfigurationItemId, run.RequestedById));
+
+        // A run a person starts on the same alerts ends with its steps, while they still fire.
+        var byHand = await StartAsync(w.Agent, id, new { alertGroupId = run.AlertGroupId, configurationItemId = w.Server });
+        Assert.Equal("Succeeded", Status(await FinishAsync(w, byHand)));
+        Assert.Equal(RunbookRunStatus.Verifying, (await db.RunbookRuns.AsNoTracking().SingleAsync(r => r.Id == run.Id, Ct)).Status);
+
         await monitoring.AlertAsync("disk", "resolved");
         Assert.Equal("Succeeded", Status(await FinishAsync(w, run.Id)));
         Assert.Empty(await db.RunbookSignals.ToListAsync(Ct));

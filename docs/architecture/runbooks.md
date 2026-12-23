@@ -29,7 +29,7 @@ Every step has a time limit, an optional condition that makes it fail although t
 
 ### Dry run and approval
 
-A **dry run** (`POST /runbooks/{id}/dry-run`) goes through the same engine but sends nothing: scripts run as module 28 dry runs (every change refused), other steps show the request they would send and take the sample answer, and the rollback steps' requests are shown too. A holder of `runbooks.approve` **other than the draft's author and last editor** approves a version (409 `four-eyes`; the tenant setting `runbooks.settings.selfApproval`, off by default), only after a dry run of exactly that content succeeded (409 `dry-run-required`; the content's SHA-256 is compared, 409 `draft-changed`), and sets the risk level.
+A **dry run** (`POST /runbooks/{id}/dry-run`) is given the runbook's values (the page asks for them, plain defaults filled in) and goes through the same engine but sends nothing: scripts run as module 28 dry runs (every change refused), other steps show the request they would send and take the sample answer, and the rollback steps' requests are shown too. A holder of `runbooks.approve` **other than the draft's author and last editor** approves a version (409 `four-eyes`; the tenant setting `runbooks.settings.selfApproval`, off by default), only after a dry run of exactly that content succeeded (409 `dry-run-required`; the content's SHA-256 is compared, 409 `draft-changed`), and sets the risk level.
 
 ### Runs
 
@@ -104,7 +104,7 @@ A start that is held back is audited (`runbooks.automatic.refused`) and goes to 
 
 ### Afterwards
 
-A run for an alert group **waits for the alerts to clear** (`Verifying`, `verifyMinutes`, 0–240, 10 by default); alerts that stay make it fail as `not-verified`. Whenever an automatic run fails, is refused, expires or is held back, **people get an incident with what it did**: a note on the ticket there is, or the incident of the event rule raised now. Consecutive failures open the circuit breaker; a person resumes the runbook (`POST /runbooks/{id}/automatic/resume`).
+An automatic run for an alert group **waits for the alerts to clear** (`Verifying`, `verifyMinutes`, 0–240, 10 by default); alerts that stay make it fail as `not-verified`. A run a person started ends with its steps, because they see the alerts and judge the result themselves. Whenever an automatic run fails, is refused, expires or is held back, **people get an incident with what it did**: a note on the ticket there is, or the incident of the event rule raised now. Consecutive failures open the circuit breaker; a person resumes the runbook (`POST /runbooks/{id}/automatic/resume`).
 
 ### The AI's part
 

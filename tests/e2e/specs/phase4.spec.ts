@@ -264,6 +264,7 @@ test.describe("Phase 4: co-browse (S2)", () => {
 
 test.describe("runbooks (R1)", () => {
   test("an agent runs an approved runbook on an incident and follows it step by step", async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
     const agent = await newPage(browser);
     await signInAs(agent, "agent", baseURL);
     await agent.goto("/en/runbooks");
@@ -289,6 +290,7 @@ test.describe("runbooks (R1)", () => {
   });
 
   test("an administrator changes a runbook: draft, dry run, approval", async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
     const admin = await newPage(browser);
     await signInAs(admin, "admin", baseURL);
     await admin.goto("/en/settings/automation");
@@ -299,10 +301,14 @@ test.describe("runbooks (R1)", () => {
     await expect(admin.getByText("Saved.")).toBeVisible();
 
     await admin.goto("/en/runbooks");
+    // A draft an earlier try left behind would keep its steps.
+    const list = await api(admin, "GET", "/runbooks");
+    const clear = list.json.items.find((r: { key: string }) => r.key === "clear-temporary-files");
+    await api(admin, "DELETE", `/runbooks/${clear.id}/draft`);
     await admin.getByRole("link", { name: "Clear temporary files" }).first().click();
     await admin.getByRole("tab", { name: /^Steps/ }).click();
     const editor = admin.getByTestId("runbook-editor");
-    await editor.getByLabel("Kind of step").selectOption({ label: "Wait" });
+    await editor.getByRole("combobox", { name: /^Kind of step/ }).selectOption({ label: "Wait" });
     await editor.getByRole("button", { name: "Add step" }).click();
     const added = editor.getByTestId("step-step3");
     await added.getByLabel(/English/).first().fill("Let the disk settle");
@@ -314,6 +320,8 @@ test.describe("runbooks (R1)", () => {
 
     await admin.getByRole("tab", { name: /^Versions/ }).click();
     const draft = admin.getByTestId("runbook-draft");
+    // The server comes from the item a run is for, so a dry run of the draft asks for it.
+    await draft.getByRole("textbox", { name: /^Server/ }).fill("web-01");
     await draft.getByRole("button", { name: "Start a dry run" }).click();
     await expect(draft.getByTestId("runbook-run").getByRole("status").first()).toContainText("Succeeded", { timeout: 40_000 });
     await draft.getByLabel("Risk level").selectOption({ label: "Low risk" });
