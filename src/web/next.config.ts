@@ -6,7 +6,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Task S1: screen recording (display capture) and its optional microphone, only for Zelvo's own pages;
+  // the camera stays off (J1 uses the device's camera app through file inputs).
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), display-capture=(self)" },
 ];
 
 const nextConfig: NextConfig = {

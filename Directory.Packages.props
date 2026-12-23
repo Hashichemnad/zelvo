@@ -48,6 +48,9 @@
          Microsoft.Bcl.Cryptography with Microsoft.IdentityModel.Tokens 8.25.0. Remove once those bring 11.0.1 or later. -->
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <!-- Transitive pin (GHSA-r5w3-c3gf-w53h, high): YamlDotNet comes with NJsonSchema.Yaml 11.6 through NSwag, which Elsa uses;
+         every version up to 18.1.1 is affected. Remove once NJsonSchema.Yaml brings 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

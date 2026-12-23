@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { usePolling } from "@/lib/use-polling";
 import { PrivacyNoticeCheckbox, usePrivacyNoticePublished } from "@/components/privacy/PrivacyNoticeCheckbox";
 import { CameraButtons } from "@/components/pwa/CameraButtons";
+import { ScreenRecorder } from "@/components/recording/ScreenRecorder";
+import type { RecordingOptions } from "@/lib/recording";
 import { mergeMessages, textIn, type ChatFile, type ChatMessage, type PublicChatWidget, type VisitorChat } from "@/lib/channels";
 import { MessagesSquare } from "lucide-react";
 
@@ -79,6 +81,22 @@ export function ChatWindow({
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
+  // Task S1: "Record my screen" in the chat (module 31); null while off or not licensed.
+  const [recording, setRecording] = useState<RecordingOptions | null>(null);
+  const chatting = stage === "chat";
+  useEffect(() => {
+    if (!chatting) return;
+    let cancelled = false;
+    fetch("/bff/api/v1/recording", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<RecordingOptions>) : null))
+      .then((options) => {
+        if (!cancelled) setRecording(options);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [chatting]);
   // Task F5: visitors accept the privacy notice (when one is published) before they chat or leave a message.
   const noticePublished = usePrivacyNoticePublished(!signedIn);
   const [noticeAccepted, setNoticeAccepted] = useState(false);
@@ -258,8 +276,8 @@ export function ChatWindow({
   }
 
   // Task V1: a file or a photo from the camera, through the API's checks and malware scan.
-  async function send(file: File) {
-    if (!session) return;
+  async function send(file: File, recordingSeconds?: number): Promise<boolean> {
+    if (!session) return false;
     setBusy(true);
     setError(null);
     try {
@@ -267,18 +285,21 @@ export function ChatWindow({
       form.append("file", file);
       const { "Content-Type": _json, ...rest } = headers(session);
       void _json;
-      const response = await fetch(`/bff/api/v1/chat/sessions/${session.sessionId}/files`, { method: "POST", headers: rest, body: form });
+      const response = await fetch(`/bff/api/v1/chat/sessions/${session.sessionId}/files${recordingSeconds ? `?recordingSeconds=${recordingSeconds}` : ""}`, { method: "POST", headers: rest, body: form });
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { code?: string };
         setError(
-          body.code === "attachment-type-not-allowed" ? t("fileType") : body.code === "attachment-too-large" ? t("fileTooLarge")
+          body.code?.startsWith("recording-") ? t("recordingRefused")
+            : body.code === "attachment-type-not-allowed" ? t("fileType") : body.code === "attachment-too-large" ? t("fileTooLarge")
             : body.code === "attachment-content-mismatch" ? t("fileMismatch") : response.status === 429 ? t("rateLimited") : t("failed"),
         );
-        return;
+        return false;
       }
       await load();
+      return true;
     } catch {
       setError(t("failed"));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -465,6 +486,9 @@ export function ChatWindow({
                   }}
                 />
                 <CameraButtons onFile={(file) => void send(file)} disabled={busy} />
+                <ScreenRecorder options={recording} disabled={busy} onKeep={async (file, seconds) => {
+                  if (!(await send(file, seconds))) throw new Error("");
+                }} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="submit" disabled={busy || !text.trim()} className="rounded-control bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t("send")}</button>

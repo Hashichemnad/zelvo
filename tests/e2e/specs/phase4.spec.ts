@@ -1,0 +1,261 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { axeFromTop } from "../support/axe";
+import { csrfToken } from "../support/theme";
+
+/**
+ * The journeys of Phase 4 against the demo installation (`make demo`, then `make e2e-demo`), in the
+ * government entity, signed in through the demo panel and in English. Task S1: Settings → Recording
+ * and co-browse, an agent asking for a screen recording, and the requester recording their screen,
+ * watching the recording and attaching it. Headless browsers have no screen to share, so the page's
+ * `getDisplayMedia` returns a canvas's stream: everything after it (the recorder, the size and
+ * length limits, the preview, the upload with the API's checks) is the real thing.
+ * Runs after the other demo projects (project demo-phase4): it changes sample data they read.
+ */
+
+const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const tenant = process.env.E2E_DEMO_TENANT ?? "demo-municipality";
+
+type Persona = "requester" | "agent" | "lead" | "admin";
+
+async function signInAs(page: Page, persona: Persona, baseURL: string | undefined) {
+  const response = await page.request.post("/auth/demo", { form: { tenant, locale: "en", persona }, headers: { Origin: baseURL ?? "http://localhost:3000" } });
+  expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
+}
+
+/**
+ * A page in its own context: axe cannot analyse pages made with `browser.newPage()`. Closing it closes the context;
+ * when the browser itself closes at the end of the run, the context is already gone, so that refusal is ignored.
+ */
+async function newPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.on("close", () => {
+    context.close().catch(() => undefined);
+  });
+  return page;
+}
+
+async function noViolations(page: Page) {
+  expect((await (await axeFromTop(page)).withTags(wcag).analyze()).violations).toEqual([]);
+}
+
+/** Calls the API through the web app's proxy as the signed-in person. */
+async function api(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; json: any }> {
+  const csrf = await csrfToken(page);
+  return page.evaluate(async ({ method, path, body, csrf }) => {
+    const response = await fetch(`/bff/api/v1${path}`, {
+      method, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, json: text ? JSON.parse(text) : null };
+  }, { method, path, body, csrf });
+}
+
+/** A screen to share: a canvas that keeps drawing, captured as a stream. */
+async function fakeScreen(page: Page) {
+  await page.addInitScript(() => {
+    const devices = navigator.mediaDevices;
+    if (!devices) return;
+    Object.defineProperty(devices, "getDisplayMedia", {
+      configurable: true,
+      value: async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 180;
+        const context = canvas.getContext("2d")!;
+        let frame = 0;
+        setInterval(() => {
+          context.fillStyle = `hsl(${(frame++ * 7) % 360} 60% 50%)`;
+          context.fillRect(0, 0, 320, 180);
+        }, 50);
+        return canvas.captureStream(15);
+      },
+    });
+  });
+}
+
+// Both groups use the same sample requester, whose portal tabs show co-browse requests: one at a time.
+test.describe.configure({ mode: "serial" });
+
+test.describe("Phase 4: screen recording (S1)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("the administrator sets recording up in Settings", async ({ page, baseURL }) => {
+    await signInAs(page, "admin", baseURL);
+    await page.goto("/en/settings/recording");
+    await expect(page.getByRole("heading", { level: 1, name: "Recording and co-browse" })).toBeVisible();
+    const form = page.getByTestId("recording-settings");
+    await expect(form.getByLabel("Let requesters record their screen")).toBeChecked();
+    await form.getByLabel("Longest recording").selectOption("600");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("save-bar")).toContainText("Settings saved.");
+    await noViolations(page);
+    const saved = await api(page, "GET", "/settings/recording");
+    expect(saved.json).toMatchObject({ recordingEnabled: true, maxSeconds: 600, microphone: true });
+    await form.getByLabel("Longest recording").selectOption("300");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("save-bar")).toContainText("Settings saved.");
+  });
+
+  test("an agent asks for a recording and the requester records, watches and attaches it", async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
+    // The requester's newest open incident.
+    const requester = await newPage(browser);
+    await fakeScreen(requester);
+    await signInAs(requester, "requester", baseURL);
+    await requester.goto("/en/my-incidents");
+    const mine = await api(requester, "GET", "/incidents?pageSize=50");
+    const open = (mine.json.items as { id: string; state: string }[]).find((i) => i.state !== "Closed" && i.state !== "Resolved");
+    expect(open, "an open incident of the sample requester").toBeTruthy();
+
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto(`/en/incidents/${open!.id}#tab-conversation`);
+    await agent.getByTestId("ask-recording").getByRole("button", { name: "Ask for a screen recording" }).click();
+    await expect(agent.getByTestId("ask-recording")).toContainText("A reply asking for a recording was added");
+    await noViolations(agent);
+    await agent.close();
+
+    // The agent's link opens the recorder's notice at once.
+    await requester.goto(`/en/my-incidents/${open!.id}?record=1#record`);
+    const notice = requester.getByRole("dialog", { name: "Record your screen" });
+    await expect(notice).toContainText("Your screen may show personal information");
+    await noViolations(requester);
+    await notice.getByTestId("screen-recorder-start").click();
+    const bar = requester.getByRole("region", { name: "Screen recording" });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole("timer")).toContainText("0:02", { timeout: 10_000 });
+    await bar.getByRole("button", { name: "Stop" }).click();
+    const preview = requester.getByRole("dialog", { name: "Your recording" });
+    await expect(preview.getByTestId("screen-recorder-preview")).toBeVisible();
+    await noViolations(requester);
+    await preview.getByTestId("screen-recorder-keep").click();
+    await expect(requester.getByTestId("screen-recorder")).toContainText("Recording attached.");
+    // The incident's own address: reloading the link with ?record=1 would open the recorder again.
+    await requester.goto(`/en/my-incidents/${open!.id}`);
+    await expect(requester.getByTestId("attachment-recording").first()).toContainText("Screen recording");
+    const attachments = await api(requester, "GET", `/incidents/${open!.id}/attachments`);
+    expect((attachments.json as { recordingSeconds: number | null }[]).some((a) => (a.recordingSeconds ?? 0) >= 2)).toBeTruthy();
+    await requester.close();
+  });
+
+  test("Report an incident offers the recorder from the Create menu", async ({ page, baseURL }) => {
+    await fakeScreen(page);
+    await signInAs(page, "requester", baseURL);
+    await page.goto("/en");
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("menuitem", { name: "Record my screen" }).click();
+    await expect(page).toHaveURL(/\/en\/my-incidents\/new\?record=1/);
+    await expect(page.getByRole("dialog", { name: "Record your screen" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByTestId("screen-recorder-open")).toBeVisible();
+    await noViolations(page);
+  });
+});
+
+/**
+ * Task S2: co-browse. The agent asks from the requester's incident, the requester allows viewing in
+ * their own browser, the agent sees the requester's page rebuilt from its document and outlines an
+ * element on it; control needs a second consent and is taken back; the session ends with a note,
+ * and nothing of the page is kept. Then "Get help": the requester's code, joined by the agent.
+ */
+test.describe("Phase 4: co-browse (S2)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("the agent co-browses the requester's tab with their consent", async ({ browser, baseURL }) => {
+    const requester = await newPage(browser);
+    await signInAs(requester, "requester", baseURL);
+    await requester.goto("/en/catalog");
+    const mine = await api(requester, "GET", "/incidents?pageSize=50");
+    const open = (mine.json.items as { id: string; state: string }[]).find((i) => i.state !== "Closed" && i.state !== "Resolved");
+    expect(open, "an open incident of the sample requester").toBeTruthy();
+
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto(`/en/incidents/${open!.id}#tab-conversation`);
+    await agent.getByTestId("start-cobrowse").getByRole("button", { name: "Co-browse" }).click();
+    await expect(agent).toHaveURL(/\/en\/cobrowse\/[0-9a-f-]+$/);
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Waiting for the requester");
+
+    // The requester is asked first, with what stays hidden.
+    const consent = requester.getByRole("dialog", { name: /asks to see this tab/ });
+    await expect(consent).toBeVisible({ timeout: 40_000 });
+    await expect(consent).toContainText("Passwords, personal details in forms");
+    await noViolations(requester);
+    await consent.getByRole("button", { name: "Allow viewing" }).click();
+    const bar = requester.getByTestId("cobrowse-bar");
+    await expect(bar).toContainText("is viewing this tab");
+
+    // The agent sees the page rebuilt and points at something on it.
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Running", { timeout: 20_000 });
+    const stage = agent.getByTestId("cobrowse-stage");
+    await expect(stage).toBeVisible();
+    await expect(agent.locator("[data-replay] iframe")).toBeAttached({ timeout: 20_000 });
+    await expect(agent.getByText("/catalog", { exact: false }).first()).toBeVisible({ timeout: 20_000 });
+    await stage.focus();
+    await agent.keyboard.press("Enter");
+    await expect(agent.getByTestId("cobrowse-status")).toContainText(/Outlined|Pointer shown/);
+    await expect(requester.getByTestId("cobrowse-highlight")).toBeVisible({ timeout: 20_000 });
+    await noViolations(agent);
+
+    // Control needs a second consent and is taken back.
+    await agent.getByTestId("cobrowse-ask-control").click();
+    const control = requester.getByRole("dialog", { name: /asks to click and type for you/ });
+    await expect(control).toBeVisible({ timeout: 20_000 });
+    await control.getByRole("button", { name: "Allow control" }).click();
+    await expect(bar).toContainText("may click and type");
+    await expect(agent.getByTestId("cobrowse-control")).toContainText("Control allowed", { timeout: 20_000 });
+    await bar.getByRole("button", { name: "Take back control" }).click();
+    await expect(agent.getByTestId("cobrowse-control")).toContainText("Viewing only", { timeout: 20_000 });
+
+    // A private page is never shown.
+    await requester.goto("/en/account");
+    await expect(agent.getByTestId("cobrowse-private")).toBeVisible({ timeout: 30_000 });
+
+    // The agent ends it and adds a note.
+    await agent.getByTestId("cobrowse-end").click();
+    await agent.getByRole("dialog", { name: "End this co-browse session?" }).getByRole("button", { name: "End session" }).click();
+    await expect(agent.getByTestId("cobrowse-state")).toContainText("Ended");
+    await agent.getByTestId("cobrowse-note").fill("Showed where to find the laptop request.");
+    await agent.getByTestId("cobrowse-note-save").click();
+    await expect(agent.getByTestId("cobrowse-status")).toContainText("Note saved.");
+    await expect(requester.getByTestId("cobrowse-bar")).toHaveCount(0, { timeout: 40_000 });
+    await requester.close();
+
+    // The team lead sees every session with the agent's note.
+    const lead = await newPage(browser);
+    await signInAs(lead, "lead", baseURL);
+    await lead.goto("/en/cobrowse?show=all");
+    await expect(lead.getByTestId("cobrowse-table")).toContainText("Showed where to find the laptop request.");
+    await noViolations(lead);
+    await lead.close();
+    await agent.close();
+  });
+
+  test("the requester makes a Get help code and the agent joins with it", async ({ browser, baseURL }) => {
+    const requester = await newPage(browser);
+    await signInAs(requester, "requester", baseURL);
+    await requester.goto("/en/help");
+    await requester.getByTestId("get-help-link").click();
+    await expect(requester.getByRole("heading", { level: 1, name: "Get help" })).toBeVisible();
+    await requester.getByTestId("get-help-code-make").click();
+    const code = (await requester.getByTestId("get-help-code-value").textContent())!.trim();
+    expect(code).toMatch(/^\d{6}$/);
+    await noViolations(requester);
+
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto("/en/cobrowse");
+    await noViolations(agent);
+    await agent.getByTestId("cobrowse-code").fill(code);
+    await agent.getByTestId("cobrowse-join").click();
+    await expect(agent).toHaveURL(/\/en\/cobrowse\/[0-9a-f-]+$/);
+
+    const consent = requester.getByRole("dialog", { name: /asks to see this tab/ });
+    await expect(consent).toBeVisible({ timeout: 40_000 });
+    await consent.getByRole("button", { name: "Not now" }).click();
+    await expect(agent.getByTestId("cobrowse-status")).toContainText("The requester declined.", { timeout: 20_000 });
+    await requester.close();
+    await agent.close();
+  });
+});

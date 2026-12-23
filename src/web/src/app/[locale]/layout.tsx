@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PortalChatLauncher } from "@/components/channels/PortalChatLauncher";
+import { CobrowseHost } from "@/components/cobrowse/CobrowseHost";
 import { PoweredByFooter } from "@/components/PoweredByFooter";
 import { PrivacyBanner } from "@/components/privacy/PrivacyBanner";
 import { AppRuntime } from "@/components/pwa/AppRuntime";
@@ -10,7 +11,8 @@ import { AppShell } from "@/components/shell/AppShell";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ConfirmProvider } from "@/components/ui/useConfirm";
 import { getDirection, routing } from "@/i18n/routing";
-import { getAppInfo, getBranding, getCurrentUser, getPublishedPrivacyNotice } from "@/lib/api";
+import { getAppInfo, getBranding, getCurrentUser, getPublishedPrivacyNotice, getSystemInfo } from "@/lib/api";
+import { moduleShown, modules } from "@/lib/license";
 import { getSession } from "@/lib/auth/session";
 import { appIconPath, productNameIn } from "@/lib/pwa/manifest";
 import { getRequestAuthConfig } from "@/lib/auth/config";
@@ -77,6 +79,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const session = await getSession(config).catch(() => null);
   const user = session ? await getCurrentUser(session.data.accessToken, tenant) : null;
   const app = await getAppInfo(tenant);
+  // Task S2: a signed-in person's tab answers co-browse requests (module 31).
+  const cobrowse = user && session && moduleShown((await getSystemInfo())?.modules, modules.recordingCobrowse) ? session.data.csrfToken : null;
   // UI-3: the person's theme and mode, else the tenant's theme and (for visitors) the mode chosen on
   // this device, else the device's own light or dark setting.
   const published = branding?.publishedAt ? branding : null;
@@ -107,6 +111,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
                 {children}
               </main>
               <PortalChatLauncher />
+              {cobrowse && <CobrowseHost csrfToken={cobrowse} />}
               <PoweredByFooter privacyNotice={notice !== null} />
             </AppShell>
             </ConfirmProvider>

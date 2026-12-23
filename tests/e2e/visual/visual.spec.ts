@@ -136,6 +136,9 @@ async function normalise(page: Page) {
       '[data-testid="notification-count"] > span',
     ].join(", ");
     for (const el of Array.from(document.querySelectorAll(changing))) el.textContent = placeholder;
+    // The Settings index warns while the malware definitions ClamAV loaded are older than the
+    // warning period, which depends on the day the ClamAV image was built: left out of the picture.
+    for (const el of Array.from(document.querySelectorAll('[data-testid="definitions-banner"]'))) el.remove();
     // A list of a different length would move everything below it: keep the section's heading
     // and put one placeholder line in place of its lists.
     for (const section of Array.from(document.querySelectorAll('[data-testid="home-my-work"]'))) {

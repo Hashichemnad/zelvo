@@ -9,6 +9,7 @@ import { textOf } from "@/lib/directory";
 import { formatDateTime, formatNumber, type DateDisplayOptions } from "@/lib/format";
 import type { HomeKind } from "@/lib/home";
 import type { Bilingual, Incident, IncidentPage, Locale } from "@/lib/incidents";
+import type { CobrowseSession } from "@/lib/cobrowse";
 import type { AgentsReport } from "@/lib/reports";
 import type { WellbeingGroupSummary, WellbeingSettings } from "@/lib/wellbeing";
 import type { ApprovalPage } from "@/lib/workflows";
@@ -106,7 +107,7 @@ export async function AgentHome(ctx: Context) {
   const has = (p: string) => ctx.user.permissions.includes(p);
   const incidents = has("incidents.read");
   const requests = has("requests.read");
-  const [mine, queue, atRisk, breached, myRequests, tasks, approvals] = await Promise.all([
+  const [mine, queue, atRisk, breached, myRequests, tasks, approvals, cobrowse] = await Promise.all([
     incidents ? get<IncidentPage>("/api/v1/incidents?assignee=me&open=true&sort=due&pageSize=6") : null,
     incidents ? get<IncidentPage>("/api/v1/incidents?group=mine&assignee=none&open=true&pageSize=1") : null,
     incidents ? get<IncidentPage>("/api/v1/incidents?group=mine&sla=atRisk&open=true&sort=due&pageSize=5") : null,
@@ -114,7 +115,10 @@ export async function AgentHome(ctx: Context) {
     requests ? get<ServiceRequestPage>("/api/v1/service-requests?assignee=me&open=true&pageSize=5") : null,
     requests ? get<{ items: RequestTask[] }>("/api/v1/request-tasks?assignee=me&pageSize=5") : null,
     get<ApprovalPage>("/api/v1/approvals?state=Pending&pageSize=5"),
+    // Task S2: the agent's co-browse sessions that wait for the requester or run now.
+    has("cobrowse.use") ? get<CobrowseSession[]>("/api/v1/cobrowse/sessions?open=true") : null,
   ]);
+  const myCobrowse = (cobrowse ?? []).filter((s) => s.agentId === ctx.user.id);
   const name = ctx.user.displayName ?? "";
   const groups = ctx.user.groups ?? [];
 
@@ -166,6 +170,18 @@ export async function AgentHome(ctx: Context) {
         <HomeSection id="home-approvals" title={t("approvals.title")} allHref="/approvals" allLabel={t("seeAll")}>
           <ApprovalList page={approvals} display={ctx.display} empty={t("approvals.none")} locale={ctx.locale} />
         </HomeSection>
+        {myCobrowse.length > 0 && (
+          <HomeSection id="home-cobrowse" title={t("cobrowse.title")} allHref="/cobrowse" allLabel={t("seeAll")}>
+            <ul className="divide-y divide-line" data-testid="home-cobrowse-list">
+              {myCobrowse.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-(--space-row)">
+                  <Link href={`/cobrowse/${s.id}`} className="font-semibold text-brand underline-offset-4 hover:underline"><bdi>{s.requesterName}</bdi></Link>
+                  <span className="text-sm text-ink-muted">{s.state === "Active" ? t("cobrowse.active") : t("cobrowse.waiting")}</span>
+                </li>
+              ))}
+            </ul>
+          </HomeSection>
+        )}
       </div>
     </div>
   );

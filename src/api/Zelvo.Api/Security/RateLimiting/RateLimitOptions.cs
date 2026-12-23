@@ -22,4 +22,11 @@ public sealed class RateLimitOptions
 
     /// <summary>Requests a visitor (not signed in) may make per window, per client address.</summary>
     public int VisitorPermits { get; set; } = 120;
+
+    /// <summary>
+    /// Task S2: requests a signed-in person may make per window to a co-browse session's relay
+    /// (the requester's batches and commands, the agent's events and commands), counted apart from
+    /// <see cref="SignedInPermits"/> so a running session does not use up the person's other requests.
+    /// </summary>
+    public int CobrowsePermits { get; set; } = 1200;
 }

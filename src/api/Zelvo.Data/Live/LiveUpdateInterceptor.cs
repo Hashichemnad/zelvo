@@ -189,6 +189,28 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
     /// <summary>Task N1: alert groups changed (the event console).</summary>
     public const string Events = "events";
 
+    /// <summary>Task S2: a co-browse session of the person changed (new events, commands, its state).</summary>
+    public const string Cobrowse = "cobrowse";
+
+    /// <summary>Task S2: a co-browse session that <paramref name="user"/> takes part in changed.</summary>
+    public static LiveEvent CobrowseChanged(Guid tenant, Guid user) => new(tenant, Cobrowse, user);
+
+    /// <summary>
+    /// Sends <paramref name="events"/> now through <paramref name="db"/>'s connection; inside a
+    /// transaction PostgreSQL sends them at the commit (task S2, whose relayed batches are not
+    /// tracked entities the interceptor sees).
+    /// </summary>
+    public static async Task NotifyAsync(DbContext db, IEnumerable<LiveEvent> events, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        var payloads = events.Where(e => e.Tenant != Guid.Empty).Select(e => e.ToJson()).Distinct(StringComparer.Ordinal).ToArray();
+        if (payloads.Length > 0)
+        {
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_notify('" + LiveUpdateInterceptor.Channel + "', p) FROM unnest(@payloads) AS p",
+                [new NpgsqlParameter("payloads", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = payloads }], cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Alert groups of a tenant changed; <paramref name="group"/> when only one did.</summary>
     public static LiveEvent EventsChanged(Guid tenant, Guid? group) => new(tenant, Events, group);
 
@@ -213,7 +235,7 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
         try
         {
             var parsed = JsonSerializer.Deserialize<LiveEvent>(payload, Json);
-            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat or Events } && parsed.Tenant != Guid.Empty ? parsed : null;
+            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat or Events or Cobrowse } && parsed.Tenant != Guid.Empty ? parsed : null;
         }
         catch (JsonException)
         {

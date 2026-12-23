@@ -129,6 +129,8 @@ export interface Attachment {
   canDelete: boolean;
   uploadedBy: Person | null;
   uploadedAt: string;
+  /** Task S1: a screen recording the requester made, and its length in seconds. */
+  recordingSeconds?: number | null;
 }
 
 export interface MajorIncidentUpdate {

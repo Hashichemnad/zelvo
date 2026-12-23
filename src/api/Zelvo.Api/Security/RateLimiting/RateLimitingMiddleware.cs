@@ -69,9 +69,22 @@ internal sealed partial class RateLimitingMiddleware(RequestDelegate next, IOpti
         var subject = user.Identity?.IsAuthenticated == true
             ? user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub")
             : null;
+        if (subject is not null && IsCobrowseRelay(context.Request.Path))
+        {
+            return ("cobrowse", limits.CobrowsePermits, $"{tenant.TenantId:N}|{subject}");
+        }
+
         return subject is not null
             ? ("user", limits.SignedInPermits, $"{tenant.TenantId:N}|{subject}")
             : ("visitor", limits.VisitorPermits, context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+    }
+
+    /// <summary>Task S2: the co-browse relay, <c>/api/v1/me/cobrowse/{id}/(events|commands)</c> and <c>/api/v1/cobrowse/sessions/{id}/(events|commands)</c>.</summary>
+    internal static bool IsCobrowseRelay(PathString path)
+    {
+        var parts = (path.Value ?? "").Trim('/').Split('/');
+        return parts.Length == 6 && parts[0] == "api" && parts[1] == "v1" && parts[5] is "events" or "commands"
+            && ((parts[2] == "me" && parts[3] == "cobrowse") || (parts[2] == "cobrowse" && parts[3] == "sessions"));
     }
 
     private static string Key(string kind, string partition) =>

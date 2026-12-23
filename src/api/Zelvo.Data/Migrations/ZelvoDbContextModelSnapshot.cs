@@ -5514,6 +5514,184 @@ namespace Zelvo.Data.Migrations
                     b.ToTable("ticket_configuration_items", (string)null);
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Cobrowse.CobrowseEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("direction");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cobrowse_events");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_cobrowse_events_tenant_id");
+
+                    b.HasIndex("SessionId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cobrowse_events_session_id_sequence");
+
+                    b.ToTable("cobrowse_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cobrowse_events_direction", "direction IN ('ToAgent', 'ToRequester')");
+
+                            t.HasCheckConstraint("ck_cobrowse_events_payload", "length(payload) <= 2097152");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Cobrowse.CobrowseSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid?>("AgentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agent_id");
+
+                    b.Property<string>("AgentNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("agent_note");
+
+                    b.Property<Guid?>("ChatSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_session_id");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<string>("Control")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("control");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("end_reason");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<long>("LastSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_sequence");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cobrowse_sessions");
+
+                    b.HasIndex("AgentId")
+                        .HasDatabaseName("ix_cobrowse_sessions_agent_id");
+
+                    b.HasIndex("ChatSessionId")
+                        .HasDatabaseName("ix_cobrowse_sessions_chat_session_id");
+
+                    b.HasIndex("RequesterId")
+                        .HasDatabaseName("ix_cobrowse_sessions_requester_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_cobrowse_sessions_ticket_id");
+
+                    b.HasIndex("TenantId", "CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cobrowse_sessions_tenant_id_code_hash")
+                        .HasFilter("state = 'WaitingForAgent'");
+
+                    b.HasIndex("TenantId", "State")
+                        .HasDatabaseName("ix_cobrowse_sessions_tenant_id_state");
+
+                    b.ToTable("cobrowse_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cobrowse_sessions_agent", "state = 'WaitingForAgent' OR state = 'Ended' OR agent_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_code", "state <> 'WaitingForAgent' OR code_hash IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_control", "control IN ('None', 'Requested', 'Granted')");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_control_active", "control = 'None' OR state = 'Active'");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_end_reason", "end_reason IS NULL OR end_reason IN ('Requester', 'Agent', 'Declined', 'Expired', 'Idle', 'LeftPortal')");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_ended", "(state = 'Ended') = (ended_at IS NOT NULL AND end_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_cobrowse_sessions_state", "state IN ('WaitingForAgent', 'Requested', 'Active', 'Ended')");
+                        });
+                });
+
             modelBuilder.Entity("Zelvo.Data.Connectors.Connector", b =>
                 {
                     b.Property<Guid>("Id")
@@ -15253,6 +15431,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("form_field_key");
 
+                    b.Property<int?>("RecordingSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("recording_seconds");
+
                     b.Property<int>("ScanAttempts")
                         .HasColumnType("integer")
                         .HasColumnName("scan_attempts");
@@ -15350,6 +15532,8 @@ namespace Zelvo.Data.Migrations
                             t.HasCheckConstraint("ck_ticket_attachments_form_field_key", "form_field_key ~ '^[a-z][a-zA-Z0-9]{0,59}$'");
 
                             t.HasCheckConstraint("ck_ticket_attachments_owner", "num_nonnulls(ticket_id, article_id, service_id, branding_slot) = 1 OR (ticket_id IS NULL AND article_id IS NULL AND service_id IS NULL AND branding_slot IS NULL AND (form_field_key IS NOT NULL OR chat_session_id IS NOT NULL))");
+
+                            t.HasCheckConstraint("ck_ticket_attachments_recording_seconds", "recording_seconds IS NULL OR recording_seconds > 0");
 
                             t.HasCheckConstraint("ck_ticket_attachments_scan_status", "scan_status IN ('Pending', 'Clean', 'Infected', 'NotScanned')");
 
@@ -17903,6 +18087,58 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_ticket_configuration_items_tickets_ticket_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Cobrowse.CobrowseEvent", b =>
+                {
+                    b.HasOne("Zelvo.Data.Cobrowse.CobrowseSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cobrowse_events_cobrowse_sessions_session_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cobrowse_events_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Cobrowse.CobrowseSession", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AgentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cobrowse_sessions_users_agent_id");
+
+                    b.HasOne("Zelvo.Data.Channels.ChatSession", null)
+                        .WithMany()
+                        .HasForeignKey("ChatSessionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cobrowse_sessions_chat_sessions_chat_session_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cobrowse_sessions_users_requester_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cobrowse_sessions_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cobrowse_sessions_tickets_ticket_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Connectors.Connector", b =>
