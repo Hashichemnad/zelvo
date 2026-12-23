@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
+import { savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U4 (UI-1, UI-2, UI-4), against the demo installation: Settings in the side
@@ -24,30 +25,8 @@ async function signInAsAdmin(page: Page, baseURL: string) {
   expect(response.ok(), "demo sign-in as admin").toBeTruthy();
 }
 
-async function csrfToken(page: Page): Promise<string> {
-  await page.getByTestId("profile-menu").click();
-  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
-  await page.keyboard.press("Escape");
-  return csrf;
-}
-
-/** The person's own theme and mode, through the same API as Account → Language and region. */
-async function choose(page: Page, theme: string | null, colourScheme: string | null) {
-  const csrf = await csrfToken(page);
-  const status = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-    const me = await (await fetch("/bff/api/v1/me/preferences")).json();
-    const response = await fetch("/bff/api/v1/me/preferences", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-      body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-    });
-    return response.status;
-  }, { csrf, theme, colourScheme });
-  expect(status).toBe(200);
-}
-
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -152,7 +131,7 @@ test.describe("Settings and administration (U4)", () => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAsAdmin(page, baseURL!);
         await page.goto("/en/admin");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         const name = `${theme}-${mode.toLowerCase()}`;
         for (const language of ["en", "ar"] as const) {
           await page.goto(`/${language}/admin`);
@@ -184,7 +163,7 @@ test.describe("Settings and administration (U4)", () => {
             await preview.screenshot({ path: path.join(screenshotDir, `u4-branding-preview-${name}-${language}.png`) });
           }
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
       });
     }
   }

@@ -76,7 +76,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>3.7.0</version>
         <configuration>
           <!-- Mockito's inline mock maker attaches an agent; say so explicitly on Java 21+. -->
           <argLine>-XX:+EnableDynamicAgentLoading</argLine>

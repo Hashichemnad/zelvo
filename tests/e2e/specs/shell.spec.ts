@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
+import { savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U1 (UI-1, UI-3), against the demo installation: the app shell (side navigation,
@@ -22,26 +23,8 @@ async function signInAs(page: Page, persona: "requester" | "agent" | "admin", ba
   expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
 }
 
-/** The person's own theme and mode, through the same API as Account → Language and region. */
-async function choose(page: Page, theme: string | null, colourScheme: string | null) {
-  // The sign-out form (with the session's CSRF token) is in the profile menu.
-  await page.getByTestId("profile-menu").click();
-  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
-  await page.keyboard.press("Escape");
-  const status = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-    const me = await (await fetch("/bff/api/v1/me/preferences")).json();
-    const response = await fetch("/bff/api/v1/me/preferences", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-      body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-    });
-    return response.status;
-  }, { csrf, theme, colourScheme });
-  expect(status).toBe(200);
-}
-
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -108,7 +91,7 @@ test.describe("app shell and themes (U1)", () => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAs(page, "agent", baseURL!);
         await page.goto("/en/incidents");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
           await page.goto(`/${language}/incidents`);
           await settle(page);
@@ -121,12 +104,12 @@ test.describe("app shell and themes (U1)", () => {
             await page.getByTestId("side-nav").screenshot({ path: path.join(screenshotDir, `u1-side-menu-${theme}-${mode.toLowerCase()}-${language}.png`) });
           }
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
 
         await page.context().clearCookies();
         await signInAs(page, "requester", baseURL!);
         await page.goto("/en");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
           await page.goto(`/${language}`);
           await settle(page);
@@ -136,7 +119,7 @@ test.describe("app shell and themes (U1)", () => {
             await page.screenshot({ path: path.join(screenshotDir, `u1-portal-${theme}-${mode.toLowerCase()}-${language}.png`) });
           }
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
       });
     }
   }

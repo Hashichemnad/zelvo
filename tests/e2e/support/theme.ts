@@ -20,8 +20,15 @@ export async function csrfToken(page: Page): Promise<string> {
 }
 
 export async function choosePreferences(page: Page, theme: Theme | null, mode: Mode | null) {
+  await savePreferences(page, theme, mode === null ? null : mode === "dark" ? "Dark" : "Light");
+}
+
+/**
+ * The same with the API's own values. Other projects sign in as the same sample people at the same
+ * time, so the API's per-person limit can answer 429: wait as its Retry-After says and try again.
+ */
+export async function savePreferences(page: Page, theme: string | null, colourScheme: string | null) {
   const csrf = await csrfToken(page);
-  const colourScheme = mode === null ? null : mode === "dark" ? "Dark" : "Light";
   for (let attempt = 0; attempt < 6; attempt++) {
     const outcome = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
       const read = await fetch("/bff/api/v1/me/preferences");
