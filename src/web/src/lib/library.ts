@@ -4,10 +4,11 @@
  * server is Zelvo.Api/Library; keep the two equal.
  */
 import type { Bilingual } from "./incidents";
+import type { Risk } from "./runbooks";
 
 export type LibraryPackageStatus = "Pending" | "Installed" | "Superseded" | "Discarded" | "Removed";
 export type LibraryInstallStatus = "NeedsConfiguration" | "Active" | "Removed";
-export type LibraryItemKind = "Connector" | "MonitoringSource" | "Lookup" | "Script" | "CrmMapping";
+export type LibraryItemKind = "Connector" | "MonitoringSource" | "Lookup" | "Script" | "Runbook" | "CrmMapping";
 
 export interface ConnectorText { en: string | null; ar: string | null }
 
@@ -17,9 +18,11 @@ export interface ConnectorDeclaration {
   writes: { resource: string; fields: string[] }[];
   hosts: string[];
   secrets: { key: string; name: ConnectorText; description: ConnectorText | null }[];
-  settings: { key: string; name: ConnectorText; description: ConnectorText | null; kind: "url" | "host" | "text"; required: boolean }[];
+  settings: { key: string; name: ConnectorText; description: ConnectorText | null; kind: "url" | "host" | "text"; required: boolean; ownHost?: boolean }[];
   scripts: string[];
   actions: string[];
+  /** Task R3: runbooks, installed as drafts. */
+  runbooks: { key: string; steps: string[]; hosts: string[]; permissions: string[]; risk: string; changesSystems: boolean }[];
 }
 
 export interface PackageSummary {
@@ -68,6 +71,7 @@ export interface LibraryMore {
   settings: string[];
   scripts: string[];
   writes: string[];
+  runbooks: string[];
   any: boolean;
 }
 
@@ -81,6 +85,7 @@ export interface LibraryPreview {
   items: LibraryPreviewItem[];
   connectors: { key: string; name: ConnectorText | null; baseUrl: string | null; auth: string | null; operations: { key: string; name: ConnectorText; method: string; path: string }[] }[];
   scripts: { key: string; name: ConnectorText | null; role: string; scopes: string[]; hosts: string[]; secrets: string[]; schedule: string | null }[];
+  runbooks: { key: string; name: ConnectorText | null; description: ConnectorText | null; proposedRisk: Risk; changesSystems: boolean; stepNames: ConnectorText[]; steps: string[]; hosts: string[]; permissions: string[] }[];
   problems: LibraryProblem[];
 }
 
@@ -113,3 +118,7 @@ export function textOf(text: ConnectorText | null | undefined, locale: "en" | "a
   if (!text) return "";
   return (locale === "ar" ? text.ar ?? text.en : text.en ?? text.ar) ?? "";
 }
+
+/** The settings in which the administrator names a server of their own (task R3), in the language asked for. */
+export const ownHosts = (declaration: ConnectorDeclaration, locale: "en" | "ar"): string =>
+  declaration.settings.filter((s) => s.ownHost).map((s) => textOf(s.name, locale) || s.key).join(locale === "ar" ? "، " : ", ");

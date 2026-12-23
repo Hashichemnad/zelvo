@@ -486,7 +486,7 @@ public static partial class RunbookDocuments
             ["person", var value] => PersonValues.Contains(value, StringComparer.Ordinal),
             // Attributes differ per class: an item without the attribute gives an empty value.
             ["item", { Length: > 0 }] => true,
-            ["runbook" or "run", "number"] => true,
+            ["runbook" or "run", "number"] or ["run", "id"] => true,
             ["step", var key, { Length: > 0 }] => steps.Contains(key),
             _ => false,
         };

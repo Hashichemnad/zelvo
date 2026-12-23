@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Zelvo.Api.Installation;
 using Zelvo.Api.Library;
 using Zelvo.Data.Identity;
+using Zelvo.Data.Tenancy;
 using Zelvo.Licensing;
 
 namespace Zelvo.Api.Tests;
@@ -77,7 +78,7 @@ public sealed class LibraryApiTests(DatabaseFixture database) : IDisposable
     [Fact]
     public async Task The_first_library_packages_are_signed_read_and_need_nothing_they_do_not_declare()
     {
-        foreach (var key in new[] { "jira", "servicenow", "intune-actions", "successfactors", "oracle-hcm", "sentinel" })
+        foreach (var key in new[] { "jira", "servicenow", "intune-actions", "successfactors", "oracle-hcm", "sentinel", "ansible-automation", "azure-automation", "rundeck" })
         {
             var check = await ConnectorPackageReader.CheckAsync(await PackageAsync(Source(key)), _licensing.Service(), new Version(1, 4, 0), Ct);
             Assert.True(check.Passed, $"{key}: {check.Reason}");
@@ -250,5 +251,143 @@ public sealed class LibraryApiTests(DatabaseFixture database) : IDisposable
         Assert.Equal(["api4.successfactors.com"], version.Hosts);
         Assert.Equal(["proactive.trigger"], version.Scopes);
         Assert.True(await db.ScriptSecrets.AnyAsync(s => s.ScriptId == script.Id && s.Name == "password", Ct));
+    }
+
+    [Fact]
+    public async Task A_runbook_beyond_its_declaration_or_the_package_is_refused()
+    {
+        var check = await ConnectorPackageReader.CheckAsync(await PackageAsync(Source("ansible-automation")), _licensing.Service(), new Version(1, 4, 0), Ct);
+        var content = LibraryInstaller.Read(check).Content!;
+        var (manifest, runbook) = (check.Manifest!, content.Runbooks[0]);
+        List<string> Codes(ConnectorDeclaration declaration, LibraryRunbook changed) =>
+            [.. LibraryChecks.Check(manifest with { Declaration = declaration }, content with { Runbooks = [changed, content.Runbooks[1]] }).Select(p => p.Code)];
+
+        var d = manifest.Declaration;
+        Assert.Empty(Codes(d, runbook));
+        // Undeclared, declared with a lower risk, or reaching a host it does not say.
+        Assert.Contains("runbook-not-declared", Codes(d with { Runbooks = [d.Runbooks[1]] }, runbook));
+        Assert.Contains("runbook-not-declared", Codes(d with { Runbooks = [d.Runbooks[0] with { Risk = "Low" }, d.Runbooks[1]] }, runbook));
+        Assert.Contains("runbook-not-declared", Codes(d with { Runbooks = [d.Runbooks[0] with { Hosts = [] }, d.Runbooks[1]] }, runbook));
+        Assert.Contains("runbook-missing", Codes(d with { Runbooks = [.. d.Runbooks, new ConnectorRunbookUse { Key = "another" }] }, runbook));
+        // Never by itself, never the organisation's MCP tools, never a connector that is not the package's.
+        Assert.Contains("automatic-not-allowed", Codes(d, runbook with { Automatic = new Runbooks.RunbookAutomatic { StartItself = true, Triggers = content.Runbooks[1].Automatic!.Triggers } }));
+        Assert.Contains("step-unknown", Codes(d, runbook with { Steps = (JsonArray)JsonNode.Parse(runbook.Steps.ToJsonString().Replace("\"connector\":\"ansible\"", "\"connector\":\"other\"", StringComparison.Ordinal))! }));
+        Assert.Contains("step-not-allowed", Codes(d, runbook with { Steps = [JsonNode.Parse("""{"key":"tool","type":"Mcp","name":{"en":"Tool"},"mcp":{"serverId":"6f0c0b52-3f7a-4c39-9c0e-0b6f3f1f7c11","tool":"x"}}""")] }));
+        Assert.Contains("setting-kind", LibraryChecks.Check(manifest with { Declaration = d with { Settings = [d.Settings[0] with { Kind = "text" }, .. d.Settings.Skip(1)] } }, content).Select(p => p.Code));
+        // Naming a host of one's own is new: an upgrade that adds it asks for more.
+        Assert.Contains("address", LibraryInstaller.More(d with { Settings = [d.Settings[0] with { OwnHost = false }, .. d.Settings.Skip(1)] }, d).Settings);
+    }
+
+    [Fact]
+    public async Task Runbooks_of_a_package_are_drafts_until_a_person_approves_them_and_then_follow_the_platforms_job()
+    {
+        await using var factory = Factory();
+        var tenant = await database.CreateTenantAsync("r3runbooks");
+        using var admin = await factory.ForTenant(tenant).SignedInAsync(database, tenant, BuiltInRoles.TenantAdmin);
+        using var other = await factory.ForTenant(tenant).SignedInAsync(database, tenant, BuiltInRoles.TenantAdmin);
+        var preview = (await (await UploadAsync(admin, await PackageAsync(Source("ansible-automation")))).JsonAsync()).AsObject();
+        var shown = preview["runbooks"]!.AsArray().Single(r => (string)r!["key"]! == "ansible-restart-service")!;
+        Assert.Equal(["automation:ansible/launch-service-job"], shown["steps"]!.AsArray().Select(x => (string)x!));
+        Assert.Equal(["{{settings.address}}"], shown["hosts"]!.AsArray().Select(x => (string)x!));
+        var installed = await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/library/imports/{preview["package"]!["id"]}/approve", new { });
+        Assert.Equal(2, installed["items"]!.AsArray().Count(i => (string)i!["kind"]! == "Runbook" && !(bool)i["on"]!));
+
+        // Only https addresses, but the customer's own host.
+        const string path = "/api/v1/library/installs/ansible-automation/configuration";
+        var secrets = new { token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) };
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.SendAsync(HttpMethod.Put, path, new { settings = new { address = "http://awx.example.com/api" }, secrets })).StatusCode);
+        await admin.SendOkAsync(HttpMethod.Put, path, new { settings = new { address = "https://awx.example.com/api", restartTemplate = "7" }, secrets });
+
+        Guid runbookId;
+        await using (var db = TestData.AppContext(database, tenant))
+        {
+            var restart = await db.Runbooks.SingleAsync(r => r.Key == "ansible-restart-service", Ct);
+            runbookId = restart.Id;
+            Assert.True(restart.Active);
+            Assert.Null(restart.CurrentVersionId);
+            var draft = await db.RunbookVersions.SingleAsync(v => v.RunbookId == restart.Id, Ct);
+            Assert.Equal((Zelvo.Data.Runbooks.RunbookVersionState.Draft, Zelvo.Data.Runbooks.RunbookVersionSource.ConnectorPackage), (draft.State, draft.Source));
+            // The settings became defaults; an empty one is empty.
+            Assert.Equal("7", Runbooks.RunbookDocuments.ReadInputs(draft.Inputs).Single(i => i.Key == "template").Default);
+            var clear = await db.Runbooks.SingleAsync(r => r.Key == "ansible-clear-disk", Ct);
+            Assert.Equal(string.Empty, Runbooks.RunbookDocuments.ReadInputs((await db.RunbookVersions.SingleAsync(v => v.RunbookId == clear.Id, Ct)).Inputs).Single(i => i.Key == "template").Default);
+            Assert.NotNull(await db.AuditEvents.FirstOrDefaultAsync(e => e.Action == "runbooks.draft.saved", Ct));
+        }
+
+        // Not runnable: no approved version. It changes systems, so the draft waits for a change template of the organisation.
+        var inputs = new { template = "7", host = "srv-01", service = "nginx" };
+        Assert.False((await admin.SendAsync(HttpMethod.Post, $"/api/v1/runbooks/{runbookId}/run", new { inputs })).IsSuccessStatusCode);
+        var record = await admin.SendOkAsync(HttpMethod.Get, $"/api/v1/runbooks/{runbookId}");
+        Assert.Equal(["change-template-required"], record["draft"]!["problems"]!.AsArray().Select(p => (string)p!["code"]!));
+
+        // The administrator picks the change template; someone else approves after a dry run that calls nothing.
+        var change = (await admin.SendOkAsync(HttpMethod.Post, "/api/v1/change-templates", new
+        {
+            name = new { en = "Restart a service", ar = "إعادة تشغيل خدمة" }, implementationPlan = "Restart it.", backoutPlan = "Start it again.",
+            tasks = new[] { new { name = new { en = "Restart", ar = "إعادة التشغيل" } } },
+        }, HttpStatusCode.Created)).Id();
+        var content = record["draft"]!;
+        var body = new
+        {
+            inputs = content["inputs"], steps = content["steps"], classIds = Array.Empty<Guid>(), configurationItemIds = Array.Empty<Guid>(), groupIds = Array.Empty<Guid>(),
+            changesSystems = true, changeTemplateId = change, proposedRisk = "Medium",
+        };
+        await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/runbooks/{runbookId}/draft", body);
+        Assert.Equal("dry-run-required", (await (await other.SendAsync(HttpMethod.Post, $"/api/v1/runbooks/{runbookId}/draft/approve", new { risk = "Medium" })).ProblemAsync()).Code);
+        var dry = await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/runbooks/{runbookId}/dry-run", new { inputs }, HttpStatusCode.Accepted);
+        Assert.Equal("Succeeded", (string)(await FinishAsync(factory, admin, tenant, dry))["run"]!["status"]!);
+        Assert.Empty(_clients.RestCalls);
+        await other.SendOkAsync(HttpMethod.Post, $"/api/v1/runbooks/{runbookId}/draft/approve", new { risk = "Medium" });
+
+        // The run launches the job template on the customer's own host and follows the job to its end.
+        _clients.RestBody = """{"id":42,"status":"successful","content":"PLAY RECAP: ok=2 changed=1"}""";
+        var started = await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/runbooks/{runbookId}/run", new { inputs }, HttpStatusCode.Accepted);
+        var ended = await FinishAsync(factory, admin, tenant, started);
+        Assert.Equal("Succeeded", (string)ended["run"]!["status"]!);
+        var calls = _clients.RestCalls.ToList();
+        Assert.Equal(["https://awx.example.com/api/v2/job_templates/7/launch/", "https://awx.example.com/api/v2/jobs/42/", "https://awx.example.com/api/v2/jobs/42/stdout/?format=json&start_line=-20"],
+            calls.Select(c => c.Url.AbsoluteUri));
+        Assert.Equal("nginx", (string)JsonNode.Parse(calls[0].Body!)!["extra_vars"]!["service_name"]!);
+
+        // An upgrade that changes nothing of it leaves the approved version; "keep" leaves the other alone.
+        var upgrade = (await (await UploadAsync(admin, await PackageAsync(Source("ansible-automation"), m => m with { Version = "1.0.1" }))).JsonAsync()).AsObject();
+        Assert.False((bool)upgrade["more"]!["any"]!);
+        var choices = upgrade["items"]!.AsArray().ToDictionary(i => (string)i!["choice"]!, i => (string)i!["choice"]! == "runbook:ansible-clear-disk" ? "keep" : "replace");
+        Assert.Equal("Active", (string)(await other.SendOkAsync(HttpMethod.Post, $"/api/v1/library/imports/{upgrade["package"]!["id"]}/approve", new { choices }))["status"]!);
+        await using (var db = TestData.AppContext(database, tenant))
+        {
+            var versions = await db.RunbookVersions.Where(v => v.RunbookId == runbookId).OrderBy(v => v.Number).ToListAsync(Ct);
+            Assert.Equal([Zelvo.Data.Runbooks.RunbookVersionState.Approved, Zelvo.Data.Runbooks.RunbookVersionState.Discarded], versions.Select(v => v.State));
+            Assert.Equal(change, versions[1].ChangeTemplateId);
+            Assert.Single(await db.RunbookVersions.Where(v => v.RunbookId != runbookId).ToListAsync(Ct));
+        }
+
+        // Removed: switched off, kept.
+        await admin.SendOkAsync(HttpMethod.Delete, "/api/v1/library/installs/ansible-automation");
+        await using (var db = TestData.AppContext(database, tenant))
+        {
+            Assert.All(await db.Runbooks.ToListAsync(Ct), r => Assert.False(r.Active));
+        }
+    }
+
+    // Goes on until the run ends; the pauses between looks at the job are cut short.
+    private async Task<JsonObject> FinishAsync(ApiFactory factory, HttpClient client, Tenant tenant, JsonObject started)
+    {
+        var id = Guid.Parse((string)started["run"]!["id"]!);
+        var jobs = factory.Services.GetRequiredService<Runbooks.RunbookJobs>();
+        for (var turn = 0; turn < 20; turn++)
+        {
+            await jobs.RunOnceAsync(Ct);
+            var now = await client.SendOkAsync(HttpMethod.Get, $"/api/v1/runbook-runs/{id}");
+            if (now["run"]!["finishedAt"] is not null)
+            {
+                return now;
+            }
+
+            await using var db = TestData.AppContext(database, tenant);
+            await db.RunbookRuns.Where(r => r.Id == id).ExecuteUpdateAsync(x => x.SetProperty(r => r.NextAttemptAt, DateTimeOffset.UtcNow.AddSeconds(-1)), Ct);
+        }
+
+        throw new InvalidOperationException("The run did not end.");
     }
 }

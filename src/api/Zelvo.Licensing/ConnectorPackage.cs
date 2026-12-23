@@ -35,7 +35,43 @@ public sealed record ConnectorSetting(
     [property: JsonPropertyName("name")] ConnectorText Name,
     [property: JsonPropertyName("description")] ConnectorText? Description,
     [property: JsonPropertyName("kind")] string Kind,
-    [property: JsonPropertyName("required")] bool Required);
+    [property: JsonPropertyName("required")] bool Required)
+{
+    /// <summary>
+    /// A <c>url</c> or <c>host</c> of the customer's own (an automation platform in their network, task R3), so no
+    /// host can be declared for it: the administrator approves the package with this setting and names the host
+    /// when configuring it. The outgoing-request policy applies as everywhere.
+    /// </summary>
+    [JsonPropertyName("ownHost")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OwnHost { get; init; }
+}
+
+/// <summary>
+/// A runbook the package brings (module 29, task R3): what its steps use, the hosts they reach, the Zelvo
+/// permissions its scripts act with and the risk it proposes. It is installed as a draft and runs only once
+/// a person approved it.
+/// </summary>
+public sealed record ConnectorRunbookUse
+{
+    /// <summary>The runbook's key.</summary>
+    [JsonPropertyName("key")] public string Key { get; init; } = string.Empty;
+
+    /// <summary>Its steps in order: <c>automation:connector/operation</c>, <c>connector:connector/operation</c>, <c>script:key</c>, <c>check</c>, <c>wait</c>, <c>confirm</c>; <c>rollback:…</c> after the step it undoes.</summary>
+    [JsonPropertyName("steps")] public IReadOnlyList<string> Steps { get; init; } = [];
+
+    /// <summary>Hosts the steps reach, or <c>{{settings.key}}</c> for an address the administrator names.</summary>
+    [JsonPropertyName("hosts")] public IReadOnlyList<string> Hosts { get; init; } = [];
+
+    /// <summary>Zelvo permissions its scripts act with.</summary>
+    [JsonPropertyName("permissions")] public IReadOnlyList<string> Permissions { get; init; } = [];
+
+    /// <summary>The risk level it proposes (<c>Low</c>, <c>Medium</c> or <c>High</c>); the approver sets it.</summary>
+    [JsonPropertyName("risk")] public string Risk { get; init; } = "Medium";
+
+    /// <summary>Its runs change systems, so each is recorded as a standard change.</summary>
+    [JsonPropertyName("changesSystems")] public bool ChangesSystems { get; init; }
+}
 
 /// <summary>
 /// What a connector package declares it reads and writes (module 27; product owner decision 20):
@@ -62,6 +98,8 @@ public sealed record ConnectorDeclaration
     [JsonPropertyName("scripts")] public IReadOnlyList<string> Scripts { get; init; } = [];
 
     [JsonPropertyName("actions")] public IReadOnlyList<string> Actions { get; init; } = [];
+
+    [JsonPropertyName("runbooks")] public IReadOnlyList<ConnectorRunbookUse> Runbooks { get; init; } = [];
 }
 
 /// <summary>

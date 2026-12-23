@@ -123,3 +123,40 @@ Audited besides R1's: `runbooks.run.requested`, `.approved`, `.rejected`, `runbo
 Seeder `r2-automatic-runbooks`: the event rule *Clear full disks first* and a Prometheus disk alert that *Clear temporary files* cleared without an incident, and the sample agent's request to restart the web service, waiting for a colleague and a change manager with its preview.
 
 Load target (decision 23): 10 automatic runs a minute per tenant with the p95 start under 5 seconds; the measurement belongs to task L3.
+
+## Runbooks in packages (task R3)
+
+Connector packages of the integration library (module 27, [integration-library.md](integration-library.md)) may bring runbooks. **A package never approves them**: they are installed as drafts and need a dry run and the approval of a holder of `runbooks.approve` other than the administrator who installed the package, like any other version.
+
+### In the package
+
+`content.json` lists `runbooks`: key, bilingual name and description, inputs, steps, `changesSystems`, `proposedRisk` and, optionally, `automatic`. Steps have the shape of module 29 with the package's own keys instead of ids (`"automation": { "connector": "ansible", "start": … }`, `"script": { "script": … }`); input defaults may use `{{settings.key}}`. The manifest **declares** each one: its steps (`automation:ansible/launch-host-job`, `rollback:…`, `check`), the hosts they reach, the Zelvo permissions its scripts act with, the risk it proposes and whether it changes systems.
+
+At import and again at approval (`LibraryRunbooks.Check`) a runbook goes through the checks of a draft, against the package's own connectors and scripts, and must do **exactly what its declaration says** (`runbook-not-declared`). Refused as well: connectors or scripts that are not in the package, tools of MCP servers, triggers that start a runbook by themselves (only an administrator turns that on) and triggers on one organisation's own records.
+
+### Installing, configuring, upgrading
+
+1. **Approving the package** makes each runbook (`RBK-…`, source `ConnectorPackage`), switched off, with a draft. A runbook with the same key is kept or replaced as chosen; replacing makes a new draft, and the approved version keeps running until the new one is approved. What the organisation set on the earlier version stays: the items and groups it may act on, its change template and its triggers.
+2. **Configuring the package** fills the settings into the drafts, pins the steps to the connectors as set up and switches the runbooks on. A draft that says what the approved version already does is dropped, so an upgrade that changes nothing asks for no new approval.
+3. A runbook that changes systems needs the organisation's **standard change template**, chosen on the draft; until then the draft names the problem `change-template-required`.
+4. **Removing the package** switches its runbooks off and keeps them with their runs.
+
+Changing the platform's address or an operation changes the connector's hash: the approved version then refuses to run (409 `runbook-changed`) until a new version is approved. Without module 29 in the license the runbooks stay as drafts nobody can run.
+
+### Automation platforms
+
+| Package | Starts | Follows | Output |
+| --- | --- | --- | --- |
+| `ansible-automation` | `POST …/v2/job_templates/<n>/launch/` with `extra_vars` `target_host` and `service_name` | `GET …/v2/jobs/<id>/` until `successful`, or `failed`, `error`, `canceled` | The end of the job's output |
+| `azure-automation` | `PUT …/automationAccounts/<account>/jobs/<run id>` with `ComputerName` and `ServiceName`, on the hybrid worker group when one is set | `Completed`, or `Failed`, `Stopped`, `Suspended` | The first record of the output stream |
+| `rundeck` | `POST /api/41/job/<id>/run` with the options `host` and `service` | `succeeded`, or `failed`, `aborted`, `timedout` and others | The last line of the log |
+
+Each brings two sample runbooks, *Restart a service* (Medium) and *Clear a server's disk* (Low; it proposes a trigger on alerts of high severity whose title contains "disk"). The host comes from the configuration item; the job is set in the package's settings or on the runbook. The job template, runbook or job is the customer's: it decides what is done with the host and the service, and should check them. Variables are always sent as named JSON values, never as text the platform would parse.
+
+`intune-actions` 1.1.0 adds *Sync a managed device* (Low) and *Restart a managed device* (Medium, a standard change). Both find the device by its exact name and stop when none or more than one has it; the restart asks a person first whether the user saved their work.
+
+`{{run.id}}` is a new placeholder in steps, unique per run, for platforms where the caller names the job (Azure). A runbook with two jobs must make their names differ, for example `{{run.id}}-2`.
+
+### Demo
+
+The demo's *Restart the web service* runbook uses `deploy/compose/automation-mock`, which answers as AWX does. Packages must be signed, so the demo installs none itself; `scripts/e2e-connector-package.sh` signs `ansible-automation` with a throwaway key for the end-to-end journey. Not tried against a real Ansible Automation Platform, AWX, Azure Automation account, Rundeck server or Intune tenant.
