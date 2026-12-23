@@ -10571,7 +10571,8 @@
       "secrets": "New secrets",
       "settings": "New settings",
       "scripts": "New scripts",
-      "writes": "New data it writes"
+      "writes": "New data it writes",
+      "runbooks": "New runbooks"
     },
     "declaration": {
       "heading": "What it reads and writes",
@@ -10583,7 +10584,8 @@
       "settings": "Settings",
       "scripts": "Scripts it runs",
       "actions": "Workflow actions it offers",
-      "none": "None"
+      "none": "None",
+      "runbooks": "Runbooks it brings"
     },
     "connectorsHeading": "Connectors and their operations",
     "scriptsHeading": "Scripts",
@@ -10597,7 +10599,8 @@
       "MonitoringSource": "Monitoring source",
       "Lookup": "Form-field lookup",
       "Script": "Script",
-      "CrmMapping": "CRM mapping"
+      "CrmMapping": "CRM mapping",
+      "Runbook": "Runbook"
     },
     "decision": "Approve or discard",
     "existingHeading": "For what exists already",
@@ -10652,7 +10655,17 @@
       "save": "Save and read now",
       "refresh": "Read again now",
       "clear": "Keep the list by hand"
-    }
+    },
+    "ownHosts": "Your own address, entered in: {settings}",
+    "configureHelpOwn": "Enter the address of your own server where a setting asks for it; Zelvo calls no other host than that one and the package's declared hosts ({hosts}). Secrets are encrypted and never shown again; leave a secret empty to keep it.",
+    "runbooksHeading": "Runbooks",
+    "runbooksHelp": "They are installed as drafts. Each needs a dry run and the approval of a second person before it can run.",
+    "runbookChanges": "Changes systems: each run is recorded as a standard change.",
+    "runbookReads": "Does not change systems.",
+    "runbookUses": "Uses",
+    "runbookDraft": "not approved yet or off",
+    "runbookOn": "approved and on",
+    "runbooksNext": "Open each runbook to check its steps, try it in a dry run and send it for approval."
   },
   "shell": {
     "menu": "Menu",

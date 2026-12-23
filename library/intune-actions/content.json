@@ -2,7 +2,10 @@
   "connectors": [
     {
       "key": "intune",
-      "name": { "en": "Microsoft Intune", "ar": "مايكروسوفت إنتيون" },
+      "name": {
+        "en": "Microsoft Intune",
+        "ar": "مايكروسوفت إنتيون"
+      },
       "credential": "clientSecret",
       "rest": {
         "baseUrl": "https://graph.microsoft.com",
@@ -10,36 +13,64 @@
         "tokenUrl": "https://login.microsoftonline.com/{{settings.directoryId}}/oauth2/v2.0/token",
         "clientId": "{{settings.clientId}}",
         "scope": "https://graph.microsoft.com/.default",
-        "headers": { "Accept": "application/json" },
+        "headers": {
+          "Accept": "application/json"
+        },
         "operations": [
           {
             "key": "find-device",
-            "name": { "en": "Find the device named in the title", "ar": "البحث عن الجهاز المذكور في العنوان" },
+            "name": {
+              "en": "Find the device named in the title",
+              "ar": "البحث عن الجهاز المذكور في العنوان"
+            },
             "method": "GET",
             "path": "/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName&$filter=deviceName%20eq%20'{{ticket.title}}'",
             "results": [
-              { "key": "device", "name": { "en": "Device", "ar": "الجهاز" }, "path": "value.0.deviceName" },
-              { "key": "user", "name": { "en": "Primary user", "ar": "المستخدم الأساسي" }, "path": "value.0.userPrincipalName" }
+              {
+                "key": "device",
+                "name": {
+                  "en": "Device",
+                  "ar": "الجهاز"
+                },
+                "path": "value.0.deviceName"
+              },
+              {
+                "key": "user",
+                "name": {
+                  "en": "Primary user",
+                  "ar": "المستخدم الأساسي"
+                },
+                "path": "value.0.userPrincipalName"
+              }
             ],
             "externalRefPath": "value.0.id"
           },
           {
             "key": "sync-device",
-            "name": { "en": "Sync the device", "ar": "مزامنة الجهاز" },
+            "name": {
+              "en": "Sync the device",
+              "ar": "مزامنة الجهاز"
+            },
             "method": "POST",
             "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/syncDevice",
             "results": []
           },
           {
             "key": "restart-device",
-            "name": { "en": "Restart the device", "ar": "إعادة تشغيل الجهاز" },
+            "name": {
+              "en": "Restart the device",
+              "ar": "إعادة تشغيل الجهاز"
+            },
             "method": "POST",
             "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/rebootNow",
             "results": []
           },
           {
             "key": "wipe-device",
-            "name": { "en": "Wipe the device", "ar": "مسح الجهاز" },
+            "name": {
+              "en": "Wipe the device",
+              "ar": "مسح الجهاز"
+            },
             "method": "POST",
             "path": "/v1.0/deviceManagement/managedDevices/{{ticket.externalRef}}/wipe",
             "body": "{\"keepEnrollmentData\":false,\"keepUserData\":false}",
@@ -47,9 +78,59 @@
           },
           {
             "key": "list-devices",
-            "name": { "en": "List managed devices", "ar": "قائمة الأجهزة المُدارة" },
+            "name": {
+              "en": "List managed devices",
+              "ar": "قائمة الأجهزة المُدارة"
+            },
             "method": "GET",
             "path": "/v1.0/deviceManagement/managedDevices?$select=id,deviceName&$top=999",
+            "results": []
+          },
+          {
+            "key": "device-by-name",
+            "name": {
+              "en": "Find a device by its name",
+              "ar": "البحث عن جهاز باسمه"
+            },
+            "method": "GET",
+            "path": "/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName&$filter=deviceName%20eq%20'{{input.device}}'",
+            "results": [
+              {
+                "key": "deviceId",
+                "name": {
+                  "en": "Device id",
+                  "ar": "معرّف الجهاز"
+                },
+                "path": "value.0.id"
+              },
+              {
+                "key": "another",
+                "name": {
+                  "en": "Another device with the name",
+                  "ar": "جهاز آخر بالاسم نفسه"
+                },
+                "path": "value.1.id"
+              }
+            ]
+          },
+          {
+            "key": "sync-by-id",
+            "name": {
+              "en": "Sync a device by its id",
+              "ar": "مزامنة جهاز بمعرّفه"
+            },
+            "method": "POST",
+            "path": "/v1.0/deviceManagement/managedDevices/{{input.deviceId}}/syncDevice",
+            "results": []
+          },
+          {
+            "key": "restart-by-id",
+            "name": {
+              "en": "Restart a device by its id",
+              "ar": "إعادة تشغيل جهاز بمعرّفه"
+            },
+            "method": "POST",
+            "path": "/v1.0/deviceManagement/managedDevices/{{input.deviceId}}/rebootNow",
             "results": []
           }
         ]
@@ -59,7 +140,10 @@
   "lookups": [
     {
       "key": "devices",
-      "name": { "en": "Intune managed devices", "ar": "الأجهزة المُدارة في إنتيون" },
+      "name": {
+        "en": "Intune managed devices",
+        "ar": "الأجهزة المُدارة في إنتيون"
+      },
       "description": null,
       "connector": "intune",
       "operation": "list-devices",
@@ -67,6 +151,180 @@
       "valuePath": "id",
       "labelPath": "deviceName",
       "cacheMinutes": 60
+    }
+  ],
+  "runbooks": [
+    {
+      "key": "intune-sync-device",
+      "name": {
+        "en": "Sync a managed device",
+        "ar": "مزامنة جهاز مُدار"
+      },
+      "description": {
+        "en": "Finds the device in Intune and asks it to check in, so new policies and apps arrive.",
+        "ar": "يبحث عن الجهاز في إنتيون ويطلب منه الاتصال لتصل السياسات والتطبيقات الجديدة."
+      },
+      "inputs": [
+        {
+          "key": "device",
+          "label": {
+            "en": "Device name",
+            "ar": "اسم الجهاز"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.name}}"
+        }
+      ],
+      "steps": [
+        {
+          "key": "find",
+          "type": "Connector",
+          "name": {
+            "en": "Find the device",
+            "ar": "البحث عن الجهاز"
+          },
+          "inputs": {
+            "device": "{{input.device}}"
+          },
+          "connector": {
+            "connector": "intune",
+            "operation": "device-by-name"
+          },
+          "failWhen": {
+            "source": "deviceId",
+            "operator": "Empty"
+          },
+          "sampleOutput": {
+            "deviceId": "00000000-0000-0000-0000-000000000001"
+          }
+        },
+        {
+          "key": "onlyOne",
+          "type": "Check",
+          "name": {
+            "en": "Only one device has this name",
+            "ar": "جهاز واحد فقط بهذا الاسم"
+          },
+          "check": {
+            "condition": {
+              "source": "step.find.another",
+              "operator": "Empty"
+            },
+            "attempts": 1,
+            "delaySeconds": 30
+          }
+        },
+        {
+          "key": "sync",
+          "type": "Connector",
+          "name": {
+            "en": "Sync the device",
+            "ar": "مزامنة الجهاز"
+          },
+          "inputs": {
+            "deviceId": "{{step.find.deviceId}}"
+          },
+          "connector": {
+            "connector": "intune",
+            "operation": "sync-by-id"
+          }
+        }
+      ],
+      "changesSystems": false,
+      "proposedRisk": "Low"
+    },
+    {
+      "key": "intune-restart-device",
+      "name": {
+        "en": "Restart a managed device",
+        "ar": "إعادة تشغيل جهاز مُدار"
+      },
+      "description": {
+        "en": "Finds the device in Intune, asks a person whether the user saved their work, and restarts it.",
+        "ar": "يبحث عن الجهاز في إنتيون، ويسأل شخصًا إن كان المستخدم قد حفظ عمله، ثم يعيد تشغيله."
+      },
+      "inputs": [
+        {
+          "key": "device",
+          "label": {
+            "en": "Device name",
+            "ar": "اسم الجهاز"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.name}}"
+        }
+      ],
+      "steps": [
+        {
+          "key": "find",
+          "type": "Connector",
+          "name": {
+            "en": "Find the device",
+            "ar": "البحث عن الجهاز"
+          },
+          "inputs": {
+            "device": "{{input.device}}"
+          },
+          "connector": {
+            "connector": "intune",
+            "operation": "device-by-name"
+          },
+          "failWhen": {
+            "source": "deviceId",
+            "operator": "Empty"
+          },
+          "sampleOutput": {
+            "deviceId": "00000000-0000-0000-0000-000000000001"
+          }
+        },
+        {
+          "key": "onlyOne",
+          "type": "Check",
+          "name": {
+            "en": "Only one device has this name",
+            "ar": "جهاز واحد فقط بهذا الاسم"
+          },
+          "check": {
+            "condition": {
+              "source": "step.find.another",
+              "operator": "Empty"
+            },
+            "attempts": 1,
+            "delaySeconds": 30
+          }
+        },
+        {
+          "key": "ask",
+          "type": "Confirm",
+          "name": {
+            "en": "The user knows",
+            "ar": "المستخدم على علم"
+          },
+          "message": {
+            "en": "Has the user saved their work? The device restarts at once.",
+            "ar": "هل حفظ المستخدم عمله؟ سيُعاد تشغيل الجهاز فورًا."
+          }
+        },
+        {
+          "key": "restart",
+          "type": "Connector",
+          "name": {
+            "en": "Restart the device",
+            "ar": "إعادة تشغيل الجهاز"
+          },
+          "inputs": {
+            "deviceId": "{{step.find.deviceId}}"
+          },
+          "connector": {
+            "connector": "intune",
+            "operation": "restart-by-id"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Medium"
     }
   ]
 }

@@ -408,6 +408,9 @@ internal static class LibraryEndpoints
             [.. content.Connectors.Select(c => new LibraryConnectorPreview(c.Key, c.Name, c.Rest?.BaseUrl, c.Rest?.Auth.ToString(),
                 [.. (c.Rest?.Operations ?? []).Select(o => new LibraryOperationPreview(o.Key, new ConnectorText(o.Name.En, o.Name.Ar), o.Method, o.Path))]))],
             [.. content.Scripts.Select(s => new LibraryScriptPreview(s.Key, s.Name, s.Role, s.Scopes ?? [], s.Hosts ?? [], s.Secrets ?? [], s.Schedule?.Kind.ToString()))],
+            [.. content.Runbooks.Select(r => (Runbook: r, Uses: declaration.Runbooks.FirstOrDefault(u => u.Key == r.Key)))
+                .Select(r => new LibraryRunbookPreview(r.Runbook.Key, r.Runbook.Name, r.Runbook.Description, r.Runbook.ProposedRisk, r.Runbook.ChangesSystems,
+                    [.. (LibraryRunbooks.Steps(r.Runbook, _ => Guid.Empty, _ => Guid.Empty) ?? []).Select(s => new ConnectorText(s.Name.En, s.Name.Ar))], r.Uses?.Steps ?? [], r.Uses?.Hosts ?? [], r.Uses?.Permissions ?? []))],
             package.Status == LibraryPackageStatus.Pending ? LibraryChecks.Check(manifest, content) : []);
     }
 
@@ -428,6 +431,7 @@ internal static class LibraryEndpoints
         var counts = await db.DataListItems.AsNoTracking().Where(i => ids.Contains(i.DataListId) && i.Active).GroupBy(i => i.DataListId)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
         var scripts = await db.Scripts.AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+        var runbooks = await db.Runbooks.AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
         var history = await db.LibraryPackages.AsNoTracking().Where(p => p.Key == key && p.Status != LibraryPackageStatus.Pending).OrderByDescending(p => p.ImportedAt)
             .Select(p => new LibraryVersionRef(p.Id, p.Version, p.Status, p.ImportedAt, p.DecidedAt)).ToListAsync(cancellationToken);
         return new LibraryInstallResponse(
@@ -442,6 +446,8 @@ internal static class LibraryEndpoints
                         counts.GetValueOrDefault(l.Id), l.LookupRefreshedAt, l.LookupError)
                     : new LibraryItemResponse(i.Kind, i.ItemKey, i.EntityId, null, false, null, null, null),
                 LibraryItemKind.Script => new LibraryItemResponse(i.Kind, i.ItemKey, i.EntityId, scripts.GetValueOrDefault(i.EntityId)?.Name.En, scripts.GetValueOrDefault(i.EntityId)?.Active ?? false, null, null, null),
+                LibraryItemKind.Runbook => new LibraryItemResponse(i.Kind, i.ItemKey, i.EntityId, runbooks.GetValueOrDefault(i.EntityId)?.Name.En ?? runbooks.GetValueOrDefault(i.EntityId)?.Name.Ar,
+                    runbooks.GetValueOrDefault(i.EntityId) is { Active: true, CurrentVersionId: not null }, null, null, null),
                 _ => new LibraryItemResponse(i.Kind, i.ItemKey, i.EntityId, connectors.GetValueOrDefault(i.EntityId)?.Name, true, null, null, null),
             })],
             history, $"\"{install.Version}\"");
@@ -476,6 +482,20 @@ internal sealed record LibraryConnectorPreview(string Key, ConnectorText? Name, 
 /// <summary>A script of a package.</summary>
 internal sealed record LibraryScriptPreview(string Key, ConnectorText? Name, string Role, IReadOnlyList<string> Scopes, IReadOnlyList<string> Hosts, IReadOnlyList<string> Secrets, string? Schedule);
 
+/// <summary>A runbook of a package (task R3): installed as a draft.</summary>
+/// <param name="Key">Its key.</param>
+/// <param name="Name">Name.</param>
+/// <param name="Description">What it fixes.</param>
+/// <param name="ProposedRisk">The risk level the package proposes; the approver sets it.</param>
+/// <param name="ChangesSystems">Its runs are recorded as standard changes.</param>
+/// <param name="StepNames">The steps' names in order.</param>
+/// <param name="Steps">What the steps use, as declared.</param>
+/// <param name="Hosts">The hosts they reach.</param>
+/// <param name="Permissions">The Zelvo permissions its scripts act with.</param>
+internal sealed record LibraryRunbookPreview(
+    string Key, ConnectorText? Name, ConnectorText? Description, Zelvo.Data.Runbooks.RunbookRisk ProposedRisk, bool ChangesSystems, IReadOnlyList<ConnectorText> StepNames,
+    IReadOnlyList<string> Steps, IReadOnlyList<string> Hosts, IReadOnlyList<string> Permissions);
+
 /// <summary>A package's preview before approval.</summary>
 /// <param name="Package">The package.</param>
 /// <param name="Declaration">What it declares it reads and writes.</param>
@@ -484,10 +504,11 @@ internal sealed record LibraryScriptPreview(string Key, ConnectorText? Name, str
 /// <param name="Items">What it makes or replaces.</param>
 /// <param name="Connectors">Its connectors and their operations (the workflow actions).</param>
 /// <param name="Scripts">Its scripts with their access.</param>
+/// <param name="Runbooks">Its runbooks, installed as drafts.</param>
 /// <param name="Problems">Problems that stop the approval.</param>
 internal sealed record LibraryPreview(
     PackageSummary Package, ConnectorDeclaration Declaration, string? InstalledVersion, LibraryMore? More, IReadOnlyList<LibraryPreviewItem> Items,
-    IReadOnlyList<LibraryConnectorPreview> Connectors, IReadOnlyList<LibraryScriptPreview> Scripts, IReadOnlyList<LibraryProblem> Problems);
+    IReadOnlyList<LibraryConnectorPreview> Connectors, IReadOnlyList<LibraryScriptPreview> Scripts, IReadOnlyList<LibraryRunbookPreview> Runbooks, IReadOnlyList<LibraryProblem> Problems);
 
 /// <summary>What an installed package made.</summary>
 internal sealed record LibraryItemResponse(LibraryItemKind Kind, string Key, Guid EntityId, string? Name, bool On, int? Items, DateTimeOffset? RefreshedAt, string? Error);

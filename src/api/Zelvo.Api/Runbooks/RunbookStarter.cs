@@ -109,6 +109,8 @@ internal sealed class RunbookStarter(
             RuleId = start.RuleId,
         };
         values["run.number"] = run.Number;
+        // Unique per run: job names on platforms that let the caller choose them (Azure Automation).
+        values["run.id"] = run.Id.ToString();
         run.Working = RunbookDocuments.Write(values);
         if (!dry && version.ChangesSystems)
         {

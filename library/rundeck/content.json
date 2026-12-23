@@ -1,0 +1,279 @@
+{
+  "connectors": [
+    {
+      "key": "rundeck",
+      "name": {
+        "en": "Rundeck",
+        "ar": "رَنديك"
+      },
+      "credential": "token",
+      "rest": {
+        "baseUrl": "{{settings.address}}",
+        "auth": "ApiKey",
+        "authHeader": "X-Rundeck-Auth-Token",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "operations": [
+          {
+            "key": "run-service-job",
+            "name": {
+              "en": "Run a job for a service",
+              "ar": "تشغيل مهمة لخدمة"
+            },
+            "method": "POST",
+            "path": "/api/41/job/{{input.job}}/run",
+            "body": "{\"options\":{\"host\":\"{{input.host}}\",\"service\":\"{{input.service}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              }
+            ],
+            "externalRefPath": "id"
+          },
+          {
+            "key": "run-host-job",
+            "name": {
+              "en": "Run a job for a server",
+              "ar": "تشغيل مهمة لخادم"
+            },
+            "method": "POST",
+            "path": "/api/41/job/{{input.job}}/run",
+            "body": "{\"options\":{\"host\":\"{{input.host}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              }
+            ],
+            "externalRefPath": "id"
+          },
+          {
+            "key": "job-status",
+            "name": {
+              "en": "Look at an execution",
+              "ar": "الاطلاع على عملية تنفيذ"
+            },
+            "method": "GET",
+            "path": "/api/41/execution/{{input.jobId}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              }
+            ]
+          },
+          {
+            "key": "job-output",
+            "name": {
+              "en": "Read the end of an execution's log",
+              "ar": "قراءة نهاية سجل عملية تنفيذ"
+            },
+            "method": "GET",
+            "path": "/api/41/execution/{{input.jobId}}/output?format=json&lastlines=1",
+            "results": [
+              {
+                "key": "output",
+                "name": {
+                  "en": "Last line",
+                  "ar": "السطر الأخير"
+                },
+                "path": "entries.0.log"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "runbooks": [
+    {
+      "key": "rundeck-restart-service",
+      "name": {
+        "en": "Restart a service with Rundeck",
+        "ar": "إعادة تشغيل خدمة عبر رَنديك"
+      },
+      "description": {
+        "en": "Runs the job that restarts a service on a server and waits for it to end.",
+        "ar": "يشغّل المهمة التي تعيد تشغيل خدمة على خادم وينتظر انتهاءها."
+      },
+      "inputs": [
+        {
+          "key": "job",
+          "label": {
+            "en": "Job id",
+            "ar": "معرّف المهمة"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.restartJob}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        },
+        {
+          "key": "service",
+          "label": {
+            "en": "Service",
+            "ar": "الخدمة"
+          },
+          "type": "Text",
+          "required": true
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Restart the service",
+            "ar": "إعادة تشغيل الخدمة"
+          },
+          "timeoutSeconds": 900,
+          "inputs": {
+            "job": "{{input.job}}",
+            "host": "{{input.host}}",
+            "service": "{{input.service}}"
+          },
+          "automation": {
+            "connector": "rundeck",
+            "start": "run-service-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "succeeded"
+            ],
+            "failed": [
+              "failed",
+              "aborted",
+              "timedout",
+              "failed-with-retry",
+              "other"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "succeeded",
+            "output": "Done"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Medium"
+    },
+    {
+      "key": "rundeck-clear-disk",
+      "name": {
+        "en": "Clear a server's disk with Rundeck",
+        "ar": "إفراغ مساحة قرص خادم عبر رَنديك"
+      },
+      "description": {
+        "en": "Runs the job that removes temporary files and old logs of a server.",
+        "ar": "يشغّل المهمة التي تحذف الملفات المؤقتة والسجلات القديمة من خادم."
+      },
+      "inputs": [
+        {
+          "key": "job",
+          "label": {
+            "en": "Job id",
+            "ar": "معرّف المهمة"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.clearJob}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Clear the disk",
+            "ar": "إفراغ مساحة القرص"
+          },
+          "timeoutSeconds": 1800,
+          "inputs": {
+            "job": "{{input.job}}",
+            "host": "{{input.host}}"
+          },
+          "automation": {
+            "connector": "rundeck",
+            "start": "run-host-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "succeeded"
+            ],
+            "failed": [
+              "failed",
+              "aborted",
+              "timedout",
+              "failed-with-retry",
+              "other"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "succeeded",
+            "output": "Done"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Low",
+      "automatic": {
+        "startItself": false,
+        "triggers": [
+          {
+            "kind": "Alert",
+            "match": "All",
+            "conditions": [
+              {
+                "field": "severity",
+                "op": "gte",
+                "value": "High"
+              },
+              {
+                "field": "title",
+                "op": "contains",
+                "value": "disk"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

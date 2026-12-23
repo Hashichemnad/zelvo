@@ -9925,7 +9925,7 @@ namespace Zelvo.Data.Migrations
 
                     b.ToTable("library_items", null, t =>
                         {
-                            t.HasCheckConstraint("ck_library_items_kind", "kind IN ('Connector', 'MonitoringSource', 'Lookup', 'Script', 'CrmMapping')");
+                            t.HasCheckConstraint("ck_library_items_kind", "kind IN ('Connector', 'MonitoringSource', 'Lookup', 'Script', 'Runbook', 'CrmMapping')");
                         });
                 });
 

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeFromTop } from "../support/axe";
 import { csrfToken } from "../support/theme";
@@ -358,6 +360,50 @@ test.describe("automatic runs (R2)", () => {
     await admin.goto("/en/settings/automation");
     await admin.getByRole("button", { name: "Resume automatic runs" }).click();
     await expect(admin.getByText("Automatic runs are on")).toBeVisible();
+    await admin.close();
+  });
+});
+
+test.describe("runbooks in packages (R3)", () => {
+  test("a package's runbooks are shown before approval and installed as drafts", async ({ browser, baseURL }) => {
+    const jira = process.env.E2E_CONNECTOR_PACKAGE;
+    test.skip(!jira, "Set E2E_CONNECTOR_PACKAGE (scripts/e2e-connector-package.sh) before the demo starts.");
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/integrations/library");
+    await admin.getByTestId("library-file").setInputFiles({
+      name: "ansible-automation.connector", mimeType: "application/octet-stream", buffer: readFileSync(join(dirname(jira!), "ansible-automation.connector")),
+    });
+    await admin.getByRole("button", { name: "Upload and check" }).click();
+    const runbooks = admin.getByTestId("package-runbooks");
+    await expect(runbooks).toContainText("Restart a service with Ansible");
+    await expect(runbooks).toContainText("approval of a second person");
+    await noViolations(admin);
+    if (process.env.E2E_SCREENSHOTS === "1") {
+      await admin.screenshot({ path: "../../docs/screenshots/r3-package-preview-en.png", fullPage: true });
+      await admin.goto(admin.url().replace("/en/", "/ar/"));
+      await expect(runbooks).toContainText("إعادة تشغيل خدمة عبر أنسيبل");
+      await noViolations(admin);
+      await admin.screenshot({ path: "../../docs/screenshots/r3-package-preview-ar.png", fullPage: true });
+      await admin.goto(admin.url().replace("/ar/", "/en/"));
+    }
+
+    await admin.getByTestId("approve-package").click();
+    await expect(admin).toHaveURL(/\/en\/settings\/integrations\/library\/ansible-automation$/);
+    await admin.getByLabel(/Address of the controller/).fill("https://awx.municipality.example.ae/api");
+    await admin.getByLabel(/Template that restarts a service/).fill("7");
+    await admin.getByLabel("Access token").fill(crypto.randomUUID());
+    await admin.getByTestId("configure-package").click();
+    await expect(admin.getByText(/Saved/).first()).toBeVisible();
+    await expect(admin.getByText("Connector: Ansible Automation Platform · on")).toBeVisible();
+    await expect(admin.getByText(/not approved yet/).first()).toBeVisible();
+    await noViolations(admin);
+
+    // Only a draft: the package never approves what its runbooks do.
+    await admin.getByRole("link", { name: "Restart a service with Ansible" }).click();
+    await expect(admin.getByRole("heading", { level: 1 })).toContainText("Restart a service with Ansible");
+    await admin.getByRole("tab", { name: /^Versions/ }).click();
+    await expect(admin.getByTestId("runbook-draft")).toBeVisible();
     await admin.close();
   });
 });

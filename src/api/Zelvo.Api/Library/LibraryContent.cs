@@ -147,6 +147,9 @@ internal sealed record LibraryContent
 
     public List<LibraryScript> Scripts { get; init; } = [];
 
+    /// <summary>Task R3: runbooks, installed as drafts.</summary>
+    public List<LibraryRunbook> Runbooks { get; init; } = [];
+
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public static LibraryContent? Read(string? json)
@@ -222,10 +225,15 @@ internal static partial class LibraryChecks
             Add("declaration.settings", "setting-kind", $"{s.Key}: a setting is a url, a host or a text.");
         }
 
+        foreach (var s in d.Settings.Where(s => s.OwnHost && s.Kind is not ("url" or "host")))
+        {
+            Add("declaration.settings", "setting-kind", $"{s.Key}: only an address or a host can be the customer's own.");
+        }
+
         var secrets = d.Secrets.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
         var settings = d.Settings.ToDictionary(s => s.Key, StringComparer.Ordinal);
         var permissions = d.Permissions.ToHashSet(StringComparer.Ordinal);
-        if (content.Connectors.Count + content.Monitoring.Count + content.Lookups.Count + content.CrmMappings.Count + content.Scripts.Count == 0)
+        if (content.Connectors.Count + content.Monitoring.Count + content.Lookups.Count + content.CrmMappings.Count + content.Scripts.Count + content.Runbooks.Count == 0)
         {
             Add("content", "content-empty", "The package has nothing to install.");
         }
@@ -235,7 +243,10 @@ internal static partial class LibraryChecks
         Unique(content.Lookups.Select(c => c.Key), "lookups", problems);
         Unique(content.Scripts.Select(c => c.Key), "scripts", problems);
         Unique(content.CrmMappings.Select(c => c.Key), "crmMappings", problems);
+        Unique(content.Runbooks.Select(r => r.Key), "runbooks", problems);
 
+        // Stand-ins for what the administrator will enter.
+        var samples = settings.Values.ToDictionary(s => s.Key, s => s.Kind is "url" ? "https://sample.example.com" : s.Kind is "host" ? "sample.example.com" : "sample", StringComparer.Ordinal);
         void Settings(string path, string? text)
         {
             foreach (var used in SettingsIn(text).Where(u => !settings.ContainsKey(u)))
@@ -261,7 +272,7 @@ internal static partial class LibraryChecks
                 Settings(at, text);
             }
 
-            var sample = Render(rest, settings.Values.ToDictionary(s => s.Key, s => s.Kind is "url" ? "https://sample.example.com" : s.Kind is "host" ? "sample.example.com" : "sample", StringComparer.Ordinal));
+            var sample = Render(rest, samples);
             foreach (var (field, message) in sample.Problems())
             {
                 Add($"{at}.{field}", "connector-invalid", message);
@@ -429,6 +440,31 @@ internal static partial class LibraryChecks
 
                 Settings($"{at}.schedule", schedule.Input?.ToJsonString());
             }
+        }
+
+        foreach (var missing in d.Runbooks.Select(r => r.Key).Except(content.Runbooks.Select(r => r.Key), StringComparer.Ordinal))
+        {
+            Add("declaration.runbooks", "runbook-missing", $"The declared runbook {missing} is not in the package.");
+        }
+
+        for (var i = 0; i < content.Runbooks.Count; i++)
+        {
+            var r = content.Runbooks[i];
+            var at = $"runbooks.{i}";
+            ItemKey(r.Key, at, problems);
+            Name(r.Name, at, problems);
+            foreach (var input in r.Inputs)
+            {
+                Settings($"{at}.inputs", input?.Default);
+            }
+
+            if (r.Inputs.Any(x => x is null))
+            {
+                Add($"{at}.inputs", "input-invalid", "An input is empty.");
+                continue;
+            }
+
+            LibraryRunbooks.Check(r, at, d, content, samples, problems);
         }
 
         foreach (var action in d.Actions)

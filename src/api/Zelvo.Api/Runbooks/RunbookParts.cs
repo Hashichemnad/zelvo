@@ -42,6 +42,18 @@ internal sealed class RunbookParts
         };
     }
 
+    /// <summary>Parts that are not in the database: a connector package's, while it is checked (task R3).</summary>
+    public static RunbookParts Of(IEnumerable<(Script Script, ScriptVersion Version)> scripts, IEnumerable<Connector> connectors)
+    {
+        var all = scripts.ToList();
+        return new RunbookParts
+        {
+            _scripts = all.Select(s => s.Script).DistinctBy(s => s.Id).ToDictionary(s => s.Id),
+            _versions = all.Select(s => s.Version).DistinctBy(v => v.Id).ToDictionary(v => v.Id),
+            _connectors = connectors.DistinctBy(c => c.Id).ToDictionary(c => c.Id),
+        };
+    }
+
     public Script? Script(Guid id) => _scripts.GetValueOrDefault(id);
 
     public ScriptVersion? Version(Guid? id) => id is { } v ? _versions.GetValueOrDefault(v) : null;

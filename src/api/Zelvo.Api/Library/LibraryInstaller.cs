@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Api.Connectors;
+using Zelvo.Api.Runbooks;
 using Zelvo.Connectors;
 using Zelvo.Data;
 using Zelvo.Data.Apps;
@@ -11,6 +12,7 @@ using Zelvo.Data.Events;
 using Zelvo.Data.Integrations;
 using Zelvo.Data.Library;
 using Zelvo.Data.Localization;
+using Zelvo.Data.Runbooks;
 using Zelvo.Data.Scripts;
 using Zelvo.Licensing;
 using Zelvo.Scripts;
@@ -21,7 +23,7 @@ namespace Zelvo.Api.Library;
 
 /// <summary>An item of a package as the preview shows it: what it is, whether it is new and what choosing replace or keep means.</summary>
 /// <param name="Choice">The choice key (<c>connector:jira</c>); also the key of <c>choices</c> when approving.</param>
-/// <param name="Kind">Connector, MonitoringSource, Lookup, Script or CrmMapping.</param>
+/// <param name="Kind">Connector, MonitoringSource, Lookup, Script, Runbook or CrmMapping.</param>
 /// <param name="Key">The item's key in the package.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Exists">Something already has it (an earlier version of the package, a script or data list with its key, a CRM connector): keep or replace.</param>
@@ -31,9 +33,9 @@ internal sealed record LibraryPreviewItem(string Choice, LibraryItemKind Kind, s
 /// <summary>What a newer version of a package asks for that the installed one did not (decision 20: asking for more is approved again).</summary>
 internal sealed record LibraryMore(
     IReadOnlyList<string> Permissions, IReadOnlyList<string> Hosts, IReadOnlyList<string> Secrets, IReadOnlyList<string> Settings, IReadOnlyList<string> Scripts,
-    IReadOnlyList<string> Writes)
+    IReadOnlyList<string> Writes, IReadOnlyList<string> Runbooks)
 {
-    public bool Any => Permissions.Count + Hosts.Count + Secrets.Count + Settings.Count + Scripts.Count + Writes.Count > 0;
+    public bool Any => Permissions.Count + Hosts.Count + Secrets.Count + Settings.Count + Scripts.Count + Writes.Count + Runbooks.Count > 0;
 }
 
 /// <summary>
@@ -91,6 +93,12 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
             items.Add(new($"script:{s.Key}", LibraryItemKind.Script, s.Key, s.Name, exists is not null, exists));
         }
 
+        foreach (var r in content.Runbooks)
+        {
+            var exists = Tracked(LibraryItemKind.Runbook, r.Key) ? "installed" : await db.Runbooks.AnyAsync(x => x.Key == r.Key, cancellationToken) ? "runbook" : null;
+            items.Add(new($"runbook:{r.Key}", LibraryItemKind.Runbook, r.Key, r.Name, exists is not null, exists));
+        }
+
         foreach (var m in content.CrmMappings)
         {
             var exists = await db.Connectors.AnyAsync(c => c.Kind == m.Kind, cancellationToken);
@@ -108,7 +116,10 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
         static IEnumerable<string> Uses(IEnumerable<ConnectorDataUse> uses) => uses.SelectMany(u => u.Fields.Select(f => $"{u.Resource}.{f}"));
         return new LibraryMore(
             New(next.Permissions, installed.Permissions), New(next.Hosts, installed.Hosts), New(next.Secrets.Select(s => s.Key), installed.Secrets.Select(s => s.Key)),
-            New(next.Settings.Select(s => s.Key), installed.Settings.Select(s => s.Key)), New(next.Scripts, installed.Scripts), New(Uses(next.Writes), Uses(installed.Writes)));
+            New(next.Settings.Select(s => s.Key), installed.Settings.Select(s => s.Key))
+                // A setting that may now name any host asks for more than it did.
+                .Union(next.Settings.Where(s => s.OwnHost && installed.Settings.All(b => b.Key != s.Key || !b.OwnHost)).Select(s => s.Key), StringComparer.Ordinal).ToList(),
+            New(next.Scripts, installed.Scripts), New(Uses(next.Writes), Uses(installed.Writes)), New(next.Runbooks.Select(r => r.Key), installed.Runbooks.Select(r => r.Key)));
     }
 
     public static ConnectorDeclaration? ReadDeclaration(string? json)
@@ -294,6 +305,32 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
             }
         }
 
+        await db.SaveChangesAsync(cancellationToken);
+        var scriptIds = await db.LibraryItems.Where(i => i.PackageKey == package.Key && i.Kind == LibraryItemKind.Script).ToDictionaryAsync(i => i.ItemKey, i => i.EntityId, cancellationToken);
+        foreach (var r in content.Runbooks)
+        {
+            var choice = $"runbook:{r.Key}";
+            var item = tracked.SingleOrDefault(t => t.Kind == LibraryItemKind.Runbook && t.ItemKey == r.Key);
+            var runbook = item is not null ? await db.Runbooks.SingleOrDefaultAsync(x => x.Id == item.EntityId, cancellationToken) : null;
+            runbook ??= await db.Runbooks.SingleOrDefaultAsync(x => x.Key == r.Key, cancellationToken);
+            if (runbook is not null && Choice(choice) == "keep")
+            {
+                Record("kept", choice);
+                continue;
+            }
+
+            Record(runbook is null ? "added" : "replaced", choice);
+            runbook = await InstallRunbookAsync(package, r, runbook, connectorIds, scriptIds, actorId, now, cancellationToken);
+            if (item is null)
+            {
+                db.LibraryItems.Add(new LibraryItem { PackageKey = package.Key, Kind = LibraryItemKind.Runbook, ItemKey = r.Key, EntityId = runbook.Id });
+            }
+            else
+            {
+                item.EntityId = runbook.Id;
+            }
+        }
+
         foreach (var m in content.CrmMappings)
         {
             var choice = $"crm:{m.Key}";
@@ -393,13 +430,14 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
 
             var bad = s.Kind switch
             {
-                "url" => !Uri.TryCreate(value, UriKind.Absolute, out var u) || u.Scheme != "https" || !string.IsNullOrEmpty(u.UserInfo) || !LibraryChecks.Declared(declaration, u.Host),
-                "host" => !ScriptDocuments.HostName().IsMatch(value) || !LibraryChecks.Declared(declaration, value),
+                "url" => !Uri.TryCreate(value, UriKind.Absolute, out var u) || u.Scheme != "https" || !string.IsNullOrEmpty(u.UserInfo) || (!s.OwnHost && !LibraryChecks.Declared(declaration, u.Host)),
+                "host" => !ScriptDocuments.HostName().IsMatch(value) || (!s.OwnHost && !LibraryChecks.Declared(declaration, value)),
                 _ => value.Length > 500 || value.Contains('\n', StringComparison.Ordinal),
             };
             if (bad)
             {
-                problems.Add(new($"settings.{s.Key}", "setting-invalid", s.Kind is "url" or "host"
+                problems.Add(new($"settings.{s.Key}", "setting-invalid", s.OwnHost ? $"Enter {(s.Kind == "url" ? "an https:// address" : "a host name")} of your own."
+                    : s.Kind is "url" or "host"
                     ? $"Enter an {(s.Kind == "url" ? "https:// address" : "host name")} on one of the package's declared hosts: {string.Join(", ", declaration.Hosts)}."
                     : "Use at most 500 characters on one line."));
             }
@@ -422,13 +460,16 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
             problems.Add(new($"secrets.{missing}", "secret-required", "Enter this secret."));
         }
 
+        // Hosts of the customer's own, named by the settings that ask for one (task R3).
+        var own = declaration.Settings.Where(s => s.OwnHost && values.ContainsKey(s.Key))
+            .Select(s => s.Kind == "url" ? (Uri.TryCreate(values[s.Key], UriKind.Absolute, out var u) ? u.Host : null) : values[s.Key]).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         // Every address the connectors will call is one of the declared hosts and passes the outgoing-request policy.
         foreach (var c in content.Connectors.Where(c => c.Rest is not null))
         {
-            var rest = LibraryChecks.Render(c.Rest!, values);
+            var rest = LibraryChecks.Render(c.Rest!, WithEmpty(declaration, values));
             foreach (var url in new[] { rest.BaseUrl, rest.TokenUrl }.OfType<string>().Where(u => u.Length > 0))
             {
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) || !LibraryChecks.Declared(declaration, parsed.Host))
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) || !(LibraryChecks.Declared(declaration, parsed.Host) || own.Contains(parsed.Host)))
                 {
                     problems.Add(new($"connectors.{c.Key}", "host-not-declared", $"{url} is not on one of the package's declared hosts."));
                 }
@@ -484,6 +525,7 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
     {
         var items = await db.LibraryItems.Where(i => i.PackageKey == install.Key).ToListAsync(cancellationToken);
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal);
+        values = WithEmpty(ReadDeclaration(package.Declaration)!, values);
         foreach (var c in content.Connectors)
         {
             if (items.SingleOrDefault(i => i.Kind == LibraryItemKind.Connector && i.ItemKey == c.Key) is not { } item
@@ -567,8 +609,86 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await ApplyRunbooksAsync([.. items.Where(i => i.Kind == LibraryItemKind.Runbook).Select(i => i.EntityId)], values, now, cancellationToken);
         return tokens;
     }
+
+    /// <summary>
+    /// The package's runbooks once their connectors are set up: the drafts take the settings, pin what
+    /// their steps use and wait for a dry run and an approval. A draft that says what the approved
+    /// version already does is dropped.
+    /// </summary>
+    private async Task ApplyRunbooksAsync(List<Guid> ids, IReadOnlyDictionary<string, string> values, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        foreach (var runbook in await db.Runbooks.Where(r => ids.Contains(r.Id)).ToListAsync(cancellationToken))
+        {
+            runbook.Active = true;
+            runbook.UpdatedAt = now;
+            var draft = await db.RunbookVersions.SingleOrDefaultAsync(v => v.RunbookId == runbook.Id && v.State == RunbookVersionState.Draft && v.Source == RunbookVersionSource.ConnectorPackage, cancellationToken);
+            if (draft is null)
+            {
+                continue;
+            }
+
+            var steps = RunbookDocuments.ReadSteps(draft.Steps);
+            var parts = await RunbookParts.LoadAsync(db, steps, cancellationToken);
+            draft.Steps = RunbookDocuments.Write(steps.Select(parts.Pin).ToList());
+            draft.Inputs = RunbookDocuments.Write(RunbookDocuments.ReadInputs(draft.Inputs).Select(i => i with { Default = LibraryChecks.Fill(i.Default, values) }).ToList());
+            draft.ContentHash = RunbookDocuments.Hash(draft);
+            draft.UpdatedAt = now;
+            if (await db.RunbookVersions.AnyAsync(v => v.Id == runbook.CurrentVersionId && v.ContentHash == draft.ContentHash, cancellationToken))
+            {
+                draft.State = RunbookVersionState.Discarded;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<Runbook> InstallRunbookAsync(LibraryPackage package, LibraryRunbook content, Runbook? runbook, Dictionary<string, Guid> connectorIds, Dictionary<string, Guid> scriptIds,
+        Guid actorId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var name = Text(content.Name, content.Key, Runbook.NameMaxLength);
+        if (runbook is null)
+        {
+            var sequence = await RunbookEndpoints.NextNumberAsync(db, package.TenantId, cancellationToken);
+            runbook = new Runbook { Number = RunbookEndpoints.NumberOf(sequence), Sequence = sequence, Key = content.Key, Name = name, CreatedById = actorId, Active = false };
+            db.Runbooks.Add(runbook);
+        }
+
+        runbook.Name = name;
+        runbook.Description = Text(content.Description, string.Empty, Runbook.DescriptionMaxLength);
+        runbook.UpdatedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        var versions = await db.RunbookVersions.Where(v => v.RunbookId == runbook.Id).ToListAsync(cancellationToken);
+        foreach (var old in versions.Where(v => v.State == RunbookVersionState.Draft))
+        {
+            old.State = RunbookVersionState.Discarded;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        var steps = LibraryRunbooks.Steps(content, k => connectorIds.TryGetValue(k, out var c) ? c : null, k => scriptIds.TryGetValue(k, out var s) ? s : null)!;
+        // What the organisation chose for the version before stays: where it may act, its change template, its triggers.
+        var before = versions.OrderByDescending(v => v.State == RunbookVersionState.Approved).ThenByDescending(v => v.Number).FirstOrDefault();
+        var draft = new RunbookVersion
+        {
+            RunbookId = runbook.Id, Number = versions.Select(v => v.Number).DefaultIfEmpty(0).Max() + 1, Source = RunbookVersionSource.ConnectorPackage,
+            Inputs = RunbookDocuments.Write(content.Inputs), Steps = RunbookDocuments.Write(steps), ChangesSystems = content.ChangesSystems,
+            ChangeTemplateId = content.ChangesSystems ? before?.ChangeTemplateId : null, ProposedRisk = content.ProposedRisk,
+            Automatic = before is not null ? before.Automatic : content.Automatic is { } automatic ? RunbookDocuments.Write(automatic) : "{}",
+            ClassIds = before?.ClassIds ?? [], ItemIds = before?.ItemIds ?? [], GroupIds = before?.GroupIds ?? [], CreatedById = actorId, UpdatedById = actorId,
+        };
+        draft.ContentHash = RunbookDocuments.Hash(draft);
+        db.RunbookVersions.Add(draft);
+        audit.Add(AuditCategory.Admin, "runbooks.draft.saved", "runbook", runbook.Id.ToString(),
+            new Dictionary<string, object?>(RunbookEndpoints.VersionDetails(draft)) { ["package"] = package.Key, ["packageVersion"] = package.Version });
+        await db.SaveChangesAsync(cancellationToken);
+        return runbook;
+    }
+
+    // Settings left empty are empty, not their placeholder.
+    private static Dictionary<string, string> WithEmpty(ConnectorDeclaration declaration, IReadOnlyDictionary<string, string> values) =>
+        declaration.Settings.ToDictionary(s => s.Key, s => values.GetValueOrDefault(s.Key) ?? string.Empty, StringComparer.Ordinal);
 
     private async Task SwitchAsync(string packageKey, bool on, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -590,6 +710,12 @@ internal sealed class LibraryInstaller(ZelvoDbContext db, ISecretProtector secre
         {
             script.Active = on;
             script.UpdatedAt = now;
+        }
+
+        foreach (var runbook in await db.Runbooks.Where(r => ids.Contains(r.Id)).ToListAsync(cancellationToken))
+        {
+            runbook.Active = on;
+            runbook.UpdatedAt = now;
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LibraryApproval } from "@/components/settings/library/Library";
 import { DeclarationView } from "@/components/settings/library/DeclarationView";
+import { PackageRunbooks } from "@/components/settings/library/PackageRunbooks";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { textOf, type LibraryPreview } from "@/lib/library";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/settings
  * A connector package before approval (task X3): its declaration of what it reads and writes,
  * what an upgrade asks for that the installed version did not, its connectors and their
  * operations (the workflow actions it offers), its scripts with their access, what it makes and
- * what exists (keep or replace), and its problems.
+ * what exists (keep or replace), its runbooks (task R3, installed as drafts), and its problems.
  */
 export default async function LibraryPreviewPage({ params }: PageProps<"/[locale]/settings/integrations/library/imports/[id]">) {
   const { locale, id } = await params;
@@ -44,7 +45,7 @@ export default async function LibraryPreviewPage({ params }: PageProps<"/[locale
           <h3 id="more-heading" className="font-bold">{t("upgradeFrom", { version: preview.installedVersion })}</h3>
           {preview.more?.any ? (
             <ul className="list-disc ps-5 text-sm">
-              {(["permissions", "hosts", "secrets", "settings", "scripts", "writes"] as const).filter((k) => preview.more![k].length > 0).map((k) => (
+              {(["permissions", "hosts", "secrets", "settings", "scripts", "writes", "runbooks"] as const).filter((k) => preview.more![k].length > 0).map((k) => (
                 <li key={k}>{t(`more.${k}`)}: <span dir="ltr">{preview.more![k].join(", ")}</span></li>
               ))}
             </ul>
@@ -78,6 +79,7 @@ export default async function LibraryPreviewPage({ params }: PageProps<"/[locale
           </ul>
         </section>
       )}
+      <PackageRunbooks preview={preview} />
       <section aria-labelledby="items-heading" className="space-y-2">
         <h3 id="items-heading" className="text-lg font-bold">{t("itemsHeading")}</h3>
         <ul className="space-y-1">
