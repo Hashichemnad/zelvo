@@ -59,6 +59,10 @@ const shots: Shot[] = [
   // One list and one record page.
   { key: "list-incidents", persona: "agent", path: "/incidents?sort=number", phone: true },
   { key: "record-incident", persona: "agent", path: { from: "/incidents?sort=number", link: /\/incidents\/[0-9a-f-]{36}$/ }, phone: true },
+  // Task R1: the runbooks' list, one runbook and their settings page.
+  { key: "list-runbooks", persona: "agent", path: "/runbooks" },
+  { key: "record-runbook", persona: "agent", path: { from: "/runbooks", link: /\/runbooks\/[0-9a-f-]{36}$/ } },
+  { key: "settings-operations-automation", persona: "admin", path: "/settings/automation" },
   // Forms.
   { key: "form-report-problem", persona: "requester", path: "/my-incidents/new", phone: true },
   { key: "form-catalog", persona: "requester", path: "/catalog" },

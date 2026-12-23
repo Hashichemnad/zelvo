@@ -241,7 +241,16 @@
     "push.title.review.started": "بدأت مراجعة ما بعد الحادث",
     "push.title.improvement.due": "اقترب موعد بند تحسين",
     "push.title.improvement.overdue": "تجاوز بند تحسين موعده المستهدف",
-    "recording.request": "نرجو منكم التكرم بتسجيل شاشتكم أثناء حدوث المشكلة، إذ يساعدنا ذلك على الاطلاع على ما يظهر لديكم تمامًا. يُرجى فتح البلاغ واختيار «تسجيل شاشتي»، ويمكنكم مشاهدة التسجيل قبل إرساله: {{link}}"
+    "recording.request": "نرجو منكم التكرم بتسجيل شاشتكم أثناء حدوث المشكلة، إذ يساعدنا ذلك على الاطلاع على ما يظهر لديكم تمامًا. يُرجى فتح البلاغ واختيار «تسجيل شاشتي»، ويمكنكم مشاهدة التسجيل قبل إرساله: {{link}}",
+    "runbook.note": "دليل التشغيل «{{name}}» ({{run}}): {{outcome}}",
+    "runbook.undo": "تراجع:",
+    "runbook.status.Succeeded": "اكتمل",
+    "runbook.status.Failed": "تعذّر إكماله",
+    "runbook.status.RolledBack": "تعذّر إكماله، وتم التراجع عمّا أجراه من تغييرات",
+    "runbook.status.Stopped": "أوقفه أحد الموظفين",
+    "runbook.step.Succeeded": "تمّت",
+    "runbook.step.Failed": "تعذّرت",
+    "runbook.step.Skipped": "لم تُنفَّذ"
   },
   "templates": {
     "incident.received": {

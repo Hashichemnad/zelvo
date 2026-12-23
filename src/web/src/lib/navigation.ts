@@ -15,7 +15,7 @@ import { sectionsByCategory, type SettingsCategory, type SettingsSection } from 
 export type NavIcon =
   | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "cobrowse" | "voice" | "records" | "apps"
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
-  | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
+  | "events" | "runbooks" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
   // Task U4: the admin home and the categories of Settings.
   | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
 
@@ -121,6 +121,8 @@ const rules: EntryRule[] = [
   { key: "reviews", group: "problemsChanges", href: "/reviews", icon: "reviews", testId: "nav-reviews", shown: (c) => c.has("reviews.read") },
   // Operations.
   { key: "events", group: "operations", href: "/events", icon: "events", testId: "nav-events", shown: (c) => c.has("events.read") },
+  // Task R1: approved runbooks and their runs (granted only with module 29).
+  { key: "runbooks", group: "operations", href: "/runbooks", icon: "runbooks", testId: "nav-runbooks", shown: (c) => c.has("runbooks.run") || c.has("runbooks.manage") || c.has("runbooks.approve") },
   { key: "statusPage", group: "operations", href: "/status-page", icon: "statusPage", testId: "nav-status-page", shown: (c) => c.has("statuspage.manage") },
   // CMDB and assets.
   { key: "cmdb", group: "cmdbAssets", href: "/cmdb", icon: "cmdb", testId: "nav-cmdb", shown: (c) => c.has("cmdb.read") },

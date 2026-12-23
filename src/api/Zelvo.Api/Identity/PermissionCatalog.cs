@@ -364,6 +364,19 @@ internal static class Permissions
 
     /// <summary>Task S2: see every co-browse session of the tenant and the agents' notes (team leads, administrators).</summary>
     public const string CobrowseReview = "cobrowse.review";
+
+    /// <summary>
+    /// Task R1 (module 29; decision 11 of the Phase 4 plan): run approved runbooks from an incident,
+    /// alert group or configuration item, confirm their steps and follow them live (agents and team
+    /// leads). People only, never integrations.
+    /// </summary>
+    public const string RunbooksRun = "runbooks.run";
+
+    /// <summary>Task R1: write runbooks and dry run them (tenant administrators). Never for integrations.</summary>
+    public const string RunbooksManage = "runbooks.manage";
+
+    /// <summary>Task R1: approve a runbook's version and set its risk; not its author's own (four eyes). Tenant administrators; never for integrations.</summary>
+    public const string RunbooksApprove = "runbooks.approve";
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -484,6 +497,9 @@ internal static class PermissionCatalog
         Permissions.ReviewsRead,
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        Permissions.RunbooksRun,
+        Permissions.RunbooksManage,
+        Permissions.RunbooksApprove,
     ];
 
     /// <summary>
@@ -554,6 +570,9 @@ internal static class PermissionCatalog
         // Task S2: co-browse is between a person at the service desk and a requester who sees who asks.
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        Permissions.RunbooksRun,
+        Permissions.RunbooksManage,
+        Permissions.RunbooksApprove,
     };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
@@ -616,7 +635,8 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse,
+                Permissions.RunbooksRun],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
@@ -625,7 +645,7 @@ internal static class PermissionCatalog
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
                 Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove, Permissions.ReviewsRead,
-                Permissions.CobrowseUse, Permissions.CobrowseReview],
+                Permissions.CobrowseUse, Permissions.CobrowseReview, Permissions.RunbooksRun],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -676,6 +696,7 @@ internal static class PermissionCatalog
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         Permissions.ReviewsRead => Zelvo.Licensing.LicensedModules.PostIncidentReviews,
         Permissions.CobrowseUse or Permissions.CobrowseReview => Zelvo.Licensing.LicensedModules.RecordingCobrowse,
+        Permissions.RunbooksRun or Permissions.RunbooksManage or Permissions.RunbooksApprove => Zelvo.Licensing.LicensedModules.Runbooks,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

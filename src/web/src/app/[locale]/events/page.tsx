@@ -71,7 +71,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
         <p role="alert">{t("unavailable")}</p>
       ) : (
         <>
-          <EventConsole key={query} initial={groups} query={query} csrfToken={session.data.csrfToken} display={{ locale, ...format }} openGroup={group} />
+          <EventConsole key={query} initial={groups} query={query} csrfToken={session.data.csrfToken} display={{ locale, ...format }} openGroup={group} canRunRunbooks={permissions.includes("runbooks.run")} />
           <Pagination page={groups.page} pageSize={groups.pageSize} totalCount={groups.totalCount} href={(n) => listHref("/events", listQuery, { page: String(n) })} />
         </>
       )}

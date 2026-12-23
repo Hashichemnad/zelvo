@@ -315,7 +315,7 @@ public sealed partial record RestSettings
 
             foreach (var placeholder in PlaceholdersIn(operation.Path).Concat(PlaceholdersIn(operation.Body)).Distinct(StringComparer.Ordinal))
             {
-                if (!Placeholders.Contains(placeholder, StringComparer.Ordinal))
+                if (!Placeholders.Contains(placeholder, StringComparer.Ordinal) && !IsInput(placeholder))
                 {
                     yield return ($"{at}.placeholders", $"Unknown placeholder {{{{{placeholder}}}}}.");
                 }
@@ -333,6 +333,16 @@ public sealed partial record RestSettings
         }
     }
 
+    /// <summary>Whether <paramref name="placeholder"/> is an input a runbook step gives (<c>input.&lt;key&gt;</c>, task R1).</summary>
+    public static bool IsInput(string placeholder) => InputPattern().IsMatch(placeholder);
+
+    /// <summary>The inputs <paramref name="operation"/> takes from a runbook step (task R1); workflow rules have none to give.</summary>
+    public static IReadOnlyList<string> InputsOf(RestOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        return [.. PlaceholdersIn(operation.Path).Concat(PlaceholdersIn(operation.Body)).Where(IsInput).Select(p => p["input.".Length..]).Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>The placeholder names in <paramref name="template"/>.</summary>
     public static IEnumerable<string> PlaceholdersIn(string? template) =>
         template is null ? [] : PlaceholderPattern().Matches(template).Select(m => m.Groups[1].Value);
@@ -346,8 +356,11 @@ public sealed partial record RestSettings
         return PlaceholderPattern().Replace(template, m => escape(values.GetValueOrDefault(m.Groups[1].Value) ?? string.Empty));
     }
 
-    [GeneratedRegex(@"\{\{\s*([a-zA-Z][a-zA-Z.]*)\s*\}\}")]
+    [GeneratedRegex(@"\{\{\s*([a-zA-Z][a-zA-Z0-9.]*)\s*\}\}")]
     private static partial Regex PlaceholderPattern();
+
+    [GeneratedRegex("^input\\.[a-zA-Z][a-zA-Z0-9]{0,39}$")]
+    private static partial Regex InputPattern();
 
     [GeneratedRegex("^[A-Za-z0-9-]{1,64}$")]
     private static partial Regex HeaderName();

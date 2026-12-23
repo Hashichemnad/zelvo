@@ -15,7 +15,7 @@ import { CiRelationships } from "./CiRelationships";
  * relationships, impact and map reload together when a relationship changes. The map's canvas
  * is drawn while its tab is hidden and fits itself when the tab opens (CiMapCanvas).
  */
-export function CiRecordTabs({ itemId, types, classes, canManage, csrfToken, digits, details, tickets, ticketCount, discovery, history }: {
+export function CiRecordTabs({ itemId, types, classes, canManage, csrfToken, digits, details, tickets, ticketCount, discovery, runbooks, history }: {
   itemId: string;
   types: CiRelationshipType[];
   classes: CiClass[];
@@ -26,10 +26,13 @@ export function CiRecordTabs({ itemId, types, classes, canManage, csrfToken, dig
   tickets: ReactNode;
   ticketCount: number;
   discovery?: ReactNode;
+  /** Task R1: runbooks that may act on the item and their runs. */
+  runbooks?: ReactNode;
   history: ReactNode;
 }) {
   const t = useTranslations("cmdb");
   const tUi = useTranslations("ui.record");
+  const tRunbooks = useTranslations("runbooks");
   const [version, setVersion] = useState(0);
   const tabs = useMemo<RecordTab[]>(() => [
     { key: "details", label: tUi("details"), content: details },
@@ -41,7 +44,8 @@ export function CiRecordTabs({ itemId, types, classes, canManage, csrfToken, dig
     { key: "map", label: t("map.heading"), content: <CiMap itemId={itemId} types={types} classes={classes} version={version} /> },
     { key: "tickets", label: t("tickets.heading"), count: ticketCount, content: tickets },
     ...(discovery ? [{ key: "discovery", label: t("itemDiscovery.heading"), content: discovery }] : []),
+    ...(runbooks ? [{ key: "runbooks", label: tRunbooks("title"), content: runbooks }] : []),
     { key: "history", label: tUi("history"), content: history },
-  ], [t, tUi, details, itemId, types, canManage, csrfToken, version, digits, classes, ticketCount, tickets, discovery, history]);
+  ], [t, tUi, tRunbooks, details, itemId, types, canManage, csrfToken, version, digits, classes, ticketCount, tickets, discovery, runbooks, history]);
   return <RecordTabs label={tUi("tabs")} tabs={tabs} />;
 }

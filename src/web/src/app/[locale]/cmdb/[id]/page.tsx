@@ -8,6 +8,7 @@ import { CiTickets } from "@/components/cmdb/CiTickets";
 import { CiStatusBadge, FamilyLabel } from "@/components/cmdb/common";
 import { Localized } from "@/components/directory/common";
 import { MaintenanceWindowLine } from "@/components/events/MaintenanceWindows";
+import { RunbookPanel } from "@/components/runbooks/RunbookPanel";
 import { Badge, RecordHeader, RecordLayout, SidePanel } from "@/components/ui";
 import { getJsonAs } from "@/lib/api";
 import type { CiClass, CiDiscovery, CiRelationshipType, CiTicket, ConfigurationItem } from "@/lib/cmdb";
@@ -86,6 +87,7 @@ export default async function CiPage({ params }: PageProps<"/[locale]/cmdb/[id]"
             tickets={<CiTickets tickets={tickets ?? []} display={display} />}
             ticketCount={tickets?.length ?? 0}
             discovery={discovery ? <CiDiscoveryPanel discovery={discovery} attributes={item.attributes} display={display} /> : undefined}
+            runbooks={permissions.includes("runbooks.run") ? <RunbookPanel target={{ configurationItemId: item.id }} csrfToken={session.data.csrfToken} display={display} canStart={item.status !== "Retired"} /> : undefined}
             history={<CiHistory entries={history ?? []} display={display} />} />
         } />
     </article>

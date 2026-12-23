@@ -38,6 +38,11 @@ internal sealed class LiveHub : Hub
     /// <summary>Task S2: a co-browse session the person takes part in changed; the browser loads it.</summary>
     public const string CobrowseChanged = "cobrowseChanged";
 
+    /// <summary>Task R1: a runbook run changed. Argument: <c>{ runId }</c>. Sent to people who may see runs.</summary>
+    public const string RunbookChanged = "runbookChanged";
+
+    public static string RunbooksGroup(Guid tenant) => $"runbooks:{tenant:N}";
+
     public static string StaffGroup(Guid tenant) => $"staff:{tenant:N}";
 
     public static string EventsGroup(Guid tenant) => $"events:{tenant:N}";
@@ -69,6 +74,11 @@ internal sealed class LiveHub : Hub
         if (user.Has(Permissions.EventsRead))
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, EventsGroup(tenantId)).ConfigureAwait(false);
+        }
+
+        if (Runbooks.RunbookAccess.MaySee(user))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, RunbooksGroup(tenantId)).ConfigureAwait(false);
         }
 
         if (user.Has(Permissions.ChatHandle))
@@ -145,6 +155,7 @@ internal sealed partial class LiveListener(IHubContext<LiveHub> hub, IConfigurat
             LiveEvent.Notifications when live.Id is { } user => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, user)).SendAsync(LiveHub.NotificationsChanged),
             LiveEvent.Chat => hub.Clients.Group(LiveHub.ChatAgentsGroup(live.Tenant)).SendAsync(LiveHub.ChatChanged, new { chatId = live.Id }),
             LiveEvent.Cobrowse when live.Id is { } person => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, person)).SendAsync(LiveHub.CobrowseChanged),
+            LiveEvent.Runbook => hub.Clients.Group(LiveHub.RunbooksGroup(live.Tenant)).SendAsync(LiveHub.RunbookChanged, new { runId = live.Id }),
             LiveEvent.Events => hub.Clients.Group(LiveHub.EventsGroup(live.Tenant)).SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             _ => Task.CompletedTask,
         };

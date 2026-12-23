@@ -170,6 +170,20 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("p1-reviews", ran);
         await using var db = TestData.AppContext(database, tenant);
 
+        // Task R1: two approved runbooks that still fit the scripts and connectors they pin, each with its dry run, and one run on the alert's incident.
+        Assert.Contains("r1-runbooks", ran);
+        foreach (var version in await db.RunbookVersions.AsNoTracking().ToListAsync(Ct))
+        {
+            var steps = Runbooks.RunbookDocuments.ReadSteps(version.Steps);
+            Assert.Empty(Runbooks.RunbookDocuments.Check(Runbooks.RunbookDocuments.ReadInputs(version.Inputs), steps));
+            Assert.Empty((await Runbooks.RunbookParts.LoadAsync(db, steps, Ct)).Check(steps));
+            Assert.Equal(Runbooks.RunbookDocuments.Hash(version), version.ContentHash);
+            Assert.True(await db.RunbookRuns.AnyAsync(r => r.VersionId == version.Id && r.DryRun && r.Status == Data.Runbooks.RunbookRunStatus.Succeeded, Ct));
+        }
+
+        Assert.Equal(2, await db.Runbooks.CountAsync(Ct));
+        Assert.True(await db.RunbookRuns.AnyAsync(r => !r.DryRun && r.TicketId != null && r.ConfigurationItemId != null, Ct));
+
         // Task P1: last month's outage with an approved review, an open task from it and an action still proposed.
         var review = await db.IncidentReviews.SingleAsync(Ct);
         Assert.Equal(Data.Reviews.ReviewStatus.Approved, review.Status);

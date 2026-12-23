@@ -82,7 +82,7 @@ const pages: Record<Persona, Target[]> = {
     // Task K2: the demo's facilities record type and one of its records.
     { from: "/records/facilities", link: /\/records\/facilities\/[0-9a-f-]{36}$/, name: "/records/[type]/[id]" },
     // Task N1: the event console.
-    "/events", "/maintenance-windows"],
+    "/events", "/maintenance-windows", "/runbooks", "/runbooks/runs"],
   // Task H2: the problem managers' queue of suggested problems (team leads are problem managers).
   // Task K4: the team lead's wellbeing dashboard of the groups they lead.
   lead: ["/status-page", "/knowledge/review", "/reports", "/reports/agents", "/settings/canned-responses", "/problems/suggestions", "/wellbeing",
@@ -107,7 +107,7 @@ const pages: Record<Persona, Target[]> = {
     "/settings/mailboxes", "/settings/messaging", "/settings/monitoring", "/settings/notifications",
     "/settings/notifications/deliveries", "/settings/payments", "/settings/privacy", "/settings/reports", "/settings/roles",
     "/settings/search", "/settings/sign-in", "/settings/sign-in/uae-pass", "/settings/sign-in/passkeys", "/settings/skills", "/settings/sla-policies",
-    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement", "/settings/reviews", "/settings/recording",
+    "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement", "/settings/reviews", "/settings/recording", "/settings/automation",
     // Task P3: surveys (with the demo's resolution survey and its results), experience targets and the experience dashboard.
     "/settings/surveys", "/settings/experience-targets", "/reports/experience",
     { from: "/settings/surveys", link: /\/settings\/surveys\/[0-9a-f-]{36}$/, name: "/settings/surveys/[id]" },
@@ -398,7 +398,7 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
   // reviews and the Phase 3 Settings pages.
   visitor: ["", "/status", "/status/confirm", "/status/unsubscribe", "/track", "/contact"],
   requester: ["/my-tickets", "/my-assets", "/records", "/records/facilities/new", "/apps", "/apps/hr", "/account/security", "/offline", "/surveys"],
-  agent: ["/account/workload", "/cmdb", "/assets", "/assets/scan", "/problems", "/known-errors", "/changes", "/changes/calendar", "/records/facilities", "/events", "/maintenance-windows", "/tasks",
+  agent: ["/account/workload", "/cmdb", "/assets", "/assets/scan", "/problems", "/known-errors", "/changes", "/changes/calendar", "/records/facilities", "/events", "/maintenance-windows", "/runbooks", "/runbooks/runs", "/tasks",
     { from: "/cmdb", link: /\/cmdb\/[0-9a-f-]{36}$/, name: "/cmdb/[id]" },
     { from: "/assets", link: /\/assets\/[0-9a-f-]{36}$/, name: "/assets/[id]" },
     { from: "/problems", link: /\/problems\/[0-9a-f-]{36}$/, name: "/problems/[id]" },

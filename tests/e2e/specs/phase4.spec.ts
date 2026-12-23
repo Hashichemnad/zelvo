@@ -259,3 +259,66 @@ test.describe("Phase 4: co-browse (S2)", () => {
     await agent.close();
   });
 });
+
+test.describe("runbooks (R1)", () => {
+  test("an agent runs an approved runbook on an incident and follows it step by step", async ({ browser, baseURL }) => {
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto("/en/runbooks");
+    await expect(agent.getByTestId("runbook-row")).toHaveCount(2);
+    await noViolations(agent);
+
+    // The sample alert's incident, which already has one run.
+    const runs = await api(agent, "GET", "/runbook-runs?dryRun=false");
+    const ticketId = runs.json.items.find((r: { ticket: { id: string } | null }) => r.ticket).ticket.id as string;
+    await agent.goto(`/en/incidents/${ticketId}#tab-runbook`);
+    await agent.getByTestId("runbook-choice").selectOption({ label: "RBK-000001 · Clear temporary files" });
+    await expect(agent.getByLabel(/^Server/)).not.toHaveValue("");
+    await agent.getByTestId("runbook-start").click();
+    const run = agent.getByTestId("runbook-run");
+    await expect(run.getByRole("status").first()).toContainText("Succeeded", { timeout: 40_000 });
+    await expect(run.getByTestId("run-step-enough")).toContainText("Succeeded");
+    await noViolations(agent);
+
+    // What it did is an internal note of the incident.
+    const comments = await api(agent, "GET", `/incidents/${ticketId}/comments`);
+    expect(JSON.stringify(comments.json)).toContain("RBK-000001/");
+    await agent.close();
+  });
+
+  test("an administrator changes a runbook: draft, dry run, approval", async ({ browser, baseURL }) => {
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/automation");
+    await noViolations(admin);
+    // One sample administrator: self-approval for the length of the test.
+    await admin.getByLabel("People may approve runbooks they wrote").check();
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText("Saved.")).toBeVisible();
+
+    await admin.goto("/en/runbooks");
+    await admin.getByRole("link", { name: "Clear temporary files" }).first().click();
+    await admin.getByRole("tab", { name: /^Steps/ }).click();
+    const editor = admin.getByTestId("runbook-editor");
+    await editor.getByLabel("Kind of step").selectOption({ label: "Wait" });
+    await editor.getByRole("button", { name: "Add step" }).click();
+    const added = editor.getByTestId("step-step3");
+    await added.getByLabel(/English/).first().fill("Let the disk settle");
+    await added.getByLabel(/Arabic/).first().fill("انتظار استقرار القرص");
+    await added.getByLabel("Seconds to wait").fill("5");
+    await noViolations(admin);
+    await editor.getByRole("button", { name: "Save draft" }).click();
+    await expect(editor.getByText(/Draft saved/)).toBeVisible();
+
+    await admin.getByRole("tab", { name: /^Versions/ }).click();
+    const draft = admin.getByTestId("runbook-draft");
+    await draft.getByRole("button", { name: "Start a dry run" }).click();
+    await expect(draft.getByTestId("runbook-run").getByRole("status").first()).toContainText("Succeeded", { timeout: 40_000 });
+    await draft.getByLabel("Risk level").selectOption({ label: "Low risk" });
+    await draft.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(admin.getByText("Version 2")).toBeVisible();
+    await expect(draft).toHaveCount(0);
+    await api(admin, "PUT", "/settings/runbooks", { selfApproval: false });
+    await admin.close();
+  });
+});

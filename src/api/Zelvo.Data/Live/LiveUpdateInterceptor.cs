@@ -106,6 +106,8 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
                 ChatSession or ChatMessage => entry.State is EntityState.Added or EntityState.Modified,
                 // Task N1: the event console follows alert groups.
                 Events.AlertGroup => entry.State is EntityState.Added or EntityState.Modified,
+                // Task R1: a runbook run and its steps are followed live.
+                Runbooks.RunbookRun or Runbooks.RunbookRunStep => entry.State is EntityState.Added or EntityState.Modified,
                 Notification => entry.State == EntityState.Modified
                     && (entry.Property(nameof(Notification.Status)).IsModified || entry.Property(nameof(Notification.ReadAt)).IsModified),
                 _ => false,
@@ -128,6 +130,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
         var people = new HashSet<(Guid Tenant, Guid User)>();
         var chats = new HashSet<(Guid Tenant, Guid Chat)>();
         var alertGroups = new HashSet<(Guid Tenant, Guid Group)>();
+        var runbookRuns = new HashSet<(Guid Tenant, Guid Run)>();
         foreach (var entity in _pending)
         {
             switch (entity)
@@ -142,6 +145,8 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
                 case ChatSession c: chats.Add((c.TenantId, c.Id)); break;
                 case ChatMessage m: chats.Add((m.TenantId, m.SessionId)); break;
                 case Events.AlertGroup g: alertGroups.Add((g.TenantId, g.Id)); break;
+                case Runbooks.RunbookRun r: runbookRuns.Add((r.TenantId, r.Id)); break;
+                case Runbooks.RunbookRunStep s: runbookRuns.Add((s.TenantId, s.RunId)); break;
             }
         }
 
@@ -162,6 +167,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
         payloads.AddRange(chats.Select(c => LiveEvent.ChatChanged(c.Tenant, c.Chat).ToJson()));
         // One message per tenant and save: the console reloads its list.
         payloads.AddRange(alertGroups.GroupBy(g => g.Tenant).Select(g => LiveEvent.EventsChanged(g.Key, g.Count() == 1 ? g.First().Group : null).ToJson()));
+        payloads.AddRange(runbookRuns.Where(r => r.Tenant != Guid.Empty).Select(r => LiveEvent.RunbookChanged(r.Tenant, r.Run).ToJson()));
         return [.. payloads];
     }
 }
@@ -191,6 +197,12 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
 
     /// <summary>Task S2: a co-browse session of the person changed (new events, commands, its state).</summary>
     public const string Cobrowse = "cobrowse";
+
+    /// <summary>Task R1: a runbook run or one of its steps changed.</summary>
+    public const string Runbook = "runbook";
+
+    /// <summary>The runbook run <paramref name="run"/> changed.</summary>
+    public static LiveEvent RunbookChanged(Guid tenant, Guid run) => new(tenant, Runbook, run);
 
     /// <summary>Task S2: a co-browse session that <paramref name="user"/> takes part in changed.</summary>
     public static LiveEvent CobrowseChanged(Guid tenant, Guid user) => new(tenant, Cobrowse, user);
@@ -235,7 +247,7 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
         try
         {
             var parsed = JsonSerializer.Deserialize<LiveEvent>(payload, Json);
-            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat or Events or Cobrowse } && parsed.Tenant != Guid.Empty ? parsed : null;
+            return parsed is { Kind: Ticket or RefreshAll or Notifications or Chat or Events or Cobrowse or Runbook } && parsed.Tenant != Guid.Empty ? parsed : null;
         }
         catch (JsonException)
         {

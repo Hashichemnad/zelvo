@@ -195,11 +195,16 @@ public static class ScriptEngine
             ExecutionCanceledException or OperationCanceledException when deadlinePassed => ScriptRunResult.Failure("timeout", "The script took longer than its time limit."),
             ExecutionCanceledException or OperationCanceledException => ScriptRunResult.Failure("cancelled", "The run was stopped."),
             JavaScriptException js when IsSyntaxError(js) => ScriptRunResult.Failure("syntax-error", Short(js.Message)) with { Line = Line(js) },
+            // Task R1: a dry run that reached a change it may not make is told apart from a broken script.
+            JavaScriptException js when CodeOf(js) == "script-dry-run" => ScriptRunResult.Failure("script-dry-run", Short(js.Message)) with { Line = Line(js) },
             JavaScriptException js => ScriptRunResult.Failure("script-error", Short(js.Message)) with { Line = Line(js) },
             _ when inner.GetType().Name.Contains("Parse", StringComparison.Ordinal) => ScriptRunResult.Failure("syntax-error", Short(inner.Message)),
             _ => ScriptRunResult.Failure("script-error", Short(inner.Message)),
         };
     }
+
+    private static string? CodeOf(JavaScriptException exception) =>
+        exception.Error is ObjectInstance error && error.Get("code") is JsString code ? code.ToString() : null;
 
     private static bool IsSyntaxError(JavaScriptException exception) =>
         exception.Error is ObjectInstance error && error.Get("name") is JsString name && name.ToString() == "SyntaxError";
