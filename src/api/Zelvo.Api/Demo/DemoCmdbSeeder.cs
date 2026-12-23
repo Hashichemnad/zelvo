@@ -199,6 +199,8 @@ internal sealed class DemoCmdbSeeder : IDemoSeeder
         new("billing-vm", "virtual-machine", "vm-billing-01", new(null, null), infrastructure,
             A(("hostName", "vm-billing-01"), ("operatingSystem", "Ubuntu 24.04"), ("cpuCores", 4), ("memoryGb", 16), ("environment", "production"))),
         new("mail-vm", "virtual-machine", "vm-mailgw-01", new(null, null), infrastructure, A(("hostName", "vm-mailgw-01"), ("environment", "production"))),
+        // Task R2: its full disk is cleared by a runbook; related to nothing else, so its alerts stay on their own.
+        new("files-vm", "virtual-machine", "vm-files-01", new("File server of the offices.", "خادم ملفات المكاتب."), infrastructure, A(("hostName", "vm-files-01"), ("environment", "production"))),
         new("vpn-gw", "firewall", "fw-vpn-01", new("VPN concentrator.", "مركّز الشبكة الافتراضية الخاصة."), infrastructure, A(("hostName", "fw-vpn-01"), ("ipAddress", "172.16.0.1"))),
         new("switch", "switch", "sw-hq-12", new("Floor 12 switch.", "محوّل الطابق 12."), infrastructure, A(("hostName", "sw-hq-12"))),
         new("laptop", "laptop", "LT-0042", new(null, null), "Service desk", A(("serialNumber", "DEMO-LT-0042"), ("model", "Fictional Book 14"), ("operatingSystem", "Windows 11"))),

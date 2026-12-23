@@ -35,7 +35,8 @@ internal sealed class LicenseGate(ILicenseService license, ITenantContext tenant
 
 /// <summary>Marks endpoints that belong to a licensed module (task F3).</summary>
 /// <param name="Module">The module (<see cref="LicensedModules"/>).</param>
-internal sealed record LicensedModuleMetadata(string Module);
+/// <param name="Or">Another module that also opens them.</param>
+internal sealed record LicensedModuleMetadata(string Module, string? Or = null);
 
 /// <summary>Endpoint conventions for module gating.</summary>
 internal static class LicensedModuleExtensions
@@ -54,14 +55,14 @@ internal static class LicensedModuleExtensions
     /// A group of the module's endpoints: they answer 403 <c>module-not-licensed</c> when the license
     /// does not include it. Use it as <c>v1.ForModule(LicensedModules.Payments).MapPaymentEndpoints()</c>.
     /// </summary>
-    public static RouteGroupBuilder ForModule(this IEndpointRouteBuilder builder, string module)
+    public static RouteGroupBuilder ForModule(this IEndpointRouteBuilder builder, string module, string? or = null)
     {
-        if (!LicensedModules.All.Contains(module))
+        if (!LicensedModules.All.Contains(module) || (or is not null && !LicensedModules.All.Contains(or)))
         {
             throw new ArgumentException($"Unknown module '{module}'.", nameof(module));
         }
 
-        return builder.MapGroup(string.Empty).WithMetadata(new LicensedModuleMetadata(module));
+        return builder.MapGroup(string.Empty).WithMetadata(new LicensedModuleMetadata(module, or));
     }
 }
 
@@ -117,7 +118,8 @@ internal sealed class LicenseEnforcementMiddleware(RequestDelegate next)
             return;
         }
 
-        if (context.GetEndpoint()?.Metadata.GetMetadata<LicensedModuleMetadata>() is { } module && !license.IsModuleLicensed(module.Module))
+        if (context.GetEndpoint()?.Metadata.GetMetadata<LicensedModuleMetadata>() is { } module && !license.IsModuleLicensed(module.Module)
+            && !(module.Or is { } other && license.IsModuleLicensed(other)))
         {
             await ApiProblem.WriteAsync(context, StatusCodes.Status403Forbidden, "module-not-licensed",
                 "This installation's license does not include this module.").ConfigureAwait(false);

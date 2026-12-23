@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AutomationSettingsForm } from "@/components/settings/AutomationSettingsForm";
+import { AutomationSwitch } from "@/components/settings/AutomationSwitch";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import type { RunbookSettings } from "@/lib/runbooks";
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/settings
   return { title: t("title") };
 }
 
-/** Settings → Operations → Automation (module 29): who may approve runbooks. */
+/** Settings → Operations → Automation (module 29): who may approve runbooks, and the limits and the switch of automatic runs. */
 export default async function AutomationSettingsPage({ params }: PageProps<"/[locale]/settings/automation">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -24,6 +25,7 @@ export default async function AutomationSettingsPage({ params }: PageProps<"/[lo
       {!settings ? <p role="alert">{tSettings(allowed ? "unavailable" : "noAccess")}</p> : (
         <>
           <p className="max-w-2xl">{t("intro")} <Link href="/runbooks" className="text-brand underline">{t("openRunbooks")}</Link></p>
+          <AutomationSwitch initial={settings.pauseAll} csrfToken={session.data.csrfToken} />
           <AutomationSettingsForm initial={settings} canChange={user?.permissions.includes("runbooks.approve") ?? false} csrfToken={session.data.csrfToken} />
         </>
       )}

@@ -44,6 +44,7 @@ public static class AiServiceCollectionExtensions
         services.TryAddScoped<Features.VoiceTranscriber>();
         services.TryAddScoped<Features.DuplicateFinder>();
         services.TryAddScoped<Features.ProblemGroupJudge>();
+        services.TryAddScoped<Features.RunbookChooser>();
         services.TryAddScoped<Features.VoiceThemeNamer>();
         services.TryAddScoped<Features.IncidentReviewDrafter>();
         services.TryAddScoped<Features.KnowledgeGrounding>();

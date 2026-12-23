@@ -170,6 +170,15 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("p1-reviews", ran);
         await using var db = TestData.AppContext(database, tenant);
 
+        // Task R2: a disk alert cleared without an incident, and a restart that waits for two people.
+        Assert.Contains("r2-automatic-runbooks", ran);
+        var disk = await db.AlertGroups.AsNoTracking().SingleAsync(g => g.Outcome == Zelvo.Data.Events.AlertGroupOutcome.Runbook, Ct);
+        Assert.Equal((Zelvo.Data.Events.AlertGroupState.Cleared, (Guid?)null), (disk.State, disk.TicketId));
+        var waiting = await db.RunbookRuns.AsNoTracking().SingleAsync(r => r.Status == Zelvo.Data.Runbooks.RunbookRunStatus.WaitingApproval, Ct);
+        Assert.NotNull(waiting.PreviewRunId);
+        Assert.Equal(2, await db.McpActions.CountAsync(a => a.RunbookRunId == waiting.Id, Ct));
+        Assert.False(await db.RunbookSignals.AnyAsync(Ct));
+
         // Task R1: two approved runbooks that still fit the scripts and connectors they pin, each with its dry run, and one run on the alert's incident.
         Assert.Contains("r1-runbooks", ran);
         foreach (var version in await db.RunbookVersions.AsNoTracking().ToListAsync(Ct))

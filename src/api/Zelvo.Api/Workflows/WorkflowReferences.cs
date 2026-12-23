@@ -137,6 +137,13 @@ internal static class WorkflowReferences
                     }
 
                     break;
+                case RunbookAction { RunbookId: { } runbookId }:
+                    if (!await db.Runbooks.AnyAsync(r => r.Id == runbookId && r.CurrentVersionId != null, cancellationToken))
+                    {
+                        problems.Add(new($"{at}.{i}.runbookId", "runbook-unknown", "Choose a runbook with an approved version."));
+                    }
+
+                    break;
                 case ConnectorAction { ConnectorId: { } connectorId } connector:
                     var target = await db.Connectors.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectorId && c.Kind == Data.Connectors.ConnectorKind.Rest, cancellationToken);
                     if (target is null)

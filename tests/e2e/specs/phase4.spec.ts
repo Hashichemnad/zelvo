@@ -322,3 +322,42 @@ test.describe("runbooks (R1)", () => {
     await admin.close();
   });
 });
+
+test.describe("automatic runs (R2)", () => {
+  test("a team lead sees what a high-risk restart would do and gives the first approval", async ({ browser, baseURL }) => {
+    const lead = await newPage(browser);
+    await signInAs(lead, "lead", baseURL);
+    await lead.goto("/en/ai-approvals");
+    await expect(lead.getByRole("heading", { level: 1 })).toHaveText("Approvals for automation");
+    const list = await api(lead, "GET", "/ai/approvals?kind=runbook");
+    const mine = list.json.items.find((a: { permission: string }) => a.permission === "runbooks.run");
+    expect(mine).toBeTruthy();
+    await lead.getByRole("button", { name: "Show what it would do" }).first().click();
+    await expect(lead.getByTestId("runbook-approval")).toContainText("nginx");
+    await noViolations(lead);
+
+    // Only the first of two: nothing starts yet.
+    expect((await api(lead, "POST", `/ai/approvals/${mine.id}/approve`, {})).status).toBe(200);
+    const run = await api(lead, "GET", `/runbook-runs/${mine.runbookRunId}`);
+    expect(run.json.run.status).toBe("WaitingApproval");
+    await lead.close();
+  });
+
+  test("an administrator pauses all automatic runs and resumes them", async ({ browser, baseURL }) => {
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/automation");
+    await admin.getByRole("button", { name: "Pause all automatic runs" }).click();
+    const dialog = admin.getByRole("alertdialog").or(admin.getByRole("dialog"));
+    await noViolations(admin);
+    await dialog.getByRole("button", { name: "Pause all automatic runs" }).click();
+    await expect(admin.getByText("All automatic runs are paused")).toBeVisible();
+
+    await admin.goto("/en/admin");
+    await expect(admin.getByTestId("admin-automation")).toContainText("All paused");
+    await admin.goto("/en/settings/automation");
+    await admin.getByRole("button", { name: "Resume automatic runs" }).click();
+    await expect(admin.getByText("Automatic runs are on")).toBeVisible();
+    await admin.close();
+  });
+});

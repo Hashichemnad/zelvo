@@ -3,6 +3,7 @@ import { WorkflowRulesPanel } from "@/components/workflows/WorkflowRulesPanel";
 import { getJsonAs } from "@/lib/api";
 import type { ServiceSummary } from "@/lib/catalog";
 import type { Department, GroupSummary, Role, TreeNode } from "@/lib/directory";
+import type { Paged, RunbookSummary } from "@/lib/runbooks";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { PlainLanguageAvailability, RestConnectorOperations, ScriptChoice, WorkflowRule } from "@/lib/workflows";
 
@@ -49,6 +50,7 @@ export default async function WorkflowsPage({ params }: PageProps<"/[locale]/set
           <WorkflowRulesPanel initialRules={rules} csrfToken={session.data.csrfToken} plainLanguage={plainLanguage ?? { available: false, reason: "ai-off" }}
             choices={{ services: services ?? [], categories: categories ?? [], locations: locations ?? [], groups: groups ?? [], departments: departments ?? [], roles: roles ?? [], connectors: connectors ?? [], customerGroups: customerGroups ?? [],
               scripts: (await getJsonAs<ScriptChoice[]>("/api/v1/script-choices", session.data.accessToken, tenant)) ?? [],
+              runbooks: (user?.permissions ?? []).some((p) => p.startsWith("runbooks.")) ? ((await getJsonAs<Paged<RunbookSummary>>("/api/v1/runbooks?pageSize=100", session.data.accessToken, tenant))?.items ?? []) : [],
               customTypes: (await getJsonAs<{ id: string; name: { en: string | null; ar: string | null } }[]>("/api/v1/record-types", session.data.accessToken, tenant)) ?? [] }} />
         </>
       )}

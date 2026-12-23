@@ -371,6 +371,18 @@ internal static class WorkflowRuleEndpoints
                     }
 
                     break;
+                case RunbookAction runbook:
+                    if (request.RecordType != TicketType.Incident)
+                    {
+                        problems.Add(new(at, "runbook-not-allowed", "Runbooks are run by rules on incidents."));
+                    }
+
+                    if (runbook.RunbookId is null)
+                    {
+                        problems.Add(new($"{at}.runbookId", "runbook-required", "Choose the runbook to run."));
+                    }
+
+                    break;
                 case ApprovalAction approval:
                     if (request.RecordType is not (TicketType.ServiceRequest or TicketType.Custom) || trigger != WorkflowTrigger.TicketCreated)
                     {
@@ -437,6 +449,7 @@ internal static class WorkflowRuleEndpoints
         NotifyAction => "notify",
         ConnectorAction => "connector",
         ScriptAction => "script",
+        RunbookAction => "runbook",
         _ => "approval",
     };
 

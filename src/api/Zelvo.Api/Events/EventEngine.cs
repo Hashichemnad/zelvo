@@ -54,7 +54,8 @@ internal static class EventSettings
 /// says so, its incident is resolved. One tenant's alerts are processed one call at a time.
 /// </summary>
 internal sealed class EventEngine(
-    ZelvoDbContext db, IncidentIntake incidents, IAuditLog audit, TimeProvider time, TenantSettingsStore settings, PendingNotifications? notifications = null)
+    ZelvoDbContext db, IncidentIntake incidents, IAuditLog audit, TimeProvider time, TenantSettingsStore settings, PendingNotifications? notifications = null,
+    Zelvo.Licensing.ILicenseService? license = null)
 {
     private sealed class Run
     {
@@ -382,6 +383,8 @@ internal sealed class EventEngine(
                 OpenedAt = run.Now, LastAlertAt = run.Now,
             };
             db.AlertGroups.Add(group);
+            // Task R2: only for runbooks that allow it in maintenance windows.
+            await SignalRunbooksAsync(group, null, run.Now, cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -457,20 +460,29 @@ internal sealed class EventEngine(
         var rule = run.Rules.FirstOrDefault(r => EventConditions.Matches(EventConditions.Read(r.Conditions), r.Match, facts));
         group.RuleId = rule?.Id;
         group.CloseOnClear = rule?.CloseOnClear ?? false;
-        group.Outcome = rule?.Action switch
+        // Task R2: without module 29 nothing would run the runbook, so people get the incident at once.
+        var raise = rule is { Action: EventRuleAction.CreateIncident }
+            || (rule is { Action: EventRuleAction.RunRunbook } && license?.IsModuleLicensed(Zelvo.Licensing.LicensedModules.Runbooks) == false);
+        group.Outcome = raise ? AlertGroupOutcome.Incident : rule?.Action switch
         {
             null => AlertGroupOutcome.Unmatched,
             EventRuleAction.Ignore => AlertGroupOutcome.Ignored,
             EventRuleAction.Notify => AlertGroupOutcome.Notified,
             EventRuleAction.AddToIncident => AlertGroupOutcome.Waiting,
+            EventRuleAction.RunRunbook => AlertGroupOutcome.Runbook,
             _ => AlertGroupOutcome.Incident,
         };
-        if (rule is { Action: EventRuleAction.CreateIncident })
+        if (raise)
         {
-            var ticket = await RaiseAsync(run, rule, alert, cancellationToken).ConfigureAwait(false);
+            var ticket = await RaiseAsync(run, rule!, alert, cancellationToken).ConfigureAwait(false);
             group.TicketId = ticket.Id;
             alert.TicketId = ticket.Id;
             run.Incidents++;
+        }
+
+        if (rule?.Action != EventRuleAction.Ignore)
+        {
+            await SignalRunbooksAsync(group, rule, now, cancellationToken).ConfigureAwait(false);
         }
 
         if (rule is { Action: not EventRuleAction.Ignore })
@@ -483,6 +495,70 @@ internal sealed class EventEngine(
             ["source"] = run.Source.Id, ["rule"] = rule?.Id, ["outcome"] = group.Outcome.ToString(), ["ticket"] = group.TicketId,
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Task R2: the runbook the rule named, or every runbook with triggers, is looked at by the
+    /// runbook job a moment after this change is saved.
+    /// </summary>
+    private async Task SignalRunbooksAsync(AlertGroup group, EventRule? rule, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (rule?.RunbookId is null && !await db.Runbooks.AnyAsync(r => r.Active && r.HasTriggers, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        db.RunbookSignals.Add(new Data.Runbooks.RunbookSignalEntry
+        {
+            TenantId = group.TenantId, Kind = rule?.RunbookId is null ? Data.Runbooks.RunbookSignalKind.AlertGroup : Data.Runbooks.RunbookSignalKind.EventRule,
+            AlertGroupId = group.Id, TicketId = group.TicketId, RunbookId = rule?.RunbookId, RuleId = rule?.RunbookId is null ? null : rule.Id, CreatedAt = now, DueAt = now,
+        });
+    }
+
+    /// <summary>Task R2: what the conditions of runbook triggers look at for <paramref name="group"/>: its first alert.</summary>
+    internal async Task<AlertFacts?> FactsAsync(AlertGroup group, CancellationToken cancellationToken)
+    {
+        var alert = await db.MonitoringAlerts.AsNoTracking().Where(a => a.GroupId == group.Id).OrderBy(a => a.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (alert is null)
+        {
+            return null;
+        }
+
+        var source = await db.MonitoringSources.AsNoTracking().SingleAsync(s => s.Id == alert.SourceId, cancellationToken).ConfigureAwait(false);
+        return await FactsAsync(await RunAsync(source, cancellationToken).ConfigureAwait(false), alert, cancellationToken, always: true).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Task R2: raises the incident of a group whose rule ran a runbook that did not help, with the
+    /// rule's group, category, location and priority. Null when the group cleared or has one already.
+    /// </summary>
+    internal async Task<Guid?> RaiseForGroupAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var tenant = await db.AlertGroups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.TenantId).SingleAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext('zelvo.events'), hashtext({tenant.ToString()}))", cancellationToken).ConfigureAwait(false);
+        var group = await db.AlertGroups.SingleAsync(g => g.Id == groupId, cancellationToken).ConfigureAwait(false);
+        await db.Entry(group).ReloadAsync(cancellationToken).ConfigureAwait(false);
+        var rule = group.RuleId is { } r ? await db.EventRules.AsNoTracking().FirstOrDefaultAsync(x => x.Id == r, cancellationToken).ConfigureAwait(false) : null;
+        if (group.TicketId is not null || group.State == AlertGroupState.Cleared || group.Outcome != AlertGroupOutcome.Runbook || rule is null)
+        {
+            return group.TicketId;
+        }
+
+        var alerts = await db.MonitoringAlerts.Where(a => a.GroupId == groupId && a.State != AlertState.Cleared).OrderBy(a => a.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var first = alerts[0];
+        var source = await db.MonitoringSources.SingleAsync(s => s.Id == first.SourceId, cancellationToken).ConfigureAwait(false);
+        var ticket = await RaiseAsync(await RunAsync(source, cancellationToken).ConfigureAwait(false), rule, first, cancellationToken).ConfigureAwait(false);
+        group.TicketId = ticket.Id;
+        group.Outcome = AlertGroupOutcome.Incident;
+        foreach (var alert in alerts)
+        {
+            alert.TicketId = ticket.Id;
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return ticket.Id;
     }
 
     private async Task<Ticket> RaiseAsync(Run run, EventRule rule, MonitoringAlert alert, CancellationToken cancellationToken)
@@ -796,20 +872,20 @@ internal sealed class EventEngine(
         group.RootConfigurationItemId = best;
     }
 
-    private async Task<AlertFacts> FactsAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken)
+    private async Task<AlertFacts> FactsAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken, bool always = false)
     {
         run.Zone ??= await new ReportBuilder(db).TimeZoneAsync(cancellationToken).ConfigureAwait(false);
         var local = TimeZoneInfo.ConvertTime(run.Now, run.Zone).DateTime;
         var classes = new HashSet<Guid>();
         var reached = new HashSet<Guid>();
-        var needsGraph = run.Rules.Any(r => EventConditions.Read(r.Conditions).Any(c => c.Field is EventConditions.CiClass or EventConditions.BusinessService));
+        var needsGraph = always || run.Rules.Any(r => EventConditions.Read(r.Conditions).Any(c => c.Field is EventConditions.CiClass or EventConditions.BusinessService));
         if (alert.ConfigurationItemId is { } item && needsGraph)
         {
             reached.Add(item);
             var classId = await db.ConfigurationItems.AsNoTracking().Where(i => i.Id == item).Select(i => i.ClassId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             run.Classes ??= await CiClassIndex.LoadAsync(db, cancellationToken).ConfigureAwait(false);
             classes.UnionWith(run.Classes.Lineage(classId).Select(c => c.Id));
-            if (run.Rules.Any(r => EventConditions.Read(r.Conditions).Any(c => c.Field == EventConditions.BusinessService)))
+            if (always || run.Rules.Any(r => EventConditions.Read(r.Conditions).Any(c => c.Field == EventConditions.BusinessService)))
             {
                 await CmdbRelationshipDefaults.EnsureAsync(db, cancellationToken).ConfigureAwait(false);
                 var impact = await CmdbGraph.ImpactAsync(db, [item], EventSettings.ServiceDepth, cancellationToken).ConfigureAwait(false);

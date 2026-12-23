@@ -261,6 +261,15 @@ public static class NotificationEvents
     /// </summary>
     public const string WellbeingAlertOpened = "wellbeing.alert-opened";
 
+    /// <summary>Task R2 (module 29): a run of a runbook waits for approval; to those who may give it.</summary>
+    public const string RunbookApprovalRequested = "runbook.approval-requested";
+
+    /// <summary>Task R2: a runbook that started by itself failed; to the people who have the incident now.</summary>
+    public const string RunbookFailed = "runbook.failed";
+
+    /// <summary>Task R2: a runbook failed so often that Zelvo paused its automatic runs; to the holders of <c>runbooks.manage</c>.</summary>
+    public const string RunbookPaused = "runbook.paused";
+
     /// <summary>
     /// Task N1: a new alert group opened and its event rule notifies people; to the rule's recipients
     /// (B5 recipients of the rule, staff only).
@@ -421,6 +430,10 @@ public static class NotificationEvents
             [Placeholders.WellbeingAgent, Placeholders.WellbeingKind, Placeholders.WellbeingGroup, Placeholders.WellbeingValue, Placeholders.WellbeingThreshold]),
         // Task N1: alert groups whose rule notifies.
         new(AlertGroupOpened, NotificationAudience.Staff, true, [Placeholders.AlertTitle, Placeholders.AlertSeverity, Placeholders.AlertSource, Placeholders.AlertItem]),
+        // Task R2: runbooks that start by themselves.
+        new(RunbookApprovalRequested, NotificationAudience.Staff, true, [Placeholders.RunbookName, Placeholders.RunbookRun, Placeholders.TicketNumber, Placeholders.AlertItem]),
+        new(RunbookFailed, NotificationAudience.Staff, true, [Placeholders.RunbookName, Placeholders.RunbookRun, Placeholders.TicketNumber, Placeholders.AlertItem]),
+        new(RunbookPaused, NotificationAudience.Staff, true, [Placeholders.RunbookName, Placeholders.RunbookRun]),
         // Task P1: post-incident reviews.
         new(ReviewRequested, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
         new(ReviewApproved, NotificationAudience.Staff, true, [Placeholders.ReviewNumber, Placeholders.ReviewTitle, Placeholders.TicketNumber, Placeholders.TicketTitle]),
@@ -688,6 +701,12 @@ public static class Placeholders
 
     /// <summary>How many changes are on a board meeting's agenda (task H4).</summary>
     public const string MeetingItems = "meeting.items";
+
+    /// <summary>A runbook's name in the recipient's language (task R2).</summary>
+    public const string RunbookName = "runbook.name";
+
+    /// <summary>The number of a runbook's run (task R2), for example <c>RBK-000001/4</c>.</summary>
+    public const string RunbookRun = "runbook.run";
 
     /// <summary>A post-incident review's number (task P1), for example <c>PIR-000123</c>.</summary>
     public const string ReviewNumber = "review.number";

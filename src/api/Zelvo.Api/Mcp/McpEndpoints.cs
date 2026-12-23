@@ -54,6 +54,12 @@ internal static class McpEndpoints
             .RequirePermission(Permissions.AiManage)
             .Produces<PageResult<McpActionResponse>>();
 
+        return group;
+    }
+
+    /// <summary>The approval queue, also open without the AI module: runs of runbooks wait in it too (task R2).</summary>
+    public static RouteGroupBuilder MapAutomationApprovalEndpoints(this RouteGroupBuilder group)
+    {
         var approvals = group.MapGroup("/ai/approvals").WithTags("AI").RequireTenant();
         approvals.MapGet("/", ListApprovalsAsync)
             .WithName("ListAiApprovals")
@@ -166,13 +172,21 @@ internal static class McpEndpoints
         [AsParameters] PageQuery page, [AsParameters] McpApprovalListQuery filter, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
     {
         var permissions = user.Permissions.ToList();
-        var query = db.McpActions.AsNoTracking().Where(a => a.ApprovalRequired && permissions.Contains(a.Permission));
+        var query = Mine(db, user, permissions);
+        if (filter.Kind is { } kind)
+        {
+            query = query.Where(a => (a.RunbookRunId != null) == (kind == "runbook"));
+        }
+
         if (filter.Status == "all")
         {
             return TypedResults.Ok(await PageAsync(db, query.OrderByDescending(a => a.RequestedAt).ThenByDescending(a => a.Id), page, cancellationToken));
         }
 
-        var waiting = Filter(query, McpActionStatus.Pending).Where(a => a.DecidedAt == null);
+        // Task R2: a run asked for by the caller, or whose other approval they gave, waits for someone else.
+        var me = user.Account!.Id;
+        var waiting = Filter(query, McpActionStatus.Pending).Where(a => a.DecidedAt == null
+            && (a.RunbookRunId == null || (a.OnBehalfOfId != me && !db.McpActions.Any(o => o.RunbookRunId == a.RunbookRunId && o.DecidedById == me))));
         return TypedResults.Ok(await PageAsync(db, waiting.OrderBy(a => a.RequestedAt).ThenBy(a => a.Id), page, cancellationToken));
     }
 
@@ -182,14 +196,14 @@ internal static class McpEndpoints
         return action is null ? NotFound() : TypedResults.Ok(await ResponseAsync(db, action, cancellationToken));
     }
 
-    internal static Task<IResult> ApproveAsync(Guid id, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user, McpRunner runner, CancellationToken cancellationToken) =>
-        DecideAsync(id, request, db, user, (action, approver) => runner.ApproveAsync(action, approver, request?.Note, cancellationToken), cancellationToken);
+    internal static Task<IResult> ApproveAsync(Guid id, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user, McpRunner runner, Runbooks.RunbookApprovals runs, CancellationToken cancellationToken) =>
+        DecideAsync(id, true, request, db, user, runs, (action, approver) => runner.ApproveAsync(action, approver, request?.Note, cancellationToken), cancellationToken);
 
-    internal static Task<IResult> RejectAsync(Guid id, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user, McpRunner runner, CancellationToken cancellationToken) =>
-        DecideAsync(id, request, db, user, (action, approver) => runner.RejectAsync(action, approver, request?.Note, cancellationToken), cancellationToken);
+    internal static Task<IResult> RejectAsync(Guid id, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user, McpRunner runner, Runbooks.RunbookApprovals runs, CancellationToken cancellationToken) =>
+        DecideAsync(id, false, request, db, user, runs, (action, approver) => runner.RejectAsync(action, approver, request?.Note, cancellationToken), cancellationToken);
 
     private static async Task<IResult> DecideAsync(
-        Guid id, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user,
+        Guid id, bool approve, DecideAiActionRequest? request, ZelvoDbContext db, CurrentUser user, Runbooks.RunbookApprovals runs,
         Func<Guid, Data.Identity.UserAccount, Task<McpActionDecision>> decide, CancellationToken cancellationToken)
     {
         if (request?.Note is { Length: > McpAction.NoteMaxLength })
@@ -197,9 +211,19 @@ internal static class McpEndpoints
             return UserEndpoints.Validation("note", $"Use at most {McpAction.NoteMaxLength} characters.");
         }
 
-        if (await DecidableAsync(db, user, id, cancellationToken) is null)
+        if (await DecidableAsync(db, user, id, cancellationToken) is not { } waiting)
         {
             return NotFound();
+        }
+
+        if (waiting.RunbookRunId is not null)
+        {
+            if (await runs.DecideAsync(waiting, user.Account!, approve, request?.Note, cancellationToken) is { } refusal)
+            {
+                return Runbooks.RunbookEndpoints.Refused(refusal);
+            }
+
+            return TypedResults.Ok(await ResponseAsync(db, await db.McpActions.AsNoTracking().SingleAsync(a => a.Id == id, cancellationToken), cancellationToken));
         }
 
         var decision = await decide(id, user.Account!);
@@ -217,10 +241,19 @@ internal static class McpEndpoints
         return TypedResults.Ok(await ResponseAsync(db, action, cancellationToken));
     }
 
-    private static Task<McpAction?> DecidableAsync(ZelvoDbContext db, CurrentUser user, Guid id, CancellationToken cancellationToken)
+    // What the caller may decide: they hold its permission and, when it names a group, belong to it (task R2).
+    private static IQueryable<McpAction> Mine(ZelvoDbContext db, CurrentUser user, List<string> permissions)
+    {
+        var me = user.Account!.Id;
+        return db.McpActions.AsNoTracking().Where(a => a.ApprovalRequired && permissions.Contains(a.Permission)
+            && (a.ApproverGroupId == null || db.SupportGroupMembers.Any(m => m.GroupId == a.ApproverGroupId && m.UserId == me)));
+    }
+
+    /// <summary>The approval with <paramref name="id"/> when the caller may decide it.</summary>
+    internal static Task<McpAction?> DecidableAsync(ZelvoDbContext db, CurrentUser user, Guid id, CancellationToken cancellationToken)
     {
         var permissions = user.Permissions.ToList();
-        return db.McpActions.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id && a.ApprovalRequired && permissions.Contains(a.Permission), cancellationToken);
+        return Mine(db, user, permissions).SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
     private static IQueryable<McpAction> Filter(IQueryable<McpAction> query, McpActionStatus? status)
@@ -344,6 +377,10 @@ public sealed class McpApprovalListQuery
     /// <summary><c>pending</c> (default) or <c>all</c>.</summary>
     [AllowedValues(null, "pending", "all")]
     public string? Status { get; init; }
+
+    /// <summary>Task R2: <c>runbook</c> for runs of runbooks, <c>agent</c> for changes AI agents asked for; both by default.</summary>
+    [AllowedValues(null, "runbook", "agent")]
+    public string? Kind { get; init; }
 }
 
 /// <summary>The MCP server as administrators see it.</summary>
@@ -363,11 +400,14 @@ internal sealed record McpReference(Guid Id, string? Name);
 
 /// <summary>A change an AI agent asked for.</summary>
 /// <param name="VirtualAgent">Task V2: an action of the virtual agent, asked for by <paramref name="OnBehalfOf"/> in a conversation.</param>
-/// <param name="OnBehalfOf">Task V2: the person the virtual agent acts for.</param>
+/// <param name="OnBehalfOf">Task V2: the person the virtual agent acts for; task R2: the person who asked for the run.</param>
+/// <param name="RunbookRunId">Task R2: the run of a runbook it approves; its details are at <c>/ai/approvals/{id}/runbook</c>.</param>
+/// <param name="Permission">The permission it needs.</param>
 internal sealed record McpActionResponse(
     Guid Id, McpReference Agent, string Tool, string Summary, JsonNode? Arguments, McpActionStatus Status, bool ApprovalRequired,
     DateTimeOffset RequestedAt, DateTimeOffset? ExpiresAt, McpReference? DecidedBy, DateTimeOffset? DecidedAt, string? Note,
-    McpReference? Ticket, DateTimeOffset? CompletedAt, string? ErrorCode, string? Error, bool VirtualAgent = false, McpReference? OnBehalfOf = null)
+    McpReference? Ticket, DateTimeOffset? CompletedAt, string? ErrorCode, string? Error, bool VirtualAgent = false, McpReference? OnBehalfOf = null,
+    Guid? RunbookRunId = null, string? Permission = null)
 {
     public static McpActionResponse From(McpAction a, ActionLookups lookups) => new(
         a.Id,
@@ -387,5 +427,7 @@ internal sealed record McpActionResponse(
         a.ErrorCode,
         a.Error,
         a.VirtualAgentActionId is not null,
-        a.OnBehalfOfId is { } person ? new McpReference(person, lookups.People.GetValueOrDefault(person)) : null);
+        a.OnBehalfOfId is { } person ? new McpReference(person, lookups.People.GetValueOrDefault(person)) : null,
+        a.RunbookRunId,
+        a.Permission);
 }

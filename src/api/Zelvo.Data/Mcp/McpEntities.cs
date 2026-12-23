@@ -99,6 +99,12 @@ public sealed class McpAction : ITenantOwned, IAuditedEntity
     /// <summary>Task V2: the conversation it was asked in.</summary>
     public Guid? ChatSessionId { get; init; }
 
+    /// <summary>Task R2: the run of a runbook this approval is for.</summary>
+    public Guid? RunbookRunId { get; init; }
+
+    /// <summary>Task R2: only members of this group may decide (null: every holder of the permission).</summary>
+    public Guid? ApproverGroupId { get; init; }
+
     /// <summary>The tool, for example <c>create_incident</c>.</summary>
     public required string Tool { get; init; }
 

@@ -9,7 +9,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
-import { typedInput, type Paged, type Run, type RunbookChoice, type RunSummary, type RunTarget } from "@/lib/runbooks";
+import { typedInput, type Paged, type Run, type RunbookChoice, type RunbookSuggestion, type RunSummary, type RunTarget } from "@/lib/runbooks";
 import { RiskBadge, RunStatusBadge, useRunbookError } from "./common";
 import { RunView } from "./RunView";
 
@@ -41,23 +41,29 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Run | null>(null);
+  const [suggestions, setSuggestions] = useState<RunbookSuggestion[]>([]);
   const query = new URLSearchParams(target as Record<string, string>).toString();
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
+  const suggestable = !!(target.ticketId ?? target.alertGroupId);
+
   const load = useCallback(async () => {
-    const [c, r] = await Promise.all([
+    const [c, r, s] = await Promise.all([
       canStart ? getJson<RunbookChoice[]>(`/v1/runbook-choices?${query}`) : Promise.resolve([]),
       getJson<Paged<RunSummary>>(`/v1/runbook-runs?${query}&dryRun=false&pageSize=20`),
+      // Task R2: what the AI suggests here; nobody misses it when it cannot be read.
+      canStart && suggestable ? getJson<RunbookSuggestion[]>(`/v1/runbook-suggestions?${query}`).catch(() => []) : Promise.resolve([]),
     ]);
-    return { c, r: r.items };
-  }, [query, canStart]);
+    return { c, r: r.items, s };
+  }, [query, canStart, suggestable]);
 
   useEffect(() => {
     let live = true;
-    load().then(async ({ c, r }) => {
+    load().then(async ({ c, r, s }) => {
       if (!live) return;
       setChoices(c);
       setRuns(r);
+      setSuggestions(s);
       // A run that is going on is shown at once.
       const going = r.find((x) => !x.finishedAt);
       if (going) {
@@ -98,7 +104,7 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
         }
       }
       const inputs = Object.fromEntries(choice.inputs.map((i) => [i.key, typedInput(i.type, values[i.key] ?? "")]).filter(([, v]) => v !== undefined));
-      const run = await postJson<Run>(`/v1/runbooks/${choice.id}/run`, { ...target, configurationItemId: item || target.configurationItemId, inputs, changeId }, csrfToken);
+      const run = await postJson<Run>(`/v1/runbooks/${choice.id}/run`, { ...target, configurationItemId: item || target.configurationItemId, inputs, changeId, askApproval: choice.risk === "High" || undefined }, csrfToken);
       setOpen(run);
       setRuns((current) => [run.run, ...current]);
       choose("");
@@ -106,6 +112,25 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
       const code = e instanceof ApiError ? e.code : null;
       setNeedsChange((current) => current || code === "blackout");
       setError(errorOf(code));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function answer(suggestion: RunbookSuggestion, use: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      if (use) {
+        const run = await postJson<Run>(`/v1/runbook-suggestions/${suggestion.id}/run`, {}, csrfToken);
+        setOpen(run);
+        setRuns((current) => [run.run, ...current]);
+      } else {
+        await postJson(`/v1/runbook-suggestions/${suggestion.id}/dismiss`, {}, csrfToken);
+      }
+      setSuggestions((current) => current.filter((s) => s.id !== suggestion.id));
+    } catch (e) {
+      setError(errorOf(e instanceof ApiError ? e.code : null));
     } finally {
       setBusy(false);
     }
@@ -124,6 +149,25 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
   if (!choices) return <p role="status">{t("loading")}</p>;
   return (
     <div className="space-y-(--space-gap)" data-testid="runbook-panel">
+      {suggestions.map((s) => (
+        <section key={s.id} aria-labelledby={`${id}-s-${s.id}`} className="max-w-3xl space-y-2 rounded-card border border-line bg-brand-soft p-(--space-card)" data-testid="runbook-suggestion">
+          <Heading id={`${id}-s-${s.id}`} className="font-semibold">{t("suggestion.title")} <Link href={`/runbooks/${s.runbook.id}`} className="text-brand underline"><Localized text={s.runbook.name} locale={locale} /></Link></Heading>
+          <p className="flex flex-wrap items-center gap-2"><RiskBadge risk={s.risk} />{s.changesSystems && <Badge tone="warn">{t("changesSystems")}</Badge>}<span className="text-sm">{t("suggestion.confidence", { percent: s.confidence })}</span></p>
+          {s.reason && <p dir="auto">{s.reason}</p>}
+          {s.inputs.some((i) => s.values[i.key] !== undefined) && (
+            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+              {s.inputs.filter((i) => s.values[i.key] !== undefined).map((i) => (
+                <div key={i.key} className="contents"><dt className="font-semibold"><Localized text={{ en: i.label.en ?? null, ar: i.label.ar ?? null }} locale={locale} /></dt><dd><bdi>{String(s.values[i.key])}</bdi></dd></div>
+              ))}
+            </dl>
+          )}
+          <p className="text-sm">{t("suggestion.help")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={busy} onClick={() => void answer(s, true)}>{t(s.risk === "High" ? "askApproval" : "run")}</Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void answer(s, false)}>{t("suggestion.dismiss")}</Button>
+          </div>
+        </section>
+      ))}
       {canStart && (choices.length === 0 ? <p className="text-ink-muted">{t("noneApply")}</p> : (
         <section aria-labelledby={`${id}-start`} className="space-y-3">
           <Heading id={`${id}-start`} className="text-lg font-semibold">{t("runOne")}</Heading>
@@ -173,7 +217,7 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
                 </label>
               )}
               {choice.risk === "High" && <p className="text-sm">{t("highRisk")}</p>}
-              <Button onClick={() => void start()} disabled={busy || choice.risk === "High" || (choice.needsItem && !item && !target.configurationItemId)} data-testid="runbook-start">{t("run")}</Button>
+              <Button onClick={() => void start()} disabled={busy || (choice.needsItem && !item && !target.configurationItemId)} data-testid="runbook-start">{t(choice.risk === "High" ? "askApproval" : "run")}</Button>
             </div>
           )}
           {error && <p role="alert" className="text-bad">{error}</p>}

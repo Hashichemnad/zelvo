@@ -401,8 +401,11 @@ internal static class ReferenceKinds
     /// <summary>Task X1: a script the package carries (never a reference: rules name the package's own scripts).</summary>
     public const string Script = "script";
 
+    /// <summary>Task R2: a runbook, by key.</summary>
+    public const string Runbook = "runbook";
+
     /// <summary>Every kind of reference.</summary>
-    public static IReadOnlyList<string> All { get; } = [Category, Location, Group, Department, CustomerGroup, Service, User, Connector, CiClass];
+    public static IReadOnlyList<string> All { get; } = [Category, Location, Group, Department, CustomerGroup, Service, User, Connector, CiClass, Runbook];
 }
 
 /// <summary>
@@ -467,6 +470,7 @@ internal static class RuleReferences
             Zelvo.Workflows.Rules.NotifyAction notify => notify with { Recipients = [.. notify.Recipients.Select(r => Recipient(r, map, role))] },
             Zelvo.Workflows.Rules.ConnectorAction connector => connector with { ConnectorId = Id(ReferenceKinds.Connector, connector.ConnectorId) },
             Zelvo.Workflows.Rules.ScriptAction script => script with { ScriptId = Id(ReferenceKinds.Script, script.ScriptId) },
+            Zelvo.Workflows.Rules.RunbookAction runbook => runbook with { RunbookId = Id(ReferenceKinds.Runbook, runbook.RunbookId) },
             Zelvo.Workflows.Rules.ApprovalAction approval => approval with { Levels = [.. approval.Levels.Select(l => l with
             {
                 Conditions = Conditions(l.Conditions, map),

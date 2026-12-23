@@ -9,10 +9,11 @@ import { SaveBar, SectionCard, useConfirm } from "@/components/ui";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, deleteRequest, getJson, putJson } from "@/lib/client-api";
 import {
-  inputKeysOf, moveStep, newStep, operators, outputKeysOf, placeholdersFor, risks, stepTypes,
-  type Condition, type ItemRef, type Names, type Operator, type Risk, type Runbook, type RunbookInput, type RunbookParts, type RunbookProblem, type RunbookStep, type RunbookVersion, type StepType,
+  automaticDefault, inputKeysOf, moveStep, newStep, operators, outputKeysOf, placeholdersFor, risks, stepTypes,
+  type Condition, type ItemRef, type Names, type Operator, type Risk, type Runbook, type RunbookAutomatic, type RunbookInput, type RunbookParts, type RunbookProblem, type RunbookStep, type RunbookVersion, type StepType,
 } from "@/lib/runbooks";
 import type { ScriptFieldType } from "@/lib/scripts";
+import { AutomaticEditor, type TriggerChoices } from "./AutomaticEditor";
 import { useRunbookError } from "./common";
 
 const fieldTypes: ScriptFieldType[] = ["Text", "Number", "Boolean", "Json"];
@@ -34,12 +35,13 @@ interface Draft {
   changesSystems: boolean;
   changeTemplateId: string;
   proposedRisk: Risk;
+  automatic: RunbookAutomatic;
 }
 
 function draftOf(v: RunbookVersion | null): Draft {
   return {
     classIds: v?.classes.map((c) => c.id) ?? [], groupIds: v?.groups.map((g) => g.id) ?? [], items: v?.configurationItems ?? [], inputs: v?.inputs ?? [], steps: v?.steps ?? [],
-    changesSystems: v?.changesSystems ?? false, changeTemplateId: v?.changeTemplate?.id ?? "", proposedRisk: v?.proposedRisk ?? "Low",
+    changesSystems: v?.changesSystems ?? false, changeTemplateId: v?.changeTemplate?.id ?? "", proposedRisk: v?.proposedRisk ?? "Low", automatic: v?.automatic ?? automaticDefault,
   };
 }
 
@@ -247,11 +249,13 @@ function StepFields({ step, parts, placeholders, checkSources, onChange, isRollb
  * announced), and whether it changes systems. An unfinished draft can be saved; what still stops
  * it is listed.
  */
-export function RunbookEditor({ runbook, parts, classes, groups, csrfToken, onSaved }: {
+export function RunbookEditor({ runbook, parts, classes, groups, triggerChoices, csrfToken, onSaved }: {
   runbook: Runbook;
   parts: RunbookParts;
   classes: Choice[];
   groups: Choice[];
+  /** Task R2: what triggers can name. */
+  triggerChoices?: TriggerChoices;
   csrfToken: string;
   onSaved: (runbook: Runbook) => void;
 }) {
@@ -306,6 +310,8 @@ export function RunbookEditor({ runbook, parts, classes, groups, csrfToken, onSa
       const next = await putJson<Runbook>(`/v1/runbooks/${runbook.id}/draft`, {
         classIds: draft.classIds, configurationItemIds: draft.items.map((i) => i.id), groupIds: draft.groupIds, inputs: draft.inputs, steps: draft.steps,
         changesSystems: draft.changesSystems, changeTemplateId: draft.changesSystems && draft.changeTemplateId ? draft.changeTemplateId : null, proposedRisk: draft.proposedRisk,
+        // Left out while it only holds the defaults.
+        automatic: JSON.stringify(draft.automatic) === JSON.stringify(automaticDefault) ? null : draft.automatic,
       }, csrfToken);
       const now = draftOf(next.draft);
       setSaved(now);
@@ -515,6 +521,7 @@ export function RunbookEditor({ runbook, parts, classes, groups, csrfToken, onSa
           </div>
         </div>
       </SectionCard>
+      <AutomaticEditor value={draft.automatic} choices={triggerChoices ?? { sources: [], classes: [], services: [], categories: [] }} onChange={(automatic) => set({ automatic })} />
       <SaveBar dirty={dirty} busy={busy} saveLabel={t("saveDraft")} status={message?.text ?? null} statusTone={message ? (message.ok ? "ok" : "bad") : "muted"}
         onDiscard={() => { setDraft(saved); setVersion((v) => v + 1); setMessage(null); }}
         extra={runbook.draft && !dirty ? <button type="button" className={dangerButton} onClick={() => void discard()} disabled={busy}>{t("discardDraft")}</button> : undefined} />

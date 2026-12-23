@@ -4,6 +4,7 @@
  * Zelvo.Api/Runbooks; keep the two equal.
  */
 import type { NamedRef } from "./directory";
+import type { AlertSeverity, EventCondition } from "./events";
 import type { Bilingual } from "./incidents";
 import type { ScriptField, ScriptFieldType } from "./scripts";
 import type { BadgeTone } from "@/components/ui/Badge";
@@ -63,8 +64,27 @@ export interface RunbookProblem {
 }
 
 export type VersionState = "Draft" | "Approved" | "Superseded" | "Discarded";
-export type RunStatus = "Queued" | "Running" | "WaitingForPerson" | "RollingBack" | "Succeeded" | "Failed" | "RolledBack" | "Stopped";
-export const runStatuses: RunStatus[] = ["Queued", "Running", "WaitingForPerson", "RollingBack", "Succeeded", "Failed", "RolledBack", "Stopped"];
+/** Task R2: when a runbook may start by itself, and within which limits. */
+export interface RunbookTrigger {
+  kind: "Alert" | "Incident";
+  match: "All" | "Any";
+  conditions: EventCondition[];
+}
+
+export interface RunbookAutomatic {
+  triggers: RunbookTrigger[];
+  startItself: boolean;
+  inMaintenance: boolean;
+  perItemPerHour: number;
+  atATime: number;
+  pauseAfterFailures: number;
+  verifyMinutes: number;
+}
+
+export const automaticDefault: RunbookAutomatic = { triggers: [], startItself: false, inMaintenance: false, perItemPerHour: 3, atATime: 2, pauseAfterFailures: 3, verifyMinutes: 10 };
+
+export type RunStatus = "WaitingApproval" | "Verifying" | "Rejected" | "Expired" | "Queued" | "Running" | "WaitingForPerson" | "RollingBack" | "Succeeded" | "Failed" | "RolledBack" | "Stopped";
+export const runStatuses: RunStatus[] = ["WaitingApproval", "Queued", "Running", "WaitingForPerson", "RollingBack", "Verifying", "Succeeded", "Failed", "RolledBack", "Stopped", "Rejected", "Expired"];
 export type RunStepStatus = "Pending" | "Running" | "Waiting" | "WaitingForPerson" | "Succeeded" | "Failed" | "Skipped";
 
 export interface PersonRef {
@@ -113,6 +133,7 @@ export interface RunbookVersion {
   changesSystems: boolean;
   changeTemplate: NamedRef | null;
   proposedRisk: Risk;
+  automatic?: RunbookAutomatic | null;
   risk: Risk | null;
   contentHash: string;
   problems: RunbookProblem[];
@@ -140,7 +161,12 @@ export interface Runbook {
   createdAt: string;
   updatedAt: string;
   etag: string;
+  /** Task R2: its automatic runs are paused, by a person or (without one) after repeated failures. */
+  automaticPausedAt?: string | null;
+  automaticPausedBy?: PersonRef | null;
 }
+
+export type RunTrigger = "Manual" | "DryRun" | "Alert" | "Incident" | "EventRule" | "WorkflowRule" | "Ai";
 
 export interface RunSummary {
   id: string;
@@ -148,7 +174,9 @@ export interface RunSummary {
   runbook: NamedRef;
   version: number;
   risk: Risk | null;
-  trigger: "Manual" | "DryRun";
+  trigger: RunTrigger;
+  rule?: NamedRef | null;
+  verifyUntil?: string | null;
   dryRun: boolean;
   status: RunStatus;
   ticket: TicketRef | null;
@@ -233,6 +261,41 @@ export interface RunbookParts {
 
 export interface RunbookSettings {
   selfApproval: boolean;
+  /** Task R2: the kill switch, the organisation's limit and whether the AI's choice may start. */
+  pauseAll: boolean;
+  runsPerHour: number;
+  aiMayStartLowRisk: boolean;
+}
+
+export interface RunbookAutomationSummary {
+  pauseAll: boolean;
+  runsLastHour: number;
+  runsPerHour: number;
+  paused: { id: string; number: string; name: Bilingual; pausedAt: string; afterFailures: boolean }[];
+}
+
+/** The AI's suggestion of an approved runbook. */
+export interface RunbookSuggestion {
+  id: string;
+  runbook: NamedRef;
+  runbookNumber: string;
+  risk: Risk;
+  changesSystems: boolean;
+  inputs: RunbookInput[];
+  values: Record<string, unknown>;
+  reason: string;
+  confidence: number;
+  createdAt: string;
+}
+
+/** What the approver of a run looks at. */
+export interface RunbookApproval {
+  run: Run;
+  preview: Run | null;
+  description: Bilingual;
+  alerts: { id: number; summary: string; severity: AlertSeverity; state: string; host: string | null; firstSeenAt: string }[];
+  impact: { impact: { items: { node: ItemRef }[] }; assetUsers: number; peopleCount: number } | null;
+  otherApprovals: { permission: string; status: string; decidedBy: PersonRef | null }[];
 }
 
 /** What a run is for: at least one is given. */
@@ -243,11 +306,11 @@ export interface RunTarget {
 }
 
 export function isOver(status: RunStatus): boolean {
-  return status === "Succeeded" || status === "Failed" || status === "RolledBack" || status === "Stopped";
+  return ["Succeeded", "Failed", "RolledBack", "Stopped", "Rejected", "Expired"].includes(status);
 }
 
 export const runTones: Record<RunStatus, BadgeTone> = {
-  Queued: "neutral", Running: "brand", WaitingForPerson: "warn", RollingBack: "warn", Succeeded: "ok", Failed: "bad", RolledBack: "bad", Stopped: "neutral",
+  WaitingApproval: "warn", Verifying: "brand", Rejected: "neutral", Expired: "neutral", Queued: "neutral", Running: "brand", WaitingForPerson: "warn", RollingBack: "warn", Succeeded: "ok", Failed: "bad", RolledBack: "bad", Stopped: "neutral",
 };
 
 export const stepTones: Record<RunStepStatus, BadgeTone> = {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Zelvo.Api.Events;
 using Zelvo.Api.Runbooks;
 using Zelvo.Connectors;
 using Zelvo.Data;
@@ -10,7 +11,9 @@ using Zelvo.Data.Integrations;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Runbooks;
 using Zelvo.Data.Scripts;
+using Zelvo.Data.Workflows;
 using Zelvo.Scripts;
+using Zelvo.Workflows.Rules;
 
 namespace Zelvo.Api.Demo;
 
@@ -95,7 +98,17 @@ internal sealed class DemoRunbooksSeeder : IDemoSeeder
                     Check = new RunbookCheckStep(new RunbookCondition("step.clear.freePercent", RunbookOperator.GreaterThan, "{{input.minimumFree}}"), 1, 30),
                 },
             ],
-            RunbookRisk.Low, null).ConfigureAwait(false);
+            RunbookRisk.Low, null,
+            // Task R2: high alerts about a disk start it by themselves.
+            new RunbookAutomatic
+            {
+                StartItself = true,
+                Triggers =
+                [
+                    new RunbookTriggerRule(RunbookTriggerKind.Alert, ConditionMatch.All,
+                        [new WorkflowCondition { Field = EventConditions.Severity, Op = RuleOperators.Gte, Value = "High" }, new WorkflowCondition { Field = EventConditions.Title, Op = RuleOperators.Contains, Value = "disk" }]),
+                ],
+            }).ConfigureAwait(false);
 
         var job = new RunbookAutomationStep(platform.Id, "restart-service", "job-status", "job-output", "status", ["successful"], ["failed", "error", "canceled"], 5);
         var vars = new Dictionary<string, string>(StringComparer.Ordinal) { ["host"] = "{{input.host}}", ["service"] = "{{input.service}}" };
@@ -129,13 +142,14 @@ internal sealed class DemoRunbooksSeeder : IDemoSeeder
         // A finished run on the incident the sample alert raised.
         var alerts = await db.AlertGroups.AsNoTracking().Where(g => g.TicketId != null && g.RootConfigurationItemId != null).OrderBy(g => g.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var item = alerts?.RootConfigurationItemId is { } root ? await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == root, cancellationToken).ConfigureAwait(false) : null;
-        AddRun(clear, dry: false, agent, now.AddMinutes(-20), alerts?.TicketId, alerts?.Id, item?.Id, item?.Name ?? "srv-web-01");
+        AddRun(db, clear, dry: false, agent, now.AddMinutes(-20), alerts?.TicketId, alerts?.Id, item?.Id, item?.Name ?? "srv-web-01");
         // The next runbook an administrator makes is number 3.
         db.RunbookNumberSequences.Add(new RunbookNumberSequence { LastValue = 2 });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         async Task<(Runbook Runbook, RunbookVersion Version)> AddAsync(
-            int sequence, string key, LocalizedText name, LocalizedText description, List<RunbookInput> inputs, List<RunbookStep> steps, RunbookRisk risk, Guid? template)
+            int sequence, string key, LocalizedText name, LocalizedText description, List<RunbookInput> inputs, List<RunbookStep> steps, RunbookRisk risk, Guid? template,
+            RunbookAutomatic? automatic = null)
         {
             var runbook = new Runbook
             {
@@ -148,49 +162,57 @@ internal sealed class DemoRunbooksSeeder : IDemoSeeder
                 RunbookId = runbook.Id, Number = 1, State = RunbookVersionState.Approved, ClassIds = classes, Inputs = RunbookDocuments.Write(inputs), Steps = RunbookDocuments.Write(steps.Select(parts.Pin).ToList()),
                 ChangesSystems = template is not null, ChangeTemplateId = template, ProposedRisk = risk, Risk = risk, CreatedById = admin?.Id, UpdatedById = admin?.Id, ApprovedById = admin?.Id, ApprovedAt = now,
             };
+            if (automatic is not null)
+            {
+                (version.Automatic, runbook.HasTriggers) = (RunbookDocuments.Write(automatic), true);
+            }
+
             version.ContentHash = RunbookDocuments.Hash(version);
             db.Runbooks.Add(runbook);
             db.RunbookVersions.Add(version);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             runbook.CurrentVersionId = version.Id;
-            AddRun((runbook, version), dry: true, admin, now.AddHours(-2), null, null, null, government ? "srv-web-01" : "vm-billing-01");
+            AddRun(db, (runbook, version), dry: true, admin, now.AddHours(-2), null, null, null, government ? "srv-web-01" : "vm-billing-01");
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return (runbook, version);
         }
+    }
 
-        void AddRun((Runbook Runbook, RunbookVersion Version) of, bool dry, UserAccount? person, DateTimeOffset at, Guid? ticketId, Guid? alertGroupId, Guid? itemId, string server)
+    /// <summary>A run that ended well, as the engine leaves it.</summary>
+    internal static RunbookRun AddRun(ZelvoDbContext db, (Runbook Runbook, RunbookVersion Version) of, bool dry, UserAccount? person, DateTimeOffset at, Guid? ticketId, Guid? alertGroupId, Guid? itemId, string server,
+        RunbookTrigger trigger = RunbookTrigger.Manual, Guid? ruleId = null)
+    {
+        var run = new RunbookRun
         {
-            var run = new RunbookRun
+            RunbookId = of.Runbook.Id, VersionId = of.Version.Id, Number = $"{of.Runbook.Number}/{++of.Runbook.LastRunNumber}", Trigger = dry ? RunbookTrigger.DryRun : trigger, RuleId = ruleId, DryRun = dry,
+            Status = RunbookRunStatus.Succeeded, TicketId = ticketId, AlertGroupId = alertGroupId, ConfigurationItemId = itemId, ContentHash = of.Version.ContentHash, RequestedById = person?.Id,
+            Input = of.Runbook.Key == "restart-web-service" ? RunbookDocuments.Write(new { host = server, service = "nginx" }) : RunbookDocuments.Write(new { host = server, minimumFree = 20 }),
+            CreatedAt = at, StartedAt = at, FinishedAt = at.AddSeconds(4),
+        };
+        db.RunbookRuns.Add(run);
+        var position = 0;
+        foreach (var step in RunbookDocuments.ReadSteps(of.Version.Steps))
+        {
+            db.RunbookRunSteps.Add(new RunbookRunStep
             {
-                RunbookId = of.Runbook.Id, VersionId = of.Version.Id, Number = $"{of.Runbook.Number}/{++of.Runbook.LastRunNumber}", Trigger = dry ? RunbookTrigger.DryRun : RunbookTrigger.Manual, DryRun = dry,
-                Status = RunbookRunStatus.Succeeded, TicketId = ticketId, AlertGroupId = alertGroupId, ConfigurationItemId = itemId, ContentHash = of.Version.ContentHash, RequestedById = person?.Id,
-                Input = of.Runbook.Key == "restart-web-service" ? RunbookDocuments.Write(new { host = server, service = "nginx" }) : RunbookDocuments.Write(new { host = server, minimumFree = 20 }),
-                CreatedAt = at, StartedAt = at, FinishedAt = at.AddSeconds(4),
-            };
-            db.RunbookRuns.Add(run);
-            var position = 0;
-            foreach (var step in RunbookDocuments.ReadSteps(of.Version.Steps))
-            {
-                db.RunbookRunSteps.Add(new RunbookRunStep
+                RunId = run.Id, Phase = RunbookPhase.Forward, Position = position++, StepKey = step.Key, Status = RunbookStepStatus.Succeeded, Attempts = 1, StartedAt = at, FinishedAt = at.AddSeconds(position),
+                Request = step.Type switch
                 {
-                    RunId = run.Id, Phase = RunbookPhase.Forward, Position = position++, StepKey = step.Key, Status = RunbookStepStatus.Succeeded, Attempts = 1, StartedAt = at, FinishedAt = at.AddSeconds(position),
-                    Request = step.Type switch
-                    {
-                        RunbookStepType.Script => $$"""clear-temporary-files v1{{"\n"}}{"host":"{{server}}"}""",
-                        RunbookStepType.Automation => $$$"""POST {{{AutomationUrl}}}/api/v2/job_templates/7/launch/{{{"\n"}}}{"extra_vars":{"host":"{{{server}}}","service":"nginx"}}""",
-                        RunbookStepType.Connector => $"GET {AutomationUrl}/servers/{server}/health?service=nginx",
-                        _ => step.Key == "enough" ? "step.clear.freePercent GreaterThan 20" : "step.health.status Equals healthy",
-                    },
-                    Output = step.Type == RunbookStepType.Check ? RunbookDocuments.Write(new Dictionary<string, string> { ["value"] = step.Key == "enough" ? "42" : "healthy" }) : RunbookDocuments.Write(step.SampleOutput),
-                });
-            }
-
-            if (!dry)
-            {
-                of.Runbook.LastRunAt = run.FinishedAt;
-            }
+                    RunbookStepType.Script => $$"""clear-temporary-files v1{{"\n"}}{"host":"{{server}}"}""",
+                    RunbookStepType.Automation => $$$"""POST {{{AutomationUrl}}}/api/v2/job_templates/7/launch/{{{"\n"}}}{"extra_vars":{"host":"{{{server}}}","service":"nginx"}}""",
+                    RunbookStepType.Connector => $"GET {AutomationUrl}/servers/{server}/health?service=nginx",
+                    _ => step.Key == "enough" ? "step.clear.freePercent GreaterThan 20" : "step.health.status Equals healthy",
+                },
+                Output = step.Type == RunbookStepType.Check ? RunbookDocuments.Write(new Dictionary<string, string> { ["value"] = step.Key == "enough" ? "42" : "healthy" }) : RunbookDocuments.Write(step.SampleOutput),
+            });
         }
 
+        if (!dry)
+        {
+            of.Runbook.LastRunAt = run.FinishedAt;
+        }
+
+        return run;
     }
 
     private static async Task<Guid> SeedScriptAsync(ZelvoDbContext db, UserAccount? admin, DateTimeOffset now, CancellationToken cancellationToken)

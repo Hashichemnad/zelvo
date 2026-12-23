@@ -988,7 +988,8 @@
         "changeWhatIf": "Change what-if explanation",
         "problemDetection": "Problem detection",
         "voiceThemes": "Customer voice themes",
-        "incidentReview": "Post-incident review drafts"
+        "incidentReview": "Post-incident review drafts",
+        "runbookSuggest": "Runbook suggestions"
       },
       "errors": {
         "provider-auth-failed": "The provider refused the API key. Check the key and the account.",
@@ -1097,7 +1098,8 @@
           "changeWhatIf": "Explains a change's what-if simulation (blast radius, similar past changes, predicted risk) in plain English or Arabic for requesters, approvers and the board. It only explains: the prediction is Zelvo's and the decision stays with people.",
           "problemDetection": "Judges whether a group of similar incidents, found by Zelvo, shares one cause, so the problem managers get a suggested problem. Zelvo never raises a problem by itself.",
           "voiceThemes": "Names and describes, in English and Arabic, groups of complaints and suggestions that Zelvo found by their words. People rename, merge, split or dismiss the themes.",
-          "incidentReview": "Drafts the summary, impact, root cause, lessons and action items of a post-incident review from the timeline Zelvo builds of the incident, each statement pointing to the timeline entries it rests on. The incident manager edits and approves it."
+          "incidentReview": "Drafts the summary, impact, root cause, lessons and action items of a post-incident review from the timeline Zelvo builds of the incident, each statement pointing to the timeline entries it rests on. The incident manager edits and approves it.",
+          "runbookSuggest": "Chooses which of the approved runbooks whose triggers match fits an incident or alert, with values for its inputs. It never writes steps or code. Personal data is replaced before it is sent."
         },
         "provider": "Provider",
         "noProvider": "None",
@@ -1327,7 +1329,7 @@
       },
       "virtualAgentActions": {
         "title": "Virtual agent actions",
-        "intro": "What the virtual agent may do for people (module 23). It offers only these actions, only to people who may ask, asks for what each needs and, as you choose, the person's yes and a member of staff's approval in AI approvals. Every action is recorded and audited as done by the virtual agent for the person.",
+        "intro": "What the virtual agent may do for people (module 23). It offers only these actions, only to people who may ask, asks for what each needs and, as you choose, the person's yes and a member of staff's approval in Approvals for automation. Every action is recorded and audited as done by the virtual agent for the person.",
         "empty": "No actions yet.",
         "add": "Add an action",
         "addTitle": "New action",
@@ -1382,7 +1384,7 @@
         "approvals": {
           "None": "None: it runs once the person gave what it needs",
           "PersonConfirms": "The person confirms a summary first",
-          "StaffApproves": "The person confirms, then a member of staff approves it in AI approvals"
+          "StaffApproves": "The person confirms, then a member of staff approves it in Approvals for automation"
         },
         "hints": {
           "key": "2–40 lower-case letters, digits and underscores; it never changes.",
@@ -1715,14 +1717,26 @@
       "cobrowseHelp": "Agents ask from an incident or chat, or join with a requester's \"Get help\" code. The requester allows it first; hidden fields and private pages never leave their browser, and nothing is recorded."
     },
     "automation": {
-      "intro": "Rules for runbooks: approved steps that fix known faults.",
+      "intro": "Rules for runbooks: approved steps that fix known faults, run by people or automatically.",
       "openRunbooks": "Open runbooks",
       "approvalTitle": "Approval",
       "selfApproval": "People may approve runbooks they wrote",
       "selfApprovalHelp": "Off: someone other than the author and the last editor approves each version.",
       "save": "Save",
       "saved": "Saved.",
-      "failed": "Your changes could not be saved."
+      "failed": "Your changes could not be saved.",
+      "switchTitle": "Automatic runs",
+      "running": "Automatic runs are on",
+      "paused": "All automatic runs are paused",
+      "pauseTitle": "Pause all automatic runs?",
+      "pauseHelp": "While paused, no runbook starts by itself; people get the incidents instead. Runs already under way finish, and people can still run runbooks by hand.",
+      "pauseAll": "Pause all automatic runs",
+      "resumeAll": "Resume automatic runs",
+      "limitsTitle": "Limits",
+      "runsPerHour": "Most automatic runs in an hour",
+      "runsPerHourHelp": "For the whole organisation, 1 to 1,000.",
+      "aiMayStart": "The AI may start low-risk runbooks",
+      "aiMayStartHelp": "Off: the AI only suggests a runbook and a person starts it. The AI can only choose approved runbooks whose triggers match."
     }
   },
   "demo": {
@@ -2889,9 +2903,9 @@
     }
   },
   "aiApprovals": {
-    "nav": "AI approvals",
-    "title": "AI approvals",
-    "intro": "Changes AI agents asked for through Zelvo's MCP server, waiting for a person. You see the ones you may make yourself. Approved changes are made as the AI agent, and the audit log names you as the approver.",
+    "nav": "Approvals for automation",
+    "title": "Approvals for automation",
+    "intro": "Changes AI agents asked for and runs of runbooks, waiting for a person. You see the ones you may decide. The audit log names you as the approver.",
     "empty": "Nothing is waiting for your approval.",
     "agent": "AI agent",
     "tool": "Tool",
@@ -2907,10 +2921,30 @@
     "rejected": "Rejected. Nothing was changed.",
     "notPending": "This request was already decided or has expired.",
     "failed": "That did not work. Try again.",
-    "noAccess": "You have no permissions to decide AI agents' changes.",
-    "unavailable": "AI approvals are not available right now.",
+    "noAccess": "You have no permissions to decide what waits here.",
+    "unavailable": "Approvals for automation are not available right now.",
     "virtualAgent": "Virtual agent",
-    "onBehalfOf": "For"
+    "onBehalfOf": "For",
+    "runbook": {
+      "kind": "Runbook approval",
+      "asTeam": "You decide for the team",
+      "asChangeManager": "You decide as change manager",
+      "askedBy": "Asked by",
+      "approved": "Approved. The run starts once every approval it needs is given.",
+      "note": "Note (optional)",
+      "show": "Show what it would do",
+      "failed": "The details could not be loaded. Try again.",
+      "inputs": "Values",
+      "alerts": "Alerts",
+      "impact": "What depends on the item",
+      "impactCount": "{items, plural, =0 {Nothing depends on it} one {{shownItems} item} other {{shownItems} items}}, {people, plural, one {{shownPeople} person} other {{shownPeople} people}} affected",
+      "noItem": "It acts on no configuration item.",
+      "preview": "Dry run of exactly this run",
+      "noPreview": "There is no dry run of this run.",
+      "otherDone": "{who} already approved.",
+      "otherChangeManager": "A change manager must also approve.",
+      "otherTeam": "Someone from the team must also approve."
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -3006,7 +3040,10 @@
       "review_action_assigned": "An action from a post-incident review is yours or your group's",
       "review_started": "A post-incident review was started for a major incident",
       "improvement_due": "An improvement item you own is due soon",
-      "improvement_overdue": "An improvement item you own is overdue"
+      "improvement_overdue": "An improvement item you own is overdue",
+      "runbook_approval_requested": "A runbook waits for your approval",
+      "runbook_failed": "An automatic runbook failed",
+      "runbook_paused": "Automatic runs of a runbook were paused"
     },
     "audiences": {
       "Requester": "Your incidents",
@@ -5624,7 +5661,8 @@
       "notify": "Notify",
       "approval": "Ask for approval",
       "connector": "Call a connector",
-      "script": "Run a script"
+      "script": "Run a script",
+      "runbook": "Run a runbook"
     },
     "removeAction": "Remove action {number}",
     "method": "How",
@@ -5765,7 +5803,8 @@
       "answerField": "Form answer \"{key}\"",
       "namedPerson": "A named person",
       "unknownItem": "(no longer exists)",
-      "script": "run the script {script}"
+      "script": "run the script {script}",
+      "runbook": "Run the runbook {runbook}"
     },
     "customRecordType": "Custom record type",
     "anyCustomRecordType": "Every custom record type",
@@ -5784,7 +5823,10 @@
     "scriptNote": "Write the outputs as an internal note",
     "scriptFields": "Fill answers on the ticket's form",
     "scriptFieldsHint": "For each output, the key of the form field it fills (optional). Fields with personal data are never filled.",
-    "scriptHint": "The script runs in the background after the change is saved, with retries; its run is in Settings → Scripts."
+    "scriptHint": "The script runs in the background after the change is saved, with retries; its run is in Settings → Scripts.",
+    "runbook": "Runbook",
+    "chooseRunbook": "Choose a runbook…",
+    "runbookHint": "Low risk starts at once; medium and high wait for approval. The limits of automatic runs apply."
   },
   "approvals": {
     "title": "My approvals",
@@ -9825,7 +9867,8 @@
       "Waiting": "Waiting for an incident",
       "Notified": "People notified",
       "Ignored": "Ignored by a rule",
-      "Suppressed": "In a maintenance window"
+      "Suppressed": "In a maintenance window",
+      "Runbook": "Runbook at work"
     },
     "severities": {
       "Critical": "Critical",
@@ -9915,13 +9958,17 @@
       "values": "Values",
       "noChoices": "Nothing to choose from yet.",
       "value": "Value",
-      "removeCondition": "Remove condition {number}"
+      "removeCondition": "Remove condition {number}",
+      "runbook": "Runbook",
+      "chooseRunbook": "Choose a runbook…",
+      "runbookHint": "Low risk starts at once; medium and high wait for approval. If it is held back, fails or the alert does not clear, the incident below is raised."
     },
     "actions": {
       "CreateIncident": "Raise an incident (or add to the group's incident)",
       "AddToIncident": "Add to the group's incident only",
       "Notify": "Notify people only",
-      "Ignore": "Ignore"
+      "Ignore": "Ignore",
+      "RunRunbook": "Run a runbook first, and raise an incident if it does not help"
     },
     "fields": {
       "source": "Monitoring source",
@@ -10684,7 +10731,7 @@
       "customerVoice": "Customer voice",
       "records": "Records",
       "apps": "Apps",
-      "aiApprovals": "AI approvals",
+      "aiApprovals": "Approvals for automation",
       "requests": "Requests",
       "tasks": "My tasks",
       "payments": "Payments",
@@ -10795,7 +10842,8 @@
       "breached": "SLA breached",
       "approvals": "My approvals waiting",
       "teamOpen": "Open in my groups",
-      "approvalsWaiting": "Approvals waiting for me"
+      "approvalsWaiting": "Approvals waiting for me",
+      "runbooks": "Runbook runs waiting for my approval"
     },
     "agent": {
       "title": "My work",
@@ -10915,6 +10963,15 @@
         "system": "Zelvo",
         "other": "An integration"
       }
+    },
+    "automation": {
+      "title": "Automatic runbooks",
+      "running": "On",
+      "pausedAll": "All paused",
+      "pausedSome": "Some paused",
+      "lastHour": "{count, plural, one {{shown} automatic run} other {{shown} automatic runs}} in the last hour, of {limit} allowed",
+      "afterFailures": "after repeated failures",
+      "open": "Automation settings"
     }
   },
   "recording": {
@@ -11222,7 +11279,7 @@
     "noItem": "No item",
     "required": "(required)",
     "emergencyChange": "Number of the approved emergency change",
-    "highRisk": "High-risk runbooks need approval for each run, so they cannot be started here.",
+    "highRisk": "High-risk runbooks need approval for each run. Ask for it here: nothing is changed until it is approved.",
     "runsHere": "Runs so far",
     "noRuns": "No runs yet.",
     "showRun": "Show",
@@ -11268,7 +11325,11 @@
       "Succeeded": "Succeeded",
       "Failed": "Failed",
       "RolledBack": "Failed and undone",
-      "Stopped": "Stopped"
+      "Stopped": "Stopped",
+      "WaitingApproval": "Waiting for approval",
+      "Verifying": "Checking the result",
+      "Rejected": "Not approved",
+      "Expired": "Not approved in time"
     },
     "stepStatus": {
       "Pending": "Not started",
@@ -11306,7 +11367,15 @@
       "runbooks_run_finished": "Run ended",
       "runbooks_run_confirmed": "Step confirmed",
       "runbooks_run_refused": "Step refused",
-      "runbooks_run_stopped": "Run stopped"
+      "runbooks_run_stopped": "Run stopped",
+      "runbooks_run_requested": "Approval asked for",
+      "runbooks_run_approved": "Run approved",
+      "runbooks_run_rejected": "Run rejected",
+      "runbooks_automatic_paused": "Automatic runs paused",
+      "runbooks_automatic_resumed": "Automatic runs resumed",
+      "runbooks_automatic_refused": "Automatic start held back",
+      "runbooks_suggested": "Suggested by the AI",
+      "runbooks_suggestion_dismissed": "Suggestion dismissed"
     },
     "errors": {
       "general": "That did not work. Try again.",
@@ -11314,12 +11383,12 @@
       "key-taken": "Another runbook has this key.",
       "name-required": "Give a name in at least one language.",
       "too-many-runbooks": "The organisation has the most runbooks allowed.",
-      "four-eyes": "Someone who did not write this draft must approve it.",
+      "four-eyes": "This must be approved by someone else: not the person who wrote or asked for it, nor its other approver.",
       "dry-run-required": "Run a successful dry run of this draft first.",
       "draft-changed": "The draft changed since you opened it. Reload the page and look again.",
       "runbook-invalid": "The runbook has problems that must be fixed first.",
       "runbook-unavailable": "This runbook is switched off or has no approved version.",
-      "approval-needed": "High-risk runbooks need approval for each run.",
+      "approval-needed": "High-risk runbooks need approval for each run. Ask for approval instead.",
       "ticket-closed": "The ticket is closed.",
       "target-not-allowed": "This runbook may not act on that item or for that team.",
       "item-required": "Choose the configuration item it acts on.",
@@ -11331,7 +11400,13 @@
       "change-template-unavailable": "The standard change it is recorded as is not active.",
       "not-waiting": "The run no longer waits for an answer.",
       "run-ended": "The run has already ended.",
-      "forbidden": "You do not have permission to do this."
+      "forbidden": "You do not have permission to do this.",
+      "action-not-pending": "This run was already decided or has expired.",
+      "suggestion-decided": "This suggestion was already used, or the runbook changed since.",
+      "automation-paused": "Automatic runs are paused for the whole organisation. Resume them in Settings → Automation first.",
+      "circuit-open": "Automatic runs of this runbook are paused.",
+      "already-running": "This runbook is already running on this item.",
+      "maintenance": "The item is in a maintenance window."
     },
     "problems": {
       "input-invalid": "An input is not set up correctly.",
@@ -11363,7 +11438,11 @@
       "message-required": "Write what the person is asked.",
       "input-missing": "A value the step needs is empty.",
       "input-unknown": "The step is given a value it does not take.",
-      "change-template-required": "Choose the standard change that runs are recorded as."
+      "change-template-required": "Choose the standard change that runs are recorded as.",
+      "limits-invalid": "A limit of its automatic runs is out of range.",
+      "too-many-triggers": "There are too many triggers.",
+      "trigger-required": "Add a trigger, or do not let it start by itself.",
+      "trigger-invalid": "A trigger has no conditions, or one that is not valid."
     },
     "editor": {
       "source": "Value",
@@ -11463,6 +11542,58 @@
         "Boolean": "Yes or no",
         "Json": "Structured data (JSON)"
       }
+    },
+    "triggers": {
+      "Manual": "A person",
+      "DryRun": "A dry run",
+      "Alert": "an alert",
+      "Incident": "a new incident",
+      "EventRule": "an event rule",
+      "WorkflowRule": "a workflow rule",
+      "Ai": "the AI"
+    },
+    "startedAutomatically": "Started automatically by {by}, {at}",
+    "verifyUntil": "Waits for the alerts to clear until {at}",
+    "askApproval": "Ask for approval",
+    "suggestion": {
+      "title": "The AI suggests:",
+      "confidence": "{percent} % sure",
+      "help": "Only approved runbooks are suggested. Check that it fits before you run it.",
+      "dismiss": "Dismiss"
+    },
+    "automatic": {
+      "title": "Automatic runs",
+      "intro": "Say which new alerts and incidents this runbook is for. It is then offered there, and starts by itself if you allow it. Medium and high risk always wait for approval.",
+      "noTriggers": "No triggers: it runs only when a person or a rule starts it.",
+      "alertTrigger": "Trigger {number}: a new alert",
+      "incidentTrigger": "Trigger {number}: a new incident",
+      "removeTrigger": "Remove trigger {number}",
+      "addAlert": "Add a trigger for alerts",
+      "addIncident": "Add a trigger for incidents",
+      "startItself": "Start by itself when a trigger matches",
+      "startItselfHint": "Otherwise it is only offered to agents, and to the AI to choose from.",
+      "inMaintenance": "It may also start during a maintenance window",
+      "perItemPerHour": "Most runs on one item in an hour",
+      "perItemPerHourHint": "1 to 60. After that, people get the incident.",
+      "atATime": "Most runs at the same time",
+      "atATimeHint": "1 to 20. Others wait a few minutes for their turn.",
+      "pauseAfterFailures": "Pause after this many failures in a row",
+      "pauseAfterFailuresHint": "1 to 20. A person resumes it.",
+      "verifyMinutes": "Minutes to wait for the alerts to clear",
+      "verifyMinutesHint": "0 to 240. If they do not clear, the run counts as failed. 0: do not wait.",
+      "categories": "Categories (and those below)",
+      "classes": "Class of its configuration item (and those below)",
+      "priority": "Priority",
+      "anyPriority": "Any priority",
+      "priorityUpTo": "P{priority} or more urgent",
+      "startsItself": "Starts by itself ({count, plural, one {# trigger} other {# triggers}}).",
+      "offeredOnly": "Offered where it fits, but never starts by itself ({count, plural, one {# trigger} other {# triggers}}).",
+      "never": "Runs only when a person or a rule starts it.",
+      "paused": "Automatic runs paused",
+      "pausedBy": "by {who}, {at}",
+      "pausedAfterFailures": "by Zelvo after repeated failures, {at}",
+      "pause": "Pause automatic runs",
+      "resume": "Resume automatic runs"
     }
   }
 }

@@ -102,6 +102,7 @@ function ActionEditor({ action, index, rule, choices, onChange, onRemove }: {
             <option value="notify">{t("actionTypes.notify")}</option>
             {(approvalAllowed(rule.trigger, rule.recordType) || action.type === "approval") && <option value="approval">{t("actionTypes.approval")}</option>}
             {((choices.connectors?.length ?? 0) > 0 || action.type === "connector") && <option value="connector">{t("actionTypes.connector")}</option>}
+            {((rule.recordType === "Incident" && (choices.runbooks?.length ?? 0) > 0) || action.type === "runbook") && <option value="runbook">{t("actionTypes.runbook")}</option>}
             {((choices.scripts?.length ?? 0) > 0 || action.type === "script") && <option value="script">{t("actionTypes.script")}</option>}
           </select>
         </div>
@@ -147,6 +148,16 @@ function ActionEditor({ action, index, rule, choices, onChange, onRemove }: {
             </div>
           </div>
           <p className="text-sm text-ink-muted">{t("connectorHint")}</p>
+        </div>
+      )}
+      {action.type === "runbook" && (
+        <div className="space-y-1">
+          <label htmlFor={`${id}-runbook`} className="block text-sm">{t("runbook")}</label>
+          <select id={`${id}-runbook`} required className={inputClass} value={action.runbookId ?? ""} onChange={(e) => onChange({ ...action, runbookId: e.target.value || null })}>
+            <option value="">{t("chooseRunbook")}</option>
+            {(choices.runbooks ?? []).filter((r) => (r.active && r.approvedVersion) || r.id === action.runbookId).map((r) => <option key={r.id} value={r.id}>{r.number} · {textOf(r.name, locale)}</option>)}
+          </select>
+          <p className="text-sm text-ink-muted">{t("runbookHint")}</p>
         </div>
       )}
       {action.type === "script" && (() => {

@@ -33,7 +33,7 @@ A **dry run** (`POST /runbooks/{id}/dry-run`) goes through the same engine but s
 
 ### Runs
 
-`POST /runbooks/{id}/run` for holders of `runbooks.run` (agents and team leads), only for tickets, alerts and items they may see. Running a Low or Medium runbook by hand is the person's approval; High always needs one per run (409 `approval-needed`; task R2). The run (`runbook_runs`, numbered `RBK-000123/4`) is carried out by `RunbookJobs` in the API: woken at once, else every two seconds, one lease per run, at most 8 at a time per instance.
+`POST /runbooks/{id}/run` for holders of `runbooks.run` (agents and team leads), only for tickets, alerts and items they may see. Running a Low or Medium runbook by hand is the person's approval; High always needs one per run (409 `approval-needed`; `askApproval: true` asks for it, see Automatic runs). The run (`runbook_runs`, numbered `RBK-000123/4`) is carried out by `RunbookJobs` in the API: woken at once, else every two seconds, one lease per run, at most 8 at a time per instance.
 
 - **Every step is saved before it is sent.** If the API stops while a step runs, the step fails as `interrupted` and is **never sent twice**.
 - When a step fails, the rollback steps of the steps before it run in reverse order: the run ends as *Failed and undone*, or *Failed* when there was nothing to undo or a rollback failed (`rollback-failed`).
@@ -63,3 +63,63 @@ Operations → **Runbooks** (list, and the record page with Details, Steps, Vers
 ### Demo
 
 Seeder `r1-runbooks`: *Clear temporary files* / «مسح الملفات المؤقتة» (Low; a script against the directory mock, then a check) with a finished run on the sample alert's incident, and *Restart the web service* / «إعادة تشغيل خدمة الويب» (High, a standard change; a job on `deploy/compose/automation-mock`, a stand-in for AAP/AWX at `automation.demo.zelvo.test:8100`, then a health check). Each has its dry run. A host name with "unreachable" makes the mock's job fail, to show a rollback.
+
+## Automatic runs (task R2)
+
+Decisions 11 and 13 of the Phase 4 plan, built as recommended.
+
+### What starts a runbook
+
+| Start | Set up where |
+| --- | --- |
+| **A trigger of the runbook** | The version's *Automatic runs* section (`automatic`, part of the approved content and its hash): up to 10 triggers for new alert groups (N1's conditions: source, severity, class, business service, `label.<name>`, text, host, time of day) or new incidents (category and below, class of a linked item and below, priority). *Start by itself* off: the runbook is only offered |
+| **An event rule** | Action **Run a runbook** (`RunRunbook`). The group's outcome is *Runbook at work*; the rule's group, category and priority are those of the incident people get if it does not help |
+| **A workflow rule** | Action **Run a runbook** (`type: "runbook"`), for incidents |
+| **The AI** | Feature `runbookSuggest` (off until set up), below |
+
+The change that causes a start writes a row to `runbook_signals` in the same transaction (`RunbookSignalInterceptor`, `EventEngine`); `RunbookJobs` handles it within two seconds. The rule's runbook goes first, then the first matching runbook that may start itself, then the AI. One automatic start per incident or alert group.
+
+### Risk
+
+- **Low** starts at once.
+- **Medium** and **High** first make a dry run of exactly this run (the *preview*) and then wait in **Approvals for automation** (`/ai-approvals`, the queue of module 9 renamed; `mcp_actions` rows with `runbook_run_id`) for a holder of `runbooks.run` in the ticket's group. **High** that changes systems also needs a holder of `changes.manage`: two approvals by two different people, neither of them the one who asked. The approver sees the values, the alerts, the preview and what depends on the item (H5's blast radius). An approval not given within 24 hours expires. If something forbids the start when the last approval is given (a blackout, a pause), the answer says so and the approval keeps waiting.
+- A run started by hand counts as approval for Low and Medium, never for High.
+
+### Guard rails
+
+Checked in order before every automatic start, in one transaction under a lock per tenant (`RunbookStarter`):
+
+| Guard | Default | Code |
+| --- | --- | --- |
+| The tenant's kill switch (Settings → Operations → Automation, also on the admin home) | off | `automation-paused` |
+| The runbook's circuit breaker: paused by a person, or by Zelvo after N failures in a row | 3 | `circuit-open` |
+| Already running on this item | — | `already-running` |
+| Runs per item in an hour (1–60) | 3 | `limit-item` |
+| Automatic runs of the tenant in an hour (1–1,000) | 100 | `limit-tenant` |
+| Maintenance window (N2), unless the version allows it | not allowed | `maintenance` |
+| Blackout period (H3), for runs that change systems | — | `blackout` |
+| Runs at the same time (1–20); waits and tries again for some minutes | 2 | `limit-concurrent` |
+
+A start that is held back is audited (`runbooks.automatic.refused`) and goes to people.
+
+### Afterwards
+
+A run for an alert group **waits for the alerts to clear** (`Verifying`, `verifyMinutes`, 0–240, 10 by default); alerts that stay make it fail as `not-verified`. Whenever an automatic run fails, is refused, expires or is held back, **people get an incident with what it did**: a note on the ticket there is, or the incident of the event rule raised now. Consecutive failures open the circuit breaker; a person resumes the runbook (`POST /runbooks/{id}/automatic/resume`).
+
+### The AI's part
+
+The AI **only chooses** (decision 13). It gets the incident or alerts (masked, through the E4 gateway) and the approved runbooks whose triggers match, by reference (`r1`, `r2`…), and answers with a reference, values for the inputs, a confidence and a reason. `RunbookChooser` accepts only a reference that was offered and values that fit the runbook's inputs, which are then used as data. It never writes steps, code or commands. The answer is a **suggestion** (`runbook_suggestions`) on the incident or alert group with **Run** (Low), **Ask for approval** (Medium, High) or **Dismiss**; only with the tenant setting *The AI may start low-risk runbooks* (off by default) does a low-risk one start itself, under the same guard rails.
+
+### Endpoints
+
+`GET /runbook-automation` (paused, circuit breakers, runs in the last hour), `PUT /settings/runbooks/pause`, `POST /runbooks/{id}/automatic/pause` and `…/resume` (`runbooks.manage`); `GET /runbook-suggestions`, `POST /runbook-suggestions/{id}/run` and `…/dismiss` (`runbooks.run`); `GET /ai/approvals?kind=runbook`, `GET /ai/approvals/{id}/runbook`, `…/approve`, `…/reject`.
+
+Audited besides R1's: `runbooks.run.requested`, `.approved`, `.rejected`, `runbooks.automatic.paused`, `.resumed`, `.refused`, `runbooks.suggested`, `runbooks.suggestion.dismissed`. Automatic starts are audited as the system, AI choices with the AI call's id. Notifications: `runbook.approval-requested` (those who may approve), `runbook.failed` (the ticket's group or team leads), `runbook.paused` (holders of `runbooks.manage`).
+
+### Data and demo
+
+`runbook_signals`, `runbook_suggestions` (row-level security), new columns of `runbooks`, `runbook_versions`, `runbook_runs`, `mcp_actions`, `event_rules` and `alert_groups` (migration `RunbookAutomaticRuns`).
+
+Seeder `r2-automatic-runbooks`: the event rule *Clear full disks first* and a Prometheus disk alert that *Clear temporary files* cleared without an incident, and the sample agent's request to restart the web service, waiting for a colleague and a change manager with its preview.
+
+Load target (decision 23): 10 automatic runs a minute per tenant with the p95 start under 5 seconds; the measurement belongs to task L3.
