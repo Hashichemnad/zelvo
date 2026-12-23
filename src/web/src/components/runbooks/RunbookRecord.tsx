@@ -10,10 +10,11 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
-import { risks, type Names, type Risk, type Run, type Runbook, type RunbookParts, type RunbookStep, type RunbookVersion } from "@/lib/runbooks";
+import { dryRunDefaults, risks, typedInputs, type Names, type Risk, type Run, type Runbook, type RunbookParts, type RunbookStep, type RunbookVersion } from "@/lib/runbooks";
 import { RiskBadge, RunStatusBadge, useRunbookError } from "./common";
 import type { TriggerChoices } from "./AutomaticEditor";
 import { RunbookEditor } from "./RunbookEditor";
+import { RunbookInputFields } from "./RunbookInputs";
 import { RunView } from "./RunView";
 
 const text = (n: Names | null | undefined) => ({ en: n?.en ?? null, ar: n?.ar ?? null });
@@ -78,6 +79,7 @@ export function RunbookRecord({ initial, parts, classes, groups, triggerChoices,
   const [details, setDetails] = useState({ name: { en: initial.name.en ?? "", ar: initial.name.ar ?? "" }, description: { en: initial.description.en ?? "", ar: initial.description.ar ?? "" } });
   const [risk, setRisk] = useState<Risk>(initial.draft?.proposedRisk ?? "Medium");
   const [dryRun, setDryRun] = useState<Run | null>(null);
+  const [dryRunValues, setDryRunValues] = useState(() => dryRunDefaults(initial.draft?.inputs ?? []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const saver = useSaver();
@@ -103,7 +105,7 @@ export function RunbookRecord({ initial, parts, classes, groups, triggerChoices,
 
   const startDryRun = () => act(async () => {
     setDryRun(null);
-    setDryRun(await postJson<Run>(`/v1/runbooks/${runbook.id}/dry-run`, { versionId: runbook.draft?.id }, csrfToken));
+    setDryRun(await postJson<Run>(`/v1/runbooks/${runbook.id}/dry-run`, { versionId: runbook.draft?.id, inputs: typedInputs(runbook.draft?.inputs ?? [], dryRunValues) }, csrfToken));
   });
   const approve = () => act(async () => {
     // The dry run just watched may have ended since the page was read.
@@ -173,6 +175,7 @@ export function RunbookRecord({ initial, parts, classes, groups, triggerChoices,
         ? <RunbookEditor runbook={runbook} parts={parts} classes={classes} groups={groups} triggerChoices={triggerChoices} csrfToken={csrfToken} onSaved={(next) => {
             setRunbook(next);
             setDryRun(null);
+            setDryRunValues(dryRunDefaults(next.draft?.inputs ?? []));
             if (next.draft) setRisk(next.draft.proposedRisk);
           }} />
         : shown ? <StepList version={shown} /> : <p>{t("editor.noSteps")}</p>,
@@ -192,8 +195,14 @@ export function RunbookRecord({ initial, parts, classes, groups, triggerChoices,
                   ? <>{t("lastDryRun")} <Link href={`/runbooks/runs/${runbook.draft.dryRun.id}`} className="text-brand underline"><bdi dir="ltr">{runbook.draft.dryRun.number}</bdi></Link> <RunStatusBadge status={runbook.draft.dryRun.status} /></>
                   : t("dryRunNeeded")}
               </p>
+              {canManage && (
+                <form className="max-w-xl space-y-3" onSubmit={(e) => { e.preventDefault(); void startDryRun(); }}>
+                  {runbook.draft.inputs.length > 0 && <p className="text-sm">{t("dryRunValues")}</p>}
+                  <RunbookInputFields inputs={runbook.draft.inputs} values={dryRunValues} onChange={setDryRunValues} />
+                  <button type="submit" className={secondaryButton} disabled={busy || runbook.draft.problems.length > 0}>{t("startDryRun")}</button>
+                </form>
+              )}
               <div className="flex flex-wrap items-end gap-3">
-                {canManage && <button type="button" className={secondaryButton} disabled={busy || runbook.draft.problems.length > 0} onClick={() => void startDryRun()}>{t("startDryRun")}</button>}
                 {dryRun && <button type="button" className={secondaryButton} disabled={busy} onClick={() => void refresh()}>{t("refresh")}</button>}
                 {canApprove && (runbook.draft.canApprove ? (
                   <>

@@ -407,3 +407,13 @@ export function typedInput(type: ScriptFieldType, text: string): unknown {
   }
   return text;
 }
+
+/** What a form's texts are sent as; empty ones are left out, so the runbook's defaults apply. */
+export function typedInputs(inputs: RunbookInput[], values: Record<string, string>): Record<string, unknown> {
+  return Object.fromEntries(inputs.map((i) => [i.key, typedInput(i.type, values[i.key] ?? "")]).filter(([, v]) => v !== undefined));
+}
+
+/** The defaults a dry run of a draft starts with. One that comes from the record a run is for has nothing to come from here. */
+export function dryRunDefaults(inputs: RunbookInput[]): Record<string, string> {
+  return Object.fromEntries(inputs.map((i) => [i.key, i.default && !i.default.includes("{{") ? i.default : ""]));
+}

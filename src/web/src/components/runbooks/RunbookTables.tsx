@@ -21,7 +21,7 @@ export async function RunTable({ runs, display, withRunbook = true }: { runs: Ru
     {
       key: "for", header: t("for"), label: t("for"),
       cell: (r) => (
-        <span className="flex flex-col items-start gap-1">
+        <span className="flex flex-col items-start gap-1 [&>a]:inline-block [&>a]:min-h-[24px]">
           {r.ticket && <Link href={`/incidents/${r.ticket.id}`} className={link}><bdi dir="ltr" className="whitespace-nowrap">{r.ticket.number}</bdi></Link>}
           {r.alertGroup && <Link href={`/events?group=${r.alertGroup.id}`} className={link}><bdi>{r.alertGroup.title}</bdi></Link>}
           {r.configurationItem && <Link href={`/cmdb/${r.configurationItem.id}`} className={link}><bdi>{r.configurationItem.name}</bdi></Link>}

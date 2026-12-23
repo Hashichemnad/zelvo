@@ -9,8 +9,9 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
-import { typedInput, type Paged, type Run, type RunbookChoice, type RunbookSuggestion, type RunSummary, type RunTarget } from "@/lib/runbooks";
+import { typedInputs, type Paged, type Run, type RunbookChoice, type RunbookSuggestion, type RunSummary, type RunTarget } from "@/lib/runbooks";
 import { RiskBadge, RunStatusBadge, useRunbookError } from "./common";
+import { RunbookInputFields } from "./RunbookInputs";
 import { RunView } from "./RunView";
 
 /**
@@ -103,7 +104,7 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
           return;
         }
       }
-      const inputs = Object.fromEntries(choice.inputs.map((i) => [i.key, typedInput(i.type, values[i.key] ?? "")]).filter(([, v]) => v !== undefined));
+      const inputs = typedInputs(choice.inputs, values);
       const run = await postJson<Run>(`/v1/runbooks/${choice.id}/run`, { ...target, configurationItemId: item || target.configurationItemId, inputs, changeId, askApproval: choice.risk === "High" || undefined }, csrfToken);
       setOpen(run);
       setRuns((current) => [run.run, ...current]);
@@ -196,20 +197,7 @@ export function RunbookPanel({ target, csrfToken, display, canStart = true, head
                   </select>
                 </label>
               )}
-              {choice.inputs.map((input) => (
-                <label key={input.key} className={input.type === "Boolean" ? "flex items-center gap-2" : "block space-y-1"}>
-                  {input.type === "Boolean" && (
-                    <input type="checkbox" className="size-5" checked={values[input.key] === "true"} onChange={(e) => setValues({ ...values, [input.key]: String(e.target.checked) })} />
-                  )}
-                  <span className="font-semibold">
-                    <Localized text={{ en: input.label.en ?? null, ar: input.label.ar ?? null }} locale={locale} />{input.required && <> <span className="font-normal">{t("required")}</span></>}
-                  </span>
-                  {input.type !== "Boolean" && (
-                    <input className={fieldInput} dir="auto" value={values[input.key] ?? ""} maxLength={2000} required={input.required}
-                      inputMode={input.type === "Number" ? "decimal" : undefined} onChange={(e) => setValues({ ...values, [input.key]: e.target.value })} />
-                  )}
-                </label>
-              ))}
+              <RunbookInputFields inputs={choice.inputs} values={values} onChange={setValues} />
               {needsChange && (
                 <label className="block space-y-1">
                   <span className="block font-semibold">{t("emergencyChange")}</span>
