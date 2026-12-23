@@ -111,7 +111,10 @@ export function RunView({ initial, csrfToken, display, headingLevel = 2 }: { ini
           {value.stopRequestedBy && !over && <span className="text-sm">{t("stopping")}</span>}
         </div>
         <p className="text-sm text-ink-muted">
-          {t("startedBy", { who: run.requestedBy?.displayName ?? t("someone"), at: formatDateTime(new Date(run.createdAt), display) })}
+          {run.requestedBy || run.trigger === "Manual" || run.trigger === "DryRun"
+            ? t("startedBy", { who: run.requestedBy?.displayName ?? t("someone"), at: formatDateTime(new Date(run.createdAt), display) })
+            : <>{t("startedAutomatically", { by: t(`triggers.${run.trigger}`), at: formatDateTime(new Date(run.createdAt), display) })}{run.rule && <> · <Localized text={run.rule.name} locale={locale} /></>}</>}
+          {run.verifyUntil && <> · {t("verifyUntil", { at: formatDateTime(new Date(run.verifyUntil), display) })}</>}
           {run.finishedAt && <> · {t("endedAt", { at: formatDateTime(new Date(run.finishedAt), display) })}</>}
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

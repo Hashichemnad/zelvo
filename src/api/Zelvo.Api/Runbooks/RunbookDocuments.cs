@@ -243,6 +243,10 @@ public static partial class RunbookDocuments
         }
     }
 
+    /// <summary>When a version may start by itself (task R2); null when it says nothing.</summary>
+    public static RunbookAutomatic? ReadAutomatic(string? json) =>
+        json is null || json.Trim() is "" or "{}" ? null : Read<RunbookAutomatic>(json);
+
     /// <summary>SHA-256 of what a version does; a change of any of it needs a new dry run.</summary>
     public static string Hash(RunbookVersion version)
     {
@@ -257,6 +261,7 @@ public static partial class RunbookDocuments
             groups = version.GroupIds.Order().ToArray(),
             version.ChangesSystems,
             version.ChangeTemplateId,
+            automatic = ReadAutomatic(version.Automatic),
         });
         return HashText(content);
     }

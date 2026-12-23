@@ -29,7 +29,7 @@ export async function RunTable({ runs, display, withRunbook = true }: { runs: Ru
         </span>
       ),
     },
-    { key: "by", header: t("by"), label: t("by"), hideOnPhone: true, cell: (r) => <bdi>{r.requestedBy?.displayName ?? "—"}</bdi> },
+    { key: "by", header: t("by"), label: t("by"), hideOnPhone: true, cell: (r) => (r.requestedBy ? <bdi>{r.requestedBy.displayName}</bdi> : t(`triggers.${r.trigger}`)) },
     { key: "started", header: t("started"), label: t("started"), align: "end", cell: (r) => formatDateTime(new Date(r.createdAt), display) },
   ];
   return <DataTable id="runbook-runs" caption={t("runs")} captionHidden columns={columns} rows={runs} rowKey={(r) => r.id} rowTestId={() => "runbook-run-row"} empty={<p className="text-ink-muted">{t("noRuns")}</p>} />;

@@ -89,7 +89,7 @@ internal static partial class RunbookEndpoints
 
         var settings = group.MapGroup("/settings/runbooks").WithTags("Runbooks").RequireTenant().RequirePerson();
         settings.MapGet("/", GetSettingsAsync).WithName("GetRunbookSettings").RequirePermission(Permissions.RunbooksManage)
-            .WithSummary("Whether authors may approve their own versions.").Produces<RunbookSettingsResponse>();
+            .WithSummary("Whether authors may approve their own versions, and the settings of automatic runs.").Produces<RunbookSettingsResponse>();
         settings.MapPut("/", PutSettingsAsync).WithName("UpdateRunbookSettings").RequirePermission(Permissions.RunbooksApprove)
             .WithSummary("Change the runbook settings. Audited.").Produces<RunbookSettingsResponse>();
         return group;
@@ -272,6 +272,7 @@ internal static partial class RunbookEndpoints
         draft.ChangesSystems = request.ChangesSystems ?? false;
         draft.ChangeTemplateId = draft.ChangesSystems ? request.ChangeTemplateId : null;
         draft.ProposedRisk = request.ProposedRisk ?? RunbookRisk.Medium;
+        draft.Automatic = request.Automatic is { } automatic ? RunbookDocuments.Write(automatic with { Triggers = automatic.Triggers ?? [] }) : "{}";
         draft.ContentHash = RunbookDocuments.Hash(draft);
     }
 
@@ -345,6 +346,7 @@ internal static partial class RunbookEndpoints
         draft.ApprovedById = me;
         draft.ApprovedAt = now;
         runbook.CurrentVersionId = draft.Id;
+        runbook.HasTriggers = RunbookDocuments.ReadAutomatic(draft.Automatic) is { Triggers.Count: > 0 };
         runbook.UpdatedAt = now;
         audit.Add(AuditCategory.Admin, "runbooks.version.approved", "runbook", id.ToString(), VersionDetails(draft));
         await db.SaveChangesAsync(cancellationToken);
@@ -383,7 +385,7 @@ internal static partial class RunbookEndpoints
 
     // ---------------------------------------------------------------- runs
 
-    internal static async Task<IResult> DryRunAsync(Guid id, RunRunbookRequest request, ZelvoDbContext db, CurrentUser user, RunbookStarter starter, CancellationToken cancellationToken)
+    internal static async Task<IResult> DryRunAsync(Guid id, RunRunbookRequest request, ZelvoDbContext db, CurrentUser user, RunbookStarter starter, RunbookApprovals approvals, CancellationToken cancellationToken)
     {
         var runbook = await db.Runbooks.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (runbook is null)
@@ -406,10 +408,10 @@ internal static partial class RunbookEndpoints
                 extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = "runbook-invalid", ["problems"] = problems });
         }
 
-        return await StartAsync(db, user, starter, runbook, version, request, RunbookTrigger.DryRun, cancellationToken);
+        return await StartAsync(db, user, starter, approvals, runbook, version, request, RunbookTrigger.DryRun, null, cancellationToken);
     }
 
-    internal static async Task<IResult> RunAsync(Guid id, RunRunbookRequest request, ZelvoDbContext db, CurrentUser user, RunbookStarter starter, CancellationToken cancellationToken)
+    internal static async Task<IResult> RunAsync(Guid id, RunRunbookRequest request, ZelvoDbContext db, CurrentUser user, RunbookStarter starter, RunbookApprovals approvals, CancellationToken cancellationToken)
     {
         var runbook = await db.Runbooks.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (runbook is null)
@@ -423,13 +425,15 @@ internal static partial class RunbookEndpoints
             return ApiProblem.Create(StatusCodes.Status409Conflict, "runbook-unavailable", "The runbook is switched off or has no approved version.");
         }
 
-        return version.Risk == RunbookRisk.High
-            ? ApiProblem.Create(StatusCodes.Status409Conflict, "approval-needed", "A high-risk runbook needs another person's approval for each run.")
-            : await StartAsync(db, user, starter, runbook, version, request, RunbookTrigger.Manual, cancellationToken);
+        // Decision 11: a person's start approves low and medium risk, never high.
+        return version.Risk == RunbookRisk.High && request.AskApproval != true
+            ? ApiProblem.Create(StatusCodes.Status409Conflict, "approval-needed", "A high-risk runbook needs the approval of each run: ask for it with askApproval.")
+            : await StartAsync(db, user, starter, approvals, runbook, version, request, RunbookTrigger.Manual, null, cancellationToken);
     }
 
-    private static async Task<IResult> StartAsync(ZelvoDbContext db, CurrentUser user, RunbookStarter starter, Runbook runbook, RunbookVersion version, RunRunbookRequest request, RunbookTrigger trigger,
-        CancellationToken cancellationToken)
+    /// <summary>Starts, dry runs or asks for a run as the caller.</summary>
+    internal static async Task<IResult> StartAsync(ZelvoDbContext db, CurrentUser user, RunbookStarter starter, RunbookApprovals approvals, Runbook runbook, RunbookVersion version, RunRunbookRequest request,
+        RunbookTrigger trigger, Guid? suggestionId, CancellationToken cancellationToken)
     {
         var (target, refused) = await TargetAsync(db, user, version, request.TicketId, request.AlertGroupId, request.ConfigurationItemId, cancellationToken);
         if (refused is not null)
@@ -437,7 +441,8 @@ internal static partial class RunbookEndpoints
             return refused;
         }
 
-        var (run, refusal) = await starter.StartAsync(new RunbookStart(runbook, version, target!, request.Inputs, trigger, user.Account!, request.ChangeId), cancellationToken);
+        var start = new RunbookStart(runbook, version, target!, request.Inputs, trigger, user.Account!, request.ChangeId, SuggestionId: suggestionId);
+        var (run, refusal) = trigger == RunbookTrigger.Manual && request.AskApproval == true ? await approvals.AskAsync(start, cancellationToken) : await starter.StartAsync(start, cancellationToken);
         return refusal is not null ? Refused(refusal)
             : TypedResults.Accepted($"/api/v1/runbook-runs/{run!.Id}", (await RunResponsesAsync(db, user, [run], true, cancellationToken))[0]);
     }
@@ -615,9 +620,19 @@ internal static partial class RunbookEndpoints
     internal static async Task<IResult> PutSettingsAsync(RunbookSettingsRequest request, TenantSettingsStore settings, ZelvoDbContext db, IAuditLog audit, CancellationToken cancellationToken)
     {
         var value = await settings.GetAsync(RunbookSettings.Settings, cancellationToken);
-        value = value with { SelfApproval = request.SelfApproval ?? value.SelfApproval };
+        if (request.RunsPerHour is < 1 or > 1000)
+        {
+            return UserEndpoints.Validation("runsPerHour", "Give 1 to 1,000 runs.");
+        }
+
+        value = value with
+        {
+            SelfApproval = request.SelfApproval ?? value.SelfApproval, RunsPerHour = request.RunsPerHour ?? value.RunsPerHour,
+            AiMayStartLowRisk = request.AiMayStartLowRisk ?? value.AiMayStartLowRisk,
+        };
         await settings.SetAsync(RunbookSettings.Settings, value, cancellationToken);
-        audit.Add(AuditCategory.Admin, "runbooks.settings.changed", "settings", RunbookSettings.Settings.Key, new Dictionary<string, object?>(StringComparer.Ordinal) { ["selfApproval"] = value.SelfApproval });
+        audit.Add(AuditCategory.Admin, "runbooks.settings.changed", "settings", RunbookSettings.Settings.Key, new Dictionary<string, object?>(StringComparer.Ordinal) 
+            { ["selfApproval"] = value.SelfApproval, ["runsPerHour"] = value.RunsPerHour, ["aiMayStartLowRisk"] = value.AiMayStartLowRisk });
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(RunbookSettingsResponse.From(value));
     }
@@ -646,6 +661,12 @@ internal static partial class RunbookEndpoints
         if (RunbookDocuments.Write(request.Steps ?? []).Length > 200_000)
         {
             return UserEndpoints.Validation("steps", "The steps are larger than 200 KB.");
+        }
+
+        if (request.Automatic is { } automatic && (automatic.Triggers is { Count: > RunbookAutomatic.MaxTriggers } || (automatic.Triggers ?? []).Any(t => t is null)
+            || RunbookDocuments.Write(automatic).Length > 50_000))
+        {
+            return UserEndpoints.Validation("automatic", $"A runbook has at most {RunbookAutomatic.MaxTriggers} triggers.");
         }
 
         var (classes, items, groups) = ((request.ClassIds ?? []).Distinct().ToList(), (request.ConfigurationItemIds ?? []).Distinct().ToList(), (request.GroupIds ?? []).Distinct().ToList());
@@ -679,6 +700,17 @@ internal static partial class RunbookEndpoints
             problems.Add(new(null, "change-template-required"));
         }
 
+        // Task R2: when it may start by itself.
+        if (RunbookDocuments.ReadAutomatic(version.Automatic) is { } automatic)
+        {
+            var wrong = automatic.Problems().ToList();
+            problems.AddRange(wrong);
+            if (wrong.Count == 0 && await automatic.UnknownAsync(db, cancellationToken) is { } unknown)
+            {
+                problems.Add(unknown);
+            }
+        }
+
         return problems;
     }
 
@@ -703,7 +735,7 @@ internal static partial class RunbookEndpoints
     {
         var runbook = await db.Runbooks.AsNoTracking().SingleAsync(r => r.Id == id, cancellationToken);
         var versions = await db.RunbookVersions.AsNoTracking().Where(v => v.RunbookId == id).OrderByDescending(v => v.Number).ToListAsync(cancellationToken);
-        var names = await IncidentEndpoints.Names(db, versions.Select(v => v.ApprovedById ?? Guid.Empty), cancellationToken);
+        var names = await IncidentEndpoints.Names(db, versions.Select(v => v.ApprovedById ?? Guid.Empty).Append(runbook.AutomaticPausedById ?? Guid.Empty), cancellationToken);
         var selfApproval = (await settings.GetAsync(RunbookSettings.Settings, cancellationToken)).SelfApproval;
         var draft = versions.FirstOrDefault(v => v.State == RunbookVersionState.Draft);
         var current = versions.FirstOrDefault(v => v.State == RunbookVersionState.Approved);
@@ -712,7 +744,8 @@ internal static partial class RunbookEndpoints
             current is null ? null : await VersionResponseAsync(db, current, user, false, cancellationToken),
             draft is null ? null : await VersionResponseAsync(db, draft, user, selfApproval, cancellationToken),
             [.. versions.Select(v => new RunbookVersionSummary(v.Id, v.Number, v.State, v.Source, v.Risk, v.CreatedAt, v.ApprovedAt, v.ApprovedById is { } a ? new PersonResponse(a, names.GetValueOrDefault(a)) : null))],
-            runbook.CreatedAt, runbook.UpdatedAt, $"\"{runbook.Version}\"");
+            runbook.CreatedAt, runbook.UpdatedAt, $"\"{runbook.Version}\"",
+            runbook.AutomaticPausedAt, runbook.AutomaticPausedById is { } pausedBy ? new PersonResponse(pausedBy, names.GetValueOrDefault(pausedBy)) : null);
     }
 
     private static async Task<RunbookVersionResponse> VersionResponseAsync(ZelvoDbContext db, RunbookVersion version, CurrentUser user, bool selfApproval, CancellationToken cancellationToken)
@@ -736,7 +769,8 @@ internal static partial class RunbookEndpoints
             version.ChangesSystems, template is null ? null : NamedRef.From(template.Id, template.Name), version.ProposedRisk, version.Risk, version.ContentHash,
             isDraft ? await ProblemsAsync(db, version, cancellationToken) : [], dryRun,
             isDraft && user.Has(Permissions.RunbooksApprove) && (selfApproval || (me != version.CreatedById && me != version.UpdatedById)),
-            Person(version.CreatedById), version.CreatedAt, Person(version.UpdatedById), version.UpdatedAt, Person(version.ApprovedById), version.ApprovedAt);
+            Person(version.CreatedById), version.CreatedAt, Person(version.UpdatedById), version.UpdatedAt, Person(version.ApprovedById), version.ApprovedAt,
+            RunbookDocuments.ReadAutomatic(version.Automatic));
     }
 
     /// <summary>Runs as shown to staff; tickets, items and changes the caller may not read are left out.</summary>
@@ -762,6 +796,9 @@ internal static partial class RunbookEndpoints
         var steps = withSteps ? await db.RunbookRunSteps.AsNoTracking().Where(s => runIds.Contains(s.RunId)).OrderBy(s => s.Phase).ThenBy(s => s.Position).ToListAsync(cancellationToken) : [];
         var people = await IncidentEndpoints.Names(db, runs.SelectMany(r => new[] { r.RequestedById ?? Guid.Empty, r.StopRequestedById ?? Guid.Empty }).Concat(steps.Select(s => s.DecidedById ?? Guid.Empty)), cancellationToken);
         PersonResponse? Person(Guid? id) => id is { } p ? new(p, people.GetValueOrDefault(p)) : null;
+        var ruleIds = runs.Select(r => r.RuleId).OfType<Guid>().Distinct().ToList();
+        var rules = ruleIds.Count == 0 ? [] : (await db.EventRules.AsNoTracking().Where(r => ruleIds.Contains(r.Id)).Select(r => new { r.Id, r.Name }).ToListAsync(cancellationToken))
+            .Concat(await db.WorkflowRules.AsNoTracking().Where(r => ruleIds.Contains(r.Id)).Select(r => new { r.Id, r.Name }).ToListAsync(cancellationToken)).ToDictionary(r => r.Id, r => NamedRef.From(r.Id, r.Name));
         var mayAct = user.Has(Permissions.RunbooksRun);
         return [.. runs.Select(r =>
         {
@@ -769,7 +806,8 @@ internal static partial class RunbookEndpoints
             var definitions = withSteps ? RunbookDocuments.ReadSteps(version.Steps).ToDictionary(s => s.Key, StringComparer.Ordinal) : [];
             var summary = new RunbookRunSummary(r.Id, r.Number, NamedRef.From(r.RunbookId, runbooks[r.RunbookId].Name), version.Number, version.Risk, r.Trigger, r.DryRun, r.Status,
                 r.TicketId is { } t ? tickets.GetValueOrDefault(t) : null, r.AlertGroupId is { } g ? alerts.GetValueOrDefault(g) : null, r.ConfigurationItemId is { } i ? items.GetValueOrDefault(i) : null,
-                r.ChangeId is { } c ? tickets.GetValueOrDefault(c) : null, Person(r.RequestedById), r.Code, r.Error, r.CreatedAt, r.StartedAt, r.FinishedAt);
+                r.ChangeId is { } c ? tickets.GetValueOrDefault(c) : null, Person(r.RequestedById), r.Code, r.Error, r.CreatedAt, r.StartedAt, r.FinishedAt,
+                r.RuleId is { } rule ? rules.GetValueOrDefault(rule) : null, r.Status == RunbookRunStatus.Verifying ? r.VerifyUntil : null);
             return new RunbookRunResponse(summary, JsonNode.Parse(r.Input) as JsonObject ?? [], RunbookDocuments.ReadInputs(version.Inputs),
                 [.. steps.Where(s => s.RunId == r.Id).Select(s =>
                 {
@@ -840,6 +878,9 @@ public sealed class RunbookDraftRequest
 
     /// <summary>The risk the author proposes; the approver sets it.</summary>
     public RunbookRisk? ProposedRisk { get; init; }
+
+    /// <summary>Task R2: when it may start by itself, and its limits; none: only by hand or by a rule.</summary>
+    public RunbookAutomatic? Automatic { get; init; }
 }
 
 /// <summary>The approval of a draft.</summary>
@@ -871,6 +912,9 @@ public sealed class RunRunbookRequest
     /// <summary>An approved emergency change, for runs in a blackout period.</summary>
     public Guid? ChangeId { get; init; }
 
+    /// <summary>Task R2: ask others to approve this run first (needed for high-risk runbooks).</summary>
+    public bool? AskApproval { get; init; }
+
     /// <summary>Dry runs only: the version (the draft, else the approved one, when not given).</summary>
     public Guid? VersionId { get; init; }
 }
@@ -888,6 +932,12 @@ public sealed class RunbookSettingsRequest
 {
     /// <summary>Authors may approve their own versions.</summary>
     public bool? SelfApproval { get; init; }
+
+    /// <summary>Task R2: most automatic runs of the organisation in an hour, 1 to 1,000.</summary>
+    public int? RunsPerHour { get; init; }
+
+    /// <summary>Task R2: the AI's choice of a low-risk runbook starts by itself.</summary>
+    public bool? AiMayStartLowRisk { get; init; }
 }
 
 /// <summary>Which runs to list.</summary>
@@ -918,9 +968,9 @@ public sealed class RunbookRunQuery
     public bool? DryRun { get; init; }
 }
 
-internal sealed record RunbookSettingsResponse(bool SelfApproval)
+internal sealed record RunbookSettingsResponse(bool SelfApproval, bool PauseAll, int RunsPerHour, bool AiMayStartLowRisk)
 {
-    public static RunbookSettingsResponse From(RunbookSettingsValue value) => new(value.SelfApproval);
+    public static RunbookSettingsResponse From(RunbookSettingsValue value) => new(value.SelfApproval, value.PauseAll, value.RunsPerHour, value.AiMayStartLowRisk);
 }
 
 internal sealed record RunbookSummary(
@@ -945,16 +995,16 @@ internal sealed record RunbookVersionResponse(
     Guid Id, int Number, RunbookVersionState State, RunbookVersionSource Source, IReadOnlyList<NamedRef> Classes, IReadOnlyList<RunbookItemRef> ConfigurationItems, IReadOnlyList<NamedRef> Groups,
     IReadOnlyList<RunbookInput> Inputs, IReadOnlyList<RunbookStep> Steps, IReadOnlyList<RunbookStepTarget> StepTargets, bool ChangesSystems, NamedRef? ChangeTemplate,
     RunbookRisk ProposedRisk, RunbookRisk? Risk, string ContentHash, IReadOnlyList<RunbookProblem> Problems, RunbookDryRunRef? DryRun, bool CanApprove,
-    PersonResponse? CreatedBy, DateTimeOffset CreatedAt, PersonResponse? UpdatedBy, DateTimeOffset UpdatedAt, PersonResponse? ApprovedBy, DateTimeOffset? ApprovedAt);
+    PersonResponse? CreatedBy, DateTimeOffset CreatedAt, PersonResponse? UpdatedBy, DateTimeOffset UpdatedAt, PersonResponse? ApprovedBy, DateTimeOffset? ApprovedAt, RunbookAutomatic? Automatic);
 
 internal sealed record RunbookResponse(
     Guid Id, string Number, string Key, LocalizedTextDto Name, LocalizedTextDto Description, bool Active, DateTimeOffset? LastRunAt, RunbookVersionResponse? Current, RunbookVersionResponse? Draft,
-    IReadOnlyList<RunbookVersionSummary> Versions, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string Etag);
+    IReadOnlyList<RunbookVersionSummary> Versions, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string Etag, DateTimeOffset? AutomaticPausedAt, PersonResponse? AutomaticPausedBy);
 
 internal sealed record RunbookRunSummary(
     Guid Id, string Number, NamedRef Runbook, int Version, RunbookRisk? Risk, RunbookTrigger Trigger, bool DryRun, RunbookRunStatus Status,
     RunbookTicketRef? Ticket, RunbookAlertRef? AlertGroup, RunbookItemRef? ConfigurationItem, RunbookTicketRef? Change, PersonResponse? RequestedBy,
-    string? Code, string? Error, DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt);
+    string? Code, string? Error, DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, NamedRef? Rule = null, DateTimeOffset? VerifyUntil = null);
 
 internal sealed record RunbookRunStepResponse(
     Guid Id, RunbookPhase Phase, int Position, string Key, LocalizedTextDto Name, RunbookStepType? Type, RunbookStepStatus Status, int Attempts, string? Request,

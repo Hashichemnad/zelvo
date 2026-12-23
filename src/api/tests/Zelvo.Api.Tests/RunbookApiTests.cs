@@ -13,7 +13,7 @@ using Zelvo.Scripts;
 namespace Zelvo.Api.Tests;
 
 /// <summary>Runbooks (task R1, module 29) against PostgreSQL, with a fake automation platform and scripts run in process.</summary>
-public sealed class RunbookApiTests : IAsyncDisposable
+public sealed partial class RunbookApiTests : IAsyncDisposable
 {
     private readonly DatabaseFixture _database;
     private readonly FakeConnectorClients _systems = new();
@@ -22,7 +22,7 @@ public sealed class RunbookApiTests : IAsyncDisposable
     public RunbookApiTests(DatabaseFixture database)
     {
         _database = database;
-        _factory = ApiFactory.ForDatabase(database).WithConnectors(_systems);
+        _factory = ApiFactory.ForDatabase(database).WithConnectors(_systems).WithLocalAi().WithSetting("Ai:AllowInsecureHttp", "true");
         var runner = new InProcessScriptRunner(() => _factory.Server.CreateClient());
         _factory.WithServices(services =>
         {
@@ -129,19 +129,19 @@ public sealed class RunbookApiTests : IAsyncDisposable
         key = "ask", type = "Confirm", name = Text("Ask the agent", "سؤال الموظف"), message = Text("Restart {{item.name}} now?", "هل تعيدون تشغيل {{item.name}} الآن؟"),
     };
 
-    private static async Task<Guid> CreateAsync(World w, string key, object[] steps, bool changesSystems = false, Guid[]? items = null, Guid[]? classes = null, Guid[]? groups = null)
+    private static async Task<Guid> CreateAsync(World w, string key, object[] steps, bool changesSystems = false, Guid[]? items = null, Guid[]? classes = null, Guid[]? groups = null, object? automatic = null)
     {
         var id = (await w.Admin.SendOkAsync(HttpMethod.Post, "/api/v1/runbooks", new { key, name = Text(key, "دليل " + key), description = Text("What it fixes.", "ما الذي يعالجه.") }, HttpStatusCode.Created)).Id();
-        await DraftAsync(w, id, steps, changesSystems, items, classes, groups);
+        await DraftAsync(w, id, steps, changesSystems, items, classes, groups, automatic);
         return id;
     }
 
-    private static Task<JsonObject> DraftAsync(World w, Guid id, object[] steps, bool changesSystems = false, Guid[]? items = null, Guid[]? classes = null, Guid[]? groups = null) =>
+    private static Task<JsonObject> DraftAsync(World w, Guid id, object[] steps, bool changesSystems = false, Guid[]? items = null, Guid[]? classes = null, Guid[]? groups = null, object? automatic = null) =>
         w.Admin.SendOkAsync(HttpMethod.Put, $"/api/v1/runbooks/{id}/draft", new
         {
             classIds = classes ?? [w.ServerClass], configurationItemIds = items ?? [], groupIds = groups ?? [], steps,
             inputs = new[] { new { key = "reason", type = "Text", required = false, label = Text("Reason", "السبب") } },
-            changesSystems, changeTemplateId = changesSystems ? w.Template : (Guid?)null, proposedRisk = "Low",
+            changesSystems, changeTemplateId = changesSystems ? w.Template : (Guid?)null, proposedRisk = "Low", automatic,
         });
 
     private async Task<JsonObject> DryRunAsync(World w, Guid id)

@@ -128,6 +128,9 @@ function featureAnswer(system, prompt) {
         exclude: [],
       });
     }
+    case "runbookSuggest":
+      // Task R2: the first runbook offered.
+      return JSON.stringify({ runbook: "r1", inputs: {}, confidence: 82, reason: "Development mock: this runbook is made for this fault." });
     case "voiceThemes":
       // Task P2: the records share a subject; a bilingual title and description.
       return JSON.stringify({

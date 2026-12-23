@@ -14,6 +14,7 @@ using Zelvo.Data.Localization;
 using Zelvo.Data.Runbooks;
 using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
+using Zelvo.Notifications;
 using Zelvo.Scripts;
 using Zelvo.Search;
 using Zelvo.Tickets;
@@ -28,7 +29,20 @@ namespace Zelvo.Api.Runbooks;
 internal sealed record RunbookRefusal(int Status, string Code, string Message, string? Field = null);
 
 /// <summary>What to start.</summary>
-internal sealed record RunbookStart(Runbook Runbook, RunbookVersion Version, RunbookTarget Target, JsonObject? Inputs, RunbookTrigger Trigger, UserAccount? Requester, Guid? ChangeId = null);
+/// <param name="Runbook">The runbook.</param>
+/// <param name="Version">The version.</param>
+/// <param name="Target">What it is for.</param>
+/// <param name="Inputs">Inputs given.</param>
+/// <param name="Trigger">Who or what starts it.</param>
+/// <param name="Requester">The person, when there is one.</param>
+/// <param name="ChangeId">An approved emergency change.</param>
+/// <param name="RuleId">Task R2: the rule that named it.</param>
+/// <param name="SuggestionId">Task R2: the AI suggestion it follows.</param>
+/// <param name="NeedsApproval">Task R2: the run waits for its approval.</param>
+/// <param name="SignalId">Task R2: the signal it answers, removed with the start so nothing starts twice.</param>
+internal sealed record RunbookStart(
+    Runbook Runbook, RunbookVersion Version, RunbookTarget Target, JsonObject? Inputs, RunbookTrigger Trigger, UserAccount? Requester, Guid? ChangeId = null,
+    Guid? RuleId = null, Guid? SuggestionId = null, bool NeedsApproval = false, Guid? SignalId = null);
 
 /// <summary>
 /// Starts runs of runbooks: the target must be one the version may act on, the inputs must fit, and
@@ -36,7 +50,8 @@ internal sealed record RunbookStart(Runbook Runbook, RunbookVersion Version, Run
 /// unless an approved emergency change is named. The steps themselves run in <see cref="RunbookJobs"/>.
 /// </summary>
 internal sealed class RunbookStarter(
-    ZelvoDbContext db, ITenantContext tenant, TenantSettingsStore settings, ISearchIndexer indexer, ApprovalService approvals, IAuditLog audit, RunbookSignal signal, TimeProvider time)
+    ZelvoDbContext db, ITenantContext tenant, TenantSettingsStore settings, ISearchIndexer indexer, ApprovalService approvals, IAuditLog audit, RunbookSignal signal, TimeProvider time,
+    PendingNotifications notifications)
 {
     /// <summary>How long the standard change of a run is planned for.</summary>
     public static readonly TimeSpan ChangeWindow = TimeSpan.FromHours(1);
@@ -65,6 +80,14 @@ internal sealed class RunbookStarter(
 
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Task R2: the limits of automatic runs count what the start before this one made.
+        if (RunbookRun.IsAutomatic(start.Trigger) && await GuardAsync(start, now, cancellationToken) is { } held)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            return (null, held);
+        }
+
         var number = (await db.Database.SqlQuery<int>($"""UPDATE runbooks SET last_run_number = last_run_number + 1 WHERE id = {runbook.Id} RETURNING last_run_number AS "Value" """)
             .ToListAsync(cancellationToken)).Single();
         var run = new RunbookRun
@@ -81,7 +104,9 @@ internal sealed class RunbookStarter(
             ContentHash = version.ContentHash,
             RequestedById = start.Requester?.Id,
             CreatedAt = now,
-            NextAttemptAt = now,
+            NextAttemptAt = start.NeedsApproval ? now + Data.Mcp.McpAction.ApprovalWindow : now,
+            Status = start.NeedsApproval ? RunbookRunStatus.WaitingApproval : RunbookRunStatus.Queued,
+            RuleId = start.RuleId,
         };
         values["run.number"] = run.Number;
         run.Working = RunbookDocuments.Write(values);
@@ -91,7 +116,7 @@ internal sealed class RunbookStarter(
             {
                 run.ChangeId = changeId;
             }
-            else
+            else if (!start.NeedsApproval)
             {
                 var (change, refused) = await RaiseChangeAsync(start, run, now, cancellationToken);
                 if (refused is not null)
@@ -107,13 +132,24 @@ internal sealed class RunbookStarter(
         }
 
         db.RunbookRuns.Add(run);
+        if (start.SignalId is { } signalId)
+        {
+            await db.RunbookSignals.Where(s => s.Id == signalId).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        if (start.NeedsApproval)
+        {
+            await RunbookApprovals.AddAsync(db, notifications, start, run, now, cancellationToken);
+        }
+
         var position = 0;
         foreach (var step in RunbookDocuments.ReadSteps(version.Steps))
         {
             db.RunbookRunSteps.Add(new RunbookRunStep { RunId = run.Id, Phase = RunbookPhase.Forward, Position = position++, StepKey = step.Key });
         }
 
-        audit.Add(dry ? AuditCategory.Admin : AuditCategory.Change, dry ? "runbooks.dry-run.started" : "runbooks.run.started", "runbook", runbook.Id.ToString(), Details(run, version));
+        audit.Add(dry ? AuditCategory.Admin : AuditCategory.Change, dry ? "runbooks.dry-run.started" : start.NeedsApproval ? "runbooks.run.requested" : "runbooks.run.started", "runbook", runbook.Id.ToString(),
+            Details(run, version, start.SuggestionId));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         signal.Wake();
@@ -121,18 +157,135 @@ internal sealed class RunbookStarter(
     }
 
     /// <summary>What the audit log keeps of a run.</summary>
-    public static Dictionary<string, object?> Details(RunbookRun run, RunbookVersion version) => new(StringComparer.Ordinal)
+    public static Dictionary<string, object?> Details(RunbookRun run, RunbookVersion version, Guid? suggestionId = null) => new(StringComparer.Ordinal)
     {
         ["runId"] = run.Id.ToString(),
         ["run"] = run.Number,
         ["version"] = version.Number,
         ["risk"] = version.Risk?.ToString(),
         ["trigger"] = run.Trigger.ToString(),
+        ["ruleId"] = run.RuleId?.ToString(),
+        ["aiSuggestionId"] = suggestionId?.ToString(),
         ["ticketId"] = run.TicketId?.ToString(),
         ["alertGroupId"] = run.AlertGroupId?.ToString(),
         ["configurationItemId"] = run.ConfigurationItemId?.ToString(),
         ["changeId"] = run.ChangeId?.ToString(),
     };
+
+    /// <summary>
+    /// Task R2: a run every approver agreed to starts: checked again as it is now, and recorded as
+    /// its standard change. Null when it no longer waits.
+    /// </summary>
+    public async Task<(bool Started, RunbookRefusal? Refusal)> ReleaseAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var run = await db.RunbookRuns.AsNoTracking().SingleAsync(r => r.Id == runId, cancellationToken);
+        var runbook = await db.Runbooks.AsNoTracking().SingleAsync(r => r.Id == run.RunbookId, cancellationToken);
+        var version = await db.RunbookVersions.AsNoTracking().SingleAsync(v => v.Id == run.VersionId, cancellationToken);
+        var requester = run.RequestedById is { } person ? await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == person, cancellationToken) : null;
+        var target = await RunbookTargets.FindAsync(db, version, run.TicketId, run.AlertGroupId, run.ConfigurationItemId, cancellationToken);
+        var start = new RunbookStart(runbook, version, target, null, run.Trigger, requester, run.ChangeId, run.RuleId);
+        var now = time.GetUtcNow();
+        if (await RefusalAsync(start, false, cancellationToken) is { } refusal)
+        {
+            return (false, refusal);
+        }
+
+        if (RunbookRun.IsAutomatic(run.Trigger))
+        {
+            // The approver lifts the limits, never the kill switch or a blackout.
+            var value = await settings.GetAsync(RunbookSettings.Settings, cancellationToken);
+            if (value.PauseAll)
+            {
+                return (false, Conflict("automation-paused", "Automatic runs are paused for the whole organisation."));
+            }
+
+            if (run.ChangeId is null && await BlackedOutAsync(target, now, cancellationToken))
+            {
+                return (false, Conflict("blackout", "The configuration item is in a blackout period."));
+            }
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await db.RunbookRuns.Where(r => r.Id == runId && r.Status == RunbookRunStatus.WaitingApproval && r.StopRequestedById == null && r.Code == null).ExecuteUpdateAsync(s => s
+            .SetProperty(r => r.Status, RunbookRunStatus.Queued).SetProperty(r => r.NextAttemptAt, now), cancellationToken) == 0)
+        {
+            return (false, null);
+        }
+
+        if (version.ChangesSystems && run.ChangeId is null)
+        {
+            var (change, refused) = await RaiseChangeAsync(start, run, now, cancellationToken);
+            if (refused is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                db.ChangeTracker.Clear();
+                return (false, refused);
+            }
+
+            await db.RunbookRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.ChangeId, change!.Id).SetProperty(r => r.OwnsChange, true), cancellationToken);
+            run.ChangeId = change!.Id;
+        }
+
+        audit.Add(AuditCategory.Change, "runbooks.run.started", "runbook", runbook.Id.ToString(), Details(run, version));
+        await db.SaveChangesAsync(cancellationToken);
+        await Data.Live.LiveEvent.NotifyAsync(db, [Data.Live.LiveEvent.RunbookChanged(run.TenantId, runId)], cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        signal.Wake();
+        return (true, null);
+    }
+
+    // Task R2: what holds an automatic run back (decision 13), looked at one start per tenant at a time.
+    private async Task<RunbookRefusal?> GuardAsync(RunbookStart start, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext('zelvo.runbooks'), hashtext({tenant.TenantId!.Value.ToString()}))", cancellationToken);
+        var value = await settings.GetAsync(RunbookSettings.Settings, cancellationToken);
+        if (value.PauseAll)
+        {
+            return Conflict("automation-paused", "Automatic runs are paused for the whole organisation.");
+        }
+
+        var (id, group, ticket, item) = (start.Runbook.Id, start.Target.AlertGroup?.Id, start.Target.Ticket?.Id, start.Target.Item?.Id);
+        if (await db.Runbooks.AnyAsync(r => r.Id == id && r.AutomaticPausedAt != null, cancellationToken))
+        {
+            return Conflict("circuit-open", "The runbook's automatic runs are paused.");
+        }
+
+        var limits = RunbookDocuments.ReadAutomatic(start.Version.Automatic) ?? RunbookAutomatic.Default;
+        var open = db.RunbookRuns.Where(r => r.RunbookId == id && !r.DryRun && r.FinishedAt == null);
+        if (await open.AnyAsync(r => (group != null && r.AlertGroupId == group) || (ticket != null && r.TicketId == ticket), cancellationToken))
+        {
+            return Conflict("already-running", "The runbook is already running for this.");
+        }
+
+        var hour = now.AddHours(-1);
+        var recent = db.RunbookRuns.Where(r => !r.DryRun && r.CreatedAt > hour && r.Trigger != RunbookTrigger.Manual && r.Status != RunbookRunStatus.Rejected && r.Status != RunbookRunStatus.Expired);
+        if (await recent.CountAsync(r => r.RunbookId == id && r.ConfigurationItemId == item, cancellationToken) >= limits.PerItemPerHour)
+        {
+            return Conflict("limit-item", "The runbook ran as often on this item as it may in an hour.");
+        }
+
+        if (await recent.CountAsync(cancellationToken) >= value.RunsPerHour)
+        {
+            return Conflict("limit-tenant", "The organisation reached its automatic runs of this hour.");
+        }
+
+        if (!limits.InMaintenance && await (await Events.MaintenanceCoverage.AtAsync(db, now, cancellationToken)).CoveringAsync(item, cancellationToken) is not null)
+        {
+            return Conflict("maintenance", "The configuration item is in a maintenance window.");
+        }
+
+        if (await BlackedOutAsync(start.Target, now, cancellationToken))
+        {
+            return Conflict("blackout", "The configuration item is in a blackout period.");
+        }
+
+        // Last: the only one that is tried again a little later.
+        return !start.NeedsApproval && await open.CountAsync(r => r.Status != RunbookRunStatus.WaitingApproval, cancellationToken) >= limits.AtATime
+            ? Conflict("limit-concurrent", "As many runs of the runbook are going on as may at a time.") : null;
+    }
+
+    private async Task<bool> BlackedOutAsync(RunbookTarget target, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await ChangeConflicts.ForWindowAsync(db, null, now, now + ChangeWindow, target.Item is { } item ? [item.Id] : [], cancellationToken)).Any(c => c.Kind == "blackout");
 
     private async Task<RunbookRefusal?> RefusalAsync(RunbookStart start, bool dry, CancellationToken cancellationToken)
     {

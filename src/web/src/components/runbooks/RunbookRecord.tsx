@@ -12,6 +12,7 @@ import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import { risks, type Names, type Risk, type Run, type Runbook, type RunbookParts, type RunbookStep, type RunbookVersion } from "@/lib/runbooks";
 import { RiskBadge, RunStatusBadge, useRunbookError } from "./common";
+import type { TriggerChoices } from "./AutomaticEditor";
 import { RunbookEditor } from "./RunbookEditor";
 import { RunView } from "./RunView";
 
@@ -53,12 +54,13 @@ export function StepList({ version }: { version: RunbookVersion }) {
  * for runbooks.manage), Versions (dry run and approval with a risk level by someone else), Runs
  * and History.
  */
-export function RunbookRecord({ initial, parts, classes, groups, canManage, canApprove, csrfToken, display, runs, runCount, history }: {
+export function RunbookRecord({ initial, parts, classes, groups, triggerChoices, canManage, canApprove, csrfToken, display, runs, runCount, history }: {
   initial: Runbook;
   /** What steps can use; null for people who may not write runbooks. */
   parts: RunbookParts | null;
   classes: { id: string; name: Names }[];
   groups: { id: string; name: Names }[];
+  triggerChoices?: TriggerChoices;
   canManage: boolean;
   canApprove: boolean;
   csrfToken: string;
@@ -130,6 +132,23 @@ export function RunbookRecord({ initial, parts, classes, groups, canManage, canA
             {shown?.changeTemplate && <Fact label={t("editor.changeTemplate")}><Localized text={shown.changeTemplate.name} locale={locale} /></Fact>}
             {runbook.current && <Fact label={t("approvedBy")}><bdi>{runbook.current.approvedBy?.displayName ?? "—"}</bdi>, {when(runbook.current.approvedAt)}</Fact>}
           </dl>
+          <section aria-labelledby={`${id}-automatic`} className="max-w-3xl space-y-2" data-testid="runbook-automatic-state">
+            <h2 id={`${id}-automatic`} className="text-lg font-semibold">{t("automatic.title")}</h2>
+            <p>{runbook.current?.automatic?.triggers.length
+              ? t(runbook.current.automatic.startItself ? "automatic.startsItself" : "automatic.offeredOnly", { count: runbook.current.automatic.triggers.length })
+              : t("automatic.never")}</p>
+            {runbook.automaticPausedAt && (
+              <p role="status"><Badge tone="warn" dot>{t("automatic.paused")}</Badge> {runbook.automaticPausedBy
+                ? t("automatic.pausedBy", { who: runbook.automaticPausedBy.displayName ?? t("someone"), at: when(runbook.automaticPausedAt) })
+                : t("automatic.pausedAfterFailures", { at: when(runbook.automaticPausedAt) })}</p>
+            )}
+            {canManage && runbook.current && (
+              <button type="button" className={secondaryButton} disabled={busy} onClick={() => void act(async () =>
+                setRunbook(await postJson<Runbook>(`/v1/runbooks/${runbook.id}/automatic/${runbook.automaticPausedAt ? "resume" : "pause"}`, {}, csrfToken)))}>
+                {t(runbook.automaticPausedAt ? "automatic.resume" : "automatic.pause")}
+              </button>
+            )}
+          </section>
           {canManage && (
             <form className="max-w-2xl space-y-3" onSubmit={(e: FormEvent) => {
               e.preventDefault();
@@ -151,7 +170,7 @@ export function RunbookRecord({ initial, parts, classes, groups, canManage, canA
     {
       key: "steps", label: t("steps"), count: shown?.steps.length,
       content: canManage && parts
-        ? <RunbookEditor runbook={runbook} parts={parts} classes={classes} groups={groups} csrfToken={csrfToken} onSaved={(next) => {
+        ? <RunbookEditor runbook={runbook} parts={parts} classes={classes} groups={groups} triggerChoices={triggerChoices} csrfToken={csrfToken} onSaved={(next) => {
             setRunbook(next);
             setDryRun(null);
             if (next.draft) setRisk(next.draft.proposedRisk);
@@ -217,6 +236,7 @@ export function RunbookRecord({ initial, parts, classes, groups, canManage, canA
             <Badge tone={runbook.active ? "ok" : "neutral"}>{t(runbook.active ? "on" : "off")}</Badge>
             <RiskBadge risk={runbook.current?.risk ?? null} />
             {shown?.changesSystems && <Badge tone="warn">{t("changesSystems")}</Badge>}
+            {runbook.automaticPausedAt && <Badge tone="warn">{t("automatic.paused")}</Badge>}
             {runbook.draft && <Badge tone="brand">{t("draftVersion", { number: runbook.draft.number })}</Badge>}
           </>
         } />

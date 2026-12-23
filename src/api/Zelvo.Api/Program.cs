@@ -263,6 +263,7 @@ v1.ForModule(LicensedModules.MultiClient).MapClientAssignmentEndpoints();
 // Task T3: time entries and the timer, contracted hours and billing reports.
 v1.ForModule(LicensedModules.MultiClient).MapTimeEndpoints().MapClientBillingEndpoints();
 v1.ForModule(LicensedModules.Runbooks).MapRunbookEndpoints();
+v1.ForModule(LicensedModules.Runbooks).MapRunbookAutomationEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();
@@ -276,6 +277,7 @@ v1.ForModule(LicensedModules.Ai).MapAiEndpoints();
 v1.ForModule(LicensedModules.Ai).MapAiFeatureEndpoints();
 v1.ForModule(LicensedModules.Ai).MapZelvoMcp();
 v1.ForModule(LicensedModules.Ai).MapMcpEndpoints();
+v1.ForModule(LicensedModules.Ai, LicensedModules.Runbooks).MapAutomationApprovalEndpoints();
 v1.ForModule(LicensedModules.Ai).MapMcpServerEndpoints();
 v1.ForModule(LicensedModules.VirtualAgent).MapVirtualAgentActionEndpoints();
 v1.ForModule(LicensedModules.KnowledgeBase).MapZelvoKnowledgeEndpoints();

@@ -13,6 +13,8 @@ internal static class RunbookSetup
     {
         services.AddScoped<RunbookStarter>();
         services.AddScoped<RunbookEngine>();
+        services.AddScoped<RunbookAutomation>();
+        services.AddScoped<RunbookApprovals>();
         services.AddSingleton<RunbookSignal>();
         services.AddSingleton<RunbookJobs>();
         services.AddHostedService(sp => sp.GetRequiredService<RunbookJobs>());
@@ -23,15 +25,20 @@ internal static class RunbookSetup
 
 /// <summary>Tenant settings of runbooks (<c>runbooks.settings</c>).</summary>
 /// <param name="SelfApproval">Authors may approve their own versions (for organisations with one administrator); off by default.</param>
-internal sealed record RunbookSettingsValue(bool SelfApproval)
+/// <param name="PauseAll">Task R2: nothing starts by itself (the kill switch).</param>
+/// <param name="RunsPerHour">Task R2: most automatic runs of the tenant in an hour.</param>
+/// <param name="AiMayStartLowRisk">Task R2, decision 13: the AI's choice of a low-risk runbook starts by itself; off by default.</param>
+internal sealed record RunbookSettingsValue(bool SelfApproval, bool PauseAll = false, int RunsPerHour = RunbookSettingsValue.DefaultRunsPerHour, bool AiMayStartLowRisk = false)
 {
+    public const int DefaultRunsPerHour = 100;
+
     public static RunbookSettingsValue Default { get; } = new(false);
 }
 
 /// <summary>The setting behind Settings → Operations → Automation.</summary>
 internal static class RunbookSettings
 {
-    public static SettingDefinition<RunbookSettingsValue> Settings { get; } = new("runbooks.settings", RunbookSettingsValue.Default, Permissions.RunbooksApprove, _ => true);
+    public static SettingDefinition<RunbookSettingsValue> Settings { get; } = new("runbooks.settings", RunbookSettingsValue.Default, Permissions.RunbooksApprove, v => v.RunsPerHour is >= 1 and <= 1000);
 }
 
 /// <summary>Active runbooks that miss a language (LANG-5).</summary>

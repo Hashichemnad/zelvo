@@ -15,7 +15,7 @@ Product owner decisions (2026-11-24):
    - The ticket records the agent (`tickets.created_by_api_client_id`, channel `AiAgent`).
    - Sign-in by a person on the agent's behalf (OAuth authorization code, needed by claude.ai and ChatGPT connectors) comes later.
 2. **Approval** is **on by default** for every tool that changes data. An administrator turns it off per agent and tool.
-   - A waiting change is decided by **anyone who holds the permission the change needs** (for example `incidents.create`), in **AI approvals**.
+   - A waiting change is decided by **anyone who holds the permission the change needs** (for example `incidents.create`), in **Approvals for automation** (called AI approvals before task R2, which added runs of runbooks to the same queue; see [runbooks.md](runbooks.md)).
    - Requests expire after **24 hours**.
 3. **Catalog requests**: the "raise a catalog request" and "list services" tools are added with the service catalog in **task C4**. E6 builds the tool registry they plug into.
 4. **Customers' MCP servers**: Settings → AI → MCP servers, plus tool calls in the AI gateway.

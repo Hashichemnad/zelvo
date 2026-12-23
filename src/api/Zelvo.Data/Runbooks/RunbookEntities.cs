@@ -65,6 +65,18 @@ public sealed class Runbook : ITenantOwned, IAuditedEntity
     /// <summary>When it last ran (dry runs left out).</summary>
     public DateTimeOffset? LastRunAt { get; set; }
 
+    /// <summary>Task R2: its approved version has triggers, so new alerts and incidents are held against it.</summary>
+    public bool HasTriggers { get; set; }
+
+    /// <summary>Task R2: since when its automatic runs are paused (null: they are not).</summary>
+    public DateTimeOffset? AutomaticPausedAt { get; set; }
+
+    /// <summary>Task R2: who paused them; null when the circuit breaker did.</summary>
+    public Guid? AutomaticPausedById { get; set; }
+
+    /// <summary>Task R2: when a person let automatic runs go on again; failures before it no longer count.</summary>
+    public DateTimeOffset? AutomaticResumedAt { get; set; }
+
     /// <summary>Who made it.</summary>
     public Guid? CreatedById { get; init; }
 
@@ -169,6 +181,9 @@ public sealed class RunbookVersion : ITenantOwned, IAuditedEntity
     /// <summary>Its steps as JSON.</summary>
     public string Steps { get; set; } = "[]";
 
+    /// <summary>Task R2: when it may start by itself and within which limits (JSON <c>RunbookAutomatic</c>).</summary>
+    public string Automatic { get; set; } = "{}";
+
     /// <summary>A run changes systems: it is recorded as a standard change (module 17).</summary>
     public bool ChangesSystems { get; set; }
 
@@ -214,6 +229,21 @@ public enum RunbookTrigger
 
     /// <summary>A dry run of the editor: nothing is changed.</summary>
     DryRun,
+
+    /// <summary>Task R2: one of its triggers matched an alert group.</summary>
+    Alert,
+
+    /// <summary>Task R2: one of its triggers matched a new incident.</summary>
+    Incident,
+
+    /// <summary>Task R2: an event rule named it.</summary>
+    EventRule,
+
+    /// <summary>Task R2: a workflow rule named it.</summary>
+    WorkflowRule,
+
+    /// <summary>Task R2: the AI chose it and the tenant lets the AI start low-risk runbooks.</summary>
+    Ai,
 }
 
 /// <summary>State of a run.</summary>
@@ -242,6 +272,18 @@ public enum RunbookRunStatus
 
     /// <summary>A person stopped it.</summary>
     Stopped,
+
+    /// <summary>Task R2: waits for the approval of this run.</summary>
+    WaitingApproval,
+
+    /// <summary>Task R2: every step is done; waits for the alerts to clear.</summary>
+    Verifying,
+
+    /// <summary>Task R2: an approver refused this run.</summary>
+    Rejected,
+
+    /// <summary>Task R2: nobody approved this run in time.</summary>
+    Expired,
 }
 
 /// <summary>One run of a runbook version.</summary>
@@ -313,6 +355,15 @@ public sealed class RunbookRun : ITenantOwned
     /// <summary>A person asked to stop it.</summary>
     public Guid? StopRequestedById { get; set; }
 
+    /// <summary>Task R2: the event rule or workflow rule that started it.</summary>
+    public Guid? RuleId { get; init; }
+
+    /// <summary>Task R2: the dry run made for the approvers of this run.</summary>
+    public Guid? PreviewRunId { get; set; }
+
+    /// <summary>Task R2: until when the run waits for its alerts to clear.</summary>
+    public DateTimeOffset? VerifyUntil { get; set; }
+
     /// <summary>Why it ended as it did.</summary>
     public string? Code { get; set; }
 
@@ -336,7 +387,11 @@ public sealed class RunbookRun : ITenantOwned
 
     /// <summary>Whether <paramref name="status"/> is an end.</summary>
     public static bool IsOver(RunbookRunStatus status) =>
-        status is RunbookRunStatus.Succeeded or RunbookRunStatus.Failed or RunbookRunStatus.RolledBack or RunbookRunStatus.Stopped;
+        status is RunbookRunStatus.Succeeded or RunbookRunStatus.Failed or RunbookRunStatus.RolledBack or RunbookRunStatus.Stopped
+            or RunbookRunStatus.Rejected or RunbookRunStatus.Expired;
+
+    /// <summary>Task R2: triggers that start a run without a person.</summary>
+    public static bool IsAutomatic(RunbookTrigger trigger) => trigger is not (RunbookTrigger.Manual or RunbookTrigger.DryRun);
 }
 
 /// <summary>Which way a step of a run goes.</summary>
@@ -436,4 +491,130 @@ public sealed class RunbookRunStep : ITenantOwned
 
     /// <summary>When it ended.</summary>
     public DateTimeOffset? FinishedAt { get; set; }
+}
+
+/// <summary>What happened that may start a runbook (task R2).</summary>
+public enum RunbookSignalKind
+{
+    /// <summary>A new alert group.</summary>
+    AlertGroup,
+
+    /// <summary>A new incident.</summary>
+    Incident,
+
+    /// <summary>An event rule named a runbook.</summary>
+    EventRule,
+
+    /// <summary>A workflow rule named a runbook.</summary>
+    WorkflowRule,
+}
+
+/// <summary>
+/// Something that may start a runbook (task R2), written with the change that caused it and looked
+/// at by the runbook job a moment later: the runbook a rule named, the triggers that match, and the
+/// AI's choice among them. Removed once handled.
+/// </summary>
+public sealed class RunbookSignalEntry : ITenantOwned
+{
+    /// <summary>Tries while a limit is reached or something fails, before it is given up.</summary>
+    public const int MaxAttempts = 10;
+
+    /// <summary>Unique id.</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>What happened.</summary>
+    public RunbookSignalKind Kind { get; init; }
+
+    /// <summary>The alert group.</summary>
+    public Guid? AlertGroupId { get; init; }
+
+    /// <summary>The incident.</summary>
+    public Guid? TicketId { get; init; }
+
+    /// <summary>The runbook the rule named.</summary>
+    public Guid? RunbookId { get; init; }
+
+    /// <summary>The rule.</summary>
+    public Guid? RuleId { get; init; }
+
+    /// <summary>When it was written.</summary>
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>When it is looked at.</summary>
+    public DateTimeOffset DueAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Tries so far.</summary>
+    public int Attempts { get; set; }
+}
+
+/// <summary>What became of an AI suggestion (task R2).</summary>
+public enum RunbookSuggestionState
+{
+    /// <summary>Shown to agents.</summary>
+    Open,
+
+    /// <summary>A person or the tenant's setting started or asked for the run.</summary>
+    Used,
+
+    /// <summary>A person dismissed it.</summary>
+    Dismissed,
+}
+
+/// <summary>
+/// The AI's choice of an approved runbook for an incident or alert group (task R2, decision 13):
+/// one runbook whose triggers match, with input values checked against its schema. It never holds
+/// steps, commands or code.
+/// </summary>
+public sealed class RunbookSuggestion : ITenantOwned
+{
+    /// <summary>Maximum length of <see cref="Reason"/>.</summary>
+    public const int ReasonMaxLength = 1000;
+
+    /// <summary>Unique id.</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>The runbook.</summary>
+    public Guid RunbookId { get; init; }
+
+    /// <summary>Its version when it was suggested.</summary>
+    public Guid VersionId { get; init; }
+
+    /// <summary>The incident.</summary>
+    public Guid? TicketId { get; init; }
+
+    /// <summary>The alert group.</summary>
+    public Guid? AlertGroupId { get; init; }
+
+    /// <summary>The input values (JSON object).</summary>
+    public string Inputs { get; init; } = "{}";
+
+    /// <summary>Why, in the ticket's language.</summary>
+    public string Reason { get; init; } = string.Empty;
+
+    /// <summary>How sure the AI is, in percent.</summary>
+    public int Confidence { get; init; }
+
+    /// <summary>Open, used or dismissed.</summary>
+    public RunbookSuggestionState State { get; set; }
+
+    /// <summary>The AI call it came from.</summary>
+    public long? AiCallId { get; init; }
+
+    /// <summary>The run it led to.</summary>
+    public Guid? RunId { get; set; }
+
+    /// <summary>Who decided.</summary>
+    public Guid? DecidedById { get; set; }
+
+    /// <summary>When it was made.</summary>
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>When it was decided.</summary>
+    public DateTimeOffset? DecidedAt { get; set; }
 }

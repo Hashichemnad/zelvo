@@ -44,6 +44,9 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
     /// <summary>Runs one instance works on at a time.</summary>
     public const int MaxParallel = 8;
 
+    /// <summary>Signals of one tenant looked at before the runs get their turn.</summary>
+    public const int MaxSignals = 50;
+
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -59,6 +62,7 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
             try
             {
                 running.RemoveAll(t => t.IsCompleted);
+                await SignalsAsync(stoppingToken);
                 while (running.Count < MaxParallel && await LeaseAsync(stoppingToken) is { } leased)
                 {
                     running.Add(AdvanceAsync(leased, stoppingToken));
@@ -85,6 +89,7 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
     /// <summary>Works on every due run until none is left (tests call it); returns how many turns were made.</summary>
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
+        await SignalsAsync(cancellationToken);
         var turns = 0;
         while (turns < 1000 && await LeaseAsync(cancellationToken) is { } leased)
         {
@@ -93,6 +98,43 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
         }
 
         return turns;
+    }
+
+    // Task R2: what happened since the last look may start runbooks. Leased for two minutes: whatever fails is looked at again.
+    private async Task SignalsAsync(CancellationToken cancellationToken)
+    {
+        if (!scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Runbooks))
+        {
+            return;
+        }
+
+        foreach (var (tenant, slug) in await TenantsAsync(cancellationToken))
+        {
+            for (var handled = 0; handled < MaxSignals; handled++)
+            {
+                await using var scope = Scope(tenant, slug);
+                var now = time.GetUtcNow();
+                var until = now.AddMinutes(2);
+                var due = await scope.ServiceProvider.GetRequiredService<ZelvoDbContext>().Database.SqlQuery<Guid>($"""
+                    UPDATE runbook_signals SET due_at = {until}, attempts = attempts + 1
+                    WHERE id = (SELECT id FROM runbook_signals WHERE due_at <= {now} ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+                    RETURNING id AS "Value"
+                    """).ToListAsync(cancellationToken);
+                if (due.Count == 0)
+                {
+                    break;
+                }
+
+                try
+                {
+                    await scope.ServiceProvider.GetRequiredService<RunbookAutomation>().HandleAsync(due[0], cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    LogSignalFailed(logger, due[0], exception);
+                }
+            }
+        }
     }
 
     private async Task AdvanceAsync((Guid Tenant, string Slug, Guid Run) leased, CancellationToken cancellationToken)
@@ -180,6 +222,9 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The runbook job failed.")]
     private static partial void LogFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Runbook signal {SignalId} could not be handled; it is looked at again shortly.")]
+    private static partial void LogSignalFailed(ILogger logger, Guid signalId, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Runbook run {RunId} could not go on; it is tried again shortly.")]
     private static partial void LogRunFailed(ILogger logger, Guid runId, Exception exception);

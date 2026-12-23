@@ -95,11 +95,11 @@ public sealed class EventAlertsRequest
 /// <summary>An event rule as administrators see it.</summary>
 internal sealed record EventRuleResponse(
     Guid Id, LocalizedTextDto Name, int Position, bool Active, ConditionMatch Match, IReadOnlyList<WorkflowCondition> Conditions, EventRuleAction Action,
-    Guid? GroupId, Guid? CategoryId, Guid? LocationId, int? Priority, IReadOnlyList<string> Recipients, bool CloseOnClear, DateTimeOffset UpdatedAt, string Etag)
+    Guid? GroupId, Guid? CategoryId, Guid? LocationId, int? Priority, IReadOnlyList<string> Recipients, bool CloseOnClear, DateTimeOffset UpdatedAt, string Etag, Guid? RunbookId = null)
 {
     public static EventRuleResponse From(EventRule r) => new(
         r.Id, LocalizedTextDto.From(r.Name), r.Position, r.Active, r.Match, EventConditions.Read(r.Conditions), r.Action, r.GroupId, r.CategoryId, r.LocationId, r.Priority,
-        EventEngine.RecipientsOf(r), r.CloseOnClear, r.UpdatedAt, $"\"{r.Version}\"");
+        EventEngine.RecipientsOf(r), r.CloseOnClear, r.UpdatedAt, $"\"{r.Version}\"", r.RunbookId);
 }
 
 /// <summary>Adds or changes an event rule.</summary>
@@ -140,6 +140,9 @@ public sealed class EventRuleRequest
 
     /// <summary>Resolve the incident when every alert of the group cleared.</summary>
     public bool? CloseOnClear { get; init; }
+
+    /// <summary>Task R2: the approved runbook to run (needed with RunRunbook; optional next to an incident).</summary>
+    public Guid? RunbookId { get; init; }
 }
 
 /// <summary>New order of the rules.</summary>
@@ -474,6 +477,18 @@ internal static class EventEndpoints
             problems.Add(("groupId", "Choose one of the tenant's groups."));
         }
 
+        // Task R2: automatic runs of module 29.
+        if (request.Action == EventRuleAction.RunRunbook && request.RunbookId is null)
+        {
+            problems.Add(("runbookId", "Choose the runbook to run."));
+        }
+
+        if (request.RunbookId is { } runbook && (request.Action is not (EventRuleAction.RunRunbook or EventRuleAction.CreateIncident)
+            || !await db.Runbooks.AnyAsync(r => r.Id == runbook && r.CurrentVersionId != null, cancellationToken)))
+        {
+            problems.Add(("runbookId", "Choose a runbook with an approved version, to run or next to raising an incident."));
+        }
+
         if (request.CategoryId is { } category && !await db.Categories.AnyAsync(c => c.Id == category, cancellationToken))
         {
             problems.Add(("categoryId", "Choose one of the tenant's categories."));
@@ -501,6 +516,7 @@ internal static class EventEndpoints
         rule.Priority = request.Priority;
         rule.Recipients = JsonSerializer.Serialize(recipients);
         rule.CloseOnClear = request.CloseOnClear ?? false;
+        rule.RunbookId = request.RunbookId;
         return null;
     }
 

@@ -33,10 +33,13 @@ namespace Zelvo.Api.Runbooks;
 /// </summary>
 internal sealed class RunbookEngine(
     ZelvoDbContext db, AuditContext actor, IAuditLog audit, ScriptExecutor scripts, RestRunner rest, ISecretProtector secrets, IAiToolRunner tools, ISearchIndexer indexer,
-    TenantSettingsStore settings, TimeProvider time)
+    TenantSettingsStore settings, RunbookAutomation automation, TimeProvider time)
 {
     /// <summary>How long one job instance keeps a run: longer than the longest step made in one go.</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(10);
+
+    /// <summary>How often a finished run looks whether its alerts cleared.</summary>
+    public static readonly TimeSpan VerifyEvery = TimeSpan.FromSeconds(10);
 
     private enum Ending
     {
@@ -78,6 +81,28 @@ internal sealed class RunbookEngine(
         _ticket = run.TicketId is { } ticketId ? await db.Tickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == ticketId, cancellationToken) : null;
         await ActAsRequesterAsync(cancellationToken);
         var rows = await db.RunbookRunSteps.Where(s => s.RunId == id).ToListAsync(cancellationToken);
+        if (run.Status == RunbookRunStatus.WaitingApproval)
+        {
+            await EndWaitingAsync(rows, cancellationToken);
+            return;
+        }
+
+        if (run.Status == RunbookRunStatus.Verifying && run.StopRequestedById is null)
+        {
+            await VerifyAsync(rows, cancellationToken);
+            return;
+        }
+
+        // The kill switch also holds what was started a moment before it.
+        if (run.StartedAt is null && _version.Risk == RunbookRisk.Low && RunbookRun.IsAutomatic(run.Trigger)
+            && (await settings.GetAsync(RunbookSettings.Settings, cancellationToken)).PauseAll)
+        {
+            run.Code = "automation-paused";
+            Skip(rows);
+            await EndAsync(RunbookRunStatus.Stopped, rows, cancellationToken);
+            return;
+        }
+
         if (run.StartedAt is null)
         {
             run.StartedAt = time.GetUtcNow();
@@ -98,7 +123,13 @@ internal sealed class RunbookEngine(
             await PrepareRollbackAsync(rows, cancellationToken);
             if (rows.Where(IsOpen).OrderBy(r => r.Phase).ThenBy(r => r.Position).FirstOrDefault() is not { } row)
             {
-                await EndAsync(Outcome(rows), rows, cancellationToken);
+                var outcome = Outcome(rows);
+                if (outcome == RunbookRunStatus.Succeeded && await StartVerifyingAsync(cancellationToken))
+                {
+                    return;
+                }
+
+                await EndAsync(outcome, rows, cancellationToken);
                 return;
             }
 
@@ -122,6 +153,69 @@ internal sealed class RunbookEngine(
                 return;
             }
 
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    // Task R2: nobody approved the run in time, an approver refused it, or it was stopped meanwhile.
+    private async Task EndWaitingAsync(List<RunbookRunStep> rows, CancellationToken cancellationToken)
+    {
+        var stopped = _run.StopRequestedById is not null;
+        var expired = _run.NextAttemptAt <= time.GetUtcNow() && _run.CreatedAt + Data.Mcp.McpAction.ApprovalWindow <= time.GetUtcNow();
+        if (!stopped && _run.Code is null && !expired)
+        {
+            // Woken early: it goes on waiting.
+            _run.NextAttemptAt = _run.CreatedAt + Data.Mcp.McpAction.ApprovalWindow;
+            _run.LeaseUntil = null;
+            await db.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
+        foreach (var open in await db.McpActions.Where(a => a.RunbookRunId == _run.Id && a.Status == Data.Mcp.McpActionStatus.Pending).ToListAsync(cancellationToken))
+        {
+            open.Status = Data.Mcp.McpActionStatus.Expired;
+        }
+
+        Skip(rows);
+        await EndAsync(stopped ? RunbookRunStatus.Stopped : _run.Code is null ? RunbookRunStatus.Expired : RunbookRunStatus.Rejected, rows, cancellationToken);
+    }
+
+    // Task R2: after its last step a run waits for its alerts to clear (decision 13).
+    private async Task<bool> StartVerifyingAsync(CancellationToken cancellationToken)
+    {
+        var minutes = RunbookDocuments.ReadAutomatic(_version.Automatic)?.VerifyMinutes ?? (RunbookRun.IsAutomatic(_run.Trigger) ? RunbookAutomatic.Default.VerifyMinutes : 0);
+        if (_run.DryRun || minutes == 0 || await AlertStateAsync(cancellationToken) is null or nameof(AlertGroupState.Cleared))
+        {
+            return false;
+        }
+
+        var now = time.GetUtcNow();
+        _run.Status = RunbookRunStatus.Verifying;
+        _run.VerifyUntil = now.AddMinutes(minutes);
+        _run.NextAttemptAt = now + VerifyEvery;
+        _run.LeaseUntil = null;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private async Task VerifyAsync(List<RunbookRunStep> rows, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        if (await AlertStateAsync(cancellationToken) is null or nameof(AlertGroupState.Cleared))
+        {
+            await EndAsync(RunbookRunStatus.Succeeded, rows, cancellationToken);
+        }
+        else if (now >= _run.VerifyUntil)
+        {
+            // What it did stays: the steps themselves went through.
+            _run.Code = "not-verified";
+            _run.Error = "The alerts did not clear in time.";
+            await EndAsync(RunbookRunStatus.Failed, rows, cancellationToken);
+        }
+        else
+        {
+            _run.NextAttemptAt = Earlier(now + VerifyEvery, _run.VerifyUntil!.Value);
+            _run.LeaseUntil = null;
             await db.SaveChangesAsync(cancellationToken);
         }
     }
@@ -572,6 +666,12 @@ internal sealed class RunbookEngine(
 
     private async Task EndAsync(RunbookRunStatus status, List<RunbookRunStep> rows, CancellationToken cancellationToken)
     {
+        // Task R2: first, so that people have the incident before the run counts as over.
+        if (!_run.DryRun && RunbookRun.IsAutomatic(_run.Trigger))
+        {
+            await automation.EndingAsync(_run, _runbook, _version, status, cancellationToken);
+        }
+
         var now = time.GetUtcNow();
         _run.Status = status;
         _run.FinishedAt = now;
@@ -621,6 +721,12 @@ internal sealed class RunbookEngine(
             lines.Add(string.IsNullOrWhiteSpace(tail) ? line : $"{line} ({tail})");
         }
 
+        // Task R2: why it ended although no step failed.
+        if (_run.Code is "not-verified" or "automation-paused")
+        {
+            lines.Add(Term(_run.Code == "not-verified" ? "runbook.not-verified" : "runbook.held.automation-paused"));
+        }
+
         return string.Join('\n', lines);
     }
 
@@ -661,6 +767,17 @@ internal sealed class RunbookEngine(
 
         actor.SetMetadata("runbook", _runbook.Number);
         actor.SetMetadata("runbookRun", _run.Number);
+        if (RunbookRun.IsAutomatic(_run.Trigger))
+        {
+            actor.SetMetadata("runbookTrigger", _run.Trigger.ToString());
+        }
+
+        var approvers = await db.McpActions.AsNoTracking().Where(a => a.RunbookRunId == _run.Id && a.Status == Data.Mcp.McpActionStatus.Succeeded && a.DecidedById != null)
+            .Select(a => a.DecidedById!.Value).ToListAsync(cancellationToken);
+        if (approvers.Count > 0)
+        {
+            actor.SetMetadata("approvedBy", string.Join(',', approvers));
+        }
     }
 
     private async Task<string> LanguageAsync(CancellationToken cancellationToken) =>

@@ -102,7 +102,7 @@ describe("RunView", () => {
 describe("RunbookPanel", () => {
   it("fills the inputs in, starts the runbook and shows why it was refused", async () => {
     const choice: RunbookChoice = { id: "r1", number: "RBK-000001", name: { en: "Clear files", ar: null }, description: { en: "Frees space.", ar: null }, risk: "Low", changesSystems: true, steps: 2, inputs: [{ key: "path", label: { en: "Path", ar: null }, type: "Text", required: true }], values: { path: "/tmp" }, configurationItems: [], configurationItemId: null, needsItem: false };
-    const fetched = vi.fn<typeof fetch>(async (url, init) => init?.method === "POST" ? json({ code: "blackout", title: "x" }, 409) : String(url).includes("choices") ? json([choice]) : json({ items: [], page: 1, pageSize: 20, totalCount: 0 }));
+    const fetched = vi.fn<typeof fetch>(async (url, init) => init?.method === "POST" ? json({ code: "blackout", title: "x" }, 409) : String(url).includes("choices") ? json([choice]) : String(url).includes("suggestions") ? json([]) : json({ items: [], page: 1, pageSize: 20, totalCount: 0 }));
     vi.stubGlobal("fetch", fetched);
     renderWithIntl(<RunbookPanel target={{ ticketId: "t1" }} csrfToken="t" display={display} />);
     fireEvent.change(await screen.findByTestId("runbook-choice"), { target: { value: "r1" } });

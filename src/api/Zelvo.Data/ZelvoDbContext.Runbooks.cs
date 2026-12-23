@@ -29,6 +29,12 @@ public sealed partial class ZelvoDbContext
     /// <summary>The last runbook number per tenant.</summary>
     public DbSet<RunbookNumberSequence> RunbookNumberSequences => Set<RunbookNumberSequence>();
 
+    /// <summary>What may start a runbook (task R2), waiting for the runbook job.</summary>
+    public DbSet<RunbookSignalEntry> RunbookSignals => Set<RunbookSignalEntry>();
+
+    /// <summary>The AI's choices of approved runbooks (task R2).</summary>
+    public DbSet<RunbookSuggestion> RunbookSuggestions => Set<RunbookSuggestion>();
+
     private static void ConfigureRunbooks(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Runbook>(runbook =>
@@ -39,6 +45,7 @@ public sealed partial class ZelvoDbContext
             runbook.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
             runbook.HasOne<RunbookVersion>().WithMany().HasForeignKey(r => r.CurrentVersionId).OnDelete(DeleteBehavior.NoAction);
             runbook.HasOne<UserAccount>().WithMany().HasForeignKey(r => r.SystemUserId).OnDelete(DeleteBehavior.Restrict);
+            runbook.HasOne<UserAccount>().WithMany().HasForeignKey(r => r.AutomaticPausedById).OnDelete(DeleteBehavior.SetNull);
             runbook.Property(r => r.Number).HasMaxLength(Runbook.NumberMaxLength);
             runbook.Property(r => r.Key).HasMaxLength(Runbook.KeyMaxLength);
             runbook.ConfigureLocalizedText(r => r.Name, "name", Runbook.NameMaxLength);
@@ -65,6 +72,7 @@ public sealed partial class ZelvoDbContext
                 table.HasCheckConstraint("ck_runbook_versions_risk", "risk IS NULL OR " + EnumCheck("risk", Enum.GetNames<RunbookRisk>()));
                 table.HasCheckConstraint("ck_runbook_versions_inputs", "jsonb_typeof(inputs) = 'array'");
                 table.HasCheckConstraint("ck_runbook_versions_steps", "jsonb_typeof(steps) = 'array'");
+                table.HasCheckConstraint("ck_runbook_versions_automatic", "jsonb_typeof(automatic) = 'object'");
                 // A version that ran or runs was approved, with its risk level.
                 table.HasCheckConstraint("ck_runbook_versions_approved",
                     "(state IN ('Approved', 'Superseded')) = (approved_at IS NOT NULL AND risk IS NOT NULL)");
@@ -83,6 +91,7 @@ public sealed partial class ZelvoDbContext
             version.Property(v => v.GroupIds).HasColumnType("uuid[]").HasDefaultValueSql("'{}'");
             version.Property(v => v.Inputs).HasColumnType("jsonb");
             version.Property(v => v.Steps).HasColumnType("jsonb");
+            version.Property(v => v.Automatic).HasColumnType("jsonb").HasDefaultValueSql("'{}'");
             version.Property(v => v.ContentHash).HasMaxLength(64);
             version.Property(v => v.Version).IsRowVersion();
             version.HasIndex(v => new { v.RunbookId, v.Number }).IsUnique();
@@ -103,7 +112,7 @@ public sealed partial class ZelvoDbContext
                 // What later steps need (unmasked) never outlives the run.
                 table.HasCheckConstraint("ck_runbook_runs_working", "finished_at IS NULL OR working IS NULL");
                 table.HasCheckConstraint("ck_runbook_runs_finished",
-                    "(status IN ('Succeeded', 'Failed', 'RolledBack', 'Stopped')) = (finished_at IS NOT NULL)");
+                    "(status IN ('Succeeded', 'Failed', 'RolledBack', 'Stopped', 'Rejected', 'Expired')) = (finished_at IS NOT NULL)");
             });
             run.HasKey(r => r.Id);
             run.Property(r => r.Id).ValueGeneratedNever();
@@ -115,6 +124,7 @@ public sealed partial class ZelvoDbContext
             run.HasOne<AlertGroup>().WithMany().HasForeignKey(r => r.AlertGroupId).OnDelete(DeleteBehavior.SetNull);
             run.HasOne<ConfigurationItem>().WithMany().HasForeignKey(r => r.ConfigurationItemId).OnDelete(DeleteBehavior.SetNull);
             run.HasOne<UserAccount>().WithMany().HasForeignKey(r => r.RequestedById).OnDelete(DeleteBehavior.SetNull);
+            run.HasOne<RunbookRun>().WithMany().HasForeignKey(r => r.PreviewRunId).OnDelete(DeleteBehavior.SetNull);
             run.Property(r => r.Number).HasMaxLength(RunbookRun.NumberMaxLength);
             run.Property(r => r.Trigger).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
@@ -128,6 +138,7 @@ public sealed partial class ZelvoDbContext
             run.HasIndex(r => new { r.TenantId, r.NextAttemptAt }).HasFilter("next_attempt_at IS NOT NULL");
             run.HasIndex(r => new { r.RunbookId, r.CreatedAt });
             run.HasIndex(r => r.VersionId);
+            run.HasIndex(r => r.PreviewRunId);
             run.HasIndex(r => r.TicketId);
             run.HasIndex(r => r.ChangeId);
             run.HasIndex(r => r.AlertGroupId);
@@ -158,6 +169,53 @@ public sealed partial class ZelvoDbContext
             step.HasIndex(s => new { s.RunId, s.Phase, s.Position }).IsUnique();
             step.HasIndex(s => s.TenantId);
             step.HasIndex(s => s.ScriptRunId);
+        });
+
+        // Task R2: automatic runs.
+        modelBuilder.Entity<RunbookSignalEntry>(signal =>
+        {
+            signal.ToTable("runbook_signals", table => table.HasCheckConstraint("ck_runbook_signals_kind", EnumCheck("kind", Enum.GetNames<RunbookSignalKind>())));
+            signal.HasKey(s => s.Id);
+            signal.Property(s => s.Id).ValueGeneratedNever();
+            signal.HasOne<Tenant>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
+            signal.HasOne<AlertGroup>().WithMany().HasForeignKey(s => s.AlertGroupId).OnDelete(DeleteBehavior.Cascade);
+            signal.HasOne<Ticket>().WithMany().HasForeignKey(s => s.TicketId).OnDelete(DeleteBehavior.Cascade);
+            signal.HasOne<Runbook>().WithMany().HasForeignKey(s => s.RunbookId).OnDelete(DeleteBehavior.Cascade);
+            signal.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
+            signal.HasIndex(s => new { s.TenantId, s.DueAt });
+            signal.HasIndex(s => s.AlertGroupId);
+            signal.HasIndex(s => s.TicketId);
+            signal.HasIndex(s => s.RunbookId);
+        });
+
+        modelBuilder.Entity<RunbookSuggestion>(suggestion =>
+        {
+            suggestion.ToTable("runbook_suggestions", table =>
+            {
+                table.HasCheckConstraint("ck_runbook_suggestions_state", EnumCheck("state", Enum.GetNames<RunbookSuggestionState>()));
+                table.HasCheckConstraint("ck_runbook_suggestions_inputs", "jsonb_typeof(inputs) = 'object'");
+                table.HasCheckConstraint("ck_runbook_suggestions_confidence", "confidence BETWEEN 0 AND 100");
+                table.HasCheckConstraint("ck_runbook_suggestions_subject", "ticket_id IS NOT NULL OR alert_group_id IS NOT NULL");
+            });
+            suggestion.HasKey(s => s.Id);
+            suggestion.Property(s => s.Id).ValueGeneratedNever();
+            suggestion.HasOne<Tenant>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
+            suggestion.HasOne<Runbook>().WithMany().HasForeignKey(s => s.RunbookId).OnDelete(DeleteBehavior.Cascade);
+            suggestion.HasOne<RunbookVersion>().WithMany().HasForeignKey(s => s.VersionId).OnDelete(DeleteBehavior.Cascade);
+            suggestion.HasOne<Ticket>().WithMany().HasForeignKey(s => s.TicketId).OnDelete(DeleteBehavior.Cascade);
+            suggestion.HasOne<AlertGroup>().WithMany().HasForeignKey(s => s.AlertGroupId).OnDelete(DeleteBehavior.Cascade);
+            suggestion.HasOne<RunbookRun>().WithMany().HasForeignKey(s => s.RunId).OnDelete(DeleteBehavior.SetNull);
+            suggestion.HasOne<UserAccount>().WithMany().HasForeignKey(s => s.DecidedById).OnDelete(DeleteBehavior.SetNull);
+            suggestion.Property(s => s.Inputs).HasColumnType("jsonb");
+            suggestion.Property(s => s.Reason).HasMaxLength(RunbookSuggestion.ReasonMaxLength);
+            suggestion.Property(s => s.State).HasConversion<string>().HasMaxLength(20);
+            suggestion.HasIndex(s => s.TenantId);
+            suggestion.HasIndex(s => s.RunbookId);
+            suggestion.HasIndex(s => s.VersionId);
+            suggestion.HasIndex(s => s.TicketId);
+            suggestion.HasIndex(s => s.AlertGroupId);
+            suggestion.HasIndex(s => s.RunId);
+            suggestion.HasIndex(s => s.DecidedById);
         });
     }
 }
