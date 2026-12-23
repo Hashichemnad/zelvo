@@ -43,7 +43,7 @@ export default async function IncidentPage({ params }: PageProps<"/[locale]/inci
 
   return (
     <article aria-labelledby="incident-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="incident-heading" backHref="/incidents" backLabel={t("backToList")} number={incident.number} title={incident.title}
+      <RecordHeader client={{ kind: "ticket", id }} headingId="incident-heading" backHref="/incidents" backLabel={t("backToList")} number={incident.number} title={incident.title}
         chips={record.chips} actions={record.actions} />
       <RecordLayout labelledBy="incident-heading" sideLabel={tUi("side")}
         main={<>{record.work}<RecordTabs label={tUi("tabs")} tabs={record.tabs} revealOn={conversationEvents} /></>}

@@ -33,22 +33,22 @@ internal static class MessagingHooks
         hooks.MapGet("/whatsapp/{id:guid}", WhatsAppVerifyAsync)
             .WithName("VerifyWhatsAppWebhook")
             .WithSummary("Meta's check when the webhook is registered: echoes hub.challenge when hub.verify_token is the channel's verify token.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<string>(contentType: "text/plain");
         hooks.MapPost("/whatsapp/{id:guid}", WhatsAppAsync)
             .WithName("ReceiveWhatsApp")
             .WithSummary("Messages and delivery reports from WhatsApp, signed by Meta (X-Hub-Signature-256 with the app secret); anything else is refused. Messages become tickets or replies; voice notes are kept and transcribed when that AI feature is on.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces(StatusCodes.Status200OK);
         hooks.MapPost("/sms/{id:guid}", SmsAsync)
             .WithName("ReceiveSms")
             .WithSummary("Text messages and delivery reports from Twilio (X-Twilio-Signature with the auth token) or a generic gateway (the channel's token in the address or X-Zelvo-Token).")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces(StatusCodes.Status200OK);
         hooks.MapPost("/teams/{id:guid}", TeamsAsync)
             .WithName("ReceiveTeams")
             .WithSummary("Activities from Microsoft Teams with a token Bot Framework signed for the app: personal messages become tickets, Approve and Reject on a card decide the approval as the linked person (product owner decision 2026-11-25).")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces(StatusCodes.Status200OK);
         return group;
     }

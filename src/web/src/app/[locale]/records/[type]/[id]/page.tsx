@@ -96,7 +96,7 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
 
   return (
     <article aria-labelledby="record-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="record-heading" backHref={`/records/${key}`}
+      <RecordHeader client={{ kind: "ticket", id: record.id }} headingId="record-heading" backHref={`/records/${key}`}
         backLabel={typeName.value}
         number={record.number} title={record.title}
         chips={

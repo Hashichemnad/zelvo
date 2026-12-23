@@ -135,7 +135,7 @@ export default async function ProblemPage({ params }: PageProps<"/[locale]/probl
 
   return (
     <article aria-labelledby="problem-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="problem-heading" backHref="/problems" backLabel={t("back")} number={problem.number} title={problem.title}
+      <RecordHeader client={{ kind: "ticket", id: problem.id }} headingId="problem-heading" backHref="/problems" backLabel={t("back")} number={problem.number} title={problem.title}
         chips={chips} actions={actions} />
       <RecordLayout labelledBy="problem-heading" sideLabel={tUi("side")}
         main={

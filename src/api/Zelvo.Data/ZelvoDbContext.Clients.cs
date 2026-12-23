@@ -1,0 +1,61 @@
+using Microsoft.EntityFrameworkCore;
+using Zelvo.Data.Clients;
+using Zelvo.Data.Directory;
+using Zelvo.Data.Identity;
+using Zelvo.Data.Localization;
+using Zelvo.Data.Tenancy;
+
+namespace Zelvo.Data;
+
+/// <summary>Clients of a multi-client tenant (module 30, tasks T1 to T3).</summary>
+public sealed partial class ZelvoDbContext
+{
+    /// <summary>Clients of the tenant.</summary>
+    public DbSet<ClientOrganisation> Clients => Set<ClientOrganisation>();
+
+    /// <summary>Which people and groups serve which client.</summary>
+    public DbSet<ClientAccess> ClientAccess => Set<ClientAccess>();
+
+    private static void ConfigureClients(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ClientOrganisation>(client =>
+        {
+            client.ToTable("clients", table => table.HasCheckConstraint("ck_clients_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$'"));
+            client.HasKey(c => c.Id);
+            client.Property(c => c.Id).ValueGeneratedNever();
+            client.HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId).OnDelete(DeleteBehavior.Restrict);
+            client.Property(c => c.Key).HasMaxLength(ClientOrganisation.KeyMaxLength);
+            client.ConfigureLocalizedText(c => c.Name, "name", ClientOrganisation.NameMaxLength);
+            client.Property(c => c.Version).IsRowVersion();
+            client.HasIndex(c => new { c.TenantId, c.Key }).IsUnique();
+        });
+
+        modelBuilder.Entity<ClientAccess>(access =>
+        {
+            access.ToTable("client_access", table =>
+                table.HasCheckConstraint("ck_client_access_who", "num_nonnulls(user_id, group_id) = 1"));
+            access.HasKey(a => a.Id);
+            access.Property(a => a.Id).ValueGeneratedNever();
+            access.HasOne<Tenant>().WithMany().HasForeignKey(a => a.TenantId).OnDelete(DeleteBehavior.Restrict);
+            access.HasOne<ClientOrganisation>().WithMany().HasForeignKey(a => a.ClientId).OnDelete(DeleteBehavior.Cascade);
+            access.HasOne<UserAccount>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            access.HasOne<SupportGroup>().WithMany().HasForeignKey(a => a.GroupId).OnDelete(DeleteBehavior.Cascade);
+            access.HasIndex(a => new { a.ClientId, a.UserId }).IsUnique().HasFilter("user_id IS NOT NULL");
+            access.HasIndex(a => new { a.ClientId, a.GroupId }).IsUnique().HasFilter("group_id IS NOT NULL");
+        });
+
+        modelBuilder.Entity<Integrations.ApiClient>().Property(c => c.ClientAccess).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ClientAccessMode.Own);
+        modelBuilder.Entity<Integrations.WebhookSubscription>().Property(c => c.ClientAccess).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ClientAccessMode.Own);
+        modelBuilder.Entity<Channels.Mailbox>().HasOne<ClientOrganisation>().WithMany().HasForeignKey(m => m.ServedClientId).OnDelete(DeleteBehavior.Restrict);
+
+        // Every client-owned record: the column, its index and its reference. A trigger fills the
+        // client of a new row from its requester, parent or session when none is given, so the
+        // value is read back after each insert.
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(IClientOwned).IsAssignableFrom(t.ClrType)).ToList())
+        {
+            var entity = modelBuilder.Entity(type.ClrType);
+            entity.Property(nameof(IClientOwned.ClientId)).HasDefaultValueSql("NULL").ValueGeneratedOnAdd();
+            entity.HasOne(typeof(ClientOrganisation)).WithMany().HasForeignKey(nameof(IClientOwned.ClientId)).OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}

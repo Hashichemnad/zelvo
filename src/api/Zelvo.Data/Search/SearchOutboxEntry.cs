@@ -51,7 +51,7 @@ public sealed class SearchOutboxEntry : ITenantOwned
     public string? DocumentId { get; init; }
 
     /// <summary>The document as JSON, for <see cref="SearchOperation.Upsert"/>.</summary>
-    public string? Document { get; init; }
+    public string? Document { get; set; }
 
     /// <summary>For <see cref="SearchOperation.Purge"/>: the first entry id of the rebuild.</summary>
     public long? PurgeBefore { get; init; }

@@ -9,7 +9,7 @@ namespace Zelvo.Data.Tickets;
 /// parent/child links. Incidents add <see cref="Incident"/>; later record types (service requests,
 /// complaints, inquiries, suggestions) add their own details. Every field change is audited.
 /// </summary>
-public sealed class Ticket : ITenantOwned, IAuditedEntity
+public sealed class Ticket : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Number"/>.</summary>
     public const int NumberMaxLength = 30;
@@ -31,6 +31,9 @@ public sealed class Ticket : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Record type.</summary>
     public TicketType Type { get; init; }

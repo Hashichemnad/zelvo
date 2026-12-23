@@ -293,6 +293,7 @@ internal static class StatusPageEndpoints
         var component = new StatusComponent
         {
             ConfigurationItemId = item.Id,
+            ClientId = item.ClientId,
             Name = name,
             Description = FormsCommon.Clean(request.Description) ?? new LocalizedText(null, null),
             Group = FormsCommon.Clean(request.Group) ?? new LocalizedText(null, null),

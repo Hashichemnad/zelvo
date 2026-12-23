@@ -135,6 +135,7 @@ internal static class ProblemCore
         var ticket = new Ticket
         {
             Type = TicketType.Problem,
+            ClientId = tenant.NewRecordsClient ?? tenant.Clients.OneClient,
             Number = TicketNumbers.Format(TicketNumbers.PrefixOf(prefixes, TicketType.Problem), sequence),
             Sequence = sequence,
             Title = title[..Math.Min(title.Length, Ticket.TitleMaxLength)],

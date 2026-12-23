@@ -171,10 +171,10 @@ public sealed class SlaWebhookEvents : IWebhookEventSource
         {
             var ticket = context.ChangeTracker.Entries<Ticket>().FirstOrDefault(t => t.Entity.Id == alert.TicketId)?.Entity;
             var data = new SlaEventData(alert.TicketId, ticket?.Number, ticket?.Type, alert.Metric, alert.Percent, alert.ReachedAt);
-            events.Add(new WebhookEvent(Threshold, data));
+            events.Add(new WebhookEvent(Threshold, data, ticket?.ClientId));
             if (alert.Percent == 100)
             {
-                events.Add(new WebhookEvent(Breached, data));
+                events.Add(new WebhookEvent(Breached, data, ticket?.ClientId));
             }
         }
 

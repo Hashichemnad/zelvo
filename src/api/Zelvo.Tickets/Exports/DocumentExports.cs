@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Zelvo.Data;
 using Zelvo.Data.Branding;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
@@ -439,6 +440,8 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         scope.ServiceProvider.GetRequiredService<ITenantContext>().SetTenant(tenantId, slug);
         var db = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
         var export = await db.DocumentExports.SingleAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false);
+        // Task T1: the document holds only what the person who asked may see.
+        await ClientAccessRules.ActForPersonAsync(scope.ServiceProvider.GetRequiredService<ITenantContext>(), db, export.RequestedById, cancellationToken).ConfigureAwait(false);
         try
         {
             var (html, name) = await HtmlAsync(db, export, cancellationToken).ConfigureAwait(false);

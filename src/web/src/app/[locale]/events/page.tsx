@@ -4,7 +4,7 @@ import { FilterPanel, FilterSelect, PageHeader, Pagination, buttonClass } from "
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
-import { listHref } from "@/lib/list-query";
+import { listHref, readListQuery } from "@/lib/list-query";
 import type { AlertGroupPage } from "@/lib/events";
 import { requireSignedIn } from "@/lib/signed-in";
 
@@ -41,13 +41,14 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
   const pageNumber = Number(value("page"));
   const page = Number.isInteger(pageNumber) && pageNumber > 0 && pageNumber < 10000 ? pageNumber : 1;
   const group = /^[0-9a-f-]{36}$/i.test(value("group")) ? value("group") : null;
-  const query = new URLSearchParams({ state, page: String(page), pageSize: "20" }).toString();
+  const client = readListQuery(raw, []);
+  const query = new URLSearchParams({ state, page: String(page), pageSize: "20", ...client }).toString();
   const [groups, format] = await Promise.all([
     getJsonAs<AlertGroupPage>(`/api/v1/alert-groups?${query}`, session.data.accessToken, tenant),
     getDisplayFormat(),
   ]);
 
-  const listQuery: Record<string, string> = state === "open" ? {} : { state };
+  const listQuery: Record<string, string> = state === "open" ? { ...client } : { state, ...client };
   const mayManageWindows = permissions.some((p) => p === "events.manage" || p === "changes.manage");
 
   return (
@@ -62,7 +63,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
           </>
         )}
       />
-      <FilterPanel label={t("filterLabel")} active={state === "open" ? 0 : 1} clearHref="/events">
+      <FilterPanel label={t("filterLabel")} active={(state === "open" ? 0 : 1) + (client.client ? 1 : 0)} clearHref="/events">
         <FilterSelect label={t("state")} name="state" value={state}>
           {filters.map((f) => <option key={f} value={f}>{t(`filter.${f}`)}</option>)}
         </FilterSelect>

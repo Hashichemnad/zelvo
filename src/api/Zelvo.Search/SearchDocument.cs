@@ -45,6 +45,9 @@ public sealed partial record SearchDocument
     /// <summary>Who may find the document; see <see cref="SearchReaders"/>. At least one.</summary>
     public required IReadOnlyList<string> Readers { get; init; }
 
+    /// <summary>Whose the record is (task T1), stamped when the change is saved: see <see cref="Zelvo.Data.Clients.ClientSearch"/>.</summary>
+    public IReadOnlyList<string> Clients { get; init; } = Zelvo.Data.Clients.ClientSearch.OwnOnly;
+
     /// <summary>Filterable values, for example <c>status</c> → <c>open</c>.</summary>
     public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>();
 

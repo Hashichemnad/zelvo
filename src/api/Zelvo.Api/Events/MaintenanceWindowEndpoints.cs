@@ -119,7 +119,8 @@ internal static class MaintenanceWindowEndpoints
         return TypedResults.Ok(await ResponsesAsync(db, covering, now, cancellationToken));
     }
 
-    internal static async Task<IResult> CreateAsync(MaintenanceWindowRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    internal static async Task<IResult> CreateAsync(
+        MaintenanceWindowRequest request, HttpContext http, ZelvoDbContext db, Data.Tenancy.ITenantContext tenant, CurrentUser user, CancellationToken cancellationToken)
     {
         if (!MayManage(user))
         {
@@ -132,6 +133,7 @@ internal static class MaintenanceWindowEndpoints
             return problem;
         }
 
+        await Data.Clients.ClientAccessRules.FollowAsync(tenant, db, [], request.ConfigurationItemIds?.ToList() ?? [], cancellationToken);
         db.MaintenanceWindows.Add(window);
         await db.SaveChangesAsync(cancellationToken);
         var saved = await db.MaintenanceWindows.AsNoTracking().SingleAsync(w => w.Id == window.Id, cancellationToken);

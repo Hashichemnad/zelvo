@@ -143,7 +143,7 @@ export default async function ChangePage({ params }: PageProps<"/[locale]/change
 
   return (
     <article aria-labelledby="change-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="change-heading" backHref="/changes" backLabel={t("back")} number={change.number} title={change.title} chips={chips} />
+      <RecordHeader client={{ kind: "ticket", id: change.id }} headingId="change-heading" backHref="/changes" backLabel={t("back")} number={change.number} title={change.title} chips={chips} />
       <RecordLayout labelledBy="change-heading" sideLabel={tUi("side")}
         main={
           <>

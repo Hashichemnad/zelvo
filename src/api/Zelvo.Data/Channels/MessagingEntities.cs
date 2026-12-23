@@ -47,7 +47,7 @@ public enum MessagingSenders
 /// encrypted with the tenant's data key (<c>Zelvo.Secrets</c>) and never returned; a change of
 /// account, number, gateway address or app needs them again.
 /// </summary>
-public sealed class MessagingChannel : ITenantOwned, IAuditedEntity
+public sealed class MessagingChannel : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 100;
@@ -63,6 +63,9 @@ public sealed class MessagingChannel : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name shown to administrators, for example "Customer care WhatsApp".</summary>
     public required string Name { get; set; }

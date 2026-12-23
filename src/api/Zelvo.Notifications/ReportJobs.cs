@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Reports;
 using Zelvo.Data.Tenancy;
@@ -163,6 +164,9 @@ public sealed partial class ReportScheduleJob(
         var recipient = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == delivery.RecipientId, cancellationToken).ConfigureAwait(false);
         var now = time.GetUtcNow();
         delivery.LeaseUntil = null;
+
+        // Task T1: the report counts only the clients the recipient serves.
+        await ClientAccessRules.ActForPersonAsync(services.GetRequiredService<ITenantContext>(), db, delivery.RecipientId, cancellationToken).ConfigureAwait(false);
 
         // Access is checked when the report is made, so a person who lost it gets nothing.
         var permissions = await ReportAccess.PermissionsOfAsync(db, delivery.RecipientId, cancellationToken).ConfigureAwait(false);

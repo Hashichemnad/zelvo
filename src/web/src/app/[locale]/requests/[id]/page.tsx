@@ -95,7 +95,7 @@ export default async function RequestPage({ params }: PageProps<"/[locale]/reque
 
   return (
     <article aria-labelledby="request-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="request-heading" backHref="/requests" backLabel={t("backToList")} number={request.number} title={request.title}
+      <RecordHeader client={{ kind: "ticket", id: request.id }} headingId="request-heading" backHref="/requests" backLabel={t("backToList")} number={request.number} title={request.title}
         chips={
           <>
             <StateBadge state={request.state} />

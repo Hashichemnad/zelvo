@@ -474,7 +474,7 @@ internal sealed partial class VirtualAgentConversations(
                 return existing;
             }
 
-            var created = await ContactAccounts.CreateAsync(db, email, session.VisitorName, session.Language, cancellationToken);
+            var created = await ContactAccounts.CreateAsync(db, email, session.VisitorName, session.Language, channel.ClientId, cancellationToken);
             audit.Add(AuditCategory.Create, "channels.messaging.requester-created", "user", created.Id.ToString(),
                 new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
             return created;
@@ -487,7 +487,7 @@ internal sealed partial class VirtualAgentConversations(
             return found;
         }
 
-        var account = await ContactAccounts.CreateForPhoneAsync(db, phone, session.VisitorName, session.Language, cancellationToken);
+        var account = await ContactAccounts.CreateForPhoneAsync(db, phone, session.VisitorName, session.Language, channel.ClientId, cancellationToken);
         audit.Add(AuditCategory.Create, "channels.messaging.requester-created", "user", account.Id.ToString(),
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
         return account;

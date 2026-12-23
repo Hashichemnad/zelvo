@@ -1,0 +1,63 @@
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ClientAccessForm, ClientDetailsForm } from "@/components/clients/ClientForms";
+import { Localized } from "@/components/directory/common";
+import { Badge, Card, Fact, PageHeader, buttonClass } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { getJsonAs } from "@/lib/api";
+import type { ClientDetail } from "@/lib/clients";
+import type { GroupSummary } from "@/lib/directory";
+import { getDisplayFormat } from "@/lib/display";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { requireSignedIn } from "@/lib/signed-in";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/clients/[id]">) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "clients.detail" });
+  return { title: t("title") };
+}
+
+/** One client (task T1): its people and open tickets, its details, and who serves it. */
+export default async function ClientPage({ params }: PageProps<"/[locale]/clients/[id]">) {
+  const { locale, id } = await params;
+  setRequestLocale(locale);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { session, tenant, user } = await requireSignedIn(locale, `/${locale}/clients/${id}`);
+  const [t, tList, format, detail] = await Promise.all([
+    getTranslations({ locale, namespace: "clients.detail" }), getTranslations({ locale, namespace: "clients.list" }), getDisplayFormat(),
+    getJsonAs<ClientDetail>(`/api/v1/clients/${id}`, session.data.accessToken, tenant),
+  ]);
+  if (!detail) notFound();
+  const l = locale as "en" | "ar";
+  const manage = user?.permissions.includes("clients.manage") ?? false;
+  const groups = manage ? await getJsonAs<GroupSummary[]>("/api/v1/groups", session.data.accessToken, tenant) : null;
+  const { client } = detail;
+  const n = (value: number) => formatNumber(value, locale, format.digits);
+  return (
+    <section aria-labelledby="client-heading" className="space-y-(--space-gap)" data-testid="client-page">
+      <PageHeader title={<Localized text={client.name} locale={l} />} titleId="client-heading" eyebrow={client.key} back={{ href: "/clients", label: tList("title") }}
+        meta={<Badge tone={client.active ? "ok" : "neutral"} dot>{tList(client.active ? "active" : "inactive")}</Badge>}
+        actions={<Link href={`/incidents?client=${client.id}`} className={buttonClass("secondary")}>{t("incidents")}</Link>} />
+      <Card>
+        <dl className="grid gap-4 sm:grid-cols-3">
+          <Fact label={t("people")}>{n(detail.people)}</Fact>
+          <Fact label={t("openTickets")}>{n(detail.openTickets)}</Fact>
+          <Fact label={t("since")}>{formatDateTime(new Date(client.createdAt), { locale, ...format })}</Fact>
+        </dl>
+      </Card>
+      {manage && groups ? (
+        <div className="grid items-start gap-(--space-gap) xl:grid-cols-2">
+          <ClientDetailsForm client={client} csrfToken={session.data.csrfToken} />
+          <ClientAccessForm detail={detail} groups={groups} csrfToken={session.data.csrfToken} />
+        </div>
+      ) : (
+        <Card>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Fact label={t("groups")}>{detail.groups.length > 0 ? detail.groups.map((g, i) => <span key={g.id}>{i > 0 && (locale === "ar" ? "، " : ", ")}<Localized text={g.name} locale={l} /></span>) : "—"}</Fact>
+            <Fact label={t("staff")}>{detail.users.length > 0 ? detail.users.map((u) => u.displayName ?? "—").join(locale === "ar" ? "، " : ", ") : "—"}</Fact>
+          </dl>
+        </Card>
+      )}
+    </section>
+  );
+}

@@ -1,8 +1,9 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { headers as requestHeaders } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { cache } from "react";
 import { clientAddress, trustedProxyHops } from "./client-address";
+import { clientCookieName, withClient, type ServedClient } from "./clients";
 import type { ApiCalendar, ApiDigits } from "./format";
 
 /**
@@ -42,6 +43,15 @@ async function forwardedFor(): Promise<Record<string, string>> {
     return address ? { "X-Forwarded-For": address } : {};
   } catch {
     return {};
+  }
+}
+
+/** Task T1: the client chosen in the switcher (a cookie of this browser session), or null. */
+export async function chosenClient(): Promise<string | null> {
+  try {
+    return (await cookies()).get(clientCookieName)?.value ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -139,6 +149,10 @@ export interface CurrentUser {
   availableForAssignment?: boolean;
   /** Assignment groups the user belongs to (task B2). */
   groups?: { id: string; name: LocalizedText; isLead: boolean }[];
+  /** Task T1: the client the person belongs to, in an organisation that serves clients. */
+  clientId?: string | null;
+  /** Task T1: staff only: the active clients they serve; null when the organisation has none. */
+  clients?: ServedClient[] | null;
 }
 
 /**
@@ -157,7 +171,9 @@ export async function apiFetch(path: string, accessToken: string, tenant: string
   for (const [name, value] of Object.entries(await forwardedFor())) {
     headers.set(name, value);
   }
-  return fetch(new URL(path, apiBaseUrl), {
+  // Task T1: lists and new records follow the client switcher; the API decides what may be seen.
+  const target = accessToken ? withClient(path, init.method ?? "GET", await chosenClient()) : path;
+  return fetch(new URL(target, apiBaseUrl), {
     ...init,
     headers,
     cache: "no-store",

@@ -5,7 +5,9 @@ using Npgsql;
 using Zelvo.Api.Conventions;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
+using Zelvo.Data.Tenancy;
 
 using Zelvo.Tickets;
 
@@ -24,8 +26,16 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
 
     public async Task InvokeAsync(
         HttpContext context, ZelvoDbContext db, CurrentUser currentUser, AuditContext auditContext,
-        IOptions<IdentityOptions> options, Settings.TenantSettingsStore settings, Integrations.ApiClientDirectory clients)
+        IOptions<IdentityOptions> options, Settings.TenantSettingsStore settings, Integrations.ApiClientDirectory clients, ITenantContext tenant)
     {
+        // Task T1: accounts are looked up in every client; then the request is limited to its
+        // caller's clients before any endpoint runs.
+        var hostClient = tenant.Clients.OneClient;
+        if (tenant.TenantId is not null)
+        {
+            tenant.SetClients(ClientScope.All);
+        }
+
         var principal = context.User;
         if (principal.Identity?.IsAuthenticated == true && principal.HasClaim(c => c.Type == Integrations.ApiClientClaims.ClientId))
         {
@@ -44,6 +54,12 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
                 .AsSplitQuery().SingleAsync(r => r.Id == client.RoleId, context.RequestAborted).ConfigureAwait(false);
             auditContext.SetActor(AuditActorType.ApiClient, client.Id.ToString(), client.Name);
             currentUser.SetClient(client, role);
+            if (await tenant.HasClientsAsync(db, context.RequestAborted).ConfigureAwait(false))
+            {
+                currentUser.LimitToClients();
+                tenant.SetClients(await ForClientAsync(principal, client, db, context.RequestAborted).ConfigureAwait(false));
+            }
+
             await next(context).ConfigureAwait(false);
             return;
         }
@@ -51,7 +67,7 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
         if (principal.Identity?.IsAuthenticated == true
             && principal.FindFirstValue(ZelvoClaimTypes.Subject) is { Length: > 0 } subject)
         {
-            var account = await LoadOrCreateAsync(db, auditContext, principal, subject, context.RequestAborted).ConfigureAwait(false);
+            var account = await LoadOrCreateAsync(db, auditContext, principal, subject, hostClient, context.RequestAborted).ConfigureAwait(false);
             auditContext.SetActor(AuditActorType.User, account.Id.ToString(), account.DisplayName ?? account.Email);
             if (account.Status != UserStatus.Active)
             {
@@ -84,13 +100,107 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
             }
 
             currentUser.Set(account, roles, hasMfa);
+            if (!await LimitAsync(context, db, tenant, currentUser, account).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+        else if (tenant.TenantId is not null && await tenant.HasClientsAsync(db, context.RequestAborted).ConfigureAwait(false))
+        {
+            // Visitors: the client whose portal they are on, else the organisation's own portal.
+            tenant.SetClients(context.GetEndpoint()?.Metadata.GetMetadata<FindsBySecretMetadata>() is not null ? ClientScope.All
+                : hostClient is { } visited ? ClientScope.Only(visited) : ClientScope.Own);
+        }
+
+        if (!await FocusAsync(context, db, tenant).ConfigureAwait(false))
+        {
+            return;
         }
 
         await next(context).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The clients of an integration. A script runs for the ticket that started it and sees that
+    /// ticket's client; scripts without one (a schedule, a test) work for every client.
+    /// </summary>
+    private static async Task<ClientScope> ForClientAsync(ClaimsPrincipal principal, Zelvo.Data.Integrations.ApiClient client, ZelvoDbContext db, CancellationToken cancellationToken)
+    {
+        if (client.Kind != Zelvo.Data.Integrations.ApiClientKind.Script)
+        {
+            return ClientAccessRules.ForIntegration(client.ClientAccess, client.ClientIds);
+        }
+
+        var ticket = Guid.TryParse(principal.FindFirst(Integrations.ApiClientClaims.ScriptRun)?.Value, out var run)
+            ? await db.ScriptRuns.AsNoTracking().Where(r => r.Id == run).Join(db.Tickets, r => r.TicketId, t => (Guid?)t.Id, (r, t) => new { t.ClientId }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+        return ticket is null ? ClientScope.All : ticket.ClientId is { } of ? ClientScope.Only(of) : ClientScope.Own;
+    }
+
+    /// <summary>Limits the request to the person's clients; false when the answer is written (their client is not served any more).</summary>
+    private static async Task<bool> LimitAsync(HttpContext context, ZelvoDbContext db, ITenantContext tenant, CurrentUser user, UserAccount account)
+    {
+        if (!await tenant.HasClientsAsync(db, context.RequestAborted).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        user.LimitToClients();
+        if (account.ClientId is { } client)
+        {
+            if (!await db.Clients.AnyAsync(c => c.Id == client && c.Active, context.RequestAborted).ConfigureAwait(false))
+            {
+                await ApiProblem.WriteAsync(context, StatusCodes.Status403Forbidden, "client-inactive", "The service for your organisation has ended.").ConfigureAwait(false);
+                return false;
+            }
+
+            tenant.SetClients(ClientScope.Only(client));
+        }
+        else if (!user.Has(ClientPermissions.All))
+        {
+            tenant.SetClients(await ClientAccessRules.ForStaffAsync(db, account.Id, context.RequestAborted).ConfigureAwait(false));
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// <c>?client=</c> on any read narrows its records to one client, or to the organisation's own
+    /// (<c>own</c>), within what the caller may see; the database applies it. On a request that
+    /// makes a record it names the client the record is for.
+    /// </summary>
+    private static async Task<bool> FocusAsync(HttpContext context, ZelvoDbContext db, ITenantContext tenant)
+    {
+        var read = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+        if (tenant.TenantId is null || (!read && !HttpMethods.IsPost(context.Request.Method)) || context.Request.Query["client"].ToString() is not { Length: > 0 } value)
+        {
+            return true;
+        }
+
+        if (!ClientFocus.TryParse(value, out var focus))
+        {
+            await ApiProblem.WriteAsync(context, StatusCodes.Status400BadRequest, "client-invalid", "client is a client's id, or own.").ConfigureAwait(false);
+            return false;
+        }
+
+        if (read)
+        {
+            tenant.SetClientFocus(focus);
+            return true;
+        }
+
+        if (focus.ClientId is { } client && !await db.Clients.AnyAsync(c => c.Id == client && c.Active, context.RequestAborted).ConfigureAwait(false))
+        {
+            await ApiProblem.WriteAsync(context, StatusCodes.Status404NotFound, "client-not-found", "There is no such active client.").ConfigureAwait(false);
+            return false;
+        }
+
+        tenant.NewRecordsClient = focus.ClientId;
+        return true;
+    }
+
     private static async Task<UserAccount> LoadOrCreateAsync(
-        ZelvoDbContext db, AuditContext auditContext, ClaimsPrincipal principal, string subject, CancellationToken cancellationToken)
+        ZelvoDbContext db, AuditContext auditContext, ClaimsPrincipal principal, string subject, Guid? hostClient, CancellationToken cancellationToken)
     {
         var email = Truncate(principal.FindFirstValue("email"), UserAccount.EmailMaxLength);
         var name = Truncate(principal.FindFirstValue("name") ?? principal.FindFirstValue("preferred_username"), UserAccount.DisplayNameMaxLength);
@@ -106,7 +216,9 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
         if (account is null)
         {
             var requester = await db.Roles.SingleAsync(r => r.Key == BuiltInRoles.Requester, cancellationToken).ConfigureAwait(false);
-            account = new UserAccount { Subject = subject, Email = email, DisplayName = name, LastSeenAt = now };
+            account = new UserAccount { Subject = subject, Email = email, DisplayName = name, LastSeenAt = now,
+                // Task T1: a new person belongs to the client whose portal or email domain they came with.
+                ClientId = hostClient ?? await ClientAccessRules.ForEmailAsync(db, email, cancellationToken).ConfigureAwait(false) };
             account.Roles.Add(new UserRole { UserId = account.Id, RoleId = requester.Id });
             db.Users.Add(account);
 

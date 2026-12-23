@@ -67,49 +67,49 @@ internal static partial class ChatEndpoints
         widgets.MapGet("/{id:guid}/public", PublicWidgetAsync)
             .WithName("GetPublicChatWidget")
             .WithSummary("What a visitor's chat window shows: name, greeting and whether anyone is online. Anyone; with origin, whether that website may embed the widget.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<PublicChatWidgetResponse>();
         widgets.MapPost("/{id:guid}/sessions", StartAsync)
             .WithName("StartChat")
             .WithSummary("Starts a chat. Visitors give their name and email and get a chat token (send it as X-Chat-Token); signed-in people need neither. When the widget's virtual agent is on (task E5), it answers first, also when nobody is online; otherwise refused with chat-offline when nobody is online. A few per address and 10 minutes; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<StartChatResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
         widgets.MapPost("/{id:guid}/offline-messages", LeaveMessageAsync)
             .WithName("LeaveChatMessage")
             .WithSummary("With nobody online: leaves a message, which becomes an incident (channel Chat) for the email given. A few per address and hour; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<LeftMessageResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
         group.MapGet("/chat/portal-widget", PortalWidgetAsync)
             .WithTags("Channels").RequireTenant()
             .WithName("GetPortalChatWidget")
             .WithSummary("The widget shown on the portal, if one is active. Anyone.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<PublicChatWidgetResponse>();
 
         var sessions = group.MapGroup("/chat/sessions").WithTags("Channels").RequireTenant();
         sessions.MapGet("/{id:guid}", VisitorGetAsync)
             .WithName("GetChat")
             .WithSummary("The visitor's chat with its messages after the given sequence number. The chat's token (X-Chat-Token) or the signed-in visitor.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<VisitorChatResponse>();
         sessions.MapPost("/{id:guid}/messages", VisitorWriteAsync)
             .WithName("WriteChatMessage")
             .WithSummary("The visitor writes in the chat. While the virtual agent has the chat, its answer from the knowledge base is added before this returns, and it hands the chat to the group's queue when the visitor asks for a person or it cannot help. The chat's token or the signed-in visitor; at most 20 a minute; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<ChatMessageResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
         sessions.MapPost("/{id:guid}/handover", HandoverAsync)
             .WithName("HandOverChat")
             .WithSummary("The visitor asks for a person while chatting with the virtual agent (task E5): the chat joins the group's queue with its whole conversation. With nobody online it is refused with chat-offline, unless leaveMessage is true: the conversation then becomes an incident and the chat ends. The chat's token or the signed-in visitor; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<VisitorChatResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict);
         sessions.MapPost("/{id:guid}/files", UploadFileAsync)
             .WithName("SendChatFile")
             .WithSummary("Task V1: the visitor sends a file or a photo from the device's camera (multipart field 'file'): within the tenant's size limit and file types, content checked against its type and scanned for malware before anyone can download it. It moves to the ticket the chat becomes. The chat's token or the signed-in visitor; 10 per chat in 10 minutes; audited. Task S1: a screen recording made in the chat window is sent with recordingSeconds (module 31 and recording on).")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .DisableAntiforgery()
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(IncidentAttachmentEndpoints.RequestLimit))
             .Accepts<IFormFile>("multipart/form-data")
@@ -118,12 +118,12 @@ internal static partial class ChatEndpoints
         sessions.MapGet("/{id:guid}/files/{fileId:guid}", VisitorFileAsync)
             .WithName("GetChatFile")
             .WithSummary("Task V1: a file sent in the chat, once scanned clean (409 attachment-not-available before). The chat's token or the signed-in visitor.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream");
         sessions.MapPost("/{id:guid}/end", VisitorEndAsync)
             .WithName("EndChat")
             .WithSummary("The visitor ends the chat. The chat's token or the signed-in visitor; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<VisitorChatResponse>();
 
         var agent = group.MapGroup("/chat").WithTags("Channels").RequireTenant();
@@ -360,9 +360,12 @@ internal static partial class ChatEndpoints
 
     // --- Visitors ---
 
-    internal static async Task<IResult> PortalWidgetAsync(HttpContext http, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> PortalWidgetAsync(HttpContext http, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
     {
-        var widget = await db.ChatWidgets.AsNoTracking().Where(w => w.Active && w.OnPortal).OrderBy(w => w.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+        // Task T1: a client's person gets their client's widget, else the organisation's; everyone else the organisation's.
+        var client = user.ClientId;
+        var widget = await db.ChatWidgets.AsNoTracking().Where(w => w.Active && w.OnPortal && (w.ClientId == null || w.ClientId == client))
+            .OrderBy(w => w.ClientId == null).ThenBy(w => w.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         return widget is null ? WidgetNotFound() : TypedResults.Ok(await PublicAsync(http, db, widget, null, cancellationToken));
     }
 
@@ -511,7 +514,7 @@ internal static partial class ChatEndpoints
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var requester = person ?? await RequesterAsync(db, audit, request.Email!, request.Name, request.Language, cancellationToken);
+        var requester = person ?? await RequesterAsync(db, audit, request.Email!, request.Name, request.Language, widget.ClientId, cancellationToken);
         if (requester.Status != UserStatus.Active)
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "requester-disabled", "This account is disabled.");
@@ -655,7 +658,7 @@ internal static partial class ChatEndpoints
         var widget = await db.ChatWidgets.AsNoTracking().SingleAsync(w => w.Id == session.WidgetId, cancellationToken);
         var requester = session.VisitorUserId is { } known
             ? await db.Users.SingleAsync(u => u.Id == known, cancellationToken)
-            : await RequesterAsync(db, audit, session.VisitorEmail, session.VisitorName, session.Language, cancellationToken);
+            : await RequesterAsync(db, audit, session.VisitorEmail, session.VisitorName, session.Language, session.ClientId ?? widget.ClientId, cancellationToken);
         var transcript = await db.ChatMessages.AsNoTracking().Where(m => m.SessionId == session.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
         var first = transcript.FirstOrDefault(m => m.Sender == ChatSender.Visitor)?.Body.Split('\n')[0].Trim();
         var title = first is { Length: >= 3 } line ? line : session.VisitorName;
@@ -1111,7 +1114,7 @@ internal static partial class ChatEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var requester = session.VisitorUserId is { } known
             ? await db.Users.SingleAsync(u => u.Id == known, cancellationToken)
-            : await RequesterAsync(db, audit, session.VisitorEmail, session.VisitorName, session.Language, cancellationToken);
+            : await RequesterAsync(db, audit, session.VisitorEmail, session.VisitorName, session.Language, session.ClientId ?? widget.ClientId, cancellationToken);
         if (requester.Status != UserStatus.Active)
         {
             return ApiProblem.Create(StatusCodes.Status409Conflict, "requester-disabled", "The visitor's account is disabled.");
@@ -1309,14 +1312,14 @@ internal static partial class ChatEndpoints
         }
     }
 
-    private static async Task<UserAccount> RequesterAsync(ZelvoDbContext db, IAuditLog audit, string email, string? name, string? language, CancellationToken cancellationToken)
+    private static async Task<UserAccount> RequesterAsync(ZelvoDbContext db, IAuditLog audit, string email, string? name, string? language, Guid? clientId, CancellationToken cancellationToken)
     {
         if (await ContactAccounts.FindByEmailAsync(db, email, cancellationToken) is { } existing)
         {
             return existing;
         }
 
-        var created = await ContactAccounts.CreateAsync(db, email, name, language, cancellationToken);
+        var created = await ContactAccounts.CreateAsync(db, email, name, language, clientId, cancellationToken);
         audit.Add(AuditCategory.Create, "channels.chat.requester-created", "user", created.Id.ToString());
         return created;
     }

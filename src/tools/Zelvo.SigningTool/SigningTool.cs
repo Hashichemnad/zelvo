@@ -132,7 +132,7 @@ internal static class SigningTool
 
             var version = PayloadVersion(options.Get("version") ?? FeatureVersion(request.ProductVersion));
             var terms = new LicenseTerms(options.Required("license-id"), kind, options.Required("customer-id"), options.Get("customer-en"), options.Get("customer-ar"),
-                watermark, [.. modules], version);
+                watermark, [.. modules], version, MaxClients(options) ?? (modules.Contains(LicensedModules.MultiClient) ? LicenseStatus.DefaultMaxClients : null));
             if (terms.CustomerNameEn is null && terms.CustomerNameAr is null)
             {
                 throw new ToolException("Give the customer's name with --customer-en and/or --customer-ar.");
@@ -151,6 +151,11 @@ internal static class SigningTool
             var outPath = options.Required("out");
             await File.WriteAllBytesAsync(outPath, file.ToBytes()).ConfigureAwait(false);
             output.WriteLine($"License {terms.LicenseId} for {terms.CustomerNameEn ?? terms.CustomerNameAr} written to {outPath}.");
+            if (terms.MaxClients is { } clients)
+            {
+                output.WriteLine($"Active clients of multi-client mode: at most {clients}.");
+            }
+
             output.WriteLine($"Watermark: {watermark} (record it in the customer sheet).");
             output.WriteLine($"Bound to installation {request.Fingerprint.InstallationId}, database {request.Fingerprint.DatabaseId}, domain {string.Join(", ", request.Fingerprint.Domains)}.");
             return 0;
@@ -167,13 +172,17 @@ internal static class SigningTool
         using (key)
         {
             var upgradeId = options.Get("upgrade-id") ?? $"UPG-{licenseId}-{version.ToString(2)}";
-            var file = LicenseIssuer.Upgrade(request, licenseId, upgradeId, version, keyId, key, DateTimeOffset.UtcNow);
+            var file = LicenseIssuer.Upgrade(request, licenseId, upgradeId, version, keyId, key, DateTimeOffset.UtcNow, MaxClients(options));
             var outPath = options.Required("out");
             await File.WriteAllBytesAsync(outPath, file.ToBytes()).ConfigureAwait(false);
             output.WriteLine($"Upgrade license {upgradeId} unlocking {version.ToString(2)} for license {licenseId} written to {outPath}.");
             return 0;
         }
     }
+
+    private static int? MaxClients(Options options) => options.Get("max-clients") is not { } value ? null
+        : int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 100_000 ? count
+        : throw new ToolException("--max-clients is a number from 1 to 100000.");
 
     private static async Task<int> InspectAsync(string path, TextWriter output)
     {
@@ -194,6 +203,11 @@ internal static class SigningTool
             {
                 output.WriteLine($"  Customer {customer.Id}: {customer.Name.En} / {customer.Name.Ar}; watermark {payload.Watermark}");
                 output.WriteLine($"  Modules: {string.Join(", ", payload.Modules)}");
+            }
+
+            if (payload.MaxClients is { } clients)
+            {
+                output.WriteLine($"  Active clients: at most {clients}");
             }
 
             WriteFingerprint(output, payload.Fingerprint);
@@ -344,9 +358,10 @@ internal static class SigningTool
               inspect <activation-request-or-license>
               issue   --request <activation-request.json> --key <key-id>.private.pem --license-id <id>
                       --customer-id <id> --customer-en <name> [--customer-ar <name>] [--kind production|test|demo]
-                      [--modules all|m01-incidents,...] [--version 1.0] [--watermark ZW-...] --out <license.json>
+                      [--modules all|m01-incidents,...] [--version 1.0] [--watermark ZW-...]
+                      [--max-clients 10] --out <license.json>
               upgrade --request <activation-request.json> --key <key> --version 1.5 [--license-id <id>]
-                      [--upgrade-id <id>] --out <upgrade-license.json>
+                      [--upgrade-id <id>] [--max-clients 25] --out <upgrade-license.json>
               verify  <signed-file> [--keys <vendor-keys.json>]
               package --manifest <manifest.json> --dir <content-dir> --key <key> --out <zelvo-x.y.z.zpkg>
               connector --dir <package-source> --key <key> [--out <zelvo-key-x.y.z.connector>]

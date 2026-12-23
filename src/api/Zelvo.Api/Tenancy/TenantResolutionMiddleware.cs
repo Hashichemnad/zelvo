@@ -49,6 +49,9 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next, IConfigur
             }
 
             tenantContext.SetTenant(tenant.Id, tenant.Slug);
+
+            // Task T1: until the caller is known a request sees no client's rows.
+            tenantContext.SetClients(ClientScope.Own);
             System.Diagnostics.Activity.Current?.SetTag(Zelvo.Observability.ZelvoTelemetry.TenantTag, tenant.Slug);
         }
 

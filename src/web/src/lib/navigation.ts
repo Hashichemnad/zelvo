@@ -17,7 +17,7 @@ export type NavIcon =
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
   | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
   // Task U4: the admin home and the categories of Settings.
-  | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
+  | "clients" | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
 
 export type NavGroupKey =
   | "home" | "selfService" | "serviceDesk" | "requests" | "knowledge" | "problemsChanges" | "operations" | "cmdbAssets" | "reports" | "administration";
@@ -65,6 +65,8 @@ export interface NavContext {
   settings: boolean;
   /** Task U4: the Settings categories shown in the Administration area. */
   settingsCategories?: SettingsNavCategory[];
+  /** Task T1: staff of an organisation that serves clients. */
+  servesClients?: boolean;
 }
 
 /** Task U4: who gets the admin home (tenant and installation administrators). */
@@ -80,7 +82,7 @@ interface EntryRule {
   testId?: string;
   also?: string[];
   /** Who sees it. */
-  shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"] }) => boolean;
+  shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"]; servesClients: boolean }) => boolean;
   /** A different label key for some people. */
   labelKey?: (p: string[]) => string;
 }
@@ -103,6 +105,8 @@ const rules: EntryRule[] = [
   { key: "chats", group: "serviceDesk", href: "/chats", icon: "chats", shown: (c) => c.has("chat.handle") },
   // Task S2: co-browse sessions and "Join with a code" (cobrowse.use is granted only with module 31).
   { key: "cobrowse", group: "serviceDesk", href: "/cobrowse", icon: "cobrowse", testId: "nav-cobrowse", shown: (c) => c.has("cobrowse.use") },
+  // Task T1: the clients a managed service provider serves.
+  { key: "clients", group: "serviceDesk", href: "/clients", icon: "clients", testId: "nav-clients", shown: (c) => c.servesClients },
   { key: "customerVoice", group: "serviceDesk", href: "/customer-voice", icon: "voice", shown: (c) => c.has("voice.read") },
   { key: "records", group: "serviceDesk", href: "/records", icon: "records", testId: "nav-records", shown: (c) => c.p !== null && hasRecordPermission(c.p) },
   { key: "apps", group: "serviceDesk", href: "/apps", icon: "apps", testId: "nav-apps", shown: (c) => c.appCount > 0 },
@@ -149,7 +153,7 @@ export const groupOrder: NavGroupKey[] = [
 export function navigationFor(context: NavContext, label: (key: string) => string): NavGroup[] {
   const p = context.permissions;
   const c = {
-    p, licensed: context.licensed, appCount: context.appCount, settings: context.settings,
+    p, licensed: context.licensed, appCount: context.appCount, settings: context.settings, servesClients: !!context.servesClients,
     has: (permission: string) => p !== null && p.includes(permission),
   };
   return groupOrder
@@ -228,6 +232,7 @@ export function createActionsFor(context: NavContext, label: (key: string) => st
     { key: "configurationItem", href: "/cmdb/new", shown: has("cmdb.manage") },
     { key: "asset", href: "/assets/new", shown: has("assets.manage") },
     { key: "improvementItem", href: "/improvement/new", shown: has("improvement.manage") },
+    { key: "client", href: "/clients/new", shown: has("clients.manage") && !!context.servesClients },
   ];
   return actions.filter((a) => a.shown).map((a) => ({ key: a.key, href: a.href, label: label(`create.${a.key}`) }));
 }

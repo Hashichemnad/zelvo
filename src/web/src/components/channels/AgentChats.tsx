@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { StartCobrowse } from "@/components/cobrowse/StartCobrowse";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -144,6 +145,7 @@ function ChatList({
           {chats.map((chat) => (
             <li key={chat.id} className={`rounded-control border p-2 ${selected === chat.id ? "border-brand" : "border-line"}`} data-testid="chat-summary">
               <p className="break-words font-semibold" dir="auto">{chat.visitorName}</p>
+<ClientChip kind="chat" id={chat.id} />
               <p className="text-xs text-ink-muted">
                 {textIn(chat.group, locale)} · <time dateTime={chat.startedAt}>{formatDateTime(new Date(chat.startedAt), display)}</time>
               </p>

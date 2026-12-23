@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BilingualInputs, dangerButton, inputClass, primaryButton, SaveStatusLine, smallButton, useSaver } from "@/components/directory/common";
@@ -122,6 +123,7 @@ export function StatusPageSettingsForm({ settings: initial, components: initialC
                 <p className="font-semibold"><bdi dir="auto">{textOf(c.name, locale)}</bdi> <span className="text-sm text-ink-muted"><bdi dir="ltr" className="whitespace-nowrap">{c.itemNumber}</bdi> {c.itemName}</span>
                   {!c.active && <span className="ms-2 text-sm text-ink-muted">{t("hidden")}</span>}</p>
                 <button type="button" className={smallButton} aria-expanded={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>{t("edit")}</button>
+<ClientChip kind="status-component" id={c.id} />
               </div>
               {editing === c.id && (
                 <ComponentForm component={c} csrfToken={csrfToken}

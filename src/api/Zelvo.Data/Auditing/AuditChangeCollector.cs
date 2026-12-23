@@ -9,9 +9,9 @@ namespace Zelvo.Data.Auditing;
 /// <summary>Turns pending changes of <see cref="IAuditedEntity"/> records into audit entries.</summary>
 internal static class AuditChangeCollector
 {
-    public static List<AuditEvent> Collect(DbContext context, ITenantContext tenantContext, IAuditContext auditContext)
+    public static List<(AuditEvent Event, EntityEntry Record)> Collect(DbContext context, ITenantContext tenantContext, IAuditContext auditContext)
     {
-        var events = new List<AuditEvent>();
+        var events = new List<(AuditEvent, EntityEntry)>();
         foreach (var entry in context.ChangeTracker.Entries().ToList())
         {
             if (entry.Entity is not IAuditedEntity
@@ -34,7 +34,7 @@ internal static class AuditChangeCollector
                 _ => (AuditCategory.Delete, "deleted"),
             };
 
-            events.Add(new AuditEvent
+            events.Add((new AuditEvent
             {
                 TenantId = TenantOf(entry.Entity, tenantContext),
                 Category = category,
@@ -46,7 +46,7 @@ internal static class AuditChangeCollector
                 EntityId = KeyOf(entry),
                 Changes = AuditJson.Serialize(changes),
                 Metadata = auditContext.Metadata.Count == 0 ? null : AuditJson.Serialize(auditContext.Metadata),
-            });
+            }, entry));
         }
 
         return events;

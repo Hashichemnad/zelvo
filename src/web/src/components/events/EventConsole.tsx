@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { primaryButton } from "@/components/directory/common";
@@ -56,6 +57,7 @@ export function EventConsole({ initial, query, csrfToken, display, openGroup }: 
       cell: (group) => (
         <span className="flex min-w-48 flex-col items-start gap-1">
           <span className="font-semibold" dir="auto">{group.title}</span>
+<ClientChip kind="alert-group" id={group.id} />
           <button type="button" className={buttonClass("secondary", "sm")} aria-expanded={openId === group.id} aria-controls={panelId}
             onClick={() => setOpenId(openId === group.id ? null : group.id)}>
             {openId === group.id ? t("hideAlerts") : t("showAlerts")}

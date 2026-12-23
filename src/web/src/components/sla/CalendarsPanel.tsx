@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deleteRequest, getJson, postJson, putJson } from "@/lib/client-api";
@@ -241,6 +242,7 @@ export function CalendarsPanel({ initial, templates, csrfToken, canManage, displ
               <li key={calendar.id} className="space-y-3 rounded-card border border-line p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-bold"><Localized text={calendar.name} locale={locale} /></h3>
+<ClientChip kind="business-calendar" id={calendar.id} />
                   {calendar.isDefault && <span className="rounded-full border border-brand px-2 text-xs font-semibold text-brand">{t("default")}</span>}
                   <span className="text-sm text-ink-muted" dir="ltr">{calendar.timeZone}</span>
                   {canManage && (

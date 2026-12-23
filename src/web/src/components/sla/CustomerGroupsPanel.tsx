@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deleteRequest, getJson, postJson, putJson } from "@/lib/client-api";
@@ -160,6 +161,7 @@ export function CustomerGroupsPanel({ initial, csrfToken, canManage }: { initial
               <li key={group.id} className="space-y-3 rounded-card border border-line p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-bold"><Localized text={group.name} locale={locale} /></h3>
+<ClientChip kind="customer-group" id={group.id} />
                   {!group.active && <span className="rounded-full border border-line px-2 text-xs">{t("inactive")}</span>}
                   {canManage && (
                     <span className="ms-auto flex flex-wrap gap-1">

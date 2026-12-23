@@ -270,6 +270,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
         }
 
         var upgrades = new List<Version>();
+        var maxClients = payload.MaxClients ?? (payload.ParsedKind() == LicenseKind.Production ? 0 : LicenseStatus.DefaultMaxClients);
         foreach (var file in files.Where(f => f.FileType == "Upgrade"))
         {
             var upgrade = Read(file.Content, SignedFileTypes.Upgrade);
@@ -282,6 +283,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
             if (upgrade.Payload!.LicenseId == payload.LicenseId && upgrade.Payload.Fingerprint.Match(fingerprint).All)
             {
                 upgrades.Add(upgrade.Payload.ParsedVersion()!);
+                maxClients = Math.Max(maxClients, upgrade.Payload.MaxClients ?? 0);
             }
         }
 
@@ -292,6 +294,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
             CustomerId = payload.Customer.Id,
             LicensedVersion = payload.ParsedVersion(),
             Upgrades = [.. upgrades.Distinct().Order()],
+            MaxClients = maxClients,
             IssuedAt = payload.IssuedAt,
             Watermark = payload.Watermark,
         };
@@ -397,7 +400,7 @@ internal sealed partial class LicenseService : ILicenseService, IInstallationWat
             Kind: demo ? LicenseKind.Demo : test ? LicenseKind.Test : LicenseKind.Development,
             LicensedTo: demo ? DemoName : test ? TestName : DevelopmentName,
             LicenseId: demo ? "dev-demo" : test ? "dev-test" : "dev",
-            Modules: LicensedModules.All.ToHashSet(StringComparer.Ordinal));
+            Modules: LicensedModules.All.ToHashSet(StringComparer.Ordinal)) { MaxClients = LicenseStatus.DefaultMaxClients };
     }
 
     private static LicenseStatus DevelopmentInProduction() => LicenseStatus.Invalid(LicenseProblems.DevelopmentInProduction,

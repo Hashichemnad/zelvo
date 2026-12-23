@@ -65,7 +65,7 @@ public enum StatusIncidentState
 /// suggests a status from open major incidents on it or on what it runs on (and, from task N4,
 /// from alert groups), and a person publishes it unless the tenant publishes automatically.
 /// </summary>
-public sealed class StatusComponent : ITenantOwned, IAuditedEntity
+public sealed class StatusComponent : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/> and <see cref="Group"/>.</summary>
     public const int NameMaxLength = 120;
@@ -81,6 +81,9 @@ public sealed class StatusComponent : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The business service or application (once per tenant).</summary>
     public Guid ConfigurationItemId { get; init; }
@@ -139,7 +142,7 @@ public sealed class StatusComponent : ITenantOwned, IAuditedEntity
 /// components it touches with the status it gives them, its state and its updates. Started from a
 /// major incident (B1) or by hand. Written by staff for the public: it holds no personal data.
 /// </summary>
-public sealed class StatusIncident : ITenantOwned, IAuditedEntity
+public sealed class StatusIncident : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Title"/>.</summary>
     public const int TitleMaxLength = 200;
@@ -152,6 +155,9 @@ public sealed class StatusIncident : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Incident or maintenance.</summary>
     public StatusIncidentKind Kind { get; init; }

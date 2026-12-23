@@ -56,7 +56,7 @@ public enum CertificateMode
 /// DNS TXT record; host names are unique across the installation. Audited (the private key only as
 /// "set").
 /// </summary>
-public sealed class TenantDomain : ITenantOwned, IAuditedEntity
+public sealed class TenantDomain : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Host"/>.</summary>
     public const int HostMaxLength = 253;
@@ -72,6 +72,9 @@ public sealed class TenantDomain : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Host name in lower case, without a trailing dot.</summary>
     public required string Host { get; init; }

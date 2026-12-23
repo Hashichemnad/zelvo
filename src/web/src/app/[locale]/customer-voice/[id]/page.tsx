@@ -90,7 +90,7 @@ export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[l
 
   return (
     <article aria-labelledby="voice-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="voice-heading" backHref="/customer-voice" backLabel={t("back")} number={record.number} title={record.title}
+      <RecordHeader client={{ kind: "ticket", id: record.id }} headingId="voice-heading" backHref="/customer-voice" backLabel={t("back")} number={record.number} title={record.title}
         chips={
           <>
             <Badge tone="brand">{tVoice(`types.${record.type}`)}</Badge>

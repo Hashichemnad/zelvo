@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AddUserForm } from "@/components/directory/AddUserForm";
 import { Pagination } from "@/components/incidents/IncidentTable";
@@ -106,6 +107,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
                       <Link href={`/settings/users/${u.id}`} className="font-semibold text-brand underline-offset-4 hover:underline" dir="auto">
                         {u.displayName ?? t("noName")}
                       </Link>
+<ClientChip kind="user" id={u.id} />
                     </td>
                     <td className={cellClass} dir="ltr">{u.email ?? "—"}</td>
                     <td className={cellClass}>{u.roles?.map(roleName).join(locale === "ar" ? "، " : ", ") ?? "—"}</td>

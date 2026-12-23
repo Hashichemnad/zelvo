@@ -51,7 +51,7 @@ public sealed class AuditEvent
     public string? Changes { get; init; }
 
     /// <summary>Request context as JSON: correlation id, client address, user agent, details.</summary>
-    public string? Metadata { get; init; }
+    public string? Metadata { get; internal set; }
 
     /// <summary>Hash of the previous entry in the tenant's chain; <see langword="null"/> for the first.</summary>
     public byte[]? PreviousHash { get; init; }

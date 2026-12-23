@@ -237,8 +237,8 @@ public sealed partial class MessagingIntake(
 
         var language = message.Text is { Length: > 0 } t && EmailParsing.LooksArabic(t) ? "ar" : null;
         var account = channel.Kind == MessagingKind.Teams
-            ? await ContactAccounts.CreateAsync(db, email!, message.Name, language, cancellationToken).ConfigureAwait(false)
-            : await ContactAccounts.CreateForPhoneAsync(db, message.Address, message.Name, language, cancellationToken).ConfigureAwait(false);
+            ? await ContactAccounts.CreateAsync(db, email!, message.Name, language, channel.ClientId, cancellationToken).ConfigureAwait(false)
+            : await ContactAccounts.CreateForPhoneAsync(db, message.Address, message.Name, language, channel.ClientId, cancellationToken).ConfigureAwait(false);
         audit.Add(AuditCategory.Create, "channels.messaging.requester-created", "user", account.Id.ToString(),
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["channelId"] = channel.Id.ToString(), ["kind"] = channel.Kind.ToString() });
         return account;

@@ -1,5 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import type { ClientKind } from "@/lib/clients";
+import { ClientChip } from "@/components/clients/ClientChip";
 import { Link } from "@/i18n/navigation";
 
 /**
@@ -9,7 +11,7 @@ import { Link } from "@/i18n/navigation";
  * side panel (the customer, configuration items, the AI assistant). On narrow screens the side
  * panel follows the main column.
  */
-export function RecordHeader({ backHref, backLabel, number, title, chips, actions, headingId = "record-heading", summary }: {
+export function RecordHeader({ backHref, backLabel, number, title, chips, actions, headingId = "record-heading", summary, client }: {
   backHref: string;
   backLabel: string;
   /** The record's number (`INC-000123`), shown left to right in both languages. */
@@ -22,6 +24,8 @@ export function RecordHeader({ backHref, backLabel, number, title, chips, action
   headingId?: string;
   /** A line or two under the chips (the description, the service). */
   summary?: ReactNode;
+  /** Task T1: whose record it is, shown with the chips in organisations that serve clients. */
+  client?: { kind: ClientKind; id: string };
 }) {
   return (
     <header className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card" data-testid="record-header">
@@ -33,7 +37,7 @@ export function RecordHeader({ backHref, backLabel, number, title, chips, action
         <div className="min-w-0 space-y-1.5">
           <p className="font-mono text-sm text-ink-muted" dir="ltr" data-testid="record-number">{number}</p>
           <h1 id={headingId} className="text-2xl font-bold text-ink md:text-3xl" dir="auto">{title}</h1>
-          {chips && <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="record-chips">{chips}</div>}
+          {(chips || client) && <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="record-chips">{chips}{client && <ClientChip kind={client.kind} id={client.id} />}</div>}
           {summary && <div className="max-w-3xl pt-1 text-ink-muted">{summary}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

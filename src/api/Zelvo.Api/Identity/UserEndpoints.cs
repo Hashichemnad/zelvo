@@ -139,9 +139,16 @@ internal static partial class UserEndpoints
     }
 
     internal static async Task<Ok<JsonObject>> ListAsync(
-        [AsParameters] PageQuery page, [AsParameters] UserListQuery filter, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
+        [AsParameters] PageQuery page, [AsParameters] UserListQuery filter, ITenantContext tenant, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
     {
         var filtered = WithRoles(db);
+        if (tenant.ClientFocus != ClientFocus.None)
+        {
+            // Task T1: ?client= narrows the people too.
+            var client = tenant.ClientFocus.ClientId;
+            filtered = filtered.Where(u => u.ClientId == client);
+        }
+
         if (filter.Q?.Trim() is { Length: > 0 } q)
         {
             // Searching by email only for callers who may see emails, so the search reveals nothing hidden.
@@ -582,11 +589,13 @@ internal static partial class UserEndpoints
 /// <param name="Location">Where the user works (task C1).</param>
 /// <param name="EmployeeId">Employee number (task C1).</param>
 /// <param name="Phone">Phone number (task C1; personal data: hidden unless a role is given access).</param>
+/// <param name="ErasedAt">When the person was erased (task F5).</param>
+/// <param name="ClientId">The client the person belongs to (task T1); null for the organisation's own people.</param>
 internal sealed record UserResponse(
     Guid Id, string? DisplayName, string? Email, string? EmiratesId, UserStatus Status, IReadOnlyList<string> Roles,
     DateTimeOffset? LastSeenAt, DateTimeOffset CreatedAt,
     IReadOnlyList<ServiceDesk.NamedRef> Skills, IReadOnlyList<string> Languages, bool AvailableForAssignment, IReadOnlyList<UserGroupResponse> Groups,
-    ServiceDesk.NamedRef? Department, PersonRef? Manager, ServiceDesk.NodeRef? Location, string? EmployeeId, string? Phone, DateTimeOffset? ErasedAt = null)
+    ServiceDesk.NamedRef? Department, PersonRef? Manager, ServiceDesk.NodeRef? Location, string? EmployeeId, string? Phone, DateTimeOffset? ErasedAt = null, Guid? ClientId = null)
 {
     public static UserResponse From(UserAccount account, ILookup<Guid, UserGroupResponse>? groups = null, ProfileRefs? profiles = null) => new(
         account.Id, account.DisplayName, account.Email, account.EmiratesId, account.Status,
@@ -596,7 +605,7 @@ internal sealed record UserResponse(
         account.Languages, account.AvailableForAssignment,
         [.. (groups?[account.Id] ?? []).OrderBy(g => g.Name.En, StringComparer.OrdinalIgnoreCase)],
         profiles?.Department(account.DepartmentId), profiles?.Manager(account.ManagerId), profiles?.Location(account.LocationId),
-        account.EmployeeId, account.Phone, account.ErasedAt);
+        account.EmployeeId, account.Phone, account.ErasedAt, account.ClientId);
 }
 
 /// <summary>A group a user belongs to.</summary>

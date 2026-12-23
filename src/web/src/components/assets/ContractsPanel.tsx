@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { fieldInput } from "@/components/forms/ui";
@@ -115,6 +116,7 @@ export function ContractsPanel({ initial, canManage, csrfToken, display, warning
                 <tr key={c.id}>
                   <td className={cellClass}>
                     <span className="font-semibold" dir="auto">{c.name}</span>
+<ClientChip kind="asset-contract" id={c.id} />
                     {c.supplier && <span className="block text-sm text-ink-muted" dir="auto">{c.supplier}</span>}
                   </td>
                   <td className={cellClass}>{tKinds(c.kind)}</td>

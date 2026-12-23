@@ -12,6 +12,9 @@ export interface SettingsSection {
   /** Key under `settings.sections` in the translation files. */
   key:
     | "language"
+    | "clientMode"
+    | "clients"
+    | "clientAccess"
     | "eventRules"
     | "statusPage"
     | "branding"
@@ -85,10 +88,14 @@ export const settingsSections: readonly SettingsSection[] = [
   // Task F4: offline update packages for the whole installation.
   { key: "updates", category: "installation", href: "/settings/updates", permission: "installation.manage" },
   { key: "language", category: "organisation", href: "/settings/language", permission: "settings.manage" },
+  // Task T1: multi-client (MSP) mode, the clients and who serves them (module 30).
+  { key: "clientMode", category: "organisation", href: "/settings/client-mode", permission: "clients.manage" },
+  { key: "clients", category: "organisation", href: "/clients", permission: "clients.manage" },
   // Task F1: white-label branding, custom domains and the email sender domain.
   { key: "branding", category: "organisation", href: "/settings/branding", permission: "branding.manage" },
   { key: "signIn", category: "peopleAccess", href: "/settings/sign-in", permission: "identity.manage" },
   { key: "users", category: "peopleAccess", href: "/settings/users", permission: "users.read" },
+  { key: "clientAccess", category: "peopleAccess", href: "/settings/client-access", permission: "clients.manage" },
   { key: "roles", category: "peopleAccess", href: "/settings/roles", permission: "roles.manage" },
   { key: "groups", category: "peopleAccess", href: "/settings/groups", permission: "directory.read" },
   { key: "categories", category: "serviceDesk", href: "/settings/categories", permission: "directory.read" },

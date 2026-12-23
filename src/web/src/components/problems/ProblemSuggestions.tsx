@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Localized, primaryButton, smallButton } from "@/components/directory/common";
@@ -40,6 +41,7 @@ export function SuggestionCard({ suggestion: s, display, csrfToken }: { suggesti
         {s.dimension && <span className="inline-block rounded-pill border border-line px-2 text-xs font-semibold">{t(`dimensions.${s.dimension}`)}</span>}
       </div>
       <h2 id={`${id}-title`} className="text-xl font-bold" lang={headingLanguage} dir="auto">{suggestionTitle(s, locale)}</h2>
+<ClientChip kind="problem-suggestion" id={s.id} />
       {s.kind === "SimilarIncidents" ? (
         <>
           {s.reason && <p lang={s.language ?? undefined} dir="auto">{s.reason}</p>}

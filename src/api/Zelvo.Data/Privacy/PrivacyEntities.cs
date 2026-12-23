@@ -23,7 +23,7 @@ public enum PrivacyNoticeState
 /// accepted stays readable. Signed-in people accept the published version at their first sign-in
 /// and again when a new version is published; visitors see it before they chat or send a message.
 /// </summary>
-public sealed class PrivacyNotice : ITenantOwned, IAuditedEntity
+public sealed class PrivacyNotice : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Title"/>.</summary>
     public const int TitleMaxLength = 200;
@@ -36,6 +36,9 @@ public sealed class PrivacyNotice : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Version number, 1, 2, 3 … per tenant.</summary>
     public int Version { get; init; }

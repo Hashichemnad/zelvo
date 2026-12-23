@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { fieldButton, fieldInput } from "@/components/forms/ui";
@@ -102,6 +103,7 @@ export function LicensesPanel({ initial, canManage, csrfToken, display, warningD
                 <tr key={l.id}>
                   <td className={cellClass}>
                     <span className="font-semibold" dir="auto">{l.name}</span>
+<ClientChip kind="software-license" id={l.id} />
                     <span className="block text-sm text-ink-muted">{t(l.metric === "User" ? "perUser" : "perDevice")}</span>
                   </td>
                   <td className={cellClass}>{n(l.quantity)}</td>

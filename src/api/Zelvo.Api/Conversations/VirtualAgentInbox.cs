@@ -6,6 +6,7 @@ using Zelvo.Channels.Messaging;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Channels;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Tenancy;
@@ -218,6 +219,17 @@ internal sealed partial class VirtualAgentJobs(IServiceScopeFactory scopes, Virt
 
             var session = await db.ChatSessions.SingleAsync(c => c.Id == leased[0], cancellationToken);
             var due = session.AnswerDueAt;
+            // Task T1: answers use only what this person may see: their client's records, or the organisation's own.
+            var tenant = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            if (session.VisitorUserId is { } known)
+            {
+                await ClientAccessRules.ActForPersonAsync(tenant, db, known, cancellationToken);
+            }
+            else if (await tenant.HasClientsAsync(db, cancellationToken))
+            {
+                tenant.SetClients(session.ClientId is { } visited ? ClientScope.Only(visited) : ClientScope.Own);
+            }
+
             try
             {
                 if (session.State == ChatState.Assistant)

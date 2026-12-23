@@ -529,6 +529,7 @@ internal static class ReviewEndpoints
                     return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Raising a problem needs problems.edit.");
                 }
 
+                tenant.NewRecordsClient = incident.ClientId;
                 var problem = await ProblemCore.CreateAsync(http, db, settings, tenant, indexer,
                     new ProblemDraft(title, description, me, incident.CategoryId, Math.Clamp(incident.Incident?.Priority ?? 2, 1, 5), [incident.Id]), cancellationToken);
                 audit.Add(AuditCategory.Change, "problems.incident.linked", "ticket", incident.Id.ToString(),
@@ -542,6 +543,7 @@ internal static class ReviewEndpoints
                     return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Raising a change needs changes.edit.");
                 }
 
+                tenant.NewRecordsClient = incident.ClientId;
                 var change = await ChangeCore.CreateAsync(db, settings, tenant, indexer,
                     new ChangeDraft(title, description, ChangeKind.Normal, me, incident.CategoryId, null, null, null, null, null, null), cancellationToken);
                 // The change fixes the problems the incident is linked to.
@@ -567,6 +569,7 @@ internal static class ReviewEndpoints
                     """).ToListAsync(cancellationToken)).Single();
                 var item = new ImprovementItem
                 {
+                    ClientId = incident.ClientId,
                     Number = TicketNumbers.Format(prefix, sequence),
                     Sequence = sequence,
                     Title = Cut(action.Title, ImprovementItem.TitleMaxLength),

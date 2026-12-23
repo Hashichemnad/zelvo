@@ -50,6 +50,12 @@ public sealed class WebhookSubscription : ITenantOwned, IAuditedEntity
     /// <summary>Event types delivered, for example <c>user.created</c>.</summary>
     public string[] Events { get; set; } = [];
 
+    /// <summary>Which clients of a multi-client tenant it works for (module 30): the organisation's own records unless given more.</summary>
+    public Clients.ClientAccessMode ClientAccess { get; set; }
+
+    /// <summary>The clients of <see cref="Clients.ClientAccessMode.Listed"/>.</summary>
+    public Guid[] ClientIds { get; set; } = [];
+
     /// <summary>Active, paused or disabled.</summary>
     public WebhookStatus Status { get; set; } = WebhookStatus.Active;
 

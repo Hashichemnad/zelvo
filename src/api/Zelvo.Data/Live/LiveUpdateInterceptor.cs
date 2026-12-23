@@ -83,7 +83,12 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
         return Task.CompletedTask;
     }
 
-    private const string Sql = "SELECT pg_notify('" + Channel + "', p) FROM unnest(@payloads) AS p";
+    // Task T1: a change of one record names its client, so only people who serve it hear of it.
+    internal const string Sql = "SELECT pg_notify('" + Channel + "', (p || jsonb_build_object('client', CASE p ->> 'kind'"
+        + " WHEN 'ticket' THEN (SELECT client_id FROM tickets WHERE id = (p ->> 'id')::uuid)"
+        + " WHEN 'chat' THEN (SELECT client_id FROM chat_sessions WHERE id = (p ->> 'id')::uuid)"
+        + " WHEN 'events' THEN (SELECT client_id FROM alert_groups WHERE id = (p ->> 'id')::uuid) END))::text)"
+        + " FROM (SELECT unnest(@payloads)::jsonb AS p) AS x";
 
     private static NpgsqlParameter Parameter(string[] payloads) =>
         new("payloads", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = payloads };
@@ -170,7 +175,8 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
 /// <param name="Tenant">The tenant.</param>
 /// <param name="Kind"><c>ticket</c>, <c>refresh</c> (many tickets), <c>notifications</c>, <c>chat</c> or <c>events</c> (task N1).</param>
 /// <param name="Id">The ticket (<c>ticket</c>), the person (<c>notifications</c>) or the live chat (<c>chat</c>).</param>
-public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
+/// <param name="Client">The client the ticket, chat or alert group belongs to (task T1); null for the organisation's own.</param>
+public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id, Guid? Client = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -206,7 +212,7 @@ public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id)
         var payloads = events.Where(e => e.Tenant != Guid.Empty).Select(e => e.ToJson()).Distinct(StringComparer.Ordinal).ToArray();
         if (payloads.Length > 0)
         {
-            await db.Database.ExecuteSqlRawAsync("SELECT pg_notify('" + LiveUpdateInterceptor.Channel + "', p) FROM unnest(@payloads) AS p",
+            await db.Database.ExecuteSqlRawAsync(LiveUpdateInterceptor.Sql,
                 [new NpgsqlParameter("payloads", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = payloads }], cancellationToken).ConfigureAwait(false);
         }
     }

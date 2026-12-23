@@ -5,12 +5,14 @@ using Zelvo.Api.Cmdb;
 using Zelvo.Api.Settings;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Cmdb;
 using Zelvo.Data.Connectors;
 using Zelvo.Data.Directory;
 using Zelvo.Data.Events;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
 using Zelvo.Notifications;
 using Zelvo.Tickets;
@@ -54,7 +56,7 @@ internal static class EventSettings
 /// says so, its incident is resolved. One tenant's alerts are processed one call at a time.
 /// </summary>
 internal sealed class EventEngine(
-    ZelvoDbContext db, IncidentIntake incidents, IAuditLog audit, TimeProvider time, TenantSettingsStore settings, PendingNotifications? notifications = null)
+    ZelvoDbContext db, IncidentIntake incidents, IAuditLog audit, TimeProvider time, TenantSettingsStore settings, PendingNotifications? notifications = null, ITenantContext? tenant = null)
 {
     private sealed class Run
     {
@@ -99,6 +101,8 @@ internal sealed class EventEngine(
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(alerts);
+        // Task T1: a client's source finds only the client's items; the organisation's finds every client's.
+        await using var clients = await ClientWork.UseSourceAsync(tenant, db, source.ClientId, cancellationToken).ConfigureAwait(false);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         // One call per tenant at a time: grouping looks at what the call before it made.
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext('zelvo.events'), hashtext({source.TenantId.ToString()}))", cancellationToken)
@@ -372,12 +376,13 @@ internal sealed class EventEngine(
         alert.SuppressedByChangeId = window.ChangeId;
         alert.SuppressedByWindowId = window.WindowId;
         run.Suppressed++;
-        var group = await FindGroupAsync(run, alert, suppressed: true, cancellationToken).ConfigureAwait(false);
+        var clientId = await ClientOfAsync(run, alert, cancellationToken).ConfigureAwait(false);
+        var group = await FindGroupAsync(run, alert, clientId, suppressed: true, cancellationToken).ConfigureAwait(false);
         if (group is null)
         {
             group = new AlertGroup
             {
-                TenantId = run.Source.TenantId, Title = alert.Summary.Length <= AlertGroup.TitleMaxLength ? alert.Summary : alert.Summary[..AlertGroup.TitleMaxLength],
+                TenantId = run.Source.TenantId, ClientId = clientId, Title = alert.Summary.Length <= AlertGroup.TitleMaxLength ? alert.Summary : alert.Summary[..AlertGroup.TitleMaxLength],
                 Severity = alert.Severity, State = AlertGroupState.Open, Outcome = AlertGroupOutcome.Suppressed, RootConfigurationItemId = alert.ConfigurationItemId, Host = alert.Host,
                 OpenedAt = run.Now, LastAlertAt = run.Now,
             };
@@ -404,7 +409,8 @@ internal sealed class EventEngine(
     private async Task PlaceAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken)
     {
         var now = run.Now;
-        var group = await FindGroupAsync(run, alert, suppressed: false, cancellationToken).ConfigureAwait(false);
+        var clientId = await ClientOfAsync(run, alert, cancellationToken).ConfigureAwait(false);
+        var group = await FindGroupAsync(run, alert, clientId, suppressed: false, cancellationToken).ConfigureAwait(false);
         if (group is not null)
         {
             alert.GroupId = group.Id;
@@ -441,6 +447,7 @@ internal sealed class EventEngine(
         group = new AlertGroup
         {
             TenantId = run.Source.TenantId,
+            ClientId = clientId,
             Title = alert.Summary.Length <= AlertGroup.TitleMaxLength ? alert.Summary : alert.Summary[..AlertGroup.TitleMaxLength],
             Severity = alert.Severity,
             State = AlertGroupState.Open,
@@ -489,7 +496,8 @@ internal sealed class EventEngine(
     {
         var description = string.Join("\n\n", new[] { alert.Description, Where(alert).TrimStart(' ', '(').TrimEnd(')') }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var ticket = await incidents.CreateAsync(run.Source.TenantId, new IncidentIntakeRequest(
-            alert.Summary, description, TicketChannel.Monitoring, run.Source.SystemUserId, CategoryId: rule.CategoryId, GroupId: rule.GroupId), run.Now, cancellationToken).ConfigureAwait(false);
+            alert.Summary, description, TicketChannel.Monitoring, run.Source.SystemUserId, CategoryId: rule.CategoryId, GroupId: rule.GroupId,
+            ClientId: await ClientOfAsync(run, alert, cancellationToken).ConfigureAwait(false)), run.Now, cancellationToken).ConfigureAwait(false);
         // Saved first: the severity changes the priority, and the clocks follow it.
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         ticket.LocationId = rule.LocationId;
@@ -690,7 +698,7 @@ internal sealed class EventEngine(
     /// and on the same item, on an item within two relationship steps, or (alerts without an item)
     /// on the same host. The most recently active such group.
     /// </summary>
-    private async Task<AlertGroup?> FindGroupAsync(Run run, MonitoringAlert alert, bool suppressed, CancellationToken cancellationToken)
+    private async Task<AlertGroup?> FindGroupAsync(Run run, MonitoringAlert alert, Guid? clientId, bool suppressed, CancellationToken cancellationToken)
     {
         var since = run.Now.AddMinutes(-run.WindowMinutes);
         if (alert.ConfigurationItemId is { } item)
@@ -700,7 +708,7 @@ internal sealed class EventEngine(
             var groupIds = await db.MonitoringAlerts.AsNoTracking()
                 .Where(a => a.GroupId != null && a.ConfigurationItemId != null && nearIds.Contains(a.ConfigurationItemId.Value) && a.LastSeenAt >= since)
                 .Select(a => a.GroupId!.Value).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-            return await OpenGroupAsync(groupIds, since, suppressed, cancellationToken).ConfigureAwait(false);
+            return await OpenGroupAsync(groupIds, since, clientId, suppressed, cancellationToken).ConfigureAwait(false);
         }
 
         if (alert.Host is { Length: > 0 } host)
@@ -709,13 +717,19 @@ internal sealed class EventEngine(
             var groupIds = await db.MonitoringAlerts.AsNoTracking()
                 .Where(a => a.GroupId != null && a.ConfigurationItemId == null && a.Host != null && EF.Functions.ILike(a.Host, pattern) && a.LastSeenAt >= since)
                 .Select(a => a.GroupId!.Value).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-            return await OpenGroupAsync(groupIds, since, suppressed, cancellationToken).ConfigureAwait(false);
+            return await OpenGroupAsync(groupIds, since, clientId, suppressed, cancellationToken).ConfigureAwait(false);
         }
 
         return null;
     }
 
-    private async Task<AlertGroup?> OpenGroupAsync(List<Guid> ids, DateTimeOffset since, bool suppressed, CancellationToken cancellationToken)
+    // Whose alert it is (task T1): the source's client, else the client of the item it is about.
+    private async Task<Guid?> ClientOfAsync(Run run, MonitoringAlert alert, CancellationToken cancellationToken) =>
+        run.Source.ClientId ?? (alert.ConfigurationItemId is { } item
+            ? await db.ConfigurationItems.AsNoTracking().Where(i => i.Id == item).Select(i => i.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null);
+
+    private async Task<AlertGroup?> OpenGroupAsync(List<Guid> ids, DateTimeOffset since, Guid? clientId, bool suppressed, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)
         {
@@ -723,7 +737,7 @@ internal sealed class EventEngine(
         }
 
         // Task N2: suppressed alerts group only with suppressed ones, and the others never with them.
-        var groups = await db.AlertGroups.Where(g => ids.Contains(g.Id) && g.State != AlertGroupState.Cleared && g.LastAlertAt >= since
+        var groups = await db.AlertGroups.Where(g => ids.Contains(g.Id) && g.ClientId == clientId && g.State != AlertGroupState.Cleared && g.LastAlertAt >= since
                 && (g.Outcome == AlertGroupOutcome.Suppressed) == suppressed)
             .OrderByDescending(g => g.LastAlertAt).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var group in groups)

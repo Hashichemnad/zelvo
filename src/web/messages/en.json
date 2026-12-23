@@ -433,6 +433,18 @@
       "recording": {
         "title": "Recording and co-browse",
         "description": "Whether requesters may record their screen and share their portal tab with the service desk."
+      },
+      "clientMode": {
+        "title": "Client mode",
+        "description": "Serve several clients from this Zelvo, each with their own records."
+      },
+      "clients": {
+        "title": "Clients",
+        "description": "The organisations you serve and their email domains."
+      },
+      "clientAccess": {
+        "title": "Client access",
+        "description": "Which groups and people serve each client."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -719,7 +731,9 @@
         "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
         "reviews_read": "See post-incident reviews and work on their action items",
         "cobrowse_use": "Co-browse a requester's portal tab with their consent",
-        "cobrowse_review": "See every co-browse session and the agents' notes"
+        "cobrowse_review": "See every co-browse session and the agents' notes",
+        "clients_manage": "Turn client mode on, add clients and say who serves them",
+        "clients_all": "Serve every client"
       },
       "events": {
         "user_created": "A user was created",
@@ -2294,7 +2308,8 @@
         "virtualagent": "Virtual agent",
         "statuspage": "Status page",
         "reviews": "Post-incident reviews",
-        "cobrowse": "Co-browse"
+        "cobrowse": "Co-browse",
+        "clients": "Clients"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2383,7 +2398,9 @@
       "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
       "reviews_read": "See post-incident reviews and work on their action items",
       "cobrowse_use": "Co-browse a requester's portal tab with their consent",
-      "cobrowse_review": "See every co-browse session and the agents' notes"
+      "cobrowse_review": "See every co-browse session and the agents' notes",
+      "clients_manage": "Turn client mode on, add clients and say who serves them",
+      "clients_all": "Serve every client"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -7020,7 +7037,8 @@
       "m26-status-page": "Public status page",
       "m24-post-incident-reviews": "AI post-incident reviews",
       "m27-integration-library": "Integration library (connector packages)",
-      "m31-recording-cobrowse": "Screen recording and co-browse"
+      "m31-recording-cobrowse": "Screen recording and co-browse",
+      "m30-multi-client": "Multi-client (MSP) mode"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -7071,7 +7089,8 @@
         "ImageMismatch": "Other images running",
         "other": "Unknown"
       }
-    }
+    },
+    "maxClients": "Active clients allowed"
   },
   "updates": {
     "intro": "Install Zelvo's signed update packages. Security and bug-fix releases are free; feature releases need an upgrade license. Packages can be carried in on USB, and everything works offline. Zelvo backs up the databases and configuration first and returns to the previous version by itself if a step fails.",
@@ -10613,7 +10632,8 @@
       "configurationItem": "Configuration item",
       "asset": "Asset",
       "improvementItem": "Improvement item",
-      "recordScreen": "Record my screen"
+      "recordScreen": "Record my screen",
+      "client": "New client"
     },
     "sideNav": {
       "favourites": "Favourites",
@@ -10683,7 +10703,8 @@
       "privacyRequests": "Privacy requests",
       "knownErrors": "Known error database",
       "adminHome": "Admin home",
-      "cobrowse": "Co-browse"
+      "cobrowse": "Co-browse",
+      "clients": "Clients"
     }
   },
   "themes": {
@@ -11119,6 +11140,138 @@
       "note": "Note",
       "empty": "No co-browse sessions yet.",
       "emptyOpen": "No open co-browse sessions."
+    }
+  },
+  "clients": {
+    "switcher": {
+      "label": "Client shown",
+      "client": "Client",
+      "all": "All clients",
+      "own": "Our own records"
+    },
+    "chip": {
+      "label": "Client:",
+      "own": "Our own",
+      "another": "Another client",
+      "worksAll": "Every client",
+      "offeredAll": "Offered to every client",
+      "offeredTo": "{count, plural, one {Offered to # client} other {Offered to # clients}}",
+      "change": "Change the client"
+    },
+    "assign": {
+      "title": "Which client is this for?",
+      "intro": "Only this client and the staff who serve it see it. Existing tickets keep their client.",
+      "introUser": "The person sees only this client’s records. What they already raised stays where it is.",
+      "introAccess": "It reads and changes only the records you choose here.",
+      "client": "Client",
+      "own": "Our organisation",
+      "offer": "Offered to clients",
+      "offers": {
+        "none": "No client",
+        "all": "Every client",
+        "some": "Chosen clients"
+      },
+      "access": "Records it works with",
+      "accessModes": {
+        "Own": "Our own records only",
+        "Listed": "Chosen clients’ records only",
+        "All": "Our own and every client’s records"
+      },
+      "clients": "Clients",
+      "chooseOne": "Choose at least one client.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "failed": "The client could not be changed. Please try again.",
+      "errors": {
+        "person-is-staff": "This person has a staff role. Take the role away first; staff serve clients through Client access.",
+        "item-in-use": "The item is linked to another client’s tickets or items.",
+        "forbidden": "Your role does not allow this change."
+      }
+    },
+    "mode": {
+      "intro": "For managed service providers. Each client’s tickets, people, assets and settings are kept apart in the database, and staff see only the clients they serve.",
+      "enabled": "We serve clients",
+      "enabledHelp": "Nothing changes for your own organisation until you add a client.",
+      "inUse": "Client mode stays on while there are clients.",
+      "count": "{active} active clients of the {max} your license allows.",
+      "saved": "Saved.",
+      "toClients": "Go to the clients"
+    },
+    "list": {
+      "title": "Clients",
+      "intro": "The organisations you serve. Choose one at the top of the page to see only its records.",
+      "access": "Client access",
+      "new": "New client",
+      "noAccess": "Your role does not include clients.",
+      "unavailable": "The clients could not be loaded. Please try again.",
+      "empty": "No clients yet",
+      "off": "Client mode is off.",
+      "turnOn": "Turn on client mode",
+      "count": "{active} active clients of the {max} your license allows.",
+      "name": "Client",
+      "key": "Key",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Not active",
+      "domains": "Email domains"
+    },
+    "detail": {
+      "title": "Client",
+      "incidents": "Incidents",
+      "people": "People",
+      "openTickets": "Open tickets",
+      "since": "Added",
+      "groups": "Groups that serve it",
+      "staff": "People who serve it"
+    },
+    "form": {
+      "newTitle": "New client",
+      "newIntro": "Its records are kept apart from yours and every other client’s.",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "domains": "Email domains",
+      "domainsHelp": "New people with an address of these domains belong to this client. Separate several with commas.",
+      "key": "Key",
+      "keyHelp": "Lower-case letters, digits and hyphens. It never changes.",
+      "add": "Add client",
+      "details": "Details",
+      "active": "Active",
+      "activeHelp": "People of a client that is not active cannot sign in to Zelvo.",
+      "deactivate": "Stop serving {name}?",
+      "deactivateHelp": "Its people cannot use Zelvo until it is active again. Its records are kept.",
+      "deactivateShort": "Stop serving",
+      "save": "Save",
+      "saved": "Saved.",
+      "delete": "Delete {name}?",
+      "deleteHelp": "Only a client without people or records can be deleted. This cannot be undone.",
+      "deleteShort": "Delete"
+    },
+    "access": {
+      "title": "Who serves this client",
+      "intro": "Staff see your own records and those of the clients they serve. A client’s tickets go only to groups that serve it. Administrators serve every client.",
+      "noClients": "No clients yet",
+      "formLabel": "Who serves {name}",
+      "groups": "Groups",
+      "groupsHelp": "Their members see the client’s records, and its tickets can be assigned to them.",
+      "noGroups": "There are no groups yet.",
+      "people": "People",
+      "peopleHelp": "Staff who serve the client without being in one of those groups.",
+      "remove": "Remove {name}",
+      "find": "Find staff",
+      "findShort": "Find",
+      "nobody": "Nobody found.",
+      "add": "Add {name}",
+      "save": "Save access",
+      "saved": "Saved."
+    },
+    "errors": {
+      "failed": "That could not be saved. Please try again.",
+      "client-mode-off": "Turn on client mode first.",
+      "clients-exist": "Client mode stays on while there are clients.",
+      "client-limit": "Your license allows no more active clients.",
+      "client-key-taken": "Another client has this key.",
+      "email-domain-taken": "Another client has one of these email domains.",
+      "client-in-use": "The client has people or records, so it cannot be deleted. Stop serving it instead."
     }
   }
 }

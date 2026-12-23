@@ -97,6 +97,9 @@ export function LicensePanel({ initial, csrfToken, calendar, digits, timeZone = 
           <dd><bdi dir="ltr">{[state.licensedVersion, ...state.upgrades].filter(Boolean).join(", ")}</bdi></dd>
           <dt className="font-semibold">{t("issuedAt")}</dt><dd>{when(state.issuedAt)}</dd>
           <dt className="font-semibold">{t("installedVersion")}</dt><dd><bdi dir="ltr">{state.installedVersion}</bdi></dd>
+          {state.maxClients !== undefined && state.modules.some((m) => m.key === "m30-multi-client" && m.licensed) && (
+            <><dt className="font-semibold">{t("maxClients")}</dt><dd>{state.maxClients}</dd></>
+          )}
         </dl>
       )}
 

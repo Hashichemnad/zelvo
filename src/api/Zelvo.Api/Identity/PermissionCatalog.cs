@@ -364,6 +364,18 @@ internal static class Permissions
 
     /// <summary>Task S2: see every co-browse session of the tenant and the agents' notes (team leads, administrators).</summary>
     public const string CobrowseReview = "cobrowse.review";
+
+    /// <summary>
+    /// Task T1 (module 30): Settings → Client mode, Clients and Client access: add clients, move
+    /// requesters into them and say who serves which (tenant administrators). People only.
+    /// </summary>
+    public const string ClientsManage = "clients.manage";
+
+    /// <summary>
+    /// Task T1 (decision 2 of the Phase 4 plan): see and work for every client without being
+    /// assigned to them (tenant administrators). Integrations name their clients instead.
+    /// </summary>
+    public const string ClientsAll = Zelvo.Data.Clients.ClientPermissions.All;
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -484,6 +496,8 @@ internal static class PermissionCatalog
         Permissions.ReviewsRead,
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        Permissions.ClientsManage,
+        Permissions.ClientsAll,
     ];
 
     /// <summary>
@@ -554,7 +568,17 @@ internal static class PermissionCatalog
         // Task S2: co-browse is between a person at the service desk and a requester who sees who asks.
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        // Task T1: who serves which client stays with people; an integration's clients are named on it.
+        Permissions.ClientsManage,
+        Permissions.ClientsAll,
     };
+
+    /// <summary>
+    /// The only permissions a person of a client can use, whatever roles they hold (decision 2 of
+    /// the Phase 4 plan): never the organisation's settings, workflow rules, AI or scripts. Rows of
+    /// other clients and of the organisation stay hidden by the database.
+    /// </summary>
+    public static IReadOnlySet<string> ForClientPeople { get; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
     public static IReadOnlyList<string> IntegrationScopes { get; } = [.. All.Where(p => !NotForIntegrations.Contains(p))];
@@ -676,6 +700,7 @@ internal static class PermissionCatalog
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         Permissions.ReviewsRead => Zelvo.Licensing.LicensedModules.PostIncidentReviews,
         Permissions.CobrowseUse or Permissions.CobrowseReview => Zelvo.Licensing.LicensedModules.RecordingCobrowse,
+        Permissions.ClientsManage => Zelvo.Licensing.LicensedModules.MultiClient,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

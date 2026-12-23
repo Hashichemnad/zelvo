@@ -52,16 +52,16 @@ internal static class VoicePublicEndpoints
             .AllowAnonymousAccess().Produces<AnonymousSubmissionResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
         anonymous.MapPost("/track", TrackAsync).WithName("TrackAnonymousCustomerVoice")
             .WithSummary("The record of a number and tracking code, with its public replies. Wrong numbers and codes answer 404 alike.")
-            .AllowAnonymousAccess().Produces<TrackedVoiceResponse>();
+            .AllowAnonymousAccess().FindsBySecret().Produces<TrackedVoiceResponse>();
         anonymous.MapPost("/track/comments", TrackCommentAsync).WithName("ReplyToAnonymousCustomerVoice")
             .WithSummary("The anonymous submitter replies with the number and tracking code.")
-            .AllowAnonymousAccess().Produces<VoiceCommentResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
+            .AllowAnonymousAccess().FindsBySecret().Produces<VoiceCommentResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
         anonymous.MapPost("/track/confirmation", TrackConfirmAsync).WithName("ConfirmAnonymousComplaint")
             .WithSummary("The anonymous submitter accepts or rejects a resolved complaint's resolution.")
-            .AllowAnonymousAccess().Produces<TrackedVoiceResponse>().ProducesValidationProblem();
+            .AllowAnonymousAccess().FindsBySecret().Produces<TrackedVoiceResponse>().ProducesValidationProblem();
         anonymous.MapPost("/track/happiness", TrackRateAsync).WithName("RateAnonymousCustomerVoice")
             .WithSummary("The anonymous submitter answers the happiness meter once the record is resolved.")
-            .AllowAnonymousAccess().Produces<RatingResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
+            .AllowAnonymousAccess().FindsBySecret().Produces<RatingResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
 
         group.MapGet("/tickets/{id:guid}/happiness", GetRatingAsync).WithTags("Customer voice").RequireTenant().WithName("GetTicketHappiness")
             .WithSummary("The happiness rating of a ticket of any record type, and whether the caller (its requester) may still give it. Requesters and staff who see the ticket.")

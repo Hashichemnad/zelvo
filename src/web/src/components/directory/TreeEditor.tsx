@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deleteRequest, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -82,6 +83,7 @@ export function TreeEditor({ kind, initial, csrfToken, canManage }: { kind: Tree
                 <span className={`font-semibold ${node.active ? "" : "text-ink-muted line-through"}`}>
                   <Localized text={node.name} locale={locale} />
                 </span>
+{kind === "locations" && <ClientChip kind="location" id={node.id} />}
                 {!node.active && <span className="rounded-full border border-line px-2 text-xs">{tTree("inactive")}</span>}
                 {node.name.missing && node.name.missing.length > 0 && (
                   <span className="rounded-full border border-bad px-2 text-xs text-bad">{tTree("missingTranslation")}</span>

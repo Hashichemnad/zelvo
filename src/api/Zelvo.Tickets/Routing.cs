@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Directory;
 using Zelvo.Data.Identity;
+using Zelvo.Data.Tickets;
 
 namespace Zelvo.Tickets;
 
@@ -25,7 +27,8 @@ public sealed record AssignmentDefault(Guid? GroupId, AssignmentMethod Method)
 /// <param name="CategoryId">The ticket's category.</param>
 /// <param name="LocationId">The ticket's location.</param>
 /// <param name="Language">The requester's language (<c>en</c> or <c>ar</c>).</param>
-public sealed record RoutingRequest(Guid? CategoryId, Guid? LocationId, string? Language);
+/// <param name="ClientId">The client the ticket belongs to (task T1): only groups serving it are considered. Null: the organisation's own.</param>
+public sealed record RoutingRequest(Guid? CategoryId, Guid? LocationId, string? Language, Guid? ClientId = null);
 
 /// <summary>Where routing sends a ticket.</summary>
 /// <param name="Rule">The rule that matched; <see langword="null"/> for the tenant default.</param>
@@ -89,6 +92,14 @@ public static class TicketRouter
     public static Task<RoutingDecision> RouteAsync(
         ZelvoDbContext db, RoutingRequest request, AssignmentDefault fallback, DateTimeOffset now, CancellationToken cancellationToken) =>
         DecideAsync(db, request, fallback, now, commit: true, cancellationToken);
+
+    /// <summary>What routing looks at for <paramref name="ticket"/>, which may not be saved yet.</summary>
+    public static async Task<RoutingRequest> RequestAsync(ZelvoDbContext db, Ticket ticket, string? language, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ticket.ClientId ??= await ClientRecordInterceptor.OfTicketAsync(db, ticket, async: true, cancellationToken).ConfigureAwait(false);
+        return new RoutingRequest(ticket.CategoryId, ticket.LocationId, language, ticket.ClientId);
+    }
 
     /// <summary>What <see cref="RouteAsync"/> would do now, without moving the rotation.</summary>
     public static Task<RoutingDecision> PreviewAsync(
@@ -185,6 +196,10 @@ public static class TicketRouter
         var locations = await AncestryAsync(db.Locations, request.LocationId, cancellationToken).ConfigureAwait(false);
         var rules = await db.AssignmentRules.AsNoTracking().Where(r => r.Active).ToListAsync(cancellationToken).ConfigureAwait(false);
         var activeGroups = (await db.SupportGroups.Where(g => g.Active).Select(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
+        if (await ClientAccessRules.GroupsServingAsync(db, request.ClientId, cancellationToken).ConfigureAwait(false) is { } serving)
+        {
+            activeGroups.IntersectWith(serving);
+        }
 
         var rule = FirstMatch(rules, activeGroups, categories, locations, request.Language);
         var groupId = rule?.GroupId ?? (fallback.GroupId is { } g && activeGroups.Contains(g) ? g : null);

@@ -132,7 +132,7 @@ internal static partial class ConnectorEndpoints
         group.MapPost("/hooks/monitoring/{id:guid}", ReceiveAlertsAsync).WithTags("Connectors").RequireTenant()
             .WithName("ReceiveMonitoringAlerts")
             .WithSummary("Alerts from a monitoring tool, with the source's token as Authorization: Bearer or ?token=. Alerts are deduplicated, grouped with related alerts and handled by the event rules (task N1): an incident, a note on the group's incident, a notification or nothing; cleared alerts clear their group, whose incident the rule may resolve.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<Events.AlertOutcome>(StatusCodes.Status202Accepted);
         return group;
     }

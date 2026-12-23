@@ -106,10 +106,10 @@ internal static class StatusSubscriptions
             .AllowAnonymousAccess().Produces<SubscribeResponse>(StatusCodes.Status202Accepted).ProducesValidationProblem();
         subscriptions.MapPost("/confirm", ConfirmAsync).WithName("ConfirmStatusSubscription")
             .WithSummary("Confirms a subscription with the email link's token, or with the subscription and the code sent by SMS or WhatsApp (five tries; codes work 15 minutes, links 24 hours). Wrong or expired ones answer 404 alike.")
-            .AllowAnonymousAccess().Produces<ConfirmedResponse>();
+            .AllowAnonymousAccess().FindsBySecret().Produces<ConfirmedResponse>();
         subscriptions.MapPost("/unsubscribe", UnsubscribeAsync).WithName("UnsubscribeFromStatus")
             .WithSummary("Ends a subscription with the token of a message's unsubscribe link (one click, no sign-in); the subscriber is removed. Answers 204 whether or not the token was known.")
-            .AllowAnonymousAccess().Produces(StatusCodes.Status204NoContent);
+            .AllowAnonymousAccess().FindsBySecret().Produces(StatusCodes.Status204NoContent);
         group.MapGet("/status-page/subscribers", CountsAsync).WithTags("Status page").RequireTenant().WithName("CountStatusSubscribers")
             .WithSummary("How many people subscribe per channel (active and waiting for confirmation), never their addresses.")
             .RequirePermission(Permissions.StatusPageManage).Produces<SubscriberCountsResponse>();
