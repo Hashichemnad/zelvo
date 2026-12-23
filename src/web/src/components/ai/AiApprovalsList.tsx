@@ -7,6 +7,7 @@ import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
 import type { Page } from "@/lib/integrations";
 import type { McpAction } from "@/lib/mcp";
+import { RunbookApprovalDetails } from "./RunbookApprovalDetails";
 import { codeClass, dangerButton, inputClass, primaryButton } from "../settings/integrations/ui";
 
 /**
@@ -15,6 +16,7 @@ import { codeClass, dangerButton, inputClass, primaryButton } from "../settings/
  */
 export function AiApprovalsList({ initial, csrfToken, display }: { initial: Page<McpAction>; csrfToken: string; display: DateDisplayOptions }) {
   const t = useTranslations("aiApprovals");
+  const tRunbooks = useTranslations("runbooks");
   const [page, setPage] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,13 +29,17 @@ export function AiApprovalsList({ initial, csrfToken, display }: { initial: Page
       setMessage(
         decision === "reject"
           ? t("rejected")
+          : decided.runbookRunId
+            ? t("runbook.approved")
           : decided.status === "Succeeded"
             ? t("approved", { ticket: decided.ticket?.name ?? "" })
             : t("approvedButFailed", { error: decided.error ?? decided.errorCode ?? "" }),
       );
       setPage(await getJson<Page<McpAction>>("/v1/ai/approvals"));
     } catch (refused) {
-      setError(refused instanceof ApiError && refused.status === 409 ? t("notPending") : t("failed"));
+      // Task R2: a run that may not start now keeps waiting and says why.
+      setError(refused instanceof ApiError && action.runbookRunId && tRunbooks.has(`errors.${refused.code}`) ? tRunbooks(`errors.${refused.code}`)
+        : refused instanceof ApiError && refused.status === 409 ? t("notPending") : t("failed"));
       setPage(await getJson<Page<McpAction>>("/v1/ai/approvals").catch(() => page));
     }
   }
@@ -49,7 +55,7 @@ export function AiApprovalsList({ initial, csrfToken, display }: { initial: Page
       ) : (
         <ul className="space-y-4">
           {page.items.map((action) => (
-            <ApprovalItem key={action.id} action={action} display={display} onDecide={decide} />
+            <ApprovalItem key={action.id} action={action} display={display} csrfToken={csrfToken} onDecide={decide} />
           ))}
         </ul>
       )}
@@ -60,10 +66,12 @@ export function AiApprovalsList({ initial, csrfToken, display }: { initial: Page
 function ApprovalItem({
   action,
   display,
+  csrfToken,
   onDecide,
 }: {
   action: McpAction;
   display: DateDisplayOptions;
+  csrfToken: string;
   onDecide: (action: McpAction, decision: "approve" | "reject", note: string) => Promise<void>;
 }) {
   const t = useTranslations("aiApprovals");
@@ -84,17 +92,30 @@ function ApprovalItem({
     <li className="space-y-3 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="ai-approval" aria-labelledby={`${id}-summary`}>
       <p id={`${id}-summary`} className="font-semibold" dir="auto">{action.summary}</p>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-        <dt className="font-semibold">{t("agent")}</dt>
-        <dd>{action.virtualAgent ? t("virtualAgent") : action.agent.name}</dd>
+        {action.runbookRunId ? (
+          <>
+            <dt className="font-semibold">{t("runbook.kind")}</dt>
+            <dd>{t(action.permission === "changes.manage" ? "runbook.asChangeManager" : "runbook.asTeam")}</dd>
+          </>
+        ) : (
+          <>
+            <dt className="font-semibold">{t("agent")}</dt>
+            <dd>{action.virtualAgent ? t("virtualAgent") : action.agent.name}</dd>
+          </>
+        )}
         {/* Task V2: the virtual agent acts for a person who asked in a conversation. */}
         {action.onBehalfOf && (
           <>
-            <dt className="font-semibold">{t("onBehalfOf")}</dt>
+            <dt className="font-semibold">{t(action.runbookRunId ? "runbook.askedBy" : "onBehalfOf")}</dt>
             <dd dir="auto">{action.onBehalfOf.name}</dd>
           </>
         )}
-        <dt className="font-semibold">{t("tool")}</dt>
-        <dd>{tTools.has(action.tool) ? tTools(action.tool) : action.virtualAgent ? action.tool.replace(/^va_/, "") : action.tool}</dd>
+        {!action.runbookRunId && (
+          <>
+            <dt className="font-semibold">{t("tool")}</dt>
+            <dd>{tTools.has(action.tool) ? tTools(action.tool) : action.virtualAgent ? action.tool.replace(/^va_/, "") : action.tool}</dd>
+          </>
+        )}
         <dt className="font-semibold">{t("requested")}</dt>
         <dd>{formatDateTime(new Date(action.requestedAt), display)}</dd>
         {action.expiresAt && (
@@ -110,12 +131,12 @@ function ApprovalItem({
           </>
         )}
       </dl>
-      <details>
+      {action.runbookRunId ? <RunbookApprovalDetails approvalId={action.id} csrfToken={csrfToken} display={display} /> : <details>
         <summary className="cursor-pointer font-semibold">{t("details")}</summary>
         <code dir="ltr" lang="en" className={codeClass}>{JSON.stringify(action.arguments, null, 2)}</code>
-      </details>
+      </details>}
       <div>
-        <label htmlFor={`${id}-note`} className="font-semibold">{t("note")}</label>
+        <label htmlFor={`${id}-note`} className="font-semibold">{t(action.runbookRunId ? "runbook.note" : "note")}</label>
         <input id={`${id}-note`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
       </div>
       <div className="flex flex-wrap gap-2">

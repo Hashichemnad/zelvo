@@ -47,6 +47,9 @@ public static class LicensedModules
     /// <summary>Module 27: the integration library of signed connector packages (task X3).</summary>
     public const string IntegrationLibrary = "m27-integration-library";
 
+    /// <summary>29: self-healing runbooks and their automatic runs (tasks R1 to R3).</summary>
+    public const string Runbooks = "m29-runbooks";
+
     /// <summary>Module 31: screen and voice recording (task S1) and co-browse of the portal (task S2).</summary>
     public const string RecordingCobrowse = "m31-recording-cobrowse";
 
@@ -63,8 +66,8 @@ public static class LicensedModules
     /// <summary>The Phase 3 modules built so far (task N1: event management; tasks V1 and V2: module 23; task P1: module 24; tasks P2 and P3: module 25; task N3: module 26; task X3: module 27; task X1: module 28).</summary>
     public static IReadOnlyList<string> Phase3 { get; } = [EventManagement, VirtualAgent, PostIncidentReviews, ContinualImprovement, StatusPage, IntegrationLibrary, DeveloperExtensions];
 
-    /// <summary>The Phase 4 modules built so far, each gated in its own task (decision 24 of the Phase 4 plan; tasks S1 and S2: module 31).</summary>
-    public static IReadOnlyList<string> Phase4 { get; } = [RecordingCobrowse];
+    /// <summary>The Phase 4 modules built so far, each gated in its own task (decision 24 of the Phase 4 plan; tasks S1 and S2: module 31; R1 to R3: module 29).</summary>
+    public static IReadOnlyList<string> Phase4 { get; } = [Runbooks, RecordingCobrowse];
 
     /// <summary>Every module a license can name: the development, demo and test licenses include all of them.</summary>
     public static IReadOnlyList<string> All { get; } = [.. Phase1, .. Phase2, .. Phase3, .. Phase4];

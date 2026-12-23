@@ -244,6 +244,7 @@ internal static partial class AppPackages
         var services = await db.CatalogServices.AsNoTracking().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Code, cancellationToken);
         var users = await db.Users.AsNoTracking().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Email, cancellationToken);
         var connectors = await db.Connectors.AsNoTracking().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
+        var runbooks = await db.Runbooks.AsNoTracking().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Key, cancellationToken);
         var classes = await db.CiClasses.AsNoTracking().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Key, cancellationToken);
 
         static List<PackageText>? PathOf<T>(Dictionary<Guid, T> nodes, Guid id)
@@ -270,6 +271,7 @@ internal static partial class AppPackages
             ReferenceKinds.Service => new PackageReference { Id = r.Key, Kind = r.Value, Code = services.GetValueOrDefault(r.Key) },
             ReferenceKinds.User => new PackageReference { Id = r.Key, Kind = r.Value, Email = users.GetValueOrDefault(r.Key) },
             ReferenceKinds.Connector => new PackageReference { Id = r.Key, Kind = r.Value, Name = connectors.TryGetValue(r.Key, out var n) ? new PackageText(n, null) : null },
+            ReferenceKinds.Runbook => new PackageReference { Id = r.Key, Kind = r.Value, Code = runbooks.GetValueOrDefault(r.Key) },
             _ => new PackageReference { Id = r.Key, Kind = r.Value, Code = classes.GetValueOrDefault(r.Key) },
         }).OrderBy(r => r.Kind, StringComparer.Ordinal)];
     }
@@ -944,6 +946,7 @@ internal static partial class AppPackages
             var departments = await db.Departments.AsNoTracking().Select(g => new { g.Id, g.Name }).ToListAsync(cancellationToken);
             var customerGroups = await db.CustomerGroups.AsNoTracking().Select(g => new { g.Id, g.Name }).ToListAsync(cancellationToken);
             var services = await db.CatalogServices.AsNoTracking().Select(g => new { g.Id, g.Code, g.Name }).ToListAsync(cancellationToken);
+            var runbooks = await db.Runbooks.AsNoTracking().Select(r => new { r.Id, r.Key, r.Name }).ToListAsync(cancellationToken);
             var connectors = await db.Connectors.AsNoTracking().Where(c => c.Kind == Data.Connectors.ConnectorKind.Rest).Select(g => new { g.Id, g.Name }).ToListAsync(cancellationToken);
             var classes = await db.CiClasses.AsNoTracking().Select(g => new { g.Id, g.Key, g.Name }).ToListAsync(cancellationToken);
             var emails = references.Where(r => r.Kind == ReferenceKinds.User && r.Email is not null).Select(r => r.Email!.ToLowerInvariant()).ToList();
@@ -986,12 +989,13 @@ internal static partial class AppPackages
                     ReferenceKinds.Service => services.FirstOrDefault(s => s.Code == reference.Code) is { } s ? (s.Id, s.Name, "") : (null, null, ""),
                     ReferenceKinds.Connector => connectors.FirstOrDefault(c => string.Equals(c.Name, reference.Name?.En, StringComparison.OrdinalIgnoreCase)) is { } cn ? (cn.Id, new LocalizedText(cn.Name, null), "") : (null, null, ""),
                     ReferenceKinds.User => users.FirstOrDefault(u => string.Equals(u.Email, reference.Email, StringComparison.OrdinalIgnoreCase)) is { } u ? (u.Id, new LocalizedText(u.DisplayName, null), "") : (null, null, ""),
+                    ReferenceKinds.Runbook => runbooks.FirstOrDefault(r => r.Key == reference.Code) is { } rb ? (rb.Id, rb.Name, "") : (null, null, ""),
                     _ => classes.FirstOrDefault(c => c.Key == reference.Code) is { } k ? (k.Id, k.Name, "") : (null, null, ""),
                 };
                 var label = reference.Kind switch
                 {
                     ReferenceKinds.Category or ReferenceKinds.Location => string.Join(" › ", (reference.Path ?? []).Select(Label)),
-                    ReferenceKinds.Service or ReferenceKinds.CiClass => reference.Code ?? "?",
+                    ReferenceKinds.Service or ReferenceKinds.CiClass or ReferenceKinds.Runbook => reference.Code ?? "?",
                     ReferenceKinds.User => reference.Email ?? "?",
                     _ => Label(reference.Name),
                 };

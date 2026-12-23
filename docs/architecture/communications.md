@@ -84,6 +84,7 @@ Every row goes through the outgoing-request policy above, except the ones Keyclo
 | Feature | From | To (examples) | Protocol | TLS | Authentication | Policy |
 | --- | --- | --- | --- | --- | --- | --- |
 | Connector packages' REST calls and lookups (X3) | API (lookups), worker (rule actions) | The hosts each package declares, as configured | HTTPS 443 | Required | The package's credential (encrypted with `Zelvo.Secrets`) | `Connectors:Network:*`; addresses only on the package's declared hosts |
+| Automation platforms of runbooks (R3) | API (`RunbookJobs`) | The customer's Ansible Automation Platform, AWX or Rundeck address; Azure Automation: `management.azure.com`, `login.microsoftonline.com`; Intune: `graph.microsoft.com` | HTTPS 443 | Required | The package's credential (encrypted with `Zelvo.Secrets`) | `Connectors:Network:*`; own hosts only as entered in the package's settings |
 | Outgoing webhooks (E1) | Worker | Receiver URLs | HTTPS 443 | Required, TLS 1.2–1.3 | Standard Webhooks HMAC signature | `Integrations:Webhooks:*` |
 | AI providers (E4, E5; K1 rule builder) | API, worker | `api.anthropic.com`, `api.openai.com`, Azure OpenAI, `generativelanguage.googleapis.com`, OpenAI-compatible or self-hosted endpoints | HTTPS | Required, TLS 1.2–1.3 | Provider API key | `Ai:*` |
 | Voice-note transcription (E3) | Worker | OpenAI, Azure OpenAI, Gemini or OpenAI-compatible | HTTPS | Required | Provider API key | `Ai:*` |

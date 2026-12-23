@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeFromTop } from "../support/axe";
 import { csrfToken } from "../support/theme";
@@ -257,5 +259,159 @@ test.describe("Phase 4: co-browse (S2)", () => {
     await expect(agent.getByTestId("cobrowse-status")).toContainText("The requester declined.", { timeout: 20_000 });
     await requester.close();
     await agent.close();
+  });
+});
+
+test.describe("runbooks (R1)", () => {
+  test("an agent runs an approved runbook on an incident and follows it step by step", async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto("/en/runbooks");
+    await expect(agent.getByTestId("runbook-row")).toHaveCount(2);
+    await noViolations(agent);
+
+    // The sample alert's incident, which already has one run.
+    const runs = await api(agent, "GET", "/runbook-runs?dryRun=false");
+    const ticketId = runs.json.items.find((r: { ticket: { id: string } | null }) => r.ticket).ticket.id as string;
+    await agent.goto(`/en/incidents/${ticketId}#tab-runbook`);
+    await agent.getByTestId("runbook-choice").selectOption({ label: "RBK-000001 · Clear temporary files" });
+    await expect(agent.getByLabel(/^Server/)).not.toHaveValue("");
+    await agent.getByTestId("runbook-start").click();
+    const run = agent.getByTestId("runbook-run");
+    await expect(run.getByRole("status").first()).toContainText("Succeeded", { timeout: 40_000 });
+    await expect(run.getByTestId("run-step-enough")).toContainText("Succeeded");
+    await noViolations(agent);
+
+    // What it did is an internal note of the incident.
+    const comments = await api(agent, "GET", `/incidents/${ticketId}/comments`);
+    expect(JSON.stringify(comments.json)).toContain("RBK-000001/");
+    await agent.close();
+  });
+
+  test("an administrator changes a runbook: draft, dry run, approval", async ({ browser, baseURL }) => {
+    test.setTimeout(90_000);
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/automation");
+    await noViolations(admin);
+    // One sample administrator: self-approval for the length of the test.
+    await admin.getByLabel("People may approve runbooks they wrote").check();
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText("Saved.")).toBeVisible();
+
+    await admin.goto("/en/runbooks");
+    // A draft an earlier try left behind would keep its steps.
+    const list = await api(admin, "GET", "/runbooks");
+    const clear = list.json.items.find((r: { key: string }) => r.key === "clear-temporary-files");
+    await api(admin, "DELETE", `/runbooks/${clear.id}/draft`);
+    await admin.getByRole("link", { name: "Clear temporary files" }).first().click();
+    await admin.getByRole("tab", { name: /^Steps/ }).click();
+    const editor = admin.getByTestId("runbook-editor");
+    await editor.getByRole("combobox", { name: /^Kind of step/ }).selectOption({ label: "Wait" });
+    await editor.getByRole("button", { name: "Add step" }).click();
+    const added = editor.getByTestId("step-step3");
+    await added.getByLabel(/English/).first().fill("Let the disk settle");
+    await added.getByLabel(/Arabic/).first().fill("انتظار استقرار القرص");
+    await added.getByLabel("Seconds to wait").fill("5");
+    await noViolations(admin);
+    await editor.getByRole("button", { name: "Save draft" }).click();
+    await expect(editor.getByText(/Draft saved/)).toBeVisible();
+
+    await admin.getByRole("tab", { name: /^Versions/ }).click();
+    const draft = admin.getByTestId("runbook-draft");
+    // The server comes from the item a run is for, so a dry run of the draft asks for it.
+    await draft.getByRole("textbox", { name: /^Server/ }).fill("web-01");
+    await draft.getByRole("button", { name: "Start a dry run" }).click();
+    await expect(draft.getByTestId("runbook-run").getByRole("status").first()).toContainText("Succeeded", { timeout: 40_000 });
+    await draft.getByLabel("Risk level").selectOption({ label: "Low risk" });
+    await draft.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(admin.getByText("Version 2")).toBeVisible();
+    await expect(draft).toHaveCount(0);
+    await api(admin, "PUT", "/settings/runbooks", { selfApproval: false });
+    await admin.close();
+  });
+});
+
+test.describe("automatic runs (R2)", () => {
+  test("a team lead sees what a high-risk restart would do and gives the first approval", async ({ browser, baseURL }) => {
+    const lead = await newPage(browser);
+    await signInAs(lead, "lead", baseURL);
+    await lead.goto("/en/ai-approvals");
+    await expect(lead.getByRole("heading", { level: 1 })).toHaveText("Approvals for automation");
+    const list = await api(lead, "GET", "/ai/approvals?kind=runbook");
+    const mine = list.json.items.find((a: { permission: string }) => a.permission === "runbooks.run");
+    expect(mine).toBeTruthy();
+    await lead.getByRole("button", { name: "Show what it would do" }).first().click();
+    await expect(lead.getByTestId("runbook-approval")).toContainText("nginx");
+    await noViolations(lead);
+
+    // Only the first of two: nothing starts yet.
+    expect((await api(lead, "POST", `/ai/approvals/${mine.id}/approve`, {})).status).toBe(200);
+    const run = await api(lead, "GET", `/runbook-runs/${mine.runbookRunId}`);
+    expect(run.json.run.status).toBe("WaitingApproval");
+    await lead.close();
+  });
+
+  test("an administrator pauses all automatic runs and resumes them", async ({ browser, baseURL }) => {
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/automation");
+    await admin.getByRole("button", { name: "Pause all automatic runs" }).click();
+    const dialog = admin.getByRole("alertdialog").or(admin.getByRole("dialog"));
+    await noViolations(admin);
+    await dialog.getByRole("button", { name: "Pause all automatic runs" }).click();
+    await expect(admin.getByText("All automatic runs are paused")).toBeVisible();
+
+    await admin.goto("/en/admin");
+    await expect(admin.getByTestId("admin-automation")).toContainText("All paused");
+    await admin.goto("/en/settings/automation");
+    await admin.getByRole("button", { name: "Resume automatic runs" }).click();
+    await expect(admin.getByText("Automatic runs are on")).toBeVisible();
+    await admin.close();
+  });
+});
+
+test.describe("runbooks in packages (R3)", () => {
+  test("a package's runbooks are shown before approval and installed as drafts", async ({ browser, baseURL }) => {
+    const jira = process.env.E2E_CONNECTOR_PACKAGE;
+    test.skip(!jira, "Set E2E_CONNECTOR_PACKAGE (scripts/e2e-connector-package.sh) before the demo starts.");
+    const admin = await newPage(browser);
+    await signInAs(admin, "admin", baseURL);
+    await admin.goto("/en/settings/integrations/library");
+    await admin.getByTestId("library-file").setInputFiles({
+      name: "ansible-automation.connector", mimeType: "application/octet-stream", buffer: readFileSync(join(dirname(jira!), "ansible-automation.connector")),
+    });
+    await admin.getByRole("button", { name: "Upload and check" }).click();
+    const runbooks = admin.getByTestId("package-runbooks");
+    await expect(runbooks).toContainText("Restart a service with Ansible");
+    await expect(runbooks).toContainText("approval of a second person");
+    await noViolations(admin);
+    if (process.env.E2E_SCREENSHOTS === "1") {
+      await admin.screenshot({ path: "../../docs/screenshots/r3-package-preview-en.png", fullPage: true });
+      await admin.goto(admin.url().replace("/en/", "/ar/"));
+      await expect(runbooks).toContainText("إعادة تشغيل خدمة عبر أنسيبل");
+      await noViolations(admin);
+      await admin.screenshot({ path: "../../docs/screenshots/r3-package-preview-ar.png", fullPage: true });
+      await admin.goto(admin.url().replace("/ar/", "/en/"));
+    }
+
+    await admin.getByTestId("approve-package").click();
+    await expect(admin).toHaveURL(/\/en\/settings\/integrations\/library\/ansible-automation$/);
+    await admin.getByLabel(/Address of the controller/).fill("https://awx.municipality.example.ae/api");
+    await admin.getByLabel(/Template that restarts a service/).fill("7");
+    await admin.getByLabel("Access token").fill(crypto.randomUUID());
+    await admin.getByTestId("configure-package").click();
+    await expect(admin.getByText(/Saved/).first()).toBeVisible();
+    await expect(admin.getByText("Connector: Ansible Automation Platform · on")).toBeVisible();
+    await expect(admin.getByText(/not approved yet/).first()).toBeVisible();
+    await noViolations(admin);
+
+    // Only a draft: the package never approves what its runbooks do.
+    await admin.getByRole("link", { name: "Restart a service with Ansible" }).click();
+    await expect(admin.getByRole("heading", { level: 1 })).toContainText("Restart a service with Ansible");
+    await admin.getByRole("tab", { name: /^Versions/ }).click();
+    await expect(admin.getByTestId("runbook-draft")).toBeVisible();
+    await admin.close();
   });
 });

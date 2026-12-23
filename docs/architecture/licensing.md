@@ -72,6 +72,8 @@ The shared platform (users, roles, settings, directory, forms, notifications, wo
 
 **Phase 3 modules (decision 22, each in its own task):** `LicensedModules.Phase3` holds `m22-event-management` (tasks N1 and N2), `m23-virtual-agent` (tasks V1 and V2), `m24-post-incident-reviews` (task P1: post-incident reviews and their job), `m25-continual-improvement` (task P2: customer voice themes, the improvement register and its dashboard; task P3: surveys and experience targets), `m26-status-page` (task N3: the public status page, its components and notices, and the portal's outage notice; its status job does nothing without it), `m27-integration-library` (task X3: connector packages and the lookup job) and `m28-developer-extensions` (task X1). `LicensedModules.All` now has 28 modules; connector packages are signed with the same vendor keys (`zelvo-sign connector`); the theme and survey jobs do nothing without module 25.
 
+**Phase 4 modules (each in its own task):** `LicensedModules.Phase4` holds `m29-runbooks` (tasks R1–R3: runbooks, their runs, automatic runs and the runbook job) and `m31-recording-cobrowse` (tasks S1 and S2). `LicensedModules.All` now has 30 modules.
+
 ### Who manages the license
 
 Licenses (and update packages, task F4) belong to the whole installation, so `installation.manage` (tenant administrators by default; never for integrations, for the product owner's approval) applies only in the installation's **operator tenant**: `Installation:OperatorTenant`, else `Tenancy:DefaultTenant`. Administrators of other tenants see the license step of the setup wizard as done by the installation's administrator.

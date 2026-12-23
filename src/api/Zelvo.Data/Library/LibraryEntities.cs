@@ -166,6 +166,9 @@ public enum LibraryItemKind
     /// <summary>A script (X1), approved with the package.</summary>
     Script,
 
+    /// <summary>A runbook (module 29, task R3), installed as a draft that still needs a dry run and an approval.</summary>
+    Runbook,
+
     /// <summary>A CRM connector's status mapping (E7).</summary>
     CrmMapping,
 }

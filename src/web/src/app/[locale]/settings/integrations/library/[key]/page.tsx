@@ -45,12 +45,15 @@ export default async function LibraryInstallPage({ params }: PageProps<"/[locale
         <ul className="space-y-1">
           {install.items.map((i) => (
             <li key={`${i.kind}-${i.key}`}>
-              {t(`kinds.${i.kind}`)}: <span dir="auto">{i.name ?? i.key}</span> · {i.on ? t("on") : t("off")}
+              {t(`kinds.${i.kind}`)}: {i.kind === "Runbook"
+                ? <><Link href={`/runbooks/${i.entityId}`} className="font-semibold text-brand underline-offset-4 hover:underline"><bdi>{i.name ?? i.key}</bdi></Link> · {i.on ? t("runbookOn") : t("runbookDraft")}</>
+                : <><span dir="auto">{i.name ?? i.key}</span> · {i.on ? t("on") : t("off")}</>}
               {i.kind === "Lookup" && <> · {t("lookupItems", { count: i.items ?? 0 })}{i.refreshedAt && <> · {t("readAt", { at: formatDateTime(new Date(i.refreshedAt), display) })}</>}</>}
               {i.error && <span className="block text-sm text-bad" dir="auto">{i.error}</span>}
             </li>
           ))}
         </ul>
+        {install.status === "Active" && install.items.some((i) => i.kind === "Runbook" && !i.on) && <p className="text-sm text-ink-muted">{t("runbooksNext")}</p>}
       </section>
       {install.status !== "Removed" && <LibraryConfiguration install={install} csrfToken={session.data.csrfToken} />}
       <DeclarationView declaration={install.declaration} />

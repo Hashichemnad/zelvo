@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/ai-appro
   return { title: t("title") };
 }
 
-/** AI approvals (module 9, task E6): changes AI agents asked for, waiting for a person. */
+/** Approvals for automation: changes AI agents asked for (E6) and runs of runbooks (R2), waiting for a person. */
 export default async function AiApprovalsPage({ params }: PageProps<"/[locale]/ai-approvals">) {
   const { locale } = await params;
   setRequestLocale(locale);

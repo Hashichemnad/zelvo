@@ -50,6 +50,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["Reviews:Jobs:Enabled"] = "false",
         // Task S2: tests end co-browse sessions themselves.
         ["Cobrowse:Jobs:Enabled"] = "false",
+        // Task R1: tests advance runbook runs themselves.
+        ["Runbooks:Jobs:Enabled"] = "false",
         // Task X3: tests read lookups themselves.
         ["Library:Lookups:Enabled"] = "false",
     };

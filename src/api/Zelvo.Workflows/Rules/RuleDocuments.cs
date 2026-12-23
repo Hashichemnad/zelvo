@@ -158,7 +158,19 @@ public sealed record RuleSubject(
 [JsonDerivedType(typeof(ApprovalAction), "approval")]
 [JsonDerivedType(typeof(ConnectorAction), "connector")]
 [JsonDerivedType(typeof(ScriptAction), "script")]
+[JsonDerivedType(typeof(RunbookAction), "runbook")]
 public abstract record WorkflowAction;
+
+/// <summary>
+/// Task R2 (module 29): run an approved runbook for an incident. Queued with the change and started
+/// by the runbook job a moment later within the limits of automatic runs; a runbook of medium or
+/// high risk waits for approval.
+/// </summary>
+public sealed record RunbookAction : WorkflowAction
+{
+    /// <summary>The runbook.</summary>
+    public Guid? RunbookId { get; init; }
+}
 
 /// <summary>
 /// Task X1 (module 28, decision 2): run an approved script for the ticket. Queued with the change

@@ -137,15 +137,27 @@ internal static class WorkflowReferences
                     }
 
                     break;
+                case RunbookAction { RunbookId: { } runbookId }:
+                    if (!await db.Runbooks.AnyAsync(r => r.Id == runbookId && r.CurrentVersionId != null, cancellationToken))
+                    {
+                        problems.Add(new($"{at}.{i}.runbookId", "runbook-unknown", "Choose a runbook with an approved version."));
+                    }
+
+                    break;
                 case ConnectorAction { ConnectorId: { } connectorId } connector:
                     var target = await db.Connectors.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectorId && c.Kind == Data.Connectors.ConnectorKind.Rest, cancellationToken);
                     if (target is null)
                     {
                         problems.Add(new($"{at}.{i}.connectorId", "connector-unknown", "Choose one of the REST connectors."));
                     }
-                    else if (Zelvo.Connectors.ConnectorSettings.Read(target.Settings).Rest?.Operations.Any(o => o.Key == connector.Operation) != true)
+                    else if (Zelvo.Connectors.ConnectorSettings.Read(target.Settings).Rest?.Operations.FirstOrDefault(o => o.Key == connector.Operation) is not { } operation)
                     {
                         problems.Add(new($"{at}.{i}.operation", "operation-unknown", "Choose one of the connector's operations."));
+                    }
+                    else if (Zelvo.Connectors.RestSettings.InputsOf(operation).Count > 0)
+                    {
+                        // Task R1: a rule has no inputs to give.
+                        problems.Add(new($"{at}.{i}.operation", "operation-for-runbooks", "This operation takes inputs that only a runbook gives. Run a runbook instead."));
                     }
 
                     break;

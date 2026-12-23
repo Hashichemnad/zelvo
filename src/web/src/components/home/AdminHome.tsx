@@ -7,6 +7,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import type { LicenseState } from "@/lib/license";
 import type { MalwareDefinitionsState } from "@/lib/malware-definitions";
 import { isAdministrator } from "@/lib/navigation";
+import type { RunbookAutomationSummary } from "@/lib/runbooks";
 import type { SetupState } from "@/lib/reports";
 import type { CurrentUser } from "@/lib/api";
 import type { DisplayFormat } from "@/lib/display";
@@ -47,7 +48,7 @@ export async function AdminHome({ user, token, tenant, locale, display, homes }:
   }
   const has = (permission: string) => p.includes(permission);
   const installation = has("installation.manage") || has("settings.manage");
-  const [setup, license, health, definitions, missing, ai, audit] = await Promise.all([
+  const [setup, license, health, definitions, missing, ai, audit, automation] = await Promise.all([
     has("setup.manage") ? getJsonAs<SetupState>("/api/v1/setup", token, tenant) : null,
     has("installation.manage") ? getJsonAs<LicenseState>("/api/v1/license", token, tenant) : null,
     installation ? getHealth() : null,
@@ -55,6 +56,8 @@ export async function AdminHome({ user, token, tenant, locale, display, homes }:
     has("translations.read") ? getJsonAs<{ totalCount: number }>("/api/v1/translations/missing?pageSize=1", token, tenant) : null,
     has("ai.manage") ? getJsonAs<AiUsage>("/api/v1/ai/usage", token, tenant) : null,
     has("audit.read") ? getJsonAs<{ items: AuditEntry[] }>("/api/v1/audit/events?pageSize=25", token, tenant) : null,
+    // Task R2: automatic runs of runbooks.
+    has("runbooks.manage") ? getJsonAs<RunbookAutomationSummary>("/api/v1/runbook-automation", token, tenant) : null,
   ]);
   const digits = display.digits;
   const n = (value: number) => formatNumber(value, locale, digits);
@@ -154,6 +157,24 @@ export async function AdminHome({ user, token, tenant, locale, display, homes }:
               </p>
               <p className="text-sm text-ink-muted">{t("definitions.warning", { days: definitions.warningDays, shown: n(definitions.warningDays) })}</p>
               <Link href="/settings/updates/malware-definitions" className={link}>{t("definitions.open")}</Link>
+            </div>
+          </SectionCard>
+        )}
+        {automation && (
+          <SectionCard id="admin-automation" title={t("automation.title")}>
+            <div className="space-y-3" data-testid="admin-automation">
+              <p className="flex flex-wrap items-center gap-2">
+                <Badge tone={automation.pauseAll || automation.paused.length > 0 ? "warn" : "ok"} dot>{t(automation.pauseAll ? "automation.pausedAll" : automation.paused.length > 0 ? "automation.pausedSome" : "automation.running")}</Badge>
+                <span data-volatile>{t("automation.lastHour", { count: automation.runsLastHour, shown: n(automation.runsLastHour), limit: n(automation.runsPerHour) })}</span>
+              </p>
+              {automation.paused.length > 0 && (
+                <ul className="space-y-1 text-sm">
+                  {automation.paused.slice(0, 5).map((r) => (
+                    <li key={r.id}><Link href={`/runbooks/${r.id}`} className={link}>{(locale === "ar" ? r.name.ar ?? r.name.en : r.name.en ?? r.name.ar) ?? r.number}</Link>{r.afterFailures && <> — {t("automation.afterFailures")}</>}</li>
+                  ))}
+                </ul>
+              )}
+              <Link href="/settings/automation" className={link}>{t("automation.open")}</Link>
             </div>
           </SectionCard>
         )}

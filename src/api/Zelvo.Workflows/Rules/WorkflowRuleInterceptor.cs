@@ -127,6 +127,15 @@ public sealed class WorkflowRuleInterceptor(ITenantContext tenantContext, Pendin
                                 });
                                 applied.Add("script");
                                 break;
+                            case RunbookAction { RunbookId: { } runbookId } when ticket.Type == TicketType.Incident:
+                                // Task R2: started by the runbook job after the save, within its limits.
+                                db.RunbookSignals.Add(new Data.Runbooks.RunbookSignalEntry
+                                {
+                                    TenantId = ticket.TenantId, Kind = Data.Runbooks.RunbookSignalKind.WorkflowRule, TicketId = ticket.Id, RunbookId = runbookId, RuleId = rule.Id,
+                                    CreatedAt = now, DueAt = now + RunbookSignalInterceptor.Delay,
+                                });
+                                applied.Add("runbook");
+                                break;
                         }
                     }
 

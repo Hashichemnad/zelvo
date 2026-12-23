@@ -13,6 +13,7 @@ export interface SettingsSection {
   key:
     | "language"
     | "eventRules"
+    | "automation"
     | "statusPage"
     | "branding"
     | "signIn"
@@ -116,6 +117,8 @@ export const settingsSections: readonly SettingsSection[] = [
   // Task N1: event rules and the grouping of alerts (module 22).
   { key: "eventRules", category: "operations", href: "/settings/event-rules", permission: "events.manage" },
   // Task N3: the public status page, its components and automatic publishing (module 26).
+  // Task R1: rules for runbooks (module 29).
+  { key: "automation", category: "operations", href: "/settings/automation", permission: "runbooks.manage" },
   { key: "statusPage", category: "operations", href: "/settings/status-page", permission: "statuspage.manage" },
   // Task K2: custom record types on the ticket core (module 20).
   { key: "recordTypes", category: "platform", href: "/settings/record-types", permission: "recordtypes.manage" },

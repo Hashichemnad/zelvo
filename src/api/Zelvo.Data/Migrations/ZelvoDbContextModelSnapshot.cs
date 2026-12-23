@@ -6841,7 +6841,7 @@ namespace Zelvo.Data.Migrations
 
                     b.ToTable("alert_groups", null, t =>
                         {
-                            t.HasCheckConstraint("ck_alert_groups_outcome", "outcome IN ('Unmatched', 'Incident', 'Waiting', 'Notified', 'Ignored', 'Suppressed')");
+                            t.HasCheckConstraint("ck_alert_groups_outcome", "outcome IN ('Unmatched', 'Incident', 'Waiting', 'Notified', 'Ignored', 'Suppressed', 'Runbook')");
 
                             t.HasCheckConstraint("ck_alert_groups_severity", "severity IN ('Critical', 'High', 'Medium', 'Low', 'Info')");
 
@@ -6963,6 +6963,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("recipients");
 
+                    b.Property<Guid?>("RunbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -7004,12 +7008,15 @@ namespace Zelvo.Data.Migrations
                     b.HasIndex("LocationId")
                         .HasDatabaseName("ix_event_rules_location_id");
 
+                    b.HasIndex("RunbookId")
+                        .HasDatabaseName("ix_event_rules_runbook_id");
+
                     b.HasIndex("TenantId", "Position")
                         .HasDatabaseName("ix_event_rules_tenant_id_position");
 
                     b.ToTable("event_rules", null, t =>
                         {
-                            t.HasCheckConstraint("ck_event_rules_action", "action IN ('CreateIncident', 'AddToIncident', 'Notify', 'Ignore')");
+                            t.HasCheckConstraint("ck_event_rules_action", "action IN ('CreateIncident', 'AddToIncident', 'Notify', 'Ignore', 'RunRunbook')");
 
                             t.HasCheckConstraint("ck_event_rules_conditions", "jsonb_typeof(conditions) = 'array'");
 
@@ -9918,7 +9925,7 @@ namespace Zelvo.Data.Migrations
 
                     b.ToTable("library_items", null, t =>
                         {
-                            t.HasCheckConstraint("ck_library_items_kind", "kind IN ('Connector', 'MonitoringSource', 'Lookup', 'Script', 'CrmMapping')");
+                            t.HasCheckConstraint("ck_library_items_kind", "kind IN ('Connector', 'MonitoringSource', 'Lookup', 'Script', 'Runbook', 'CrmMapping')");
                         });
                 });
 
@@ -10084,6 +10091,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("approval_required");
 
+                    b.Property<Guid?>("ApproverGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approver_group_id");
+
                     b.Property<string>("Arguments")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -10142,6 +10153,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("result");
 
+                    b.Property<Guid?>("RunbookRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_run_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -10181,6 +10196,9 @@ namespace Zelvo.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_mcp_actions");
 
+                    b.HasIndex("ApproverGroupId")
+                        .HasDatabaseName("ix_mcp_actions_approver_group_id");
+
                     b.HasIndex("ChatSessionId")
                         .HasDatabaseName("ix_mcp_actions_chat_session_id");
 
@@ -10189,6 +10207,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("OnBehalfOfId")
                         .HasDatabaseName("ix_mcp_actions_on_behalf_of_id");
+
+                    b.HasIndex("RunbookRunId")
+                        .HasDatabaseName("ix_mcp_actions_runbook_run_id");
 
                     b.HasIndex("TicketId")
                         .HasDatabaseName("ix_mcp_actions_ticket_id");
@@ -13116,6 +13137,770 @@ namespace Zelvo.Data.Migrations
                         .HasName("pk_review_number_sequences");
 
                     b.ToTable("review_number_sequences", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.Runbook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset?>("AutomaticPausedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("automatic_paused_at");
+
+                    b.Property<Guid?>("AutomaticPausedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("automatic_paused_by_id");
+
+                    b.Property<DateTimeOffset?>("AutomaticResumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("automatic_resumed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<Guid?>("CurrentVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_version_id");
+
+                    b.Property<bool>("HasTriggers")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_triggers");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_run_at");
+
+                    b.Property<int>("LastRunNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_run_number");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("number");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid?>("SystemUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("system_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Zelvo.Data.Runbooks.Runbook.Description#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("description_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("description_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Zelvo.Data.Runbooks.Runbook.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("name_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("name_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbooks");
+
+                    b.HasIndex("AutomaticPausedById")
+                        .HasDatabaseName("ix_runbooks_automatic_paused_by_id");
+
+                    b.HasIndex("CurrentVersionId")
+                        .HasDatabaseName("ix_runbooks_current_version_id");
+
+                    b.HasIndex("SystemUserId")
+                        .HasDatabaseName("ix_runbooks_system_user_id");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbooks_tenant_id_key");
+
+                    b.HasIndex("TenantId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbooks_tenant_id_sequence");
+
+                    b.ToTable("runbooks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbooks_key", "key ~ '^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$'");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookNumberSequence", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("LastValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_value");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_runbook_number_sequences");
+
+                    b.ToTable("runbook_number_sequences", (string)null);
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AlertGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alert_group_id");
+
+                    b.Property<Guid?>("ChangeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid?>("ConfigurationItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("configuration_item_id");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("DryRun")
+                        .HasColumnType("boolean")
+                        .HasColumnName("dry_run");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Input")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("number");
+
+                    b.Property<bool>("OwnsChange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("owns_change");
+
+                    b.Property<Guid?>("PreviewRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preview_run_id");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_id");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("RunbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("StopRequestedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_requested_by_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trigger");
+
+                    b.Property<DateTimeOffset?>("VerifyUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verify_until");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.Property<string>("Working")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("working");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbook_runs");
+
+                    b.HasIndex("AlertGroupId")
+                        .HasDatabaseName("ix_runbook_runs_alert_group_id");
+
+                    b.HasIndex("ChangeId")
+                        .HasDatabaseName("ix_runbook_runs_change_id");
+
+                    b.HasIndex("PreviewRunId")
+                        .HasDatabaseName("ix_runbook_runs_preview_run_id");
+
+                    b.HasIndex("RequestedById")
+                        .HasDatabaseName("ix_runbook_runs_requested_by_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_runbook_runs_ticket_id");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("ix_runbook_runs_version_id");
+
+                    b.HasIndex("ConfigurationItemId", "CreatedAt")
+                        .HasDatabaseName("ix_runbook_runs_configuration_item_id_created_at");
+
+                    b.HasIndex("RunbookId", "CreatedAt")
+                        .HasDatabaseName("ix_runbook_runs_runbook_id_created_at");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("ix_runbook_runs_tenant_id_created_at");
+
+                    b.HasIndex("TenantId", "NextAttemptAt")
+                        .HasDatabaseName("ix_runbook_runs_tenant_id_next_attempt_at")
+                        .HasFilter("next_attempt_at IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbook_runs_tenant_id_number");
+
+                    b.ToTable("runbook_runs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbook_runs_finished", "(status IN ('Succeeded', 'Failed', 'RolledBack', 'Stopped', 'Rejected', 'Expired')) = (finished_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_runbook_runs_input", "jsonb_typeof(input) = 'object'");
+
+                            t.HasCheckConstraint("ck_runbook_runs_status", "status IN ('Queued', 'Running', 'WaitingForPerson', 'RollingBack', 'Succeeded', 'Failed', 'RolledBack', 'Stopped', 'WaitingApproval', 'Verifying', 'Rejected', 'Expired')");
+
+                            t.HasCheckConstraint("ck_runbook_runs_trigger", "trigger IN ('Manual', 'DryRun', 'Alert', 'Incident', 'EventRule', 'WorkflowRule', 'Ai')");
+
+                            t.HasCheckConstraint("ck_runbook_runs_working", "finished_at IS NULL OR working IS NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookRunStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("ExternalReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("external_reference");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Output")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("output");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("phase");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Request")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("request");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid?>("ScriptRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("script_run_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StepKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("step_key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbook_run_steps");
+
+                    b.HasIndex("ScriptRunId")
+                        .HasDatabaseName("ix_runbook_run_steps_script_run_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_runbook_run_steps_tenant_id");
+
+                    b.HasIndex("RunId", "Phase", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbook_run_steps_run_id_phase_position");
+
+                    b.ToTable("runbook_run_steps", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbook_run_steps_phase", "phase IN ('Forward', 'Rollback')");
+
+                            t.HasCheckConstraint("ck_runbook_run_steps_status", "status IN ('Pending', 'Running', 'Waiting', 'WaitingForPerson', 'Succeeded', 'Failed', 'Skipped')");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookSignalEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AlertGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alert_group_id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid?>("RunbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbook_signals");
+
+                    b.HasIndex("AlertGroupId")
+                        .HasDatabaseName("ix_runbook_signals_alert_group_id");
+
+                    b.HasIndex("RunbookId")
+                        .HasDatabaseName("ix_runbook_signals_runbook_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_runbook_signals_ticket_id");
+
+                    b.HasIndex("TenantId", "DueAt")
+                        .HasDatabaseName("ix_runbook_signals_tenant_id_due_at");
+
+                    b.ToTable("runbook_signals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbook_signals_kind", "kind IN ('AlertGroup', 'Incident', 'EventRule', 'WorkflowRule')");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookSuggestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long?>("AiCallId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ai_call_id");
+
+                    b.Property<Guid?>("AlertGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alert_group_id");
+
+                    b.Property<int>("Confidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("confidence");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_id");
+
+                    b.Property<string>("Inputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inputs");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid>("RunbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbook_suggestions");
+
+                    b.HasIndex("AlertGroupId")
+                        .HasDatabaseName("ix_runbook_suggestions_alert_group_id");
+
+                    b.HasIndex("DecidedById")
+                        .HasDatabaseName("ix_runbook_suggestions_decided_by_id");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_runbook_suggestions_run_id");
+
+                    b.HasIndex("RunbookId")
+                        .HasDatabaseName("ix_runbook_suggestions_runbook_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_runbook_suggestions_tenant_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_runbook_suggestions_ticket_id");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("ix_runbook_suggestions_version_id");
+
+                    b.ToTable("runbook_suggestions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbook_suggestions_confidence", "confidence BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_runbook_suggestions_inputs", "jsonb_typeof(inputs) = 'object'");
+
+                            t.HasCheckConstraint("ck_runbook_suggestions_state", "state IN ('Open', 'Used', 'Dismissed')");
+
+                            t.HasCheckConstraint("ck_runbook_suggestions_subject", "ticket_id IS NOT NULL OR alert_group_id IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_id");
+
+                    b.Property<string>("Automatic")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("automatic")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<Guid?>("ChangeTemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_template_id");
+
+                    b.Property<bool>("ChangesSystems")
+                        .HasColumnType("boolean")
+                        .HasColumnName("changes_systems");
+
+                    b.PrimitiveCollection<Guid[]>("ClassIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("class_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.PrimitiveCollection<Guid[]>("GroupIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("group_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("Inputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inputs");
+
+                    b.PrimitiveCollection<Guid[]>("ItemIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("item_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("ProposedRisk")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("proposed_risk");
+
+                    b.Property<string>("Risk")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("risk");
+
+                    b.Property<Guid>("RunbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("runbook_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Steps")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("steps");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runbook_versions");
+
+                    b.HasIndex("ChangeTemplateId")
+                        .HasDatabaseName("ix_runbook_versions_change_template_id");
+
+                    b.HasIndex("RunbookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbook_versions_one_draft")
+                        .HasFilter("state = 'Draft'");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_runbook_versions_tenant_id");
+
+                    b.HasIndex("RunbookId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbook_versions_runbook_id_number");
+
+                    b.HasIndex(new[] { "RunbookId" }, "ix_runbook_versions_one_approved")
+                        .IsUnique()
+                        .HasDatabaseName("ix_runbook_versions_runbook_id")
+                        .HasFilter("state = 'Approved'");
+
+                    b.ToTable("runbook_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_runbook_versions_approved", "(state IN ('Approved', 'Superseded')) = (approved_at IS NOT NULL AND risk IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_runbook_versions_automatic", "jsonb_typeof(automatic) = 'object'");
+
+                            t.HasCheckConstraint("ck_runbook_versions_inputs", "jsonb_typeof(inputs) = 'array'");
+
+                            t.HasCheckConstraint("ck_runbook_versions_proposed_risk", "proposed_risk IN ('Low', 'Medium', 'High')");
+
+                            t.HasCheckConstraint("ck_runbook_versions_risk", "risk IS NULL OR risk IN ('Low', 'Medium', 'High')");
+
+                            t.HasCheckConstraint("ck_runbook_versions_source", "source IN ('Manual', 'ConnectorPackage')");
+
+                            t.HasCheckConstraint("ck_runbook_versions_state", "state IN ('Draft', 'Approved', 'Superseded', 'Discarded')");
+
+                            t.HasCheckConstraint("ck_runbook_versions_steps", "jsonb_typeof(steps) = 'array'");
+                        });
                 });
 
             modelBuilder.Entity("Zelvo.Data.Scripts.Script", b =>
@@ -18489,6 +19274,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_event_rules_locations_location_id");
 
+                    b.HasOne("Zelvo.Data.Runbooks.Runbook", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_event_rules_runbooks_runbook_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -19268,6 +20059,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_mcp_actions_api_clients_api_client_id");
 
+                    b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ApproverGroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_mcp_actions_support_groups_approver_group_id");
+
                     b.HasOne("Zelvo.Data.Channels.ChatSession", null)
                         .WithMany()
                         .HasForeignKey("ChatSessionId")
@@ -19285,6 +20082,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("OnBehalfOfId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_mcp_actions_users_on_behalf_of_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_mcp_actions_runbook_runs_runbook_run_id");
 
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
@@ -20079,6 +20882,226 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_review_number_sequences_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.Runbook", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AutomaticPausedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbooks_users_automatic_paused_by_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookVersion", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_runbooks_runbook_versions_current_version_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("SystemUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_runbooks_users_system_user_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbooks_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookNumberSequence", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_number_sequences_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookRun", b =>
+                {
+                    b.HasOne("Zelvo.Data.Events.AlertGroup", null)
+                        .WithMany()
+                        .HasForeignKey("AlertGroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_alert_groups_alert_group_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("ChangeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_tickets_change_id");
+
+                    b.HasOne("Zelvo.Data.Cmdb.ConfigurationItem", null)
+                        .WithMany()
+                        .HasForeignKey("ConfigurationItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_configuration_items_configuration_item_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookRun", null)
+                        .WithMany()
+                        .HasForeignKey("PreviewRunId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_runbook_runs_preview_run_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_users_requested_by_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.Runbook", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_runs_runbooks_runbook_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_runs_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_runs_tickets_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_runs_runbook_versions_version_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookRunStep", b =>
+                {
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_run_steps_runbook_runs_run_id");
+
+                    b.HasOne("Zelvo.Data.Scripts.ScriptRun", null)
+                        .WithMany()
+                        .HasForeignKey("ScriptRunId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_run_steps_script_runs_script_run_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_run_steps_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookSignalEntry", b =>
+                {
+                    b.HasOne("Zelvo.Data.Events.AlertGroup", null)
+                        .WithMany()
+                        .HasForeignKey("AlertGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_runbook_signals_alert_groups_alert_group_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.Runbook", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_runbook_signals_runbooks_runbook_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_signals_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_runbook_signals_tickets_ticket_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookSuggestion", b =>
+                {
+                    b.HasOne("Zelvo.Data.Events.AlertGroup", null)
+                        .WithMany()
+                        .HasForeignKey("AlertGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_runbook_suggestions_alert_groups_alert_group_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_suggestions_users_decided_by_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_suggestions_runbook_runs_run_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.Runbook", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_suggestions_runbooks_runbook_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_suggestions_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_runbook_suggestions_tickets_ticket_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.RunbookVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_suggestions_runbook_versions_version_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Runbooks.RunbookVersion", b =>
+                {
+                    b.HasOne("Zelvo.Data.Changes.ChangeTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("ChangeTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_runbook_versions_change_templates_change_template_id");
+
+                    b.HasOne("Zelvo.Data.Runbooks.Runbook", null)
+                        .WithMany()
+                        .HasForeignKey("RunbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_versions_runbooks_runbook_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_runbook_versions_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Scripts.Script", b =>

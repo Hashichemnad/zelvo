@@ -1,0 +1,117 @@
+{
+  "key": "ansible-automation",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": {
+    "en": "Ansible Automation Platform / AWX",
+    "ar": "منصة أتمتة أنسيبل / AWX"
+  },
+  "description": {
+    "en": "Runs job templates of your Red Hat Ansible Automation Platform or AWX as runbook steps: launches the template with the server and service as extra variables, follows the job and reads its output. With two sample runbooks: restart a service, and clear a server's disk.",
+    "ar": "تشغيل قوالب المهام في منصة أتمتة أنسيبل من ريد هات أو AWX كخطوات في أدلة التشغيل: تشغيل القالب مع الخادم والخدمة كمتغيرات إضافية، ومتابعة المهمة وقراءة مخرجاتها. ومعها دليلا تشغيل نموذجيان: إعادة تشغيل خدمة، وإفراغ مساحة قرص خادم."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [
+      {
+        "resource": "cmdb",
+        "fields": [
+          "hostName"
+        ]
+      }
+    ],
+    "writes": [
+      {
+        "resource": "incidents",
+        "fields": [
+          "internalNote"
+        ]
+      }
+    ],
+    "hosts": [],
+    "secrets": [
+      {
+        "key": "token",
+        "name": {
+          "en": "Access token",
+          "ar": "رمز الوصول"
+        },
+        "description": {
+          "en": "An OAuth token with write scope of a user who may execute only the job templates runbooks use.",
+          "ar": "رمز OAuth بصلاحية الكتابة لمستخدم يحق له تنفيذ قوالب المهام المستخدمة في أدلة التشغيل فقط."
+        }
+      }
+    ],
+    "settings": [
+      {
+        "key": "address",
+        "name": {
+          "en": "Address of the controller's API",
+          "ar": "عنوان واجهة المتحكم"
+        },
+        "description": {
+          "en": "https://awx.example.com/api for AWX and platform versions up to 2.4; https://aap.example.com/api/controller from version 2.5.",
+          "ar": "https://awx.example.com/api لمنصة AWX وإصدارات المنصة حتى 2.4، وhttps://aap.example.com/api/controller من الإصدار 2.5."
+        },
+        "kind": "url",
+        "required": true,
+        "ownHost": true
+      },
+      {
+        "key": "restartTemplate",
+        "name": {
+          "en": "Template that restarts a service",
+          "ar": "قالب إعادة تشغيل خدمة"
+        },
+        "description": {
+          "en": "Number of the job template. It takes the variables target_host and service_name and allows variables on launch. You can also fill it in on the runbook.",
+          "ar": "رقم قالب المهمة. يستقبل المتغيرين target_host وservice_name ويسمح بالمتغيرات عند التشغيل. ويمكن إدخاله في دليل التشغيل أيضًا."
+        },
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "clearTemplate",
+        "name": {
+          "en": "Template that clears a disk",
+          "ar": "قالب إفراغ مساحة القرص"
+        },
+        "description": {
+          "en": "Number of the job template. It takes the variable target_host.",
+          "ar": "رقم قالب المهمة. يستقبل المتغير target_host."
+        },
+        "kind": "text",
+        "required": false
+      }
+    ],
+    "scripts": [],
+    "actions": [],
+    "runbooks": [
+      {
+        "key": "ansible-restart-service",
+        "steps": [
+          "automation:ansible/launch-service-job"
+        ],
+        "hosts": [
+          "{{settings.address}}"
+        ],
+        "permissions": [],
+        "risk": "Medium",
+        "changesSystems": true
+      },
+      {
+        "key": "ansible-clear-disk",
+        "steps": [
+          "automation:ansible/launch-host-job"
+        ],
+        "hosts": [
+          "{{settings.address}}"
+        ],
+        "permissions": [],
+        "risk": "Low",
+        "changesSystems": true
+      }
+    ]
+  }
+}

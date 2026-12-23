@@ -20,13 +20,15 @@ export interface EventRuleChoices {
   groups: GroupSummary[];
   categories: TreeNode[];
   locations: TreeNode[];
+  /** Task R2: the runbooks a rule can run. */
+  runbooks?: { id: string; number: string; name: { en?: string | null; ar?: string | null }; active: boolean; approvedVersion: number | null }[];
 }
 
 type Draft = Omit<EventRule, "id" | "position" | "updatedAt" | "etag">;
 
 const blank: Draft = {
   name: { en: "", ar: "" }, active: true, match: "All", conditions: [], action: "CreateIncident", groupId: null, categoryId: null, locationId: null,
-  priority: null, recipients: [], closeOnClear: false,
+  priority: null, recipients: [], closeOnClear: false, runbookId: null,
 };
 
 const days = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -153,14 +155,29 @@ function RuleForm({ initial, choices, save, onCancel }: { initial: Draft; choice
 
       <fieldset className="space-y-2">
         <legend className="font-semibold">{t("then")}</legend>
-        {eventRuleActions.map((action) => (
+        {eventRuleActions.filter((action) => action !== "RunRunbook" || draft.action === action || (choices.runbooks ?? []).length > 0).map((action) => (
           <label key={action} className="flex items-center gap-2">
             <input type="radio" name={`${id}-action`} checked={draft.action === action} onChange={() => set({ action })} />{tActions(action)}
           </label>
         ))}
       </fieldset>
 
-      {(draft.action === "CreateIncident" || draft.action === "Notify") && (
+      {draft.action === "RunRunbook" && (
+        <div className="space-y-1">
+          <label className="block max-w-xl space-y-1">
+            <span className="block font-semibold">{t("runbook")}</span>
+            <select className={fieldInput} required value={draft.runbookId ?? ""} onChange={(e) => set({ runbookId: e.target.value || null })}>
+              <option value="">{t("chooseRunbook")}</option>
+              {(choices.runbooks ?? []).filter((r) => (r.active && r.approvedVersion) || r.id === draft.runbookId).map((r) => (
+                <option key={r.id} value={r.id}>{r.number} · {textOf({ en: r.name.en ?? null, ar: r.name.ar ?? null }, locale)}</option>
+              ))}
+            </select>
+          </label>
+          <p className="max-w-2xl text-sm text-ink-muted">{t("runbookHint")}</p>
+        </div>
+      )}
+
+      {(draft.action === "CreateIncident" || draft.action === "Notify" || draft.action === "RunRunbook") && (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1">
             <span className="block font-semibold">{t("group")}</span>
@@ -169,7 +186,7 @@ function RuleForm({ initial, choices, save, onCancel }: { initial: Draft; choice
               {choices.groups.filter((g) => g.active).map((g) => <option key={g.id} value={g.id}>{textOf(g.name, locale)}</option>)}
             </select>
           </label>
-          {draft.action === "CreateIncident" && (
+          {(draft.action === "CreateIncident" || draft.action === "RunRunbook") && (
             <>
               <label className="block space-y-1">
                 <span className="block font-semibold">{t("category")}</span>
@@ -215,7 +232,7 @@ function RuleForm({ initial, choices, save, onCancel }: { initial: Draft; choice
         </fieldset>
       )}
 
-      {(draft.action === "CreateIncident" || draft.action === "AddToIncident") && (
+      {(draft.action === "CreateIncident" || draft.action === "AddToIncident" || draft.action === "RunRunbook") && (
         <label className="flex items-center gap-2"><input type="checkbox" checked={draft.closeOnClear} onChange={(e) => set({ closeOnClear: e.target.checked })} />{t("closeOnClear")}</label>
       )}
       <div className="flex flex-wrap gap-2">
@@ -226,10 +243,11 @@ function RuleForm({ initial, choices, save, onCancel }: { initial: Draft; choice
   );
 }
 
-function ConditionRow({ index, condition, choices, onChange, onRemove }: {
+/** One condition on alerts; also used by the triggers of runbooks (task R2). */
+export function ConditionRow({ index, condition, choices, onChange, onRemove }: {
   index: number;
   condition: EventCondition;
-  choices: EventRuleChoices;
+  choices: Pick<EventRuleChoices, "sources" | "classes" | "services">;
   onChange: (condition: EventCondition) => void;
   onRemove: () => void;
 }) {

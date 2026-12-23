@@ -1,0 +1,117 @@
+{
+  "key": "rundeck",
+  "version": "1.0.0",
+  "publisher": "Zelvo",
+  "name": {
+    "en": "Rundeck",
+    "ar": "رَنديك"
+  },
+  "description": {
+    "en": "Runs jobs of your Rundeck server as runbook steps: starts the job with the server and service as options, follows the execution and reads the last line of its log. With two sample runbooks: restart a service, and clear a server's disk.",
+    "ar": "تشغيل مهام خادم رَنديك لديكم كخطوات في أدلة التشغيل: بدء المهمة مع الخادم والخدمة كخيارات، ومتابعة التنفيذ وقراءة السطر الأخير من سجله. ومعها دليلا تشغيل نموذجيان: إعادة تشغيل خدمة، وإفراغ مساحة قرص خادم."
+  },
+  "requiresZelvo": "0.0.0",
+  "declaration": {
+    "permissions": [],
+    "reads": [
+      {
+        "resource": "cmdb",
+        "fields": [
+          "hostName"
+        ]
+      }
+    ],
+    "writes": [
+      {
+        "resource": "incidents",
+        "fields": [
+          "internalNote"
+        ]
+      }
+    ],
+    "hosts": [],
+    "secrets": [
+      {
+        "key": "token",
+        "name": {
+          "en": "API token",
+          "ar": "رمز الواجهة البرمجية"
+        },
+        "description": {
+          "en": "A token of a user who may run only the jobs runbooks use and read their executions.",
+          "ar": "رمز لمستخدم يحق له تشغيل المهام المستخدمة في أدلة التشغيل فقط وقراءة عمليات تنفيذها."
+        }
+      }
+    ],
+    "settings": [
+      {
+        "key": "address",
+        "name": {
+          "en": "Address of the Rundeck server",
+          "ar": "عنوان خادم رَنديك"
+        },
+        "description": {
+          "en": "For example https://rundeck.example.com. Version 4 or newer.",
+          "ar": "مثل https://rundeck.example.com، الإصدار 4 أو أحدث."
+        },
+        "kind": "url",
+        "required": true,
+        "ownHost": true
+      },
+      {
+        "key": "restartJob",
+        "name": {
+          "en": "Job that restarts a service",
+          "ar": "مهمة إعادة تشغيل خدمة"
+        },
+        "description": {
+          "en": "The job's id (UUID). It takes the options host and service. You can also fill it in on the runbook.",
+          "ar": "معرّف المهمة (UUID). تستقبل الخيارين host وservice. ويمكن إدخاله في دليل التشغيل أيضًا."
+        },
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "clearJob",
+        "name": {
+          "en": "Job that clears a disk",
+          "ar": "مهمة إفراغ مساحة القرص"
+        },
+        "description": {
+          "en": "The job's id (UUID). It takes the option host.",
+          "ar": "معرّف المهمة (UUID). تستقبل الخيار host."
+        },
+        "kind": "text",
+        "required": false
+      }
+    ],
+    "scripts": [],
+    "actions": [],
+    "runbooks": [
+      {
+        "key": "rundeck-restart-service",
+        "steps": [
+          "automation:rundeck/run-service-job"
+        ],
+        "hosts": [
+          "{{settings.address}}"
+        ],
+        "permissions": [],
+        "risk": "Medium",
+        "changesSystems": true
+      },
+      {
+        "key": "rundeck-clear-disk",
+        "steps": [
+          "automation:rundeck/run-host-job"
+        ],
+        "hosts": [
+          "{{settings.address}}"
+        ],
+        "permissions": [],
+        "risk": "Low",
+        "changesSystems": true
+      }
+    ]
+  }
+}

@@ -73,6 +73,9 @@ public enum AlertGroupOutcome
 
     /// <summary>Task N2: every alert came in a maintenance window.</summary>
     Suppressed,
+
+    /// <summary>Task R2: a rule runs a runbook; an incident is raised only when that does not help.</summary>
+    Runbook,
 }
 
 /// <summary>
@@ -158,6 +161,9 @@ public enum EventRuleAction
 
     /// <summary>Keep the alert in the console, no incident and no notification.</summary>
     Ignore,
+
+    /// <summary>Task R2: run the rule's runbook; raise an incident only when the run does not fix it.</summary>
+    RunRunbook,
 }
 
 /// <summary>
@@ -211,6 +217,9 @@ public sealed class EventRule : ITenantOwned, IAuditedEntity
 
     /// <summary>A fixed priority (1–5); empty: from the alert's severity.</summary>
     public int? Priority { get; set; }
+
+    /// <summary>Task R2: the runbook to run (with <see cref="EventRuleAction.RunRunbook"/>, or next to the incident).</summary>
+    public Guid? RunbookId { get; set; }
 
     /// <summary>Also tell these people (B5 recipients: <c>group</c>, <c>groupLeads</c>, <c>user:&lt;id&gt;</c>, <c>group:&lt;id&gt;</c>, <c>groupLeads:&lt;id&gt;</c>, <c>role:&lt;key&gt;</c>) when a group opens.</summary>
     public string Recipients { get; set; } = "[]";

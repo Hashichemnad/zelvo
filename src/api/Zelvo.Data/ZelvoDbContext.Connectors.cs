@@ -206,6 +206,8 @@ public sealed partial class ZelvoDbContext
             rule.HasOne<SupportGroup>().WithMany().HasForeignKey(r => r.GroupId).OnDelete(DeleteBehavior.Restrict);
             rule.HasOne<Category>().WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Restrict);
             rule.HasOne<Location>().WithMany().HasForeignKey(r => r.LocationId).OnDelete(DeleteBehavior.Restrict);
+            rule.HasOne<Runbooks.Runbook>().WithMany().HasForeignKey(r => r.RunbookId).OnDelete(DeleteBehavior.Restrict);
+            rule.HasIndex(r => r.RunbookId);
             rule.ConfigureLocalizedText(r => r.Name, "name", EventRule.NameMaxLength);
             rule.Property(r => r.Match).HasConversion<string>().HasMaxLength(10);
             rule.Property(r => r.Action).HasConversion<string>().HasMaxLength(20);

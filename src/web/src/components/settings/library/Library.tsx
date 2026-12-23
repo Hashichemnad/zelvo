@@ -162,7 +162,7 @@ export function LibraryConfiguration({ install, csrfToken }: { install: LibraryI
       }
     }}>
       <h2 id={`${id}-heading`} className="text-xl font-bold">{t("configureHeading")}</h2>
-      <p className="text-sm text-ink-muted">{t("configureHelp", { hosts: install.declaration.hosts.join(", ") || "—" })}</p>
+      <p className="text-sm text-ink-muted">{t(install.declaration.settings.some((s) => s.ownHost) ? "configureHelpOwn" : "configureHelp", { hosts: install.declaration.hosts.join(", ") || "—" })}</p>
       {install.declaration.settings.map((s) => (
         <div key={s.key} className="space-y-1">
           <label className="block space-y-1">

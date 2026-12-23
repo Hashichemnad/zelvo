@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Task M4: prepares the connector package journey of the end-to-end tests (tests/e2e/specs/phase3.spec.ts).
-# Makes a throwaway signing key outside the working tree, signs the library's Jira package with it,
+# Makes a throwaway signing key outside the working tree, signs the library's Jira and Ansible packages with it,
 # and adds the key's public half to deploy/compose/.env as the installation's development key
 # (ZELVO_DEV_SIGNING_KEY_ID, ZELVO_DEV_SIGNING_PUBLIC_KEY), so a demo started afterwards (make demo)
 # trusts the package. Prints the package's path for E2E_CONNECTOR_PACKAGE.
@@ -33,6 +33,8 @@ tool=(dotnet run --project "$root/src/tools/Zelvo.SigningTool" -c Release --)
 
 "${tool[@]}" keygen --out "$out" --id "$key_id" >/dev/null
 "${tool[@]}" connector --dir "$root/library/jira" --key "$out/$key_id.private.pem" --out "$out/jira.connector" >/dev/null
+# Task R3: a package with runbooks, beside it (tests/e2e/specs/phase4.spec.ts).
+"${tool[@]}" connector --dir "$root/library/ansible-automation" --key "$out/$key_id.private.pem" --out "$out/ansible-automation.connector" >/dev/null
 
 public_key="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["publicKey"])' "$out/$key_id.public.json")"
 # Replace an earlier run's development key.

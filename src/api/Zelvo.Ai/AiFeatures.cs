@@ -77,8 +77,15 @@ public static class AiFeatures
     /// </summary>
     public const string IncidentReview = "incidentReview";
 
+    /// <summary>
+    /// Task R2 (module 29, decision 13): choose, among the approved runbooks whose triggers match an
+    /// incident or alert group, the one that fits, with input values Zelvo checks against its
+    /// inputs. Off until set up; it never writes steps, commands or code.
+    /// </summary>
+    public const string RunbookSuggest = "runbookSuggest";
+
     /// <summary>Every feature, in the order Settings shows them.</summary>
-    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf, VoiceThemes, IncidentReview];
+    public static IReadOnlyList<string> All { get; } = [Triage, Summary, Reply, Translation, Duplicates, Sentiment, VirtualAgent, ArticleDrafts, Transcription, RuleBuilder, ProblemDetection, ChangeWhatIf, VoiceThemes, IncidentReview, RunbookSuggest];
 
     /// <summary>Whether <paramref name="key"/> is a feature of <see cref="All"/>.</summary>
     public static bool IsFeature(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);

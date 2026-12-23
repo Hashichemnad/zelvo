@@ -4,6 +4,7 @@ import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
 import { textOf, type LibraryInstall, type LibraryPreview } from "@/lib/library";
 import { DataListLookup } from "@/components/apps/DataListLookup";
+import { PackageRunbooks } from "./PackageRunbooks";
 import { LibraryApproval, LibraryConfiguration, LibraryImport } from "./Library";
 
 const push = vi.fn();
@@ -27,7 +28,7 @@ const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
 const now = new Date().toISOString();
 const summary = { id: "p1", key: "jira", version: "1.1.0", name: { en: "Jira", ar: "جيرا" }, description: { en: null, ar: null }, publisher: "Zelvo", status: "Pending" as const, fileName: null, sha256: "ab", importedAt: now };
 const declaration = {
-  permissions: [], reads: [], writes: [], hosts: ["*.atlassian.net"], scripts: [], actions: ["jira/create-issue"],
+  permissions: [], reads: [], writes: [], hosts: ["*.atlassian.net"], scripts: [], actions: ["jira/create-issue"], runbooks: [],
   secrets: [{ key: "apiToken", name: { en: "Jira API token", ar: "رمز جيرا" }, description: null }],
   settings: [{ key: "siteUrl", name: { en: "Jira site address", ar: "عنوان موقع جيرا" }, description: null, kind: "url" as const, required: true }],
 };
@@ -45,7 +46,7 @@ describe("integration library", () => {
 
   it("sends keep or replace for what exists when approving", async () => {
     const preview: LibraryPreview = {
-      package: summary, declaration, installedVersion: "1.0.0", more: null, connectors: [], scripts: [], problems: [],
+      package: summary, declaration, installedVersion: "1.0.0", more: null, connectors: [], scripts: [], runbooks: [], problems: [],
       items: [{ choice: "connector:jira", kind: "Connector", key: "jira", name: { en: "Jira", ar: null }, exists: true, existing: "installed" }],
     };
     const fetchMock = vi.fn().mockResolvedValue(ok({ key: "jira" }));
@@ -56,6 +57,22 @@ describe("integration library", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/settings/integrations/library/jira"));
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toEqual({ choices: { "connector:jira": "keep" } });
   });
+
+  it.each([["en", "Restart a service", "Medium risk", /approval of a second person/, /Your own address, entered in: Address/], ["ar", "إعادة تشغيل خدمة", "مخاطر متوسطة", /اعتماد شخص آخر/, /عنوان لديكم يُدخَل في: العنوان/]] as const)(
+    "shows what a package's runbooks do, as drafts someone else approves (%s)", (locale, name, risk, help, own) => {
+      const address = { key: "address", name: { en: "Address", ar: "العنوان" }, description: null, kind: "url" as const, required: true, ownHost: true };
+      const preview: LibraryPreview = {
+        package: summary, declaration: { ...declaration, hosts: [], settings: [address] }, installedVersion: null, more: null, connectors: [], scripts: [], problems: [], items: [],
+        runbooks: [{ key: "restart", name: { en: "Restart a service", ar: "إعادة تشغيل خدمة" }, description: null, proposedRisk: "Medium", changesSystems: true,
+          stepNames: [{ en: "Launch the job", ar: "تشغيل المهمة" }], steps: ["automation:ansible/launch"], hosts: ["{{settings.address}}"], permissions: [] }],
+      };
+      withIntl(<PackageRunbooks preview={preview} />, locale);
+      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(risk))).toBeInTheDocument();
+      expect(screen.getByText(help)).toBeInTheDocument();
+      expect(screen.getByText(own)).toBeInTheDocument();
+      expect(screen.getByText("automation:ansible/launch")).toBeInTheDocument();
+    });
 
   it("sends settings and only the secrets entered, and shows field problems", async () => {
     const install: LibraryInstall = {

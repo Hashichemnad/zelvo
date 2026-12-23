@@ -9,6 +9,8 @@ import { textOf } from "@/lib/directory";
 import { formatDateTime, formatNumber, type DateDisplayOptions } from "@/lib/format";
 import type { HomeKind } from "@/lib/home";
 import type { Bilingual, Incident, IncidentPage, Locale } from "@/lib/incidents";
+import type { Page } from "@/lib/integrations";
+import type { McpAction } from "@/lib/mcp";
 import type { CobrowseSession } from "@/lib/cobrowse";
 import type { AgentsReport } from "@/lib/reports";
 import type { WellbeingGroupSummary, WellbeingSettings } from "@/lib/wellbeing";
@@ -107,7 +109,7 @@ export async function AgentHome(ctx: Context) {
   const has = (p: string) => ctx.user.permissions.includes(p);
   const incidents = has("incidents.read");
   const requests = has("requests.read");
-  const [mine, queue, atRisk, breached, myRequests, tasks, approvals, cobrowse] = await Promise.all([
+  const [mine, queue, atRisk, breached, myRequests, tasks, approvals, cobrowse, runbookRuns] = await Promise.all([
     incidents ? get<IncidentPage>("/api/v1/incidents?assignee=me&open=true&sort=due&pageSize=6") : null,
     incidents ? get<IncidentPage>("/api/v1/incidents?group=mine&assignee=none&open=true&pageSize=1") : null,
     incidents ? get<IncidentPage>("/api/v1/incidents?group=mine&sla=atRisk&open=true&sort=due&pageSize=5") : null,
@@ -117,6 +119,8 @@ export async function AgentHome(ctx: Context) {
     get<ApprovalPage>("/api/v1/approvals?state=Pending&pageSize=5"),
     // Task S2: the agent's co-browse sessions that wait for the requester or run now.
     has("cobrowse.use") ? get<CobrowseSession[]>("/api/v1/cobrowse/sessions?open=true") : null,
+    // Task R2: runs of runbooks that wait for this person.
+    has("runbooks.run") ? get<Page<McpAction>>("/api/v1/ai/approvals?kind=runbook&pageSize=1") : null,
   ]);
   const myCobrowse = (cobrowse ?? []).filter((s) => s.agentId === ctx.user.id);
   const name = ctx.user.displayName ?? "";
@@ -132,6 +136,7 @@ export async function AgentHome(ctx: Context) {
         {incidents && <FigureTile testId="tile-at-risk" label={t("figures.atRisk")} value={atRisk?.totalCount ?? null} tone="warn" href={incidentsPath({ group: "mine", sla: "atRisk", open: "true", sort: "due" })} display={ctx.display} />}
         {incidents && <FigureTile testId="tile-breached" label={t("figures.breached")} value={breached?.totalCount ?? null} tone="bad" href={incidentsPath({ group: "mine", sla: "breached", open: "true", sort: "due" })} display={ctx.display} />}
         <FigureTile testId="tile-approvals" label={t("figures.approvals")} value={approvals?.totalCount ?? null} href="/approvals" display={ctx.display} />
+        {(runbookRuns?.totalCount ?? 0) > 0 && <FigureTile testId="tile-runbooks" label={t("figures.runbooks")} value={runbookRuns!.totalCount} tone="warn" href="/ai-approvals" display={ctx.display} />}
       </div>
       <div className="grid gap-(--space-gap) lg:grid-cols-2">
         {incidents && (
@@ -207,7 +212,7 @@ export async function TeamLeadHome(ctx: Context) {
   const groups = led.length > 0 ? led : (ctx.user.groups ?? []);
   const period = lastDays(30);
   const reports = has("reports.read") || has("reports.all");
-  const [open, unassigned, atRisk, breached, approvals, agents, wellbeingSettings] = await Promise.all([
+  const [open, unassigned, atRisk, breached, approvals, agents, wellbeingSettings, runbookRuns] = await Promise.all([
     get<IncidentPage>("/api/v1/incidents?group=mine&open=true&pageSize=1"),
     get<IncidentPage>("/api/v1/incidents?group=mine&assignee=none&open=true&pageSize=1"),
     get<IncidentPage>("/api/v1/incidents?group=mine&sla=atRisk&open=true&sort=due&pageSize=5"),
@@ -215,6 +220,7 @@ export async function TeamLeadHome(ctx: Context) {
     get<ApprovalPage>("/api/v1/approvals?state=Pending&pageSize=5"),
     reports ? get<AgentsReport>(`/api/v1/reports/agents?${new URLSearchParams(period)}`) : Promise.resolve(null),
     has("wellbeing.read") ? get<WellbeingSettings>("/api/v1/wellbeing/settings") : Promise.resolve(null),
+    has("runbooks.run") ? get<Page<McpAction>>("/api/v1/ai/approvals?kind=runbook&pageSize=1") : Promise.resolve(null),
   ]);
   const wellbeing = wellbeingSettings?.enabled ? await get<WellbeingGroupSummary[]>("/api/v1/wellbeing/groups") : null;
   // Module 21: by name only, never by a figure.
@@ -233,6 +239,7 @@ export async function TeamLeadHome(ctx: Context) {
         <FigureTile testId="tile-at-risk" label={t("figures.atRisk")} value={atRisk?.totalCount ?? null} tone="warn" href={incidentsPath({ group: "mine", sla: "atRisk", open: "true", sort: "due" })} display={ctx.display} />
         <FigureTile testId="tile-breached" label={t("figures.breached")} value={breached?.totalCount ?? null} tone="bad" href={incidentsPath({ group: "mine", sla: "breached", open: "true", sort: "due" })} display={ctx.display} />
         <FigureTile testId="tile-approvals" label={t("figures.approvalsWaiting")} value={approvals?.totalCount ?? null} href="/approvals" display={ctx.display} />
+        {(runbookRuns?.totalCount ?? 0) > 0 && <FigureTile testId="tile-runbooks" label={t("figures.runbooks")} value={runbookRuns!.totalCount} tone="warn" href="/ai-approvals" display={ctx.display} />}
       </div>
       <div className="grid gap-(--space-gap) lg:grid-cols-2">
         <HomeSection id="home-team" title={t("lead.team")} allHref={reports ? "/reports/agents" : undefined} allLabel={t("lead.teamReport")} className="lg:col-span-2">

@@ -54,6 +54,8 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoVirtualAgentSeeder>();
         services.AddDemoSeeder<DemoVirtualAgentActionsSeeder>();
         services.AddDemoSeeder<DemoReviewsSeeder>();
+        services.AddDemoSeeder<DemoRunbooksSeeder>();
+        services.AddDemoSeeder<DemoAutomaticRunbooksSeeder>();
         return services;
     }
 

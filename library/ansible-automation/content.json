@@ -1,0 +1,290 @@
+{
+  "connectors": [
+    {
+      "key": "ansible",
+      "name": {
+        "en": "Ansible Automation Platform",
+        "ar": "منصة أتمتة أنسيبل"
+      },
+      "credential": "token",
+      "rest": {
+        "baseUrl": "{{settings.address}}",
+        "auth": "Bearer",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "operations": [
+          {
+            "key": "launch-service-job",
+            "name": {
+              "en": "Launch a job template for a service",
+              "ar": "تشغيل قالب مهمة لخدمة"
+            },
+            "method": "POST",
+            "path": "/v2/job_templates/{{input.template}}/launch/",
+            "body": "{\"extra_vars\":{\"target_host\":\"{{input.host}}\",\"service_name\":\"{{input.service}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              }
+            ],
+            "externalRefPath": "id"
+          },
+          {
+            "key": "launch-host-job",
+            "name": {
+              "en": "Launch a job template for a server",
+              "ar": "تشغيل قالب مهمة لخادم"
+            },
+            "method": "POST",
+            "path": "/v2/job_templates/{{input.template}}/launch/",
+            "body": "{\"extra_vars\":{\"target_host\":\"{{input.host}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              }
+            ],
+            "externalRefPath": "id"
+          },
+          {
+            "key": "job-status",
+            "name": {
+              "en": "Look at a job",
+              "ar": "الاطلاع على مهمة"
+            },
+            "method": "GET",
+            "path": "/v2/jobs/{{input.jobId}}/",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "status"
+              },
+              {
+                "key": "elapsed",
+                "name": {
+                  "en": "Seconds taken",
+                  "ar": "المدة بالثواني"
+                },
+                "path": "elapsed"
+              },
+              {
+                "key": "explanation",
+                "name": {
+                  "en": "Explanation",
+                  "ar": "التوضيح"
+                },
+                "path": "job_explanation"
+              }
+            ]
+          },
+          {
+            "key": "job-output",
+            "name": {
+              "en": "Read a job's output",
+              "ar": "قراءة مخرجات مهمة"
+            },
+            "method": "GET",
+            "path": "/v2/jobs/{{input.jobId}}/stdout/?format=json&start_line=-20",
+            "results": [
+              {
+                "key": "output",
+                "name": {
+                  "en": "Output",
+                  "ar": "المخرجات"
+                },
+                "path": "content"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "runbooks": [
+    {
+      "key": "ansible-restart-service",
+      "name": {
+        "en": "Restart a service with Ansible",
+        "ar": "إعادة تشغيل خدمة عبر أنسيبل"
+      },
+      "description": {
+        "en": "Launches the job template that restarts a service on a server and waits for the job to end.",
+        "ar": "يشغّل قالب المهمة الذي يعيد تشغيل خدمة على خادم وينتظر انتهاء المهمة."
+      },
+      "inputs": [
+        {
+          "key": "template",
+          "label": {
+            "en": "Job template number",
+            "ar": "رقم قالب المهمة"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.restartTemplate}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        },
+        {
+          "key": "service",
+          "label": {
+            "en": "Service",
+            "ar": "الخدمة"
+          },
+          "type": "Text",
+          "required": true
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Restart the service",
+            "ar": "إعادة تشغيل الخدمة"
+          },
+          "timeoutSeconds": 900,
+          "inputs": {
+            "template": "{{input.template}}",
+            "host": "{{input.host}}",
+            "service": "{{input.service}}"
+          },
+          "automation": {
+            "connector": "ansible",
+            "start": "launch-service-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "successful"
+            ],
+            "failed": [
+              "failed",
+              "error",
+              "canceled"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "successful",
+            "output": "PLAY RECAP: ok=2 changed=1 unreachable=0 failed=0"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Medium"
+    },
+    {
+      "key": "ansible-clear-disk",
+      "name": {
+        "en": "Clear a server's disk with Ansible",
+        "ar": "إفراغ مساحة قرص خادم عبر أنسيبل"
+      },
+      "description": {
+        "en": "Launches the job template that removes temporary files and old logs of a server.",
+        "ar": "يشغّل قالب المهمة الذي يحذف الملفات المؤقتة والسجلات القديمة من خادم."
+      },
+      "inputs": [
+        {
+          "key": "template",
+          "label": {
+            "en": "Job template number",
+            "ar": "رقم قالب المهمة"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.clearTemplate}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Clear the disk",
+            "ar": "إفراغ مساحة القرص"
+          },
+          "timeoutSeconds": 1800,
+          "inputs": {
+            "template": "{{input.template}}",
+            "host": "{{input.host}}"
+          },
+          "automation": {
+            "connector": "ansible",
+            "start": "launch-host-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "successful"
+            ],
+            "failed": [
+              "failed",
+              "error",
+              "canceled"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "successful",
+            "output": "PLAY RECAP: ok=2 changed=1 unreachable=0 failed=0"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Low",
+      "automatic": {
+        "startItself": false,
+        "triggers": [
+          {
+            "kind": "Alert",
+            "match": "All",
+            "conditions": [
+              {
+                "field": "severity",
+                "op": "gte",
+                "value": "High"
+              },
+              {
+                "field": "title",
+                "op": "contains",
+                "value": "disk"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
