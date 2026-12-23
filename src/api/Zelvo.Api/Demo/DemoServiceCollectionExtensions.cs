@@ -56,6 +56,7 @@ internal static class DemoServiceCollectionExtensions
         services.AddDemoSeeder<DemoReviewsSeeder>();
         services.AddDemoSeeder<DemoClientsSeeder>();
         services.AddDemoSeeder<DemoTimeSeeder>();
+        services.AddDemoSeeder<DemoRunbooksSeeder>();
         return services;
     }
 

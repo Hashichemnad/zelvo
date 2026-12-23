@@ -143,9 +143,14 @@ internal static class WorkflowReferences
                     {
                         problems.Add(new($"{at}.{i}.connectorId", "connector-unknown", "Choose one of the REST connectors."));
                     }
-                    else if (Zelvo.Connectors.ConnectorSettings.Read(target.Settings).Rest?.Operations.Any(o => o.Key == connector.Operation) != true)
+                    else if (Zelvo.Connectors.ConnectorSettings.Read(target.Settings).Rest?.Operations.FirstOrDefault(o => o.Key == connector.Operation) is not { } operation)
                     {
                         problems.Add(new($"{at}.{i}.operation", "operation-unknown", "Choose one of the connector's operations."));
+                    }
+                    else if (Zelvo.Connectors.RestSettings.InputsOf(operation).Count > 0)
+                    {
+                        // Task R1: a rule has no inputs to give.
+                        problems.Add(new($"{at}.{i}.operation", "operation-for-runbooks", "This operation takes inputs that only a runbook gives. Run a runbook instead."));
                     }
 
                     break;

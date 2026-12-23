@@ -89,8 +89,8 @@ public sealed class LicensingTests : IDisposable
         Assert.Equal(6, LicensedModules.Phase2.Count);
         // Task N1: module 22; tasks V1 and V2: module 23; task P1: module 24; tasks P2 and P3: module 25; task N3: module 26; task X3: module 27; task X1: module 28.
         Assert.Equal([LicensedModules.EventManagement, LicensedModules.VirtualAgent, LicensedModules.PostIncidentReviews, LicensedModules.ContinualImprovement, LicensedModules.StatusPage, LicensedModules.IntegrationLibrary, LicensedModules.DeveloperExtensions], LicensedModules.Phase3);
-        // Task S1: module 31; task T1: module 30.
-        Assert.Equal([LicensedModules.MultiClient, LicensedModules.RecordingCobrowse], LicensedModules.Phase4);
+        // Tasks R1 to R3: module 29; T1 to T3: module 30; S1 and S2: module 31.
+        Assert.Equal([LicensedModules.Runbooks, LicensedModules.MultiClient, LicensedModules.RecordingCobrowse], LicensedModules.Phase4);
         Assert.Equal(30, LicensedModules.All.Distinct(StringComparer.Ordinal).Count());
         Assert.All(LicensedModules.All, m => Assert.Matches("^m[0-9]{2}-[a-z-]+$", m));
     }

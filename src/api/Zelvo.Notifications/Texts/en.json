@@ -241,7 +241,16 @@
     "push.title.review.started": "A post-incident review was started",
     "push.title.improvement.due": "An improvement item is due soon",
     "push.title.improvement.overdue": "An improvement item is overdue",
-    "recording.request": "Could you record your screen while the problem happens? It helps us see exactly what you see. Open your incident and choose “Record my screen”; you can watch the recording before you send it: {{link}}"
+    "recording.request": "Could you record your screen while the problem happens? It helps us see exactly what you see. Open your incident and choose “Record my screen”; you can watch the recording before you send it: {{link}}",
+    "runbook.note": "Runbook “{{name}}” ({{run}}): {{outcome}}",
+    "runbook.undo": "Undo:",
+    "runbook.status.Succeeded": "completed",
+    "runbook.status.Failed": "failed",
+    "runbook.status.RolledBack": "failed, and what it had changed was undone",
+    "runbook.status.Stopped": "stopped by a person",
+    "runbook.step.Succeeded": "done",
+    "runbook.step.Failed": "failed",
+    "runbook.step.Skipped": "not run"
   },
   "templates": {
     "incident.received": {

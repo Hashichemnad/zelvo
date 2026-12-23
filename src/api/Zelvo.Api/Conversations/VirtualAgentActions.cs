@@ -282,26 +282,7 @@ internal sealed class VirtualAgentActions(
         var log = new ExchangeLog();
         var outcome = await rest.RunAsync(connector, settings, credential, operation, values, log, cancellationToken);
         var scopedDb = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
-        foreach (var exchange in log.Exchanges)
-        {
-            var url = new Uri(exchange.Url);
-            scopedDb.IntegrationLog.Add(new IntegrationLogEntry
-            {
-                TenantId = connector.TenantId,
-                OccurredAt = time.GetUtcNow(),
-                Direction = IntegrationDirection.Outgoing,
-                EventType = $"connector.rest.{operation.Key}",
-                Method = exchange.Method,
-                Target = Cut(url.GetLeftPart(UriPartial.Path) + PersonalDataMasker.MaskQueryString(url.Query), IntegrationLogEntry.TargetMaxLength),
-                StatusCode = exchange.Status,
-                DurationMs = exchange.DurationMs,
-                RequestBody = PersonalDataMasker.MaskBody(exchange.RequestBody, exchange.RequestType ?? "application/json", IntegrationLogEntry.BodyMaxLength),
-                ResponseBody = PersonalDataMasker.MaskBody(exchange.ResponseBody, exchange.ResponseType, IntegrationLogEntry.BodyMaxLength),
-                Error = exchange.Error is null ? null : Cut(PersonalDataMasker.MaskText(exchange.Error), IntegrationLogEntry.ErrorMaxLength),
-                CorrelationId = Activity.Current?.TraceId.ToString(),
-            });
-        }
-
+        ExchangeRecorder.Record(scopedDb, connector, operation.Key, log, time.GetUtcNow());
         await scopedDb.SaveChangesAsync(cancellationToken);
         if (!outcome.Ok)
         {

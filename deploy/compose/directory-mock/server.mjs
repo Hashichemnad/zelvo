@@ -2,6 +2,7 @@
 // demo script "Employee directory lookup", which calls it through zelvo.http:
 //   GET /people?email=<address>   (Authorization: Bearer <any token>) → { email, employeeNumber, department, costCentre, manager }
 //   POST /employees/<number>/password-reset {"email": …} → { status, sentTo } (task V2's demo action; sends nothing)
+//   POST /servers/<host>/temporary-files/clear → { host, freedGb, freePercent } (task R1's demo runbook; deletes nothing)
 //   GET /healthz
 // Answers for every address with made-up, stable values; no real data. Never part of an installation.
 import { createServer } from "node:http";
@@ -23,6 +24,13 @@ const json = (res, status, body) => {
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${port}`);
   if (url.pathname === "/healthz") return json(res, 200, { ok: true });
+  const clear = /^\/servers\/([^/]{1,200})\/temporary-files\/clear$/.exec(url.pathname);
+  if (req.method === "POST" && clear) {
+    req.resume();
+    const host = decodeURIComponent(clear[1]);
+    const seed = createHash("sha256").update(host).digest();
+    return json(res, 200, { host, freedGb: 12 + (seed[0] % 20), freePercent: 30 + (seed[1] % 25) });
+  }
   const reset = /^\/employees\/([A-Za-z0-9-]{1,40})\/password-reset$/.exec(url.pathname);
   if (req.method === "POST" && reset) {
     let body = "";

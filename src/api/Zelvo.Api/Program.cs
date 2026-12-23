@@ -40,6 +40,7 @@ using Zelvo.Api.Recording;
 using Zelvo.Api.Records;
 using Zelvo.Api.Reports;
 using Zelvo.Api.Reviews;
+using Zelvo.Api.Runbooks;
 using Zelvo.Api.Scripts;
 using Zelvo.Api.Search;
 using Zelvo.Api.Security;
@@ -135,6 +136,7 @@ builder.Services.AddZelvoReviews();
 // Task S2: co-browse sessions that waited or were idle too long end.
 builder.Services.AddSingleton<Zelvo.Api.Cobrowse.CobrowseJobs>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Zelvo.Api.Cobrowse.CobrowseJobs>());
+builder.Services.AddZelvoRunbooks();
 builder.Services.AddZelvoLibrary();
 builder.Services.AddZelvoChanges();
 builder.Services.AddZelvoEvents();
@@ -260,6 +262,7 @@ v1.ForModule(LicensedModules.MultiClient).MapClientEndpoints();
 v1.ForModule(LicensedModules.MultiClient).MapClientAssignmentEndpoints();
 // Task T3: time entries and the timer, contracted hours and billing reports.
 v1.ForModule(LicensedModules.MultiClient).MapTimeEndpoints().MapClientBillingEndpoints();
+v1.ForModule(LicensedModules.Runbooks).MapRunbookEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();
