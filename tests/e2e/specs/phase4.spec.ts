@@ -22,11 +22,16 @@ async function signInAs(page: Page, persona: Persona, baseURL: string | undefine
   expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
 }
 
-/** A page in its own context: axe cannot analyse pages made with `browser.newPage()`. Closing it closes the context. */
+/**
+ * A page in its own context: axe cannot analyse pages made with `browser.newPage()`. Closing it closes the context;
+ * when the browser itself closes at the end of the run, the context is already gone, so that refusal is ignored.
+ */
 async function newPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
-  page.on("close", () => void context.close());
+  page.on("close", () => {
+    context.close().catch(() => undefined);
+  });
   return page;
 }
 

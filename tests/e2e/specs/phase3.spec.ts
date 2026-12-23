@@ -83,11 +83,11 @@ async function useAiMock(page: Page, feature: string, enabled: boolean) {
 }
 
 /** Sends a chat message and waits for the virtual agent's answer containing the text. */
-async function say(page: Page, text: string, answer: RegExp) {
+async function say(page: Page, text: string, answer: RegExp, timeout = 30_000) {
   const chat = page.getByTestId("chat-window");
   await chat.getByPlaceholder("Write a message").fill(text);
   await chat.getByRole("button", { name: "Send" }).click();
-  await expect(chat.getByText(answer).last()).toBeVisible({ timeout: 30_000 });
+  await expect(chat.getByText(answer).last()).toBeVisible({ timeout });
 }
 
 // Journeys across several people and background jobs take longer than one page.
@@ -240,7 +240,8 @@ test.describe("Phase 3 journeys", () => {
     const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
     await chat.locator('input[type="file"]').first().setInputFiles({ name: "manager-approval.pdf", mimeType: "application/pdf", buffer: pdf });
     await expect(chat.getByText(/Reply "yes" to send it/).last()).toBeVisible({ timeout: 60_000 });
-    await say(page, "yes", /REQ-\d+/);
+    // Sending the request waits for the document's malware scan, slower while other journeys run.
+    await say(page, "yes", /REQ-\d+/, 60_000);
     await noViolations(page);
 
     // The approved action: signing in is the proof here, the person confirms.
