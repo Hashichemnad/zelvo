@@ -683,7 +683,7 @@ services:
   prometheus:
     <<: *hardened
     profiles: [observability]
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     read_only: true
     command:
       - --config.file=/etc/prometheus/prometheus.yaml
