@@ -128,6 +128,7 @@ builder.Services.AddZelvoKnowledge();
 builder.Services.AddZelvoCmdb();
 builder.Services.AddZelvoAssets();
 builder.Services.AddZelvoProblems();
+builder.Services.AddSingleton<Zelvo.Data.Localization.IMissingTranslationSource, Zelvo.Api.Clients.TimeMissingTranslations>();
 builder.Services.AddZelvoImprovement();
 builder.Services.AddZelvoVirtualAgent();
 builder.Services.AddZelvoReviews();
@@ -257,6 +258,8 @@ v1.ForModule(LicensedModules.RecordingCobrowse).MapCobrowseEndpoints();
 // Task T1: multi-client (MSP) mode, the clients and who serves them (module 30).
 v1.ForModule(LicensedModules.MultiClient).MapClientEndpoints();
 v1.ForModule(LicensedModules.MultiClient).MapClientAssignmentEndpoints();
+// Task T3: time entries and the timer, contracted hours and billing reports.
+v1.ForModule(LicensedModules.MultiClient).MapTimeEndpoints().MapClientBillingEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapZelvoRecordEndpoints();
 v1.ForModule(LicensedModules.WorkflowAutomation).MapAppBuilderEndpoints();
 v1.ForModule(LicensedModules.DeveloperExtensions).MapScriptEndpoints();

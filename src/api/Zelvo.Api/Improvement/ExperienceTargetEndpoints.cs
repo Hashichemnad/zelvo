@@ -44,7 +44,7 @@ internal static class ExperienceTargetEndpoints
 
     internal static async Task<IResult> ListAsync(ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
     {
-        if (!user.Has(Permissions.XlaManage) && await Reports.ReportEndpoints.CallerScopeAsync(db, user, cancellationToken) is null)
+        if (!user.Has(Permissions.XlaManage) && await Reports.ReportEndpoints.CallerScopeAsync(db, user, Zelvo.Tickets.Reports.ReportKind.Experience, cancellationToken) is null)
         {
             return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Experience targets need xla.manage or access to reports.");
         }

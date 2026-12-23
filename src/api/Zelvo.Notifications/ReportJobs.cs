@@ -170,10 +170,11 @@ public sealed partial class ReportScheduleJob(
 
         // Access is checked when the report is made, so a person who lost it gets nothing.
         var permissions = await ReportAccess.PermissionsOfAsync(db, delivery.RecipientId, cancellationToken).ConfigureAwait(false);
-        var scopeOfRecipient = ReportAccess.MayReceive(permissions)
-            ? await ReportAccess.ScopeAsync(db, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
-            : null;
         var request = schedule is null ? null : ReportScheduleTimes.Request(schedule, delivery.PeriodFrom, delivery.PeriodTo);
+        var kind = request?.Kind ?? ReportKind.Overview;
+        var scopeOfRecipient = ReportAccess.MayReceive(permissions, kind)
+            ? await ReportAccess.ScopeForAsync(db, kind, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
+            : null;
         if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null || !scopeOfRecipient.Sees(request.Kind))
         {
             delivery.Status = ReportDeliveryStatus.Skipped;
@@ -191,8 +192,15 @@ public sealed partial class ReportScheduleJob(
         EmailResult result;
         try
         {
+            // Task T3: a schedule for one client counts only that client's records.
+            if (request.Filter.Client is { } client && ClientFocus.TryParse(client, out var focus))
+            {
+                services.GetRequiredService<ITenantContext>().SetClientFocus(focus);
+            }
+
             var (html, fileName) = await new ReportRenderer(db, time).HtmlAsync(request, scopeOfRecipient, recipient.Id, format.Language, pdf.FontsDirectory, cancellationToken)
                 .ConfigureAwait(false);
+            services.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             var content = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             var message = await EmailAsync(services, composer, schedule, delivery, request, recipient, format, cancellationToken).ConfigureAwait(false);
             result = await services.GetRequiredService<IEmailSender>()
@@ -200,6 +208,7 @@ public sealed partial class ReportScheduleJob(
         }
         catch (PdfRenderException exception)
         {
+            services.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             LogReportFailed(logger, exception, id);
             result = new EmailResult(false, false, exception.Message);
         }
@@ -252,7 +261,7 @@ public sealed partial class ReportScheduleJob(
             string.Empty,
             ReportTexts.Get(language, "emailOpen"));
         var path = request.Kind == ReportKind.Overview ? "reports" : $"reports/{request.Kind.ToString().ToLowerInvariant()}";
-        var query = string.Create(CultureInfo.InvariantCulture, $"from={delivery.PeriodFrom:yyyy-MM-dd}&to={delivery.PeriodTo:yyyy-MM-dd}");
+        var query = string.Create(CultureInfo.InvariantCulture, $"from={delivery.PeriodFrom:yyyy-MM-dd}&to={delivery.PeriodTo:yyyy-MM-dd}{(request.Filter.Client is { } of ? "&client=" + of : "")}");
         var link = new Uri(await composer.PortalAsync(recipient.ClientId, cancellationToken).ConfigureAwait(false), $"{language}/{path}?{query}");
         var letterhead = await composer.LetterheadAsync(cancellationToken, recipient.ClientId).ConfigureAwait(false);
         var rendered = NotificationRenderer.Render(template, new Dictionary<string, PlaceholderValue>(), format, letterhead, new NotificationLinks(link, null));

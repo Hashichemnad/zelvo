@@ -4493,6 +4493,68 @@ namespace Zelvo.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientContract", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<decimal?>("HoursPerMonth")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("hours_per_month");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "OverageNote", "Zelvo.Data.Clients.ClientContract.OverageNote#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("overage_note_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("overage_note_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_contracts");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_client_contracts_client_id");
+
+                    b.HasIndex("TenantId", "ClientId", "FromMonth")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_contracts_tenant_id_client_id_from_month");
+
+                    b.ToTable("client_contracts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_client_contracts_hours", "hours_per_month IS NULL OR hours_per_month BETWEEN 0 AND 100000");
+
+                            t.HasCheckConstraint("ck_client_contracts_month", "extract(day FROM from_month) = 1");
+                        });
+                });
+
             modelBuilder.Entity("Zelvo.Data.Clients.ClientOrganisation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4558,6 +4620,131 @@ namespace Zelvo.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_clients_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$'");
                         });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Billable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("billable");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("WorkType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("work_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_entries");
+
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_time_entries_task_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_time_entries_ticket_id");
+
+                    b.HasIndex("PersonId", "Date")
+                        .HasDatabaseName("ix_time_entries_person_id_date");
+
+                    b.HasIndex("TenantId", "Date")
+                        .HasDatabaseName("ix_time_entries_tenant_id_date");
+
+                    b.ToTable("time_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_time_entries_minutes", "minutes BETWEEN 1 AND 1440");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeTimer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_timers");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_time_timers_person_id");
+
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_time_timers_task_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_time_timers_tenant_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_time_timers_ticket_id");
+
+                    b.ToTable("time_timers", (string)null);
                 });
 
             modelBuilder.Entity("Zelvo.Data.Cmdb.Asset", b =>
@@ -18486,6 +18673,23 @@ namespace Zelvo.Data.Migrations
                         .HasConstraintName("fk_client_access_users_user_id");
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientContract", b =>
+                {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_contracts_clients_client_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_contracts_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("Zelvo.Data.Clients.ClientOrganisation", b =>
                 {
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
@@ -18494,6 +18698,66 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_clients_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeEntry", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_users_person_id");
+
+                    b.HasOne("Zelvo.Data.Catalog.RequestTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_time_entries_request_tasks_task_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_tickets_ticket_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeTimer", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_users_person_id");
+
+                    b.HasOne("Zelvo.Data.Catalog.RequestTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_time_timers_request_tasks_task_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_tickets_ticket_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Cmdb.Asset", b =>

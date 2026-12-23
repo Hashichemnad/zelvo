@@ -42,7 +42,7 @@ internal static partial class ClientRows
         "account_setup_links", "push_subscriptions", "push_deliveries", "notifications", "notification_deliveries", "notification_preferences",
         "ticket_attachment_contents", "cobrowse_events", "alert_inbox", "ai_jobs", "ai_ticket_insights", "ai_triage_suggestions", "ai_duplicate_candidates",
         "problem_suggestions", "problem_suggestion_incidents", "mcp_actions", "document_exports", "payment_attempts", "outbound_emails", "status_deliveries",
-        "report_deliveries", "script_runs", "connector_calls", "client_access", "sla_alerts", "ci_review_items", "cab_votes", "cab_agenda_items",
+        "report_deliveries", "script_runs", "time_timers", "connector_calls", "client_access", "sla_alerts", "ci_review_items", "cab_votes", "cab_agenda_items",
     };
 
     [GeneratedRegex("ciphertext|hash$|token|secret|private_key|encrypted|oauth|credential", RegexOptions.CultureInvariant)]

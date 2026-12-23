@@ -30,10 +30,10 @@ internal static class ReportScheduleEndpoints
             .WithSummary("Scheduled reports the caller owns or receives; every schedule with reports.manage.")
             .Produces<IReadOnlyList<ReportScheduleResponse>>();
         schedules.MapPost("/", CreateAsync).WithName("CreateReportSchedule")
-            .WithSummary("Schedule a dashboard: name, report (Overview, Volumes, Backlog, Sla, Agents, Happiness), frequency (Daily: the day before; Weekly with dayOfWeek 1–7: the 7 days before; Monthly with dayOfMonth 1–28: the month before), time (HH:mm in the tenant's time zone), filters and recipients. Without reports.manage the only recipient is the caller. Recipients must be active users who may see reports. Audited.")
+            .WithSummary("Schedule a dashboard: name, report (Overview, Volumes, Backlog, Sla, Agents, Happiness), frequency (Daily: the day before; Weekly with dayOfWeek 1–7: the 7 days before; Monthly with dayOfMonth 1–28: the month before), time (HH:mm in the tenant's time zone), filters and recipients. client (multi-client mode) counts one client's records; a Billing report needs one, is Monthly, and goes to people holding billing.read. A client's people receive only reports of their own client. Without reports.manage the only recipient is the caller. Recipients must be active users who may see reports. Audited.")
             .Produces<ReportScheduleResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
         schedules.MapGet("/recipients", RecipientsAsync).WithName("ListReportRecipients")
-            .WithSummary("People who may receive scheduled reports (active, holding reports.read or reports.all), by name; search narrows the list. Needs reports.manage.")
+            .WithSummary("People who may receive scheduled reports (active, holding reports.read or reports.all), by name; search narrows the list; report=Billing lists the holders of billing.read. Needs reports.manage.")
             .RequirePermission(Permissions.ReportsManage).Produces<IReadOnlyList<ReportRecipientResponse>>();
         schedules.MapGet("/{id:guid}", GetAsync).WithName("GetReportSchedule")
             .WithSummary("A scheduled report the caller owns or receives (any with reports.manage).").Produces<ReportScheduleResponse>();
@@ -160,10 +160,11 @@ internal static class ReportScheduleEndpoints
             d.PeriodFrom, d.PeriodTo, d.Status, d.Attempts, d.Error, d.SentAt, d.CreatedAt)).ToList());
     }
 
-    internal static async Task<IResult> RecipientsAsync(string? search, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> RecipientsAsync(string? search, string? report, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         var term = search?.Trim();
-        var holders = db.RoleGrants.Where(g => g.Permission == Permissions.ReportsRead || g.Permission == Permissions.ReportsAll).Select(g => g.RoleId);
+        var billing = report == nameof(ReportKind.Billing);
+        var holders = db.RoleGrants.Where(g => billing ? g.Permission == Permissions.BillingRead : g.Permission == Permissions.ReportsRead || g.Permission == Permissions.ReportsAll).Select(g => g.RoleId);
         var query = db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && u.Roles.Any(r => holders.Contains(r.RoleId)));
         if (!string.IsNullOrEmpty(term))
         {
@@ -193,6 +194,23 @@ internal static class ReportScheduleEndpoints
         if (user.ClientId is not null && !ReportScope.ForClientPeople.Contains(kind))
         {
             return UserEndpoints.Validation("report", "Choose Overview, Volumes, Backlog, Sla, Happiness or Experience.");
+        }
+
+        if (kind == ReportKind.Billing && !user.Has(Permissions.BillingRead))
+        {
+            return UserEndpoints.Validation("report", "Billing reports need billing.read.");
+        }
+
+        // Task T3: a client's people schedule their client's; staff any client they serve.
+        var client = user.ClientId ?? request.Client;
+        if (client is { } chosen && !await db.Clients.AnyAsync(c => c.Id == chosen, cancellationToken))
+        {
+            return UserEndpoints.Validation("client", "Choose a client you serve.");
+        }
+
+        if (kind == ReportKind.Billing && (client is null || request.Frequency != ReportFrequency.Monthly))
+        {
+            return UserEndpoints.Validation(client is null ? "client" : "frequency", "A billing report is of one client and sent monthly.");
         }
 
         if (request.Frequency is not { } frequency || !Enum.IsDefined(frequency))
@@ -245,7 +263,12 @@ internal static class ReportScheduleEndpoints
 
         foreach (var recipient in recipients)
         {
-            if (!ReportAccess.MayReceive(await ReportAccess.PermissionsOfAsync(db, recipient, cancellationToken)))
+            if (await db.Users.Where(u => u.Id == recipient).Select(u => u.ClientId).FirstOrDefaultAsync(cancellationToken) is { } of && of != client)
+            {
+                return UserEndpoints.Validation("recipientIds", "A client's people receive only reports of their own client: choose it as the report's client.");
+            }
+
+            if (!ReportAccess.MayReceive(await ReportAccess.PermissionsOfAsync(db, recipient, cancellationToken), kind))
             {
                 return UserEndpoints.Validation("recipientIds", "Every recipient must be an active user who may see reports.");
             }
@@ -253,7 +276,8 @@ internal static class ReportScheduleEndpoints
 
         schedule.Name = name;
         schedule.Report = kind.ToString();
-        schedule.Filters = new ScheduleFilters([.. types.Distinct()], groups, categories).ToJson();
+        schedule.Filters = new ScheduleFilters([.. types.Distinct()], groups, categories, client).ToJson();
+        schedule.ClientId = client;
         schedule.Frequency = frequency;
         schedule.DayOfWeek = dayOfWeek;
         schedule.DayOfMonth = dayOfMonth;
@@ -299,7 +323,7 @@ internal static class ReportScheduleEndpoints
         {
             var filters = ScheduleFilters.FromJson(s.Filters);
             return new ReportScheduleResponse(s.Id, s.Name, s.Report, s.Frequency, s.DayOfWeek, s.DayOfMonth,
-                $"{s.TimeOfDay / 60:00}:{s.TimeOfDay % 60:00}", filters.Types, filters.Groups, filters.Categories, s.Active,
+                $"{s.TimeOfDay / 60:00}:{s.TimeOfDay % 60:00}", filters.Types, filters.Groups, filters.Categories, filters.Client, s.Active,
                 new ReportRecipientResponse(s.OwnerId, names.GetValueOrDefault(s.OwnerId) ?? string.Empty),
                 [.. s.Recipients.Select(r => new ReportRecipientResponse(r.UserId, names.GetValueOrDefault(r.UserId) ?? string.Empty)).OrderBy(r => r.Name, StringComparer.CurrentCulture)],
                 s.NextRunAt, s.LastRunAt, all || (s.OwnerId == me && MaySchedule(user)), s.UpdatedAt);
@@ -321,6 +345,9 @@ internal sealed class ReportScheduleRequest
     /// <summary>Overview, Volumes, Backlog, Sla, Agents or Happiness.</summary>
     [StringLength(20)]
     public string? Report { get; init; }
+
+    /// <summary>Multi-client mode: only this client's records (task T3).</summary>
+    public Guid? Client { get; init; }
 
     /// <summary>Daily, Weekly or Monthly.</summary>
     public ReportFrequency? Frequency { get; init; }
@@ -357,7 +384,7 @@ internal sealed record ReportRecipientResponse(Guid Id, string Name);
 /// <summary>A scheduled report.</summary>
 internal sealed record ReportScheduleResponse(
     Guid Id, string Name, string Report, ReportFrequency Frequency, int? DayOfWeek, int? DayOfMonth, string Time, IReadOnlyList<TicketType> Types,
-    IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories, bool Active, ReportRecipientResponse Owner, IReadOnlyList<ReportRecipientResponse> Recipients,
+    IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories, Guid? Client, bool Active, ReportRecipientResponse Owner, IReadOnlyList<ReportRecipientResponse> Recipients,
     DateTimeOffset? NextRunAt, DateTimeOffset? LastRunAt, bool CanEdit, DateTimeOffset UpdatedAt);
 
 /// <summary>One email of the delivery log.</summary>

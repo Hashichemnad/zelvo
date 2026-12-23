@@ -444,7 +444,15 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         await ClientAccessRules.ActForPersonAsync(scope.ServiceProvider.GetRequiredService<ITenantContext>(), db, export.RequestedById, cancellationToken).ConfigureAwait(false);
         try
         {
+            // Task T3: a dashboard narrowed to one client on the page is so in its PDF.
+            var tenant = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            if (export.Kind == ExportKind.Report && Reports.ReportRequest.FromJson(export.Parameters)?.Filter.Client is { } client && ClientFocus.TryParse(client, out var focus))
+            {
+                tenant.SetClientFocus(focus);
+            }
+
             var (html, name) = await HtmlAsync(db, export, cancellationToken).ConfigureAwait(false);
+            tenant.SetClientFocus(ClientFocus.None);
             var pdf = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             // The installation's hidden mark (module 12, task F6).
             export.Content = InstallationMark.MarkPdf(pdf, scope.ServiceProvider.GetService<IInstallationWatermark>()?.Current);
@@ -454,6 +462,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         }
         catch (PdfRenderException exception)
         {
+            scope.ServiceProvider.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             LogExportFailed(logger, exception, id);
             export.Error = exception.Message.Length > DocumentExport.ErrorMaxLength ? exception.Message[..DocumentExport.ErrorMaxLength] : exception.Message;
             if (export.Attempts >= MaxAttempts)
@@ -565,7 +574,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
     {
         var request = Reports.ReportRequest.FromJson(export.Parameters) ?? throw new PdfRenderException("The report export has no valid dashboard and filter.");
         var permissions = await Reports.ReportAccess.PermissionsOfAsync(db, export.RequestedById, cancellationToken).ConfigureAwait(false);
-        var scope = await Reports.ReportAccess.ScopeAsync(db, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
+        var scope = await Reports.ReportAccess.ScopeForAsync(db, request.Kind, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
             ?? throw new PdfRenderException("The person who asked may no longer see reports.");
         if (!scope.Sees(request.Kind))
         {

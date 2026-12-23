@@ -198,6 +198,10 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
             sourceId = ids["source"], alerts = new[] { new { key = "k1", status = "firing", summary = $"{Marker} alert", severity = "critical", host = "alpha-1", labels = new { } } },
         }, HttpStatusCode.Accepted);
         var widget = await Make("widget", "chat/widgets", new { name = Text("chat"), greeting = Text("hello"), groupId = desk, allowedOrigins = Array.Empty<string>(), onPortal = true });
+        // Task T3: time on its ticket, a running timer and its contract.
+        ids["time"] = (await agent.SendOkAsync(HttpMethod.Post, "/api/v1/time-entries", new { ticketId = incident, minutes = 25, workType = "on-site", note = $"{Marker} work" }, HttpStatusCode.Created)).Id();
+        await agent.SendOkAsync(HttpMethod.Post, "/api/v1/me/timer", new { ticketId = ids["voice"] }, HttpStatusCode.Created);
+        await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/clients/{w.Alpha}/contracts/2026-01", new { hoursPerMonth = 10, overageNote = Text("beyond") });
         // Task T2: its look, wording, privacy notice and web address.
         await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/settings/branding{forAlpha}", new { productName = Text("desk"), lightColour = "#7a1f3d", darkColour = "#f2b8c6", font = "cairo" });
         await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/notifications/templates/incident.received{forAlpha}", new { subject = Text("subject"), inApp = Text("in app"), body = Text("body"), action = Text("open") });
@@ -354,7 +358,7 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
             snapshot[table] = (string)(await command.ExecuteScalarAsync(Ct))!;
         }
 
-        foreach (var table in new[] { "ticket_comments", "ticket_attachments", "cobrowse_events" })
+        foreach (var table in new[] { "ticket_comments", "ticket_attachments", "cobrowse_events", "time_entries", "time_timers" })
         {
             await using var command = new NpgsqlCommand($"SELECT count(*)::text FROM {table} WHERE tenant_id = @tenant", connection);
             command.Parameters.AddWithValue("tenant", world.Tenant.Id);

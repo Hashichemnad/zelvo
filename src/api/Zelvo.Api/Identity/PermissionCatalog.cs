@@ -376,6 +376,15 @@ internal static class Permissions
     /// assigned to them (tenant administrators). Integrations name their clients instead.
     /// </summary>
     public const string ClientsAll = Zelvo.Data.Clients.ClientPermissions.All;
+
+    /// <summary>Task T3 (module 30): log working time on the tickets one may see, and run the timer (staff). People only.</summary>
+    public const string TimeLog = "time.log";
+
+    /// <summary>
+    /// Task T3 (module 30): read clients' billing reports, for the organisation's own billing system
+    /// too (administrators, executives; a client's administrator only their client's).
+    /// </summary>
+    public const string BillingRead = Zelvo.Tickets.Reports.ReportPermissions.Billing;
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -498,6 +507,8 @@ internal static class PermissionCatalog
         Permissions.CobrowseReview,
         Permissions.ClientsManage,
         Permissions.ClientsAll,
+        Permissions.TimeLog,
+        Permissions.BillingRead,
     ];
 
     /// <summary>
@@ -571,6 +582,8 @@ internal static class PermissionCatalog
         // Task T1: who serves which client stays with people; an integration's clients are named on it.
         Permissions.ClientsManage,
         Permissions.ClientsAll,
+        // Task T3: time is logged by the person who worked.
+        Permissions.TimeLog,
     };
 
     /// <summary>
@@ -581,6 +594,7 @@ internal static class PermissionCatalog
     public static IReadOnlySet<string> ForClientPeople { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage,
+        Permissions.BillingRead,
     };
 
     /// <summary>The roles a client's administrator may give to their client's people (task T2).</summary>
@@ -647,7 +661,8 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse,
+                Permissions.TimeLog],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
@@ -656,7 +671,7 @@ internal static class PermissionCatalog
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
                 Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove, Permissions.ReviewsRead,
-                Permissions.CobrowseUse, Permissions.CobrowseReview],
+                Permissions.CobrowseUse, Permissions.CobrowseReview, Permissions.TimeLog],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -666,11 +681,11 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.BillingRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         // Task T2: applies to people of a client only; everything they see is limited to their client.
         new(BuiltInRoles.ClientAdmin, new LocalizedText("Client administrator", "مسؤول العميل"),
-            [Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage],
+            [Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage, Permissions.BillingRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read, ["users.phone"] = FieldAccess.Edit }),
     ];
 
@@ -711,7 +726,7 @@ internal static class PermissionCatalog
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         Permissions.ReviewsRead => Zelvo.Licensing.LicensedModules.PostIncidentReviews,
         Permissions.CobrowseUse or Permissions.CobrowseReview => Zelvo.Licensing.LicensedModules.RecordingCobrowse,
-        Permissions.ClientsManage => Zelvo.Licensing.LicensedModules.MultiClient,
+        Permissions.ClientsManage or Permissions.TimeLog or Permissions.BillingRead => Zelvo.Licensing.LicensedModules.MultiClient,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

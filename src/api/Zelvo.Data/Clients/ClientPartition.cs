@@ -19,7 +19,7 @@ public static class ClientPartition
     /// Tables of later tasks are added here with their migration.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<(string Column, string Table, string Key)>> HangsOn { get; } =
-        Migrations.ClientMode.Through.ToDictionary(t => t.Table, t => (IReadOnlyList<(string, string, string)>)t.Parents, StringComparer.Ordinal);
+        Migrations.ClientMode.Through.Concat(Migrations.TimeAndBilling.Through).ToDictionary(t => t.Table, t => (IReadOnlyList<(string, string, string)>)t.Parents, StringComparer.Ordinal);
 
     /// <summary>Table name to reason.</summary>
     public static IReadOnlyDictionary<string, string> WithoutClient { get; } = new Dictionary<string, string>(StringComparer.Ordinal)

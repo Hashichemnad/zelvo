@@ -110,7 +110,7 @@ public static class ReportDocument
     /// <summary>The HTML of <paramref name="report"/> (one of the report records).</summary>
     public static string Html(
         ReportKind kind, object report, ReportFilter filter, ReportScope scope, BrandingValue branding, LocalizedText organisation, BrandingImage? logo,
-        ReportFormat format, DateTimeOffset madeAt, string? fontsDirectory)
+        ReportFormat format, DateTimeOffset madeAt, string? fontsDirectory, string? client = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(filter);
@@ -170,7 +170,7 @@ public static class ReportDocument
             </header>
             <h1>{E(title)}</h1>
             <p class="meta">{E(T(format, "period", ("from", format.Day(filter.From)), ("to", format.Day(filter.To))))}</p>
-            <p class="meta">{E(T(format, "filters"))}: {E(FilterText(filter, scope, format))}</p>
+            <p class="meta">{E(T(format, "filters"))}: {E(FilterText(filter, scope, format, client))}</p>
             """);
 
         switch (report)
@@ -208,6 +208,9 @@ public static class ReportDocument
             case ExperienceReport x:
                 Experience(html, x, format);
                 break;
+            case BillingReport b:
+                Billing(html, b, format);
+                break;
             default:
                 throw new ArgumentException("Unknown report.", nameof(report));
         }
@@ -221,15 +224,23 @@ public static class ReportDocument
     }
 
     /// <summary>The filter in words.</summary>
-    public static string FilterText(ReportFilter filter, ReportScope scope, ReportFormat format)
+    public static string FilterText(ReportFilter filter, ReportScope scope, ReportFormat format, string? client = null)
     {
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(format);
-        var parts = new List<string>
+        var parts = new List<string>();
+        if (client is not null)
         {
-            filter.Types.Count == 0 ? T(format, "allRecords") : string.Join(", ", filter.Types.Select(t => T(format, $"types.{t}"))),
-        };
+            parts.Add(client);
+        }
+
+        if (scope.Billing)
+        {
+            return string.Join(" · ", parts);
+        }
+
+        parts.Add(filter.Types.Count == 0 ? T(format, "allRecords") : string.Join(", ", filter.Types.Select(t => T(format, $"types.{t}"))));
         if (filter.Groups.Count > 0)
         {
             parts.Add(T(format, "groupsChosen", ("count", format.Number(filter.Groups.Count))));
@@ -305,17 +316,17 @@ public static class ReportDocument
     private static void Agents(StringBuilder html, AgentsReport a, ReportFormat format)
     {
         html.Append(CultureInfo.InvariantCulture, $"""
-            <table><thead><tr><th>{E(T(format, "agent"))}</th><th class="n">{E(T(format, "assigned"))}</th><th class="n">{E(T(format, "resolved"))}</th><th class="n">{E(T(format, "openNow"))}</th><th class="n">{E(T(format, "medianResponse"))}</th><th class="n">{E(T(format, "medianResolution"))}</th><th class="n">{E(T(format, "slaMet"))}</th><th class="n">{E(T(format, "reopened"))}</th><th class="n">{E(T(format, "happiness"))}</th></tr></thead><tbody>
+            <table><thead><tr><th>{E(T(format, "agent"))}</th><th class="n">{E(T(format, "assigned"))}</th><th class="n">{E(T(format, "resolved"))}</th><th class="n">{E(T(format, "openNow"))}</th><th class="n">{E(T(format, "medianResponse"))}</th><th class="n">{E(T(format, "medianResolution"))}</th><th class="n">{E(T(format, "slaMet"))}</th><th class="n">{E(T(format, "reopened"))}</th><th class="n">{E(T(format, "happiness"))}</th><th class="n">{E(T(format, "timeSpent"))}</th></tr></thead><tbody>
             """);
         if (a.Agents.Count == 0)
         {
-            html.Append(CultureInfo.InvariantCulture, $"""<tr><td colspan="9">{E(T(format, "noData"))}</td></tr>""");
+            html.Append(CultureInfo.InvariantCulture, $"""<tr><td colspan="10">{E(T(format, "noData"))}</td></tr>""");
         }
 
         foreach (var row in a.Agents)
         {
             html.Append(CultureInfo.InvariantCulture, $"""
-                <tr><td><bdi>{E(row.Name)}</bdi></td><td class="n">{E(format.Number(row.Assigned))}</td><td class="n">{E(format.Number(row.Resolved))}</td><td class="n">{E(format.Number(row.OpenNow))}</td><td class="n">{E(row.MedianResponseMinutes is { } m ? T(format, "minutes", ("value", format.Number(m, 1))) : T(format, "noData"))}</td><td class="n">{E(row.MedianResolutionHours is { } h ? T(format, "hours", ("value", format.Number(h, 1))) : T(format, "noData"))}</td><td class="n">{E(format.Percent(row.SlaPercent))}</td><td class="n">{E(format.Percent(row.ReopenPercent))}</td><td class="n">{E(format.Percent(row.HappinessPercent))} ({E(format.Number(row.Ratings))})</td></tr>
+                <tr><td><bdi>{E(row.Name)}</bdi></td><td class="n">{E(format.Number(row.Assigned))}</td><td class="n">{E(format.Number(row.Resolved))}</td><td class="n">{E(format.Number(row.OpenNow))}</td><td class="n">{E(row.MedianResponseMinutes is { } m ? T(format, "minutes", ("value", format.Number(m, 1))) : T(format, "noData"))}</td><td class="n">{E(row.MedianResolutionHours is { } h ? T(format, "hours", ("value", format.Number(h, 1))) : T(format, "noData"))}</td><td class="n">{E(format.Percent(row.SlaPercent))}</td><td class="n">{E(format.Percent(row.ReopenPercent))}</td><td class="n">{E(format.Percent(row.HappinessPercent))} ({E(format.Number(row.Ratings))})</td><td class="n">{E(Duration(row.MinutesLogged, format))}</td></tr>
                 """);
         }
 
@@ -355,6 +366,84 @@ public static class ReportDocument
 
             html.Append("</tbody></table>\n");
         }
+    }
+
+    /// <summary>Minutes as hours and minutes.</summary>
+    public static string Duration(int minutes, ReportFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(format);
+        return T(format, "duration", ("hours", format.Number(minutes / 60)), ("minutes", format.Number(minutes % 60)));
+    }
+
+    // Task T3: a client's month.
+    private static void Billing(StringBuilder html, BillingReport b, ReportFormat format)
+    {
+        Tiles(html,
+            (T(format, "created"), format.Number(b.Created), null),
+            (T(format, "resolved"), format.Number(b.Resolved), null),
+            (T(format, "billableTime"), Duration(b.Time.BillableMinutes, format), null),
+            (T(format, "nonBillableTime"), Duration(b.Time.NonBillableMinutes, format), null),
+            (T(format, "responseSla"), format.Percent(b.Response.Percent), null),
+            (T(format, "resolutionSla"), format.Percent(b.Resolution.Percent), null));
+        if (b.Contract is { } contract)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<h2>{E(T(format, "contract"))}</h2>\n");
+            Tiles(html,
+                (T(format, "contractedHours"), T(format, "hours", ("value", format.Number((double)contract.HoursPerMonth, contract.HoursPerMonth % 1 == 0 ? 0 : 1))), null),
+                (T(format, "contractUsed"), Duration(contract.UsedMinutes, format), contract.UsedPercent is null ? null : format.Percent(contract.UsedPercent)),
+                (T(format, "contractOver"), Duration(contract.OverMinutes, format), null));
+            if (contract.OverageNote.In(format.Language) is { Length: > 0 } note)
+            {
+                html.Append(CultureInfo.InvariantCulture, $"<p><bdi>{E(note)}</bdi></p>\n");
+            }
+        }
+
+        Time(html, format, T(format, "byWorkType"), b.TimeByWorkType);
+        Time(html, format, T(format, "byGroup"), b.TimeByGroup);
+        if (b.TimeByPerson is { } people)
+        {
+            Time(html, format, T(format, "byPerson"), people);
+        }
+
+        Columns(html, () => Keys(html, format, T(format, "byType"), b.ByType, "types"), () => Keys(html, format, T(format, "byPriority"), b.ByPriority, "priority"));
+        Keys(html, format, T(format, "byChannel"), b.ByChannel, "channels");
+        if (b.SlaByPriority.Count > 0)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"""
+                <h2>{E(T(format, "slaByPriority"))}</h2>
+                <table><thead><tr><th>{E(T(format, "byPriority"))}</th><th class="n">{E(T(format, "responseSla"))}</th><th class="n">{E(T(format, "met"))} / {E(T(format, "breached"))}</th><th class="n">{E(T(format, "resolutionSla"))}</th><th class="n">{E(T(format, "met"))} / {E(T(format, "breached"))}</th></tr></thead><tbody>
+                """);
+            foreach (var row in b.SlaByPriority)
+            {
+                html.Append(CultureInfo.InvariantCulture, $"""
+                    <tr><td>{E(KeyLabel(format, "priority", row.Key))}</td><td class="n">{E(format.Percent(row.Response.Percent))}</td><td class="n">{E(format.Number(row.Response.Met))} / {E(format.Number(row.Response.Breached))}</td><td class="n">{E(format.Percent(row.Resolution.Percent))}</td><td class="n">{E(format.Number(row.Resolution.Met))} / {E(format.Number(row.Resolution.Breached))}</td></tr>
+                    """);
+            }
+
+            html.Append("</tbody></table>\n");
+        }
+    }
+
+    private static void Time(StringBuilder html, ReportFormat format, string heading, IReadOnlyList<TimeRow> rows)
+    {
+        html.Append(CultureInfo.InvariantCulture, $"""
+            <h2>{E(T(format, "timeSpent"))}: {E(heading)}</h2>
+            <table><thead><tr><th>{E(heading)}</th><th class="n">{E(T(format, "billableTime"))}</th><th class="n">{E(T(format, "nonBillableTime"))}</th></tr></thead><tbody>
+            """);
+        if (rows.Count == 0)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"""<tr><td colspan="3">{E(T(format, "noData"))}</td></tr>""");
+        }
+
+        foreach (var row in rows)
+        {
+            var name = row.Name?.In(format.Language) ?? T(format, row.Key == "none" ? "none" : "removed");
+            html.Append(CultureInfo.InvariantCulture, $"""
+                <tr><td><bdi>{E(name)}</bdi></td><td class="n">{E(Duration(row.Time.BillableMinutes, format))}</td><td class="n">{E(Duration(row.Time.NonBillableMinutes, format))}</td></tr>
+                """);
+        }
+
+        html.Append("</tbody></table>\n");
     }
 
     // Task P3: experience targets (XLAs) beside the SLAs, and the experience dashboard.
@@ -539,6 +628,8 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
             ReportKind.Happiness => await builder.HappinessAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Improvement => await builder.ImprovementAsync(request.Filter, scope, time.GetUtcNow(), cancellationToken).ConfigureAwait(false),
             ReportKind.Experience => await builder.ExperienceAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
+            ReportKind.Billing => await builder.BillingAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false)
+                ?? throw new PdfRenderException("The report's client does not exist any more, or the reader does not serve it."),
             _ => await builder.OverviewAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
         };
     }
@@ -563,11 +654,21 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
         var organisation = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => t.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
         // Task T2: a client's people read reports in their client's look.
         var clientId = await db.Users.AsNoTracking().Where(u => u.Id == readerId).Select(u => u.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        // Task T3: the billing report is the client's document, in its look, also when the organisation makes it.
+        var served = Guid.TryParse(request.Filter.Client, out var id)
+            ? await db.Clients.AsNoTracking().Where(c => c.Id == id).Select(c => new { c.Key, c.Name }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+        if (request.Kind == ReportKind.Billing)
+        {
+            clientId ??= id;
+        }
+
         var look = await BrandingReader.LookAsync(db, clientId, cancellationToken).ConfigureAwait(false);
         var branding = look.Value;
         var logo = await BrandingReader.ImageAsync(db, branding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
-        var html = ReportDocument.Html(request.Kind, report, request.Filter, scope, branding, look.NameOr(organisation), logo, format, time.GetUtcNow(), fontsDirectory);
-        var name = string.Create(CultureInfo.InvariantCulture, $"{request.Kind.ToString().ToLowerInvariant()}-{request.Filter.From:yyyy-MM-dd}-{request.Filter.To:yyyy-MM-dd}-{format.Language}.pdf");
+        var html = ReportDocument.Html(request.Kind, report, request.Filter, scope, branding, look.NameOr(organisation), logo, format, time.GetUtcNow(), fontsDirectory,
+            served?.Name.GetOrFallback(format.Language) ?? (request.Filter.Client == "own" ? ReportTexts.Get(format.Language, "ownRecords") : null));
+        var name = string.Create(CultureInfo.InvariantCulture, $"{request.Kind.ToString().ToLowerInvariant()}{(served is null ? "" : "-" + served.Key)}-{request.Filter.From:yyyy-MM-dd}-{request.Filter.To:yyyy-MM-dd}-{format.Language}.pdf");
         return (html, name);
     }
 }

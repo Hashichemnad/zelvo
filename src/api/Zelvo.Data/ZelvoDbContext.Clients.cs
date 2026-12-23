@@ -22,8 +22,61 @@ public sealed partial class ZelvoDbContext
     /// <summary>Clients' own notification wording (task T2).</summary>
     public DbSet<Notifications.ClientNotificationTemplate> ClientNotificationTemplates => Set<Notifications.ClientNotificationTemplate>();
 
+    /// <summary>Working time on tickets and tasks (task T3).</summary>
+    public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
+
+    /// <summary>Running timers, one per person (task T3).</summary>
+    public DbSet<TimeTimer> TimeTimers => Set<TimeTimer>();
+
+    /// <summary>Hours a month clients' contracts cover (task T3).</summary>
+    public DbSet<ClientContract> ClientContracts => Set<ClientContract>();
+
     private static void ConfigureClients(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TimeEntry>(entry =>
+        {
+            entry.ToTable("time_entries", table => table.HasCheckConstraint("ck_time_entries_minutes", "minutes BETWEEN 1 AND 1440"));
+            entry.HasKey(e => e.Id);
+            entry.Property(e => e.Id).ValueGeneratedNever();
+            entry.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+            entry.HasOne<Tickets.Ticket>().WithMany().HasForeignKey(e => e.TicketId).OnDelete(DeleteBehavior.Cascade);
+            entry.HasOne<Catalog.RequestTask>().WithMany().HasForeignKey(e => e.TaskId).OnDelete(DeleteBehavior.SetNull);
+            entry.HasOne<UserAccount>().WithMany().HasForeignKey(e => e.PersonId).OnDelete(DeleteBehavior.Restrict);
+            entry.Property(e => e.WorkType).HasMaxLength(TimeEntry.WorkTypeMaxLength);
+            entry.Property(e => e.Note).HasMaxLength(TimeEntry.NoteMaxLength);
+            entry.Property(e => e.Version).IsRowVersion();
+            entry.HasIndex(e => new { e.TenantId, e.Date });
+            entry.HasIndex(e => new { e.PersonId, e.Date });
+        });
+
+        modelBuilder.Entity<TimeTimer>(timer =>
+        {
+            timer.ToTable("time_timers");
+            timer.HasKey(t => t.Id);
+            timer.Property(t => t.Id).ValueGeneratedNever();
+            timer.HasOne<Tenant>().WithMany().HasForeignKey(t => t.TenantId).OnDelete(DeleteBehavior.Restrict);
+            timer.HasOne<Tickets.Ticket>().WithMany().HasForeignKey(t => t.TicketId).OnDelete(DeleteBehavior.Cascade);
+            timer.HasOne<Catalog.RequestTask>().WithMany().HasForeignKey(t => t.TaskId).OnDelete(DeleteBehavior.SetNull);
+            timer.HasOne<UserAccount>().WithMany().HasForeignKey(t => t.PersonId).OnDelete(DeleteBehavior.Cascade);
+            timer.HasIndex(t => t.PersonId).IsUnique();
+        });
+
+        modelBuilder.Entity<ClientContract>(contract =>
+        {
+            contract.ToTable("client_contracts", table =>
+            {
+                table.HasCheckConstraint("ck_client_contracts_hours", "hours_per_month IS NULL OR hours_per_month BETWEEN 0 AND 100000");
+                table.HasCheckConstraint("ck_client_contracts_month", "extract(day FROM from_month) = 1");
+            });
+            contract.HasKey(c => c.Id);
+            contract.Property(c => c.Id).ValueGeneratedNever();
+            contract.HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId).OnDelete(DeleteBehavior.Restrict);
+            contract.Property(c => c.ClientId).IsRequired();
+            contract.Property(c => c.HoursPerMonth).HasPrecision(8, 2);
+            contract.ConfigureLocalizedText(c => c.OverageNote, "overage_note", ClientContract.NoteMaxLength);
+            contract.HasIndex(c => new { c.TenantId, c.ClientId, c.FromMonth }).IsUnique();
+        });
+
         modelBuilder.Entity<Branding.ClientBranding>(branding =>
         {
             branding.ToTable("client_brandings");

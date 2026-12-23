@@ -29,7 +29,7 @@ namespace Zelvo.Api.Reports;
 internal static class ReportEndpoints
 {
     private const string FilterHelp =
-        " Filter: from, to (dates in the tenant's time zone, both included; the last 30 days by default, at most 731 days), types (comma-separated record types), groups and categories (comma-separated ids; a category includes the ones below it), interval (Day, Week or Month; chosen from the period by default).";
+        " Filter: from, to (dates in the tenant's time zone, both included; the last 30 days by default, at most 731 days), types (comma-separated record types), groups and categories (comma-separated ids; a category includes the ones below it), interval (Day, Week or Month; chosen from the period by default), client (multi-client mode: one client's id, or own for the organisation's own records; also for PDF exports).";
 
     public static RouteGroupBuilder MapReportEndpoints(this RouteGroupBuilder group)
     {
@@ -61,6 +61,9 @@ internal static class ReportEndpoints
         reports.MapGet("/experience", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Experience, q, new(db, user, audit, time), ct))
             .WithName("GetExperienceReport").WithSummary("Experience (module 25, task P3): every active experience target (XLA) over the period and per month or quarter, met or missed, and the surveys' answers (count, average score, net score, average effort) of the record types and groups the reader sees. Audited." + FilterHelp)
             .Produces<ExperienceReport>().ProducesValidationProblem();
+        reports.MapGet("/billing", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Billing, q, new(db, user, audit, time), ct))
+            .WithName("GetBillingReport").WithSummary("A client's service report for one calendar month (module 30, task T3): tickets by record type, priority and channel, time spent (billable and not, by kind of work, group and person; persons are left out for the client's own people), SLA results per priority and the contracted hours used. Never prices. client is needed (their own for a client's people); the month is the one of from, by default the last complete one; the other filters do not apply. Needs billing.read; audited.")
+            .Produces<BillingReport>().ProducesValidationProblem();
         reports.MapGet("/{kind}/table", TableAsync).WithName("ExportReportTable")
             .WithSummary("The dashboard's main table as CSV (UTF-8 with BOM) or Excel (format=csv|xlsx; csv by default); cells that look like formulas are neutralised. Audited." + FilterHelp)
             .Produces<string>(contentType: "text/csv");
@@ -83,7 +86,7 @@ internal static class ReportEndpoints
 
     internal static async Task<IResult> ScopeAsync(ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
     {
-        var scope = await CallerScopeAsync(db, user, cancellationToken);
+        var scope = await CallerScopeAsync(db, user, ReportKind.Overview, cancellationToken);
         if (scope is null)
         {
             return NoReports();
@@ -99,13 +102,13 @@ internal static class ReportEndpoints
 
     internal static async Task<IResult> GetAsync(ReportKind kind, ReportQuery query, ReportContext context, CancellationToken cancellationToken)
     {
-        var (filter, problem) = await query.ToFilterAsync(context.Db, context.Time, cancellationToken);
+        var (filter, problem) = await query.ToFilterAsync(kind, context.Db, context.User, context.Time, cancellationToken);
         if (problem is not null)
         {
             return problem;
         }
 
-        var scope = await CallerScopeAsync(context.Db, context.User, cancellationToken);
+        var scope = await CallerScopeAsync(context.Db, context.User, kind, cancellationToken);
         if (scope?.Sees(kind) != true)
         {
             return NoReports();
@@ -125,13 +128,13 @@ internal static class ReportEndpoints
         }
 
         var tabular = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) ? TabularFormat.Xlsx : TabularFormat.Csv;
-        var (filter, problem) = await query.ToFilterAsync(db, time, cancellationToken);
+        var (filter, problem) = await query.ToFilterAsync(reportKind, db, user, time, cancellationToken);
         if (problem is not null)
         {
             return problem;
         }
 
-        var scope = await CallerScopeAsync(db, user, cancellationToken);
+        var scope = await CallerScopeAsync(db, user, reportKind, cancellationToken);
         if (scope?.Sees(reportKind) != true)
         {
             return NoReports();
@@ -153,13 +156,13 @@ internal static class ReportEndpoints
             return ApiProblem.Create(StatusCodes.Status404NotFound, "report-not-found", "There is no such report.");
         }
 
-        var (filter, problem) = await query.ToFilterAsync(db, time, cancellationToken);
+        var (filter, problem) = await query.ToFilterAsync(reportKind, db, user, time, cancellationToken);
         if (problem is not null)
         {
             return problem;
         }
 
-        var scope = await CallerScopeAsync(db, user, cancellationToken);
+        var scope = await CallerScopeAsync(db, user, reportKind, cancellationToken);
         if (scope?.Sees(reportKind) != true)
         {
             return NoReports();
@@ -209,11 +212,16 @@ internal static class ReportEndpoints
     /// The caller's scope. People: <see cref="ReportAccess"/> with the permissions that apply now.
     /// Integrations need <c>reports.all</c> (they have no groups or figures of their own).
     /// </summary>
-    internal static Task<ReportScope?> CallerScopeAsync(ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    internal static Task<ReportScope?> CallerScopeAsync(ZelvoDbContext db, CurrentUser user, ReportKind kind, CancellationToken cancellationToken)
     {
         if (user.Account is { } account)
         {
-            return ReportAccess.ScopeAsync(db, account.Id, user.Permissions, cancellationToken);
+            return ReportAccess.ScopeForAsync(db, kind, account.Id, user.Permissions, cancellationToken);
+        }
+
+        if (kind == ReportKind.Billing)
+        {
+            return Task.FromResult(user.ApiClient is not null && user.Has(Permissions.BillingRead) ? ReportScope.Everything with { Billing = true, PortalRatings = false } : null);
         }
 
         return Task.FromResult(user.ApiClient is not null && user.Has(Permissions.ReportsAll)
@@ -249,11 +257,28 @@ internal sealed class ReportQuery
     /// <summary>Day, Week or Month.</summary>
     public ReportInterval? Interval { get; init; }
 
-    /// <summary>The filter, or a validation problem. The default period is the last 30 days in the tenant's time zone.</summary>
-    public async Task<(ReportFilter? Filter, IResult? Problem)> ToFilterAsync(ZelvoDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    /// <summary>Multi-client mode: only this client's records (its id), or the organisation's own (<c>own</c>). Billing reports need a client.</summary>
+    public string? Client { get; init; }
+
+    /// <summary>The filter, or a validation problem. The default period is the last 30 days in the tenant's time zone; a billing report is of a calendar month.</summary>
+    public async Task<(ReportFilter? Filter, IResult? Problem)> ToFilterAsync(ReportKind kind, ZelvoDbContext db, CurrentUser user, TimeProvider time, CancellationToken cancellationToken)
     {
         var zone = await new ReportBuilder(db).TimeZoneAsync(cancellationToken);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone).DateTime);
+        var clientId = Guid.TryParse(Client, out var parsed) ? parsed : kind == ReportKind.Billing ? user.ClientId : null;
+        if ((!string.IsNullOrEmpty(Client) && Client != "own" && clientId is null)
+            || (clientId is { } asked && !await db.Clients.AnyAsync(c => c.Id == asked, cancellationToken)))
+        {
+            return (null, UserEndpoints.Validation("client", "Choose a client you serve."));
+        }
+
+        if (kind == ReportKind.Billing)
+        {
+            return clientId is { } billed
+                ? (ReportFilter.Month(From ?? new DateOnly(today.Year, today.Month, 1).AddDays(-1), billed), null)
+                : (null, UserEndpoints.Validation("client", "Choose the client the report is for."));
+        }
+
         var to = To ?? today;
         var from = From ?? to.AddDays(-29);
         var types = new List<TicketType>();
@@ -272,7 +297,7 @@ internal sealed class ReportQuery
             return (null, UserEndpoints.Validation("groups", "Groups and categories are comma-separated ids."));
         }
 
-        var filter = new ReportFilter(from, to, [.. types.Distinct()], groups, categories, Interval);
+        var filter = new ReportFilter(from, to, [.. types.Distinct()], groups, categories, Interval, clientId?.ToString("D") ?? (Client == "own" ? Client : null));
         return filter.Problem() is { } problem ? (null, UserEndpoints.Validation("from", problem)) : (filter, null);
     }
 
@@ -323,9 +348,11 @@ internal static class ReportTables
         BacklogReport b => (["period", "open"], b.Trend.Select(p => (IReadOnlyList<string?>)[D(p.Bucket), N(p.Open)])),
         SlaReport s => (["period", "responsePercent", "resolutionPercent"], s.Trend.Select(p => (IReadOnlyList<string?>)[D(p.Bucket), P(p.ResponsePercent), P(p.ResolutionPercent)])),
         AgentsReport a => (
-            ["agent", "assigned", "resolved", "openNow", "medianResponseMinutes", "medianResolutionHours", "slaPercent", "reopenPercent", "ratings", "happinessPercent"],
-            a.Agents.Select(r => (IReadOnlyList<string?>)[r.Name, N(r.Assigned), N(r.Resolved), N(r.OpenNow), P(r.MedianResponseMinutes), P(r.MedianResolutionHours), P(r.SlaPercent), P(r.ReopenPercent), N(r.Ratings), P(r.HappinessPercent)])),
+            ["agent", "assigned", "resolved", "openNow", "medianResponseMinutes", "medianResolutionHours", "slaPercent", "reopenPercent", "ratings", "happinessPercent", "minutesLogged"],
+            a.Agents.Select(r => (IReadOnlyList<string?>)[r.Name, N(r.Assigned), N(r.Resolved), N(r.OpenNow), P(r.MedianResponseMinutes), P(r.MedianResolutionHours), P(r.SlaPercent), P(r.ReopenPercent), N(r.Ratings), P(r.HappinessPercent), N(r.MinutesLogged)])),
         HappinessReport h => (["period", "ratings", "happinessPercent"], h.Trend.Select(p => (IReadOnlyList<string?>)[D(p.Bucket), N(p.Ratings), P(p.HappinessPercent)])),
+        // Task T3: one row per figure, so a billing system can read any of them.
+        BillingReport b => (["section", "key", "nameEn", "nameAr", "value", "billableMinutes", "nonBillableMinutes", "met", "breached"], BillingRows(b)),
         // Task P3: each experience target's result over the period.
         ExperienceReport x => (["target", "targetAr", "metric", "value", "goal", "count", "met"],
             x.Targets.Select(t => (IReadOnlyList<string?>)[t.Total.Name.En, t.Total.Name.Ar, t.Total.Metric.ToString(), ReportBuilder.Figure(t.Total.Value), ReportBuilder.Figure(t.Total.Target),
@@ -335,6 +362,37 @@ internal static class ReportTables
             i.Themes.Select(t => (IReadOnlyList<string?>)[t.Name.En, t.Name.Ar, N(t.Complaints), N(t.Suggestions), N(t.Records)])),
         _ => throw new ArgumentException("Unknown report.", nameof(report)),
     };
+
+    private static IEnumerable<IReadOnlyList<string?>> BillingRows(BillingReport b)
+    {
+        static IReadOnlyList<string?> Row(string section, string key, ReportName? name = null, string? value = null, TimeFigures? time = null, SlaFigures? sla = null) =>
+            [section, key, name?.En, name?.Ar, value, time is null ? null : N(time.BillableMinutes), time is null ? null : N(time.NonBillableMinutes), sla is null ? null : N(sla.Met), sla is null ? null : N(sla.Breached)];
+        static IEnumerable<IReadOnlyList<string?>> Time(string section, IReadOnlyList<TimeRow>? rows) => (rows ?? []).Select(r => Row(section, r.Key, r.Name, time: r.Time));
+        return
+        [
+            Row("client", b.ClientId.ToString(), b.ClientName, $"{b.From:yyyy-MM}"),
+            Row("tickets", "created", value: N(b.Created)),
+            Row("tickets", "resolved", value: N(b.Resolved)),
+            .. b.ByType.Select(r => Row("type", r.Key, value: N(r.Count))),
+            .. b.ByPriority.Select(r => Row("priority", r.Key, value: N(r.Count))),
+            .. b.ByChannel.Select(r => Row("channel", r.Key, value: N(r.Count))),
+            Row("time", "total", time: b.Time),
+            .. Time("workType", b.TimeByWorkType),
+            .. Time("group", b.TimeByGroup),
+            .. Time("person", b.TimeByPerson),
+            Row("sla", "response", sla: b.Response),
+            Row("sla", "resolution", sla: b.Resolution),
+            .. b.SlaByPriority.SelectMany(r => new[] { Row("slaResponse", r.Key, sla: r.Response), Row("slaResolution", r.Key, sla: r.Resolution) }),
+            .. b.Contract is { } c
+                ? new[]
+                {
+                    Row("contract", "hoursPerMonth", c.OverageNote, c.HoursPerMonth.ToString("0.##", CultureInfo.InvariantCulture)),
+                    Row("contract", "usedMinutes", value: N(c.UsedMinutes)),
+                    Row("contract", "overMinutes", value: N(c.OverMinutes)),
+                }
+                : [],
+        ];
+    }
 
     private static string D(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
