@@ -65,6 +65,11 @@ internal static partial class UserEndpoints
             .RequireAuthorization()
             .Produces<UserResponse>();
 
+        users.MapGet("/assignable-roles", AssignableRolesAsync)
+            .WithName("ListAssignableRoles")
+            .WithSummary("The roles the caller may give when adding or changing a person (task T2): every role for the organisation's administrators, requester, approver and client administrator for a client's.")
+            .RequirePermission(Permissions.UsersManage)
+            .Produces<IReadOnlyList<AssignableRoleResponse>>();
         users.MapPut("/{id:guid}/roles", SetRolesAsync)
             .WithName("SetUserRoles")
             .WithSummary("Replace a user's roles. The tenant always keeps an active tenant administrator; audited.")
@@ -93,10 +98,10 @@ internal static partial class UserEndpoints
     }
 
     internal static async Task<Results<NoContent, ProblemHttpResult>> SignOutUserAsync(
-        Guid id, ZelvoDbContext db, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> options, IAuditLog audit,
+        Guid id, ZelvoDbContext db, ITenantContext tenant, CurrentUser user, IKeycloakAdmin keycloak, IOptions<IdentityOptions> options, IAuditLog audit,
         ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        var account = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await Theirs(db, user).AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
@@ -141,7 +146,7 @@ internal static partial class UserEndpoints
     internal static async Task<Ok<JsonObject>> ListAsync(
         [AsParameters] PageQuery page, [AsParameters] UserListQuery filter, ITenantContext tenant, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
     {
-        var filtered = WithRoles(db);
+        var filtered = WithRoles(db, user);
         if (tenant.ClientFocus != ClientFocus.None)
         {
             // Task T1: ?client= narrows the people too.
@@ -188,7 +193,7 @@ internal static partial class UserEndpoints
     internal static async Task<Results<Ok<JsonObject>, ProblemHttpResult>> GetAsync(
         Guid id, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
     {
-        var account = await WithRoles(db).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await WithRoles(db, user).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
@@ -213,6 +218,17 @@ internal static partial class UserEndpoints
         if (roles.Count != keys.Count)
         {
             return Validation("roles", $"Unknown roles: {string.Join(", ", keys.Except(roles.Select(x => x.Key), StringComparer.Ordinal))}.");
+        }
+
+        if (RolesNotTheirs(user, keys) is { Count: > 0 } notTheirs)
+        {
+            return Validation("roles", $"You cannot give these roles: {string.Join(", ", notTheirs)}.");
+        }
+
+        // Task T2: only a person of a client can be that client's administrator.
+        if (keys.Contains(BuiltInRoles.ClientAdmin) && (tenant.NewRecordsClient ?? user.ClientId) is null)
+        {
+            return Validation("roles", "The client administrator role is for people of a client. Choose the client first.");
         }
 
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken))
@@ -241,14 +257,23 @@ internal static partial class UserEndpoints
             return (ProblemHttpResult)ApiProblem.Create(StatusCodes.Status409Conflict, "user-exists", "This person already has a Zelvo account.");
         }
 
-        var account = new UserAccount { Subject = subject, Email = email, DisplayName = displayName, Status = UserStatus.Active };
+        var account = new UserAccount { Subject = subject, Email = email, DisplayName = displayName, Status = UserStatus.Active, ClientId = tenant.NewRecordsClient ?? user.ClientId };
         foreach (var role in roles)
         {
             account.Roles.Add(new UserRole { UserId = account.Id, RoleId = role.Id, Role = role });
         }
 
         db.Users.Add(account);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            // Task T2: the person belongs to a client the caller does not see.
+            return (ProblemHttpResult)ApiProblem.Create(StatusCodes.Status409Conflict, "user-exists", "This person already has a Zelvo account.");
+        }
+
         return TypedResults.Created($"/api/v1/users/{account.Id}", await ResponseAsync(db, user, account, cancellationToken));
     }
 
@@ -260,7 +285,7 @@ internal static partial class UserEndpoints
             return FieldsReadOnly(refused);
         }
 
-        var account = await WithRoles(db).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await WithRoles(db, user).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
@@ -299,7 +324,7 @@ internal static partial class UserEndpoints
                 : NotFound();
         }
 
-        var account = await WithRoles(db).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await WithRoles(db, user).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
@@ -379,7 +404,7 @@ internal static partial class UserEndpoints
             return FieldsReadOnly(refused);
         }
 
-        var account = await WithRoles(db).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await WithRoles(db, user).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
@@ -491,10 +516,20 @@ internal static partial class UserEndpoints
             return Validation("roles", $"Unknown roles: {string.Join(", ", unknown)}.");
         }
 
-        var account = await WithRoles(db).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var account = await WithRoles(db, user).SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (account is null)
         {
             return NotFound();
+        }
+
+        if (RolesNotTheirs(user, keys) is { Count: > 0 } notTheirs)
+        {
+            return Validation("roles", $"You cannot give these roles: {string.Join(", ", notTheirs)}.");
+        }
+
+        if (keys.Contains(BuiltInRoles.ClientAdmin) && account.ClientId is null)
+        {
+            return Validation("roles", "The client administrator role is for people of a client.");
         }
 
         // Task F5: an erased person's account stays empty and disabled.
@@ -520,9 +555,27 @@ internal static partial class UserEndpoints
         return TypedResults.Ok(await ResponseAsync(db, user, account, cancellationToken));
     }
 
-    private static IQueryable<UserAccount> WithRoles(ZelvoDbContext db) =>
+    private static IQueryable<UserAccount> WithRoles(ZelvoDbContext db, CurrentUser user) =>
         // Task C6: the anonymous account of anonymous submissions is not a person and is never listed or changed.
-        db.Users.Where(u => !u.Subject.StartsWith("system:")).Include(u => u.Roles).ThenInclude(r => r.Role).Include(u => u.Skills).ThenInclude(s => s.Skill).AsSplitQuery();
+        Theirs(db, user).Where(u => !u.Subject.StartsWith("system:")).Include(u => u.Roles).ThenInclude(r => r.Role).Include(u => u.Skills).ThenInclude(s => s.Skill).AsSplitQuery();
+
+    /// <summary>
+    /// The people the caller may look after: a client's administrator (task T2) only their client's,
+    /// everyone else those of the clients they serve (the database's client partition).
+    /// </summary>
+    internal static IQueryable<UserAccount> Theirs(ZelvoDbContext db, CurrentUser user) =>
+        user.ClientId is { } client ? db.Users.Where(u => u.ClientId == client) : db.Users;
+
+    /// <summary>The roles a client's administrator may not give (task T2); empty for the organisation's own administrators.</summary>
+    internal static IReadOnlyList<string> RolesNotTheirs(CurrentUser user, IEnumerable<string> keys) =>
+        user.ClientId is null ? [] : [.. keys.Where(k => !PermissionCatalog.RolesForClientPeople.Contains(k))];
+
+    internal static async Task<Ok<List<AssignableRoleResponse>>> AssignableRolesAsync(ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    {
+        var roles = await db.Roles.AsNoTracking().OrderBy(r => r.Key).ToListAsync(cancellationToken);
+        var notTheirs = RolesNotTheirs(user, roles.Select(r => r.Key));
+        return TypedResults.Ok(roles.Where(r => !notTheirs.Contains(r.Key)).Select(r => new AssignableRoleResponse(r.Key, LocalizedTextDto.From(r.Name), r.RequiresMfa)).ToList());
+    }
 
     private static bool IsTenantAdmin(UserAccount account) => account.Roles.Any(r => r.Role!.Key == BuiltInRoles.TenantAdmin);
 
@@ -709,3 +762,9 @@ public sealed class SetUserRolesRequest
     [MaxLength(50)]
     public IReadOnlyList<string>? Roles { get; init; }
 }
+
+/// <summary>A role the caller may give.</summary>
+/// <param name="Key">Role key.</param>
+/// <param name="Name">Name in English and Arabic.</param>
+/// <param name="RequiresMfa">Whether it needs a second factor.</param>
+internal sealed record AssignableRoleResponse(string Key, LocalizedTextDto Name, bool RequiresMfa);

@@ -99,4 +99,4 @@ Settings → Recording and co-browse gains **Agents may co-browse requesters' po
 
 ### Not built
 
-MSP client scope (T1 is not built yet), co-browse from service requests and customer voice records (incidents and chats only), and co-browse of other websites or the desktop (out of scope by design).
+Co-browse from service requests and customer voice records (incidents and chats only), and co-browse of other websites or the desktop (out of scope by design).

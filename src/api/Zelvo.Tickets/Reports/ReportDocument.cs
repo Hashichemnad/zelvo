@@ -561,9 +561,12 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
         var report = await BuildAsync(request, scope, cancellationToken).ConfigureAwait(false);
         var format = await FormatAsync(readerId, language, cancellationToken).ConfigureAwait(false);
         var organisation = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => t.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
-        var branding = await BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false);
+        // Task T2: a client's people read reports in their client's look.
+        var clientId = await db.Users.AsNoTracking().Where(u => u.Id == readerId).Select(u => u.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var look = await BrandingReader.LookAsync(db, clientId, cancellationToken).ConfigureAwait(false);
+        var branding = look.Value;
         var logo = await BrandingReader.ImageAsync(db, branding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
-        var html = ReportDocument.Html(request.Kind, report, request.Filter, scope, branding, organisation, logo, format, time.GetUtcNow(), fontsDirectory);
+        var html = ReportDocument.Html(request.Kind, report, request.Filter, scope, branding, look.NameOr(organisation), logo, format, time.GetUtcNow(), fontsDirectory);
         var name = string.Create(CultureInfo.InvariantCulture, $"{request.Kind.ToString().ToLowerInvariant()}-{request.Filter.From:yyyy-MM-dd}-{request.Filter.To:yyyy-MM-dd}-{format.Language}.pdf");
         return (html, name);
     }

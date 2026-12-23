@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientAccessForm, ClientDetailsForm } from "@/components/clients/ClientForms";
+import { ClientAdministratorForm, ClientLeavingCard, ClientPortalCard } from "@/components/clients/ClientPortal";
 import { Localized } from "@/components/directory/common";
 import { Badge, Card, Fact, PageHeader, buttonClass } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
-import type { ClientDetail } from "@/lib/clients";
+import type { CustomDomain } from "@/lib/branding";
+import type { ClientDetail, ClientTemplate } from "@/lib/clients";
 import type { GroupSummary } from "@/lib/directory";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -30,7 +32,13 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
   if (!detail) notFound();
   const l = locale as "en" | "ar";
   const manage = user?.permissions.includes("clients.manage") ?? false;
-  const groups = manage ? await getJsonAs<GroupSummary[]>("/api/v1/groups", session.data.accessToken, tenant) : null;
+  const token = session.data.accessToken;
+  const may = (permission: string) => manage && (user?.permissions.includes(permission) ?? false);
+  const [groups, domains, templates] = await Promise.all([
+    manage ? getJsonAs<GroupSummary[]>("/api/v1/groups", token, tenant) : null,
+    may("branding.manage") ? getJsonAs<CustomDomain[]>("/api/v1/settings/branding/domains", token, tenant) : null,
+    may("setup.manage") ? getJsonAs<ClientTemplate[]>("/api/v1/setup/templates", token, tenant) : null,
+  ]);
   const { client } = detail;
   const n = (value: number) => formatNumber(value, locale, format.digits);
   return (
@@ -49,6 +57,9 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
         <div className="grid items-start gap-(--space-gap) xl:grid-cols-2">
           <ClientDetailsForm client={client} csrfToken={session.data.csrfToken} />
           <ClientAccessForm detail={detail} groups={groups} csrfToken={session.data.csrfToken} />
+          <ClientPortalCard client={client} domains={domains?.filter((d) => d.clientId === client.id) ?? null} templates={templates} permissions={user?.permissions ?? []} csrfToken={session.data.csrfToken} />
+          <ClientAdministratorForm client={client} csrfToken={session.data.csrfToken} />
+          <ClientLeavingCard client={client} csrfToken={session.data.csrfToken} />
         </div>
       ) : (
         <Card>

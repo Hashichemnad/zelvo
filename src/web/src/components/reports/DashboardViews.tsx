@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import {
-  bucketLabel, dashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
+  bucketLabel, dashboards as allDashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
   type NamedCount, type OverviewReport, type ReportDisplay, type SlaReport, type SlaRow, type VolumesReport,
 } from "@/lib/reports";
 import { isAverage, type ExperienceReport, type XlaResult } from "@/lib/surveys";
@@ -35,7 +35,7 @@ function Bars({ t, caption, rows, percent = false }: { t: T; caption: string; ro
   return <BarList caption={caption} rows={rows} max={percent ? 100 : undefined} labelHeading={t("labels.name")} valueHeading={percent ? t("labels.percent") : t("labels.count")} empty={t("labels.empty")} />;
 }
 
-export async function OverviewView({ report, display, own }: { report: OverviewReport; display: ReportDisplay; own: boolean }) {
+export async function OverviewView({ report, display, own, dashboards }: { report: OverviewReport; display: ReportDisplay; own: boolean; dashboards?: readonly (typeof allDashboards)[number][] }) {
   const t = await getTranslations({ locale: display.locale, namespace: "reports" });
   const { n, pct } = helpers(t, display);
   const slaTarget = report.targets.slaTargetPercent;
@@ -58,7 +58,7 @@ export async function OverviewView({ report, display, own }: { report: OverviewR
       <p className="text-sm text-ink-muted">{t("labels.happinessExplained")}</p>
       {!own && (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {dashboards.map((d) => (
+          {(dashboards ?? allDashboards).map((d) => (
             <li key={d.slug} className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
               <h2 className="text-lg font-bold">
                 <Link href={`/reports/${d.slug}`} className="text-brand underline-offset-4 hover:underline">{t(`dashboards.${d.kind}.title`)}</Link>

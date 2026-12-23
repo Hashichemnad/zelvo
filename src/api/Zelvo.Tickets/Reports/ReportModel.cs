@@ -199,6 +199,20 @@ public sealed record ReportFilter(
 /// <param name="PortalRatings">General portal ratings (no ticket) are included.</param>
 public sealed record ReportScope(IReadOnlySet<TicketType> Types, IReadOnlySet<Guid>? Groups, Guid? Agent, bool PortalRatings)
 {
+    /// <summary>The dashboards a client's administrator sees (module 30, task T2): never the organisation's agents or its improvement work.</summary>
+    public static IReadOnlySet<ReportKind> ForClientPeople { get; } =
+        new HashSet<ReportKind> { ReportKind.Overview, ReportKind.Volumes, ReportKind.Backlog, ReportKind.Sla, ReportKind.Happiness, ReportKind.Experience };
+
+    /// <summary>The scope of a client's administrator: their client's tickets of the types its people raise. Row-level security keeps to the client.</summary>
+    public static ReportScope OfClient { get; } =
+        new(new HashSet<TicketType> { TicketType.Incident, TicketType.ServiceRequest, TicketType.Complaint, TicketType.Inquiry, TicketType.Suggestion }, null, null, false) { Client = true };
+
+    /// <summary>Whether the reader is a client's administrator.</summary>
+    public bool Client { get; init; }
+
+    /// <summary>Whether the reader may see <paramref name="kind"/>.</summary>
+    public bool Sees(ReportKind kind) => !Client || ForClientPeople.Contains(kind);
+
     /// <summary>The whole tenant, every record type.</summary>
     public static ReportScope Everything { get; } = new(Enum.GetValues<TicketType>().ToHashSet(), null, null, true);
 

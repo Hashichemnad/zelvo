@@ -103,7 +103,7 @@ internal static class VoicePublicEndpoints
         }
 
         // Task F5: anonymous senders see the privacy notice (when one is published) first.
-        var (noticeProblem, notice) = await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken);
+        var (noticeProblem, notice) = await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken, tenant.Clients.OneClient);
         if (noticeProblem is not null)
         {
             return noticeProblem;

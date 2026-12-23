@@ -92,7 +92,7 @@ internal static class ReportEndpoints
         var groupIds = scope.Groups?.ToList() ?? [];
         var groups = await db.SupportGroups.AsNoTracking().Where(g => groupIds.Contains(g.Id)).OrderBy(g => g.Name.En)
             .Select(g => new ReportGroupResponse(g.Id, ReportName.From(g.Name))).ToListAsync(cancellationToken);
-        var mode = scope.OwnFiguresOnly ? "Own" : scope.Groups is null ? "All" : "Groups";
+        var mode = scope.Client ? "Client" : scope.OwnFiguresOnly ? "Own" : scope.Groups is null ? "All" : "Groups";
         return TypedResults.Ok(new ReportScopeResponse(mode, [.. scope.Types.Order()], groups,
             user.Has(Permissions.ReportsManage), user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll)));
     }
@@ -106,7 +106,7 @@ internal static class ReportEndpoints
         }
 
         var scope = await CallerScopeAsync(context.Db, context.User, cancellationToken);
-        if (scope is null)
+        if (scope?.Sees(kind) != true)
         {
             return NoReports();
         }
@@ -132,7 +132,7 @@ internal static class ReportEndpoints
         }
 
         var scope = await CallerScopeAsync(db, user, cancellationToken);
-        if (scope is null)
+        if (scope?.Sees(reportKind) != true)
         {
             return NoReports();
         }
@@ -160,7 +160,7 @@ internal static class ReportEndpoints
         }
 
         var scope = await CallerScopeAsync(db, user, cancellationToken);
-        if (scope is null)
+        if (scope?.Sees(reportKind) != true)
         {
             return NoReports();
         }

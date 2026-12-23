@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Zelvo.Api.Conventions;
 using Zelvo.Api.Forms;
 using Zelvo.Api.Identity;
+using Zelvo.Api.Integrations;
 using Zelvo.Api.Settings;
 using Zelvo.Api.Tenancy;
 using Zelvo.Data;
@@ -58,6 +60,15 @@ internal static class ClientEndpoints
         clients.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteClient")
             .WithSummary("Delete a client that has no people, records or settings (409 client-in-use otherwise; make it inactive instead). Needs clients.manage; audited.")
             .RequirePermission(Permissions.ClientsManage).Produces(StatusCodes.Status204NoContent);
+        clients.MapPost("/{id:guid}/administrators", AddAdministratorAsync).WithName("AddClientAdministrator").RequirePerson()
+            .WithSummary("Make a person the client's administrator (task T2): an existing person of the client, or a new one by email. The answer has a one-time setup link (72 hours) to give them, shown once; making it again stops the earlier link. Needs clients.manage; audited.")
+            .RequirePermission(Permissions.ClientsManage).Produces<ClientAdministratorResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
+        clients.MapPost("/{id:guid}/export", ExportAsync).WithName("ExportClient").RequirePerson()
+            .WithSummary("Everything a client may take along, as a ZIP (task T2): one JSON file per kind of record and the files; no secrets, internal notes or people of the organisation. Needs clients.manage; audited.")
+            .RequirePermission(Permissions.ClientsManage).Produces(StatusCodes.Status200OK, contentType: "application/zip");
+        clients.MapPost("/{id:guid}/erase", EraseAsync).WithName("EraseClient").RequirePerson()
+            .WithSummary("Erase an inactive client with everything that is its own, after its key is typed again (task T2): records, files, settings, people and their sign-in, in one transaction. The audit log stays. 409 client-active, 409 client-referenced. Cannot be undone. Needs clients.manage; audited.")
+            .RequirePermission(Permissions.ClientsManage).Produces<ClientErasedResponse>().ProducesValidationProblem();
         clients.MapPut("/{id:guid}/access", SetAccessAsync).WithName("SetClientAccess")
             .WithSummary("Who serves the client (Settings → Client access): the complete list of people and groups. A group's members serve the client, and only groups with access get its tickets. Needs clients.manage; audited.")
             .RequirePermission(Permissions.ClientsManage).Produces<ClientDetailResponse>().ProducesValidationProblem();
@@ -252,6 +263,136 @@ internal static class ClientEndpoints
         return TypedResults.Ok(await DetailAsync(db, client, cancellationToken));
     }
 
+    internal static async Task<IResult> AddAdministratorAsync(
+        Guid id, AddClientAdministratorRequest request, ZelvoDbContext db, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> identity,
+        IAuditLog audit, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var client = await db.Clients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (client is null)
+        {
+            return NotFound();
+        }
+
+        if (!client.Active)
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "client-inactive", "The client is inactive.");
+        }
+
+        if (FirstAdministrator.NormalizeEmail(request.Email) is not { } email)
+        {
+            return UserEndpoints.Validation("email", "Use a valid email address.");
+        }
+
+        var name = request.DisplayName?.Trim() is { Length: > 0 } given ? given : email.Split('@')[0];
+        string subject;
+        try
+        {
+            var space = name.IndexOf(' ', StringComparison.Ordinal);
+            subject = await keycloak.FindOrCreateUserAsync(identity.Value.RealmFor(tenant.Slug!), email, space > 0 ? name[..space] : name, space > 0 ? name[(space + 1)..] : string.Empty, cancellationToken);
+        }
+        catch (Exception ex) when (ex is KeycloakAdminException or HttpRequestException)
+        {
+            return ApiProblem.Create(StatusCodes.Status502BadGateway, "identity-provider-unavailable", "The sign-in service did not accept the person. Nothing was changed.");
+        }
+
+        var person = await db.Users.Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Subject == subject || u.Email == email, cancellationToken);
+        if (person is not null && (person.ClientId != id || person.ErasedAt is not null || person.Status != Data.Identity.UserStatus.Active))
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "person-not-of-client", "Someone with this email address exists who is not an active person of this client.");
+        }
+
+        if (person is null)
+        {
+            person = new Data.Identity.UserAccount { Subject = subject, Email = email, DisplayName = name, Status = Data.Identity.UserStatus.Active, ClientId = id };
+            db.Users.Add(person);
+        }
+
+        var role = await db.Roles.SingleAsync(r => r.Key == Data.Identity.BuiltInRoles.ClientAdmin, cancellationToken);
+        if (person.Roles.All(r => r.RoleId != role.Id))
+        {
+            person.Roles.Add(new Data.Identity.UserRole { UserId = person.Id, RoleId = role.Id, Role = role });
+        }
+
+        var now = time.GetUtcNow();
+        foreach (var earlier in await db.AccountSetupLinks.Where(l => l.UserId == person.Id && l.UsedAt == null && l.ExpiresAt > now).ToListAsync(cancellationToken))
+        {
+            earlier.ExpiresAt = now;
+        }
+
+        var token = FirstAdministrator.NewToken();
+        var link = new Data.Identity.AccountSetupLink { UserId = person.Id, TokenHash = FirstAdministrator.Hash(token), CreatedAt = now, ExpiresAt = now + Data.Identity.AccountSetupLink.Lifetime };
+        db.AccountSetupLinks.Add(link);
+        audit.Add(AuditCategory.Security, "client.administrator-added", "client", id.ToString(), new Dictionary<string, object?>(StringComparer.Ordinal) { ["userId"] = person.Id.ToString() });
+        await db.SaveChangesAsync(cancellationToken);
+        var host = await db.TenantDomains.Where(d => d.ClientId == id && d.Status == Data.Branding.DomainStatus.Verified).OrderBy(d => d.Host).Select(d => d.Host).FirstOrDefaultAsync(cancellationToken);
+        return TypedResults.Created($"/api/v1/users/{person.Id}", new ClientAdministratorResponse(person.Id, email, token, host, link.ExpiresAt));
+    }
+
+    internal static async Task<IResult> ExportAsync(Guid id, ZelvoDbContext db, ClientExport export, IAuditLog audit, CancellationToken cancellationToken)
+    {
+        var client = await db.Clients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (client is null)
+        {
+            return NotFound();
+        }
+
+        await audit.RecordAsync(AuditCategory.View, "client.exported", "client", id.ToString(), null, cancellationToken);
+        var file = new FileStream(Path.Combine(Path.GetTempPath(), $"zelvo-client-{Guid.NewGuid():N}.zip"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+            81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        try
+        {
+            await export.WriteAsync(client, file, cancellationToken);
+            file.Position = 0;
+            return TypedResults.File(file, "application/zip", $"{client.Key}-{DateTimeOffset.UtcNow:yyyyMMdd}.zip");
+        }
+        catch
+        {
+            await file.DisposeAsync();
+            throw;
+        }
+    }
+
+    internal static async Task<IResult> EraseAsync(
+        Guid id, EraseClientRequest request, ZelvoDbContext db, ITenantContext tenant, ClientEraser eraser, StatusPage.StatusPageCache status, CancellationToken cancellationToken)
+    {
+        var client = await db.Clients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (client is null)
+        {
+            return NotFound();
+        }
+
+        if (request.Key?.Trim() != client.Key)
+        {
+            return UserEndpoints.Validation("key", "Type the client's key to erase it.");
+        }
+
+        if (client.Active)
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "client-active", "Make the client inactive first.");
+        }
+
+        try
+        {
+            var rows = await eraser.EraseAsync(client, cancellationToken);
+            status.Forget(tenant.TenantId!.Value);
+            return TypedResults.Ok(new ClientErasedResponse(rows.Values.Sum(), rows));
+        }
+        catch (ClientStillReferencedException exception)
+        {
+            return ApiProblem.Create(StatusCodes.Status409Conflict, "client-referenced", $"Records of the organisation still refer to this client ({exception.Table}). Nothing was erased.");
+        }
+        catch (Exception exception) when (exception is KeycloakAdminException or HttpRequestException)
+        {
+            return ApiProblem.Create(StatusCodes.Status502BadGateway, "identity-provider-unavailable", "The sign-in service did not remove the client's people. Nothing was erased; try again.");
+        }
+    }
+
+    /// <summary>Task T2: the client a settings call names with <c>?client=</c>; none for the organisation's own settings.</summary>
+    internal static async Task<(Guid? Client, IResult? Problem)> NamedAsync(string? client, ZelvoDbContext db, CancellationToken cancellationToken) =>
+        string.IsNullOrEmpty(client) || client == ClientFocus.OwnValue ? (null, null)
+        : Guid.TryParse(client, out var id) && await db.Clients.AnyAsync(c => c.Id == id, cancellationToken) ? (id, null)
+        : (null, NotFound());
+
     internal static IResult NotFound() => ApiProblem.Create(StatusCodes.Status404NotFound, "client-not-found", "There is no such client.");
 
     private static async Task<ClientDetailResponse> DetailAsync(ZelvoDbContext db, ClientOrganisation client, CancellationToken cancellationToken)
@@ -371,6 +512,40 @@ public sealed class UpdateClientRequest
     /// <summary>Whether it is served.</summary>
     public bool? Active { get; init; }
 }
+
+/// <summary>A client's new administrator.</summary>
+public sealed class AddClientAdministratorRequest
+{
+    /// <summary>Email address; the person signs in with it.</summary>
+    [Required]
+    [StringLength(Data.Identity.UserAccount.EmailMaxLength)]
+    public string? Email { get; init; }
+
+    /// <summary>Display name.</summary>
+    [StringLength(Data.Identity.UserAccount.DisplayNameMaxLength)]
+    public string? DisplayName { get; init; }
+}
+
+/// <summary>A client's administrator with the one-time setup token.</summary>
+/// <param name="UserId">The person.</param>
+/// <param name="Email">Their email address.</param>
+/// <param name="Token">Shown once: the link is <c>/en/account-setup#token</c> on the client's portal.</param>
+/// <param name="Host">The client's verified host; null when it uses the organisation's.</param>
+/// <param name="ExpiresAt">When the link stops working.</param>
+internal sealed record ClientAdministratorResponse(Guid UserId, string Email, string Token, string? Host, DateTimeOffset ExpiresAt);
+
+/// <summary>Confirms erasing a client.</summary>
+public sealed class EraseClientRequest
+{
+    /// <summary>The client's key, typed again.</summary>
+    [Required]
+    public string? Key { get; init; }
+}
+
+/// <summary>What was erased.</summary>
+/// <param name="Rows">Rows in total.</param>
+/// <param name="Tables">Rows per table.</param>
+internal sealed record ClientErasedResponse(int Rows, IReadOnlyDictionary<string, int> Tables);
 
 /// <summary>Who serves a client: the complete lists.</summary>
 public sealed class SetClientAccessRequest

@@ -6,8 +6,8 @@ import { isBrandingImage, proxyBrandingImage } from "@/lib/branding-image";
  * read here; draft images have their own route (`draft`). The tenant is in the path so the
  * sign-in pages on Keycloak's address can name it.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ tenant: string; slot: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ tenant: string; slot: string }> }) {
   const { tenant, slot } = await params;
   if (!isBrandingImage(tenant, slot)) return new Response(null, { status: 404 });
-  return proxyBrandingImage(`/api/v1/branding/images/${slot}`, "", tenant, "public, max-age=300");
+  return proxyBrandingImage(`/api/v1/branding/images/${slot}`, "", tenant, "public, max-age=300", new URL(request.url).searchParams.get("client"));
 }

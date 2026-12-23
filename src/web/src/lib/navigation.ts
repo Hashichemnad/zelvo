@@ -67,6 +67,8 @@ export interface NavContext {
   settingsCategories?: SettingsNavCategory[];
   /** Task T1: staff of an organisation that serves clients. */
   servesClients?: boolean;
+  /** Task T2: the client the person belongs to. */
+  clientId?: string | null;
 }
 
 /** Task U4: who gets the admin home (tenant and installation administrators). */
@@ -82,9 +84,9 @@ interface EntryRule {
   testId?: string;
   also?: string[];
   /** Who sees it. */
-  shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"]; servesClients: boolean }) => boolean;
+  shown: (c: Required<Pick<NavContext, "appCount" | "settings">> & { p: string[] | null; has: (permission: string) => boolean; licensed: NavContext["licensed"]; servesClients: boolean; clientId: string | null }) => boolean;
   /** A different label key for some people. */
-  labelKey?: (p: string[]) => string;
+  labelKey?: (p: string[], clientId: string | null) => string;
 }
 
 const rules: EntryRule[] = [
@@ -131,8 +133,8 @@ const rules: EntryRule[] = [
   { key: "assets", group: "cmdbAssets", href: "/assets", icon: "assets", testId: "nav-assets", shown: (c) => c.has("assets.read") || c.has("assets.manage") },
   // Reports and insight.
   {
-    key: "reports", group: "reports", href: "/reports", icon: "reports", testId: "nav-reports", shown: (c) => c.p !== null && canSeeReports(c.p),
-    labelKey: (p) => (seesDashboards(p) ? "reports" : "myPerformance"),
+    key: "reports", group: "reports", href: "/reports", icon: "reports", testId: "nav-reports", shown: (c) => c.p !== null && canSeeReports(c.p, c.clientId),
+    labelKey: (p, clientId) => (seesDashboards(p, clientId) ? "reports" : "myPerformance"),
   },
   { key: "improvement", group: "reports", href: "/improvement", icon: "improvement", testId: "nav-improvement", shown: (c) => c.has("improvement.read") },
   { key: "wellbeing", group: "reports", href: "/wellbeing", icon: "wellbeing", testId: "nav-wellbeing", shown: (c) => c.has("wellbeing.read") },
@@ -153,7 +155,7 @@ export const groupOrder: NavGroupKey[] = [
 export function navigationFor(context: NavContext, label: (key: string) => string): NavGroup[] {
   const p = context.permissions;
   const c = {
-    p, licensed: context.licensed, appCount: context.appCount, settings: context.settings, servesClients: !!context.servesClients,
+    p, licensed: context.licensed, appCount: context.appCount, settings: context.settings, servesClients: !!context.servesClients, clientId: context.clientId ?? null,
     has: (permission: string) => p !== null && p.includes(permission),
   };
   return groupOrder
@@ -162,7 +164,7 @@ export function navigationFor(context: NavContext, label: (key: string) => strin
       label: label(`groups.${group}`),
       entries: rules
         .filter((r) => r.group === group && r.shown(c))
-        .map((r): NavEntry => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, also: r.also, label: label(`nav.${r.labelKey && p ? r.labelKey(p) : r.key}`) }))
+        .map((r): NavEntry => ({ key: r.key, href: r.href, icon: r.icon, testId: r.testId, also: r.also, label: label(`nav.${r.labelKey && p ? r.labelKey(p, context.clientId ?? null) : r.key}`) }))
         .concat(group === "administration" && context.settings ? settingsCategoryEntries(context.settingsCategories ?? []) : []),
     }))
     .filter((g) => g.entries.length > 0);

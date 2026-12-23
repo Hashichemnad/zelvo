@@ -20,6 +20,12 @@ public static class ReportAccess
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(permissions);
+        if (await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.ClientId != null, cancellationToken).ConfigureAwait(false))
+        {
+            // Task T2: a client's administrator sees their client's figures, nobody else of a client does.
+            return permissions.Contains(ReportPermissions.All) ? ReportScope.OfClient : null;
+        }
+
         var types = ReportPermissions.TypesFor(permissions);
         if (types.Count == 0)
         {
@@ -67,7 +73,7 @@ public static class ReportAccess
     public static bool MayReceive(IReadOnlySet<string> permissions)
     {
         ArgumentNullException.ThrowIfNull(permissions);
-        return (permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All)) && ReportPermissions.TypesFor(permissions).Count > 0;
+        return permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All);
     }
 }
 

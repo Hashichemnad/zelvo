@@ -53,7 +53,7 @@ export const clientKinds = {
   "maintenance-window": null, "change-blackout": null, "report-schedule": null, "status-incident": null,
   user: "users.manage", integration: "integrations.manage", webhook: "integrations.manage", mailbox: "channels.manage", "messaging-channel": "channels.manage",
   "chat-widget": "channels.manage", connector: "connectors.manage", "monitoring-source": "connectors.manage", "discovery-source": "cmdb.discovery.manage",
-  "configuration-item": "cmdb.manage", "asset-contract": "assets.manage", "software-license": "assets.manage", "business-calendar": "sla.manage",
+  domain: "branding.manage", "configuration-item": "cmdb.manage", "asset-contract": "assets.manage", "software-license": "assets.manage", "business-calendar": "sla.manage",
   "customer-group": "sla.manage", "sla-policy": "sla.manage", department: "directory.manage", location: "directory.manage", "form-binding": "forms.manage",
   catalog: "catalog.manage", service: "catalog.manage", article: "knowledge.publish", "status-component": "statuspage.manage",
 } as const satisfies Record<string, string | null>;
@@ -63,6 +63,26 @@ export type ClientKind = keyof typeof clientKinds;
 export const offeredKinds: readonly ClientKind[] = ["catalog", "service", "article"];
 /** Kinds that name the clients whose records they work with. */
 export const accessKinds: readonly ClientKind[] = ["integration", "webhook"];
+
+/** Task T2: settings a client may have of its own: `?client=` on their addresses, or nothing for the organisation's. */
+export function ofClient(client: string | null | undefined): string {
+  return client ? `?client=${encodeURIComponent(client)}` : "";
+}
+
+/** GET /api/v1/setup/templates, as far as the choice for a client needs. */
+export interface ClientTemplate {
+  key: string;
+  name: LocalizedText;
+}
+
+/** POST /api/v1/clients/{id}/administrators. */
+export interface ClientAdministrator {
+  userId: string;
+  email: string;
+  token: string;
+  host: string | null;
+  expiresAt: string;
+}
 
 /** The switcher's cookie: a client's id, `own`, or absent for every client. It ends with the browser session. */
 export const clientCookieName = "zelvo-client";

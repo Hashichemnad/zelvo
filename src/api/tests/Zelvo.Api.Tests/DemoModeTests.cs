@@ -65,8 +65,8 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         var demo = await visitor.GetFromJsonAsync<DemoBody>(DemoUri, Ct);
 
         Assert.Equal("demo-municipality", demo!.Organisation);
-        Assert.Equal(["demo-municipality", "demo-company"], demo.Organisations.Select(o => o.Slug));
-        Assert.Equal(["Government", "Company"], demo.Organisations.Select(o => o.Kind));
+        Assert.Equal(["demo-municipality", "demo-company", "demo-msp"], demo.Organisations.Select(o => o.Slug));
+        Assert.Equal(["Government", "Company", "ServiceProvider"], demo.Organisations.Select(o => o.Kind));
         Assert.Equal("دائرة الخدمات البلدية", demo.Organisations[0].Name.Ar);
         Assert.Equal(DemoCatalog.Personas.Select(p => p.Persona), demo.Users.Select(u => u.Persona));
         Assert.Equal("agent@municipality.example", demo.Users.Single(u => u.Persona == "agent").Username);
@@ -295,6 +295,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
     {
         var gov = await SeededAsync(DemoCatalog.Government);
         var company = await SeededAsync(DemoCatalog.Company);
+        await SeededAsync(DemoCatalog.ServiceProvider);
         var admin = await DemoUserAsync(gov, "admin");
         using var client = _demo.ForTenant(gov).As(admin);
 
@@ -334,7 +335,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Equal("Succeeded", body.State);
         Assert.Equal(body.Total, body.Done);
         Assert.Equal(100, body.Percent);
-        Assert.Equal(["demo-municipality", "demo-company"], body.Organisations);
+        Assert.Equal(["demo-municipality", "demo-company", "demo-msp"], body.Organisations);
 
         await using (var db = TestData.AppContext(database, gov))
         {
@@ -429,6 +430,28 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
             Assert.True(await db.ChangeLinks.AnyAsync(l => l.Kind == Data.Changes.ChangeLinkKind.Fixes, Ct));
             Assert.True(await db.RequestTasks.AnyAsync(t => db.Tickets.Any(k => k.Id == t.TicketId && k.Type == Data.Tickets.TicketType.Change), Ct));
         }
+    }
+
+    [Fact]
+    public async Task The_sample_service_provider_shows_two_clients_that_do_not_see_each_other()
+    {
+        var tenant = await SeededAsync(DemoCatalog.ServiceProvider);
+        using var clinic = _demo.ForTenant(tenant).As(await DemoUserAsync(tenant, "clinic-admin"));
+        using var logistics = _demo.ForTenant(tenant).As(await DemoUserAsync(tenant, "logistics-admin"));
+        using var admin = _demo.ForTenant(tenant).As(await AdminOfAsync(tenant));
+
+        var demo = await admin.GetFromJsonAsync<DemoBody>(DemoUri, Ct);
+        Assert.Equal(8, demo!.Users.Count);
+        Assert.Equal("khalid", (await clinic.SendOkAsync(HttpMethod.Get, "/api/v1/users"))["items"]!.AsArray().Select(u => (string)u!["displayName"]!).Single(n => n.StartsWith('K')).Split(' ')[0].ToLowerInvariant());
+        async Task<int> CreatedAsync(HttpClient http) => (int)(await http.SendOkAsync(HttpMethod.Get, "/api/v1/reports/overview"))["created"]!;
+        var (ofClinic, ofLogistics, all) = (await CreatedAsync(clinic), await CreatedAsync(logistics), await CreatedAsync(admin));
+        Assert.True(ofClinic > 5 && ofLogistics > 5);
+        Assert.Equal(all, ofClinic + ofLogistics);
+        Assert.Equal("Palm Clinic IT", (string)(await clinic.SendOkAsync(HttpMethod.Get, "/api/v1/branding"))["productName"]!["en"]!);
+        // The provider's article is offered to both.
+        await using var db = TestData.AppContext(database, tenant);
+        var article = await db.KbArticles.Select(a => a.Id).SingleAsync(Ct);
+        Assert.Equal(HttpStatusCode.OK, (await clinic.SendAsync(HttpMethod.Get, $"/api/v1/knowledge/published/{article}")).StatusCode);
     }
 
     private async Task<Tenant> SeededAsync(DemoOrganisation organisation)

@@ -515,7 +515,9 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         var zone = await db.BusinessCalendars.AsNoTracking().Where(c => c.IsDefault).Select(c => c.TimeZone).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? Data.Sla.BusinessCalendar.DefaultTimeZone;
         var format = new DocumentFormat(export.Language, person.Calendar ?? defaultCalendar, person.Digits ?? defaultDigits, Zone(zone));
-        var branding = await BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false);
+        // Task T2: a client's ticket has the client's look.
+        var look = await BrandingReader.LookAsync(db, ticket.ClientId, cancellationToken).ConfigureAwait(false);
+        var branding = look.Value;
         var logo = await BrandingReader.ImageAsync(db, branding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
 
         var language = export.Language;
@@ -553,7 +555,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         var messages = comments.Select(c => new TicketDocument.Message(authors.GetValueOrDefault(c.AuthorId) ?? string.Empty, c.ByStaff,
             c.Visibility == CommentVisibility.Internal, c.CreatedAt, c.Language, c.Body)).ToList();
 
-        var html = TicketDocument.Html(branding, tenant, logo, format, ticket.Type, ticket.Number, ticket.Title, facts, ticket.Description,
+        var html = TicketDocument.Html(branding, look.NameOr(tenant), logo, format, ticket.Type, ticket.Number, ticket.Title, facts, ticket.Description,
             ticket.ResolutionNotes, messages, time.GetUtcNow(), options.FontsDirectory);
         return (html, $"{ticket.Number}-{language}.pdf");
     }
@@ -565,6 +567,11 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         var permissions = await Reports.ReportAccess.PermissionsOfAsync(db, export.RequestedById, cancellationToken).ConfigureAwait(false);
         var scope = await Reports.ReportAccess.ScopeAsync(db, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
             ?? throw new PdfRenderException("The person who asked may no longer see reports.");
+        if (!scope.Sees(request.Kind))
+        {
+            throw new PdfRenderException("The person who asked may not see this report.");
+        }
+
         return await new Reports.ReportRenderer(db, time).HtmlAsync(request, scope, export.RequestedById, export.Language, options.FontsDirectory, cancellationToken)
             .ConfigureAwait(false);
     }

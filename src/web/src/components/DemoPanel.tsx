@@ -62,7 +62,7 @@ export function DemoPanel({ demo, currentUsername, csrfToken, canReset, lastRese
                       {hidden(demo.organisation)}
                       <input type="hidden" name="persona" value={user.persona} />
                       <button type="submit" className={buttonClass} aria-current={current ? "true" : undefined} disabled={current}>
-                        <span className="block font-semibold">{pick(user.roleName, locale)}</span>
+                        <span className="block font-semibold">{pick(user.roleName, locale)}{user.client && ` · ${pick(user.client, locale)}`}</span>
                         <span className="block text-ink-muted" dir="auto">
                           {user.displayName}
                           {current && ` · ${t("current")}`}
@@ -85,7 +85,7 @@ export function DemoPanel({ demo, currentUsername, csrfToken, canReset, lastRese
                         {hidden(other.slug)}
                         <button type="submit" className={buttonClass}>
                           <span className="block font-semibold">{pick(other.name, locale)}</span>
-                          <span className="block text-ink-muted">{t(other.kind === "Government" ? "kindGovernment" : "kindCompany")}</span>
+                          <span className="block text-ink-muted">{t(`kind${other.kind}`)}</span>
                         </button>
                       </form>
                     </li>

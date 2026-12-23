@@ -174,7 +174,7 @@ public sealed partial class ReportScheduleJob(
             ? await ReportAccess.ScopeAsync(db, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
             : null;
         var request = schedule is null ? null : ReportScheduleTimes.Request(schedule, delivery.PeriodFrom, delivery.PeriodTo);
-        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null)
+        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null || !scopeOfRecipient.Sees(request.Kind))
         {
             delivery.Status = ReportDeliveryStatus.Skipped;
             delivery.Error = recipient is not { Status: UserStatus.Active } ? "The recipient is no longer active."
@@ -232,7 +232,7 @@ public sealed partial class ReportScheduleJob(
 
     // The email: subject and wording from the report texts in the recipient's language, the
     // organisation's letterhead, a link to the dashboard with the same period and filters.
-    private async Task<EmailMessage> EmailAsync(
+    private static async Task<EmailMessage> EmailAsync(
         IServiceProvider services, NotificationComposer composer, ReportSchedule schedule, ReportDelivery delivery, ReportRequest request, UserAccount recipient,
         RecipientFormat format, CancellationToken cancellationToken)
     {
@@ -253,11 +253,11 @@ public sealed partial class ReportScheduleJob(
             ReportTexts.Get(language, "emailOpen"));
         var path = request.Kind == ReportKind.Overview ? "reports" : $"reports/{request.Kind.ToString().ToLowerInvariant()}";
         var query = string.Create(CultureInfo.InvariantCulture, $"from={delivery.PeriodFrom:yyyy-MM-dd}&to={delivery.PeriodTo:yyyy-MM-dd}");
-        var link = new Uri(options.WebUrl, $"{language}/{path}?{query}");
-        var letterhead = await composer.LetterheadAsync(cancellationToken).ConfigureAwait(false);
+        var link = new Uri(await composer.PortalAsync(recipient.ClientId, cancellationToken).ConfigureAwait(false), $"{language}/{path}?{query}");
+        var letterhead = await composer.LetterheadAsync(cancellationToken, recipient.ClientId).ConfigureAwait(false);
         var rendered = NotificationRenderer.Render(template, new Dictionary<string, PlaceholderValue>(), format, letterhead, new NotificationLinks(link, null));
         return await services.GetRequiredService<NotificationProcessor>().MessageAsync(recipient.Email!, language, rendered.Subject, rendered.Html, rendered.Text,
-            $"zelvo.report.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken).ConfigureAwait(false);
+            $"zelvo.report.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken, recipient.ClientId).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Sending scheduled reports failed; trying again shortly.")]

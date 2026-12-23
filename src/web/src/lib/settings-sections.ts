@@ -169,10 +169,13 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "translations", category: "organisation", href: "/settings/translations", permission: "translations.read" },
 ];
 
+/** Task T2: settings of the whole organisation that a client's administrator does not see although they hold the permission. */
+const organisationOnly: readonly SettingsSection["key"][] = ["statusPage"];
+
 /** Sections the user may open, in menu order. */
-export function sectionsFor(permissions: readonly string[]): SettingsSection[] {
+export function sectionsFor(permissions: readonly string[], clientId: string | null = null): SettingsSection[] {
   const held = new Set(permissions);
-  return settingsSections.filter((section) => held.has(section.permission) || (section.orPermissions ?? []).some((p) => held.has(p)));
+  return settingsSections.filter((section) => !(clientId && organisationOnly.includes(section.key))).filter((section) => held.has(section.permission) || (section.orPermissions ?? []).some((p) => held.has(p)));
 }
 
 /** The sections a person may open, grouped by category in the categories' order (empty ones left out). */

@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { CalendarClock, ChevronLeft, Eye, FileSpreadsheet, FileText } from "lucide-react";
 import { ExportPdfButton } from "@/components/ExportPdfButton";
 import { PageHeader, buttonClass } from "@/components/ui";
-import { apiSegment, dashboards, nameIn, type ReportFilterValues, type ReportKind, type ReportName, type ReportScope } from "@/lib/reports";
+import { apiSegment, dashboardsFor, nameIn, type ReportFilterValues, type ReportKind, type ReportName, type ReportScope } from "@/lib/reports";
 import { ReportFilters } from "./ReportFilters";
 
 /**
@@ -63,7 +63,7 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
         <nav aria-label={t("menuLabel")} className="overflow-x-auto border-b border-line">
           <ul className="flex min-w-max gap-1 text-sm font-semibold">
             <li><Link href="/reports" aria-current={kind === "Overview" ? "page" : undefined} className={pill(kind === "Overview")}>{t("dashboards.Overview.title")}</Link></li>
-            {dashboards.map((d) => (
+            {dashboardsFor(scope).map((d) => (
               <li key={d.slug}>
                 <Link href={`/reports/${d.slug}`} aria-current={kind === d.kind ? "page" : undefined} className={pill(kind === d.kind)}>{t(`dashboards.${d.kind}.title`)}</Link>
               </li>

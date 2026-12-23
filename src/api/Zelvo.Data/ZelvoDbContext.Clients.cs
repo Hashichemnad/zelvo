@@ -16,8 +16,44 @@ public sealed partial class ZelvoDbContext
     /// <summary>Which people and groups serve which client.</summary>
     public DbSet<ClientAccess> ClientAccess => Set<ClientAccess>();
 
+    /// <summary>Clients' own looks (task T2).</summary>
+    public DbSet<Branding.ClientBranding> ClientBrandings => Set<Branding.ClientBranding>();
+
+    /// <summary>Clients' own notification wording (task T2).</summary>
+    public DbSet<Notifications.ClientNotificationTemplate> ClientNotificationTemplates => Set<Notifications.ClientNotificationTemplate>();
+
     private static void ConfigureClients(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Branding.ClientBranding>(branding =>
+        {
+            branding.ToTable("client_brandings");
+            branding.HasKey(b => b.Id);
+            branding.Property(b => b.Id).ValueGeneratedNever();
+            branding.HasOne<Tenant>().WithMany().HasForeignKey(b => b.TenantId).OnDelete(DeleteBehavior.Restrict);
+            branding.HasOne<UserAccount>().WithMany().HasForeignKey(b => b.PublishedById).OnDelete(DeleteBehavior.Restrict);
+            branding.Property(b => b.ClientId).IsRequired();
+            branding.Property(b => b.Draft).HasColumnType("jsonb");
+            branding.Property(b => b.Published).HasColumnType("jsonb");
+            branding.Property(b => b.Version).IsRowVersion();
+            branding.HasIndex(b => new { b.TenantId, b.ClientId }).IsUnique();
+        });
+
+        modelBuilder.Entity<Notifications.ClientNotificationTemplate>(template =>
+        {
+            template.ToTable("client_notification_templates");
+            template.HasKey(t => t.Id);
+            template.Property(t => t.Id).ValueGeneratedNever();
+            template.HasOne<Tenant>().WithMany().HasForeignKey(t => t.TenantId).OnDelete(DeleteBehavior.Restrict);
+            template.Property(t => t.ClientId).IsRequired();
+            template.Property(t => t.EventType).HasMaxLength(Zelvo.Data.Notifications.Notification.EventTypeMaxLength);
+            template.ConfigureLocalizedText(t => t.Subject, "subject", Zelvo.Data.Notifications.NotificationTemplate.SubjectMaxLength);
+            template.ConfigureLocalizedText(t => t.Body, "body", Zelvo.Data.Notifications.NotificationTemplate.BodyMaxLength);
+            template.ConfigureLocalizedText(t => t.InApp, "in_app", Zelvo.Data.Notifications.NotificationTemplate.InAppMaxLength);
+            template.ConfigureLocalizedText(t => t.Action, "action", Zelvo.Data.Notifications.NotificationTemplate.ActionMaxLength);
+            template.Property(t => t.Version).IsRowVersion();
+            template.HasIndex(t => new { t.TenantId, t.ClientId, t.EventType }).IsUnique();
+        });
+
         modelBuilder.Entity<ClientOrganisation>(client =>
         {
             client.ToTable("clients", table => table.HasCheckConstraint("ck_clients_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$'"));

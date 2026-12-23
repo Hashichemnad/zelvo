@@ -71,7 +71,7 @@ internal static class StatusPagePublicEndpoints
 
     private static async Task<PublicStatusResponse?> LoadAsync(ZelvoDbContext db, TenantSettingsStore settings, ITenantContext tenant, StatusPageCache cache, TimeProvider time,
         CancellationToken cancellationToken) =>
-        await cache.GetAsync(tenant.TenantId!.Value, async () =>
+        await cache.GetAsync(tenant.TenantId!.Value, tenant.Clients.OneClient, async () =>
         {
             var page = await settings.GetAsync(StatusPageSettings.Page, cancellationToken).ConfigureAwait(false);
             return page.Enabled ? await StatusPageCore.SummaryAsync(db, page, time.GetUtcNow(), cancellationToken).ConfigureAwait(false) : null;

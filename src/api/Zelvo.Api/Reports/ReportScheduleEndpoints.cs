@@ -190,6 +190,11 @@ internal static class ReportScheduleEndpoints
             return UserEndpoints.Validation("report", "Choose Overview, Volumes, Backlog, Sla, Agents or Happiness.");
         }
 
+        if (user.ClientId is not null && !ReportScope.ForClientPeople.Contains(kind))
+        {
+            return UserEndpoints.Validation("report", "Choose Overview, Volumes, Backlog, Sla, Happiness or Experience.");
+        }
+
         if (request.Frequency is not { } frequency || !Enum.IsDefined(frequency))
         {
             return UserEndpoints.Validation("frequency", "Choose Daily, Weekly or Monthly.");

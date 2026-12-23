@@ -49,7 +49,7 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
     lastReset = formatDateTime(new Date(demo.lastResetAt), { locale, ...demoFormat });
   }
 
-  const sections = sectionsFor(user?.permissions ?? []);
+  const sections = sectionsFor(user?.permissions ?? [], user?.clientId ?? null);
   const showSettings = sections.length > 0;
   // Task U4: the Settings sections in the Administration area, findable in the palette in either language.
   const [tSettings, tOtherSettings] = showSettings
@@ -63,7 +63,7 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
       (key) => [tSettings(`sections.${key}.description` as never), tOtherSettings(`sections.${key}.title` as never)],
     )
     : [];
-  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings, settingsCategories, servesClients: !!user?.clients };
+  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings, settingsCategories, servesClients: !!user?.clients, clientId: user?.clientId ?? null };
   const label = (key: string) => t(key as never);
   const groups = navigationFor(context, label);
   const createActions = createActionsFor(context, label);

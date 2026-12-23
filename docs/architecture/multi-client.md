@@ -35,7 +35,43 @@ The scope comes from who the caller is (`CurrentUserMiddleware`, `ClientAccessRu
 
 **Everywhere else**: search documents carry the client and queries filter on it; live updates, notifications, webhooks, exports, scheduled reports, AI jobs, the MCP server, the virtual agent, problem detection and voice themes work client by client or within the reader's scope; audit entries record the client (`audit_events.client_id`); integrations and webhooks name the clients they work for (own records only by default). Permissions that reveal credentials or logs of every client apply only to people who serve every client (`ClientAccessRules.NeedAllClients`).
 
+## Each client's own portal and administrator (task T2)
+
+**What a client may have of its own** (decision 3). Until it does, the provider's applies:
+
+| What | Where it is set | Kept in |
+| --- | --- | --- |
+| Web address | The client's page, or Settings → Branding | `tenant_domains.client_id`; F1's DNS check and certificates, host unique in the installation |
+| Name, logos, colours, theme, app icon | Settings → Branding, "Whose settings" (`?client=`) | `client_brandings` with a draft and a published look; images by client. "Powered by Zelvo" always |
+| Notification wording | Settings → Notifications, "Whose settings" | `client_notification_templates` |
+| Privacy notice | Settings → Privacy, "Whose settings" | `privacy_notices.client_id`; accepted by its people and its portal's visitors |
+| SLA policies, calendars, forms, catalogs, services, articles, chat widgets, status page components | Their own screens, through the client chip (T1) | `client_id`, `offered_to` |
+| Directory sign-in (Entra ID, AD/LDAP) | Settings → Connectors, a connector given to the client | `connectors.client_id`; Keycloak identity provider `entra-<key>`, federation `zelvo-ldap-<key>` |
+
+**Which client a visitor's page is for.** The web app asks `GET /platform/hosts/{host}` for the tenant and the client of its address and sends the client as `X-Zelvo-Client`. The header can only narrow: it gives a visitor `ClientScope.Only(client)`, and a signed-in person's scope still comes from who they are. An unknown client gets the provider's look, never an error that says which clients exist. Emails, PDFs, the installed app and the status page follow the client of the person or record. The Keycloak sign-in pages are one look per realm, the provider's.
+
+**Sign-in** (decision 4). On a client's address, "Sign in" goes to that client's directory when it has one. A person who signs in for the first time belongs to the client of the directory they came through, else of their email domain, else of the address. Staff sign in at the provider's own address. UAE PASS stays one per tenant.
+
+**The client administrator** (`client-admin`, a built-in role for people of a client only) has `users.read`, `users.manage`, `approvals.read`, `reports.read`, `reports.all` and `statuspage.manage`, all within their client:
+
+- *People*: they add and change their client's people and give the roles requester, approver and client administrator (`GET /users/assignable-roles`). The provider's staff and other clients' people do not exist for them.
+- *Reports*: overview, volumes, backlog, SLA, happiness and experience of their client. No dashboard about staff (403).
+- *Status page*: their client's components and notices; the page's settings stay the provider's.
+- *Home*: the client's open and resolved tickets, SLA, happiness, approvals and people.
+
+**Onboarding** on the client's page: web address, own settings, a department template (`POST /setup/templates/{key}/apply?client=`: its groups serve only this client), and the first administrator (`POST /clients/{id}/administrators`), who gets M2's one-time setup link, shown once.
+
+**Offboarding**:
+
+1. *Stop serving*: the client is made inactive and its people can no longer use Zelvo (403 `client-inactive`).
+2. *Download its data* (`POST /clients/{id}/export`, `clients.manage`, audited): a ZIP, `zelvo-client-data/1`, with `client.json`, one JSON file per table and the client's clean files. Internal notes and their files, credentials, tokens and hashes are left out.
+3. *Erase* (`POST /clients/{id}/erase`, only while inactive and with the key typed again): every row of the client in one transaction, children first (`ClientPartition.HangsOn`), then its people's Keycloak users, its directory sign-in and its search documents. The audit log stays unchanged as the legal record.
+
 ## API
+
+- `X-Zelvo-Client: <id>`: the client whose portal a visitor is on (400 `client-invalid` when it is not an id).
+- `?client=` on `/settings/branding…`, `/notifications/settings`, `/notifications/templates…` and `/privacy/notices…`: a client's own instead of the organisation's.
+- `POST /clients/{id}/administrators`, `/export`, `/erase`.
 
 - `GET`/`PUT /settings/client-mode`; `GET`, `POST /clients`; `GET`, `PATCH`, `DELETE /clients/{id}`; `PUT /clients/{id}/access`.
 - `GET /client-assignments/{kind}?ids=`: whose each record is. `PUT /client-assignments/{kind}/{id}`: gives a person, source, setting, item, catalog, service or article to a client, offers it, or says which clients an integration works for; needs the kind's own manage permission.
@@ -53,4 +89,12 @@ A record of a client the caller does not serve does not exist: 404, never 403.
 
 ## Tests
 
-`ClientIsolationTests` fills a client with one record of every kind (including a recording and a running co-browse session), then calls every documented read and write as an agent, a role with every permission, a requester and an integration of another client and a visitor: no answer may hold the client's data and no write may change its rows. `ClientModeTests` covers client mode, the license's limit, access, the switcher, routing, and recordings and co-browse by hand, also straight in the database.
+`ClientIsolationTests` fills a client with one record of every kind (including a recording and a running co-browse session), then calls every documented read and write as an agent, a role with every permission, a requester and an integration of another client and a visitor: no answer may hold the client's data and no write may change its rows. `ClientModeTests` covers client mode, the license's limit, access, the switcher, routing, and recordings and co-browse by hand, also straight in the database. `ClientExperienceTests` covers T2: a client's look, wording, notice and address with the provider's as the fallback, what a client administrator may and may not do, directories per client, onboarding, and the export and erasure of a client while another client and the organisation keep everything.
+
+## Demo
+
+`demo-msp` (Falcon Managed Services, fictional) serves the Palm Family Clinic, whose people work in Arabic, and Marina Logistics, in English. Each has its own look, wording, SLA policy, administrator and requester, and three months of tickets; the provider's article is offered to both (`DemoClientsSeeder`).
+
+## Not built
+
+The Keycloak sign-in page in a client's look, and choosing a directory by work email before sign-in on the provider's own address.

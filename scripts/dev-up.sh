@@ -121,7 +121,8 @@ if [[ "${ZELVO_PROFILE:-}" == "demo" ]]; then
 The Zelvo demo is running:
   Demo                http://localhost:${WEB_PORT:-3000}  (open "Demo" under the header to sign in
                       as a demo user, switch organisation or reset the demo)
-  Sample organisations demo-municipality (government entity), demo-company (private company)
+  Sample organisations demo-municipality (government entity), demo-company (private company),
+                      demo-msp (service provider with two clients)
   API readiness       http://localhost:${API_PORT:-8080}/health/ready
 
 Stop it with: make demo-down   (make demo-wipe also deletes its data)

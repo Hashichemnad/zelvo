@@ -1484,7 +1484,8 @@
       },
       "push": "Web push",
       "pushNote": "Web push needs this installation's connection to the internet (the browsers' push services). Messages name the event and the reference number only.",
-      "pushNotAvailable": "Web push is off in this installation because it has no connection to the internet. People get notifications in Zelvo, by email and in Microsoft Teams."
+      "pushNotAvailable": "Web push is off in this installation because it has no connection to the internet. People get notifications in Zelvo, by email and in Microsoft Teams.",
+      "ofClient": "This is the wording this client’s people receive. Which events are sent, and how, is the same for every client."
     },
     "branding": {
       "intro": "Run Zelvo under your own brand. Changes are a draft until you publish them; the preview shows them in English and Arabic, in light and dark mode.",
@@ -1743,7 +1744,8 @@
     "resetPercent": "{percent} % done",
     "resetStageEmptying": "{organisation}: removing the demo's changes",
     "resetStageSeeding": "{organisation}: adding the sample data",
-    "resetStageIndexing": "{organisation}: rebuilding the search index"
+    "resetStageIndexing": "{organisation}: rebuilding the search index",
+    "kindServiceProvider": "Sample service provider with two clients"
   },
   "incidents": {
     "nav": {
@@ -5873,7 +5875,8 @@
     "scope": {
       "All": "You see the whole organisation.",
       "Groups": "You see the groups you lead: {groups}.",
-      "Own": "You see your own figures."
+      "Own": "You see your own figures.",
+      "Client": "You see your own organisation."
     },
     "dashboards": {
       "Overview": {
@@ -10782,7 +10785,8 @@
       "lead": "Team lead",
       "agent": "My work",
       "portal": "Self-service",
-      "admin": "Administration"
+      "admin": "Administration",
+      "client": "Our organisation"
     },
     "openWorkspace": "Open the workspace",
     "seeAll": "See all",
@@ -10844,6 +10848,19 @@
       "title": "Co-browse",
       "active": "Running",
       "waiting": "Waiting for the requester"
+    },
+    "client": {
+      "title": "Our organisation",
+      "intro": "Your organisation’s tickets, service levels, approvals and people.",
+      "figures": "The last 30 days",
+      "reports": "All reports",
+      "open": "Open tickets",
+      "resolved": "Resolved",
+      "sla": "Solved in time",
+      "happiness": "Happiness",
+      "people": "Active people",
+      "addPerson": "Add or manage people",
+      "statusPage": "Status page"
     }
   },
   "admin": {
@@ -11271,7 +11288,70 @@
       "client-limit": "Your license allows no more active clients.",
       "client-key-taken": "Another client has this key.",
       "email-domain-taken": "Another client has one of these email domains.",
-      "client-in-use": "The client has people or records, so it cannot be deleted. Stop serving it instead."
+      "client-in-use": "The client has people or records, so it cannot be deleted. Stop serving it instead.",
+      "person-not-of-client": "Someone with this email address exists who is not an active person of this client.",
+      "client-inactive": "The client is not active.",
+      "client-active": "Stop serving the client first.",
+      "client-referenced": "Your own records still refer to this client, so nothing was erased.",
+      "identity-provider-unavailable": "The sign-in service did not answer. Nothing was changed; please try again.",
+      "too-many-domains": "You have the most web addresses allowed."
+    },
+    "settingsOf": {
+      "label": "Whose settings",
+      "own": "Our own organisation",
+      "show": "Show",
+      "help": "A client without its own settings here uses your organisation’s."
+    },
+    "portal": {
+      "title": "Portal and settings",
+      "host": "Web address",
+      "hostHelp": "Visitors of this address get the client’s own portal. It works once its DNS record is found.",
+      "newHost": "New web address",
+      "addHost": "Add",
+      "hostAdded": "Added. Publish its DNS records next.",
+      "verified": "Verified",
+      "pending": "Waiting for its DNS record",
+      "records": "DNS records",
+      "own": "Its own settings",
+      "ownHelp": "Until the client has its own, it uses your organisation’s.",
+      "pages": {
+        "branding": "Name, logo and colours",
+        "notifications": "Notification wording",
+        "privacy": "Privacy notice"
+      },
+      "template": "Start from a department template",
+      "templateHelp": "Makes groups that serve only this client, with categories, SLA policies and a draft catalog.",
+      "templateChoice": "Template",
+      "apply": "Apply",
+      "applyTitle": "Apply {template} for {name}?",
+      "applyHelp": "Nothing that exists is changed.",
+      "applied": "The template was applied."
+    },
+    "administrator": {
+      "title": "Client administrator",
+      "intro": "Manages the client’s people and sees its reports, approvals and status page, never your settings or another client.",
+      "email": "Email address",
+      "name": "Name",
+      "add": "Add administrator",
+      "made": "Give {email} this link to choose a password. It works once, for 72 hours, and is not shown again.",
+      "link": "Setup link",
+      "copy": "Copy the link",
+      "copied": "Copied"
+    },
+    "leaving": {
+      "title": "When the client leaves",
+      "intro": "Download everything the client may take along: its records and files, without passwords or your internal notes.",
+      "export": "Download its data",
+      "exporting": "Collecting the data…",
+      "exported": "The download has started.",
+      "erase": "Erase the client",
+      "eraseActive": "Stop serving the client before erasing it.",
+      "eraseHelp": "Removes its records, files, settings and people for good. The audit log stays.",
+      "eraseTitle": "Erase {name}?",
+      "eraseWarning": "Everything of this client is removed for good. Download its data first.",
+      "typeKey": "Type {key} to confirm",
+      "eraseNow": "Erase for good",
+      "cancel": "Cancel"
     }
   }
 }

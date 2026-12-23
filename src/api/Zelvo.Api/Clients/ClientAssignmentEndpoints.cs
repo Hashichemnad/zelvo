@@ -68,6 +68,7 @@ internal static class ClientAssignmentEndpoints
         ["form-binding"] = new(typeof(Data.Forms.FormBinding), Permissions.FormsManage),
         ["catalog"] = new(typeof(ServiceCatalog), Permissions.CatalogManage),
         ["service"] = new(typeof(CatalogService), Permissions.CatalogManage),
+        ["domain"] = new(typeof(Data.Branding.TenantDomain), Permissions.BrandingManage),
         ["article"] = new(typeof(KbArticle), Permissions.KnowledgePublish),
         ["status-component"] = new(typeof(Data.StatusPage.StatusComponent), Permissions.StatusPageManage),
     };
@@ -160,6 +161,16 @@ internal static class ClientAssignmentEndpoints
                     return refused;
                 }
 
+                break;
+            case Data.Connectors.Connector connector when connector.ClientId != request.ClientId:
+                // Task T2: a directory's sign-in is set up in Keycloak under its client's name.
+                var signIn = Zelvo.Connectors.ConnectorSettings.Read(connector.Settings);
+                if (signIn.Entra?.SignIn == true || signIn.Ldap?.SignIn == true)
+                {
+                    return ApiProblem.Create(StatusCodes.Status409Conflict, "connector-signs-in", "Turn off sign-in through this directory first.");
+                }
+
+                connector.ClientId = request.ClientId;
                 break;
             case ConfigurationItem item:
                 if (item.ClientId != request.ClientId && await LinkedElsewhereAsync(db, id, request.ClientId, cancellationToken))

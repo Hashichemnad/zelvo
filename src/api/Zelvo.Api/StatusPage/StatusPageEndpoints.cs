@@ -759,9 +759,14 @@ internal static class StatusPageEndpoints
     }
 
     internal static async Task<IResult> PutSettingsAsync(
-        StatusPageSettingsRequest request, HttpContext http, ZelvoDbContext db, TenantSettingsStore settings, ITenantContext tenant, StatusPageCache cache,
+        StatusPageSettingsRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, TenantSettingsStore settings, ITenantContext tenant, StatusPageCache cache,
         CancellationToken cancellationToken)
     {
+        if (user.ClientId is not null)
+        {
+            return ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "Only the organisation changes the status page's settings.");
+        }
+
         var etag = $"\"{(await settings.LastChangedAsync([StatusPageSettings.Page], cancellationToken))?.ToUnixTimeMilliseconds() ?? 0}\"";
         if (http.Request.Headers.IfMatch.Count > 0 && http.Request.Headers.IfMatch.ToString().Trim() != etag)
         {

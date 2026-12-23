@@ -36,6 +36,13 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
             tenant.SetClients(ClientScope.All);
         }
 
+        if (hostClient is { } portal && !await db.Clients.AnyAsync(c => c.Id == portal && c.Active, context.RequestAborted).ConfigureAwait(false))
+        {
+            // Task T2: the portal of a client that is not served any more.
+            await ApiProblem.WriteAsync(context, StatusCodes.Status403Forbidden, "client-inactive", "The service for this organisation has ended.").ConfigureAwait(false);
+            return;
+        }
+
         var principal = context.User;
         if (principal.Identity?.IsAuthenticated == true && principal.HasClaim(c => c.Type == Integrations.ApiClientClaims.ClientId))
         {
@@ -217,8 +224,10 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
         {
             var requester = await db.Roles.SingleAsync(r => r.Key == BuiltInRoles.Requester, cancellationToken).ConfigureAwait(false);
             account = new UserAccount { Subject = subject, Email = email, DisplayName = name, LastSeenAt = now,
-                // Task T1: a new person belongs to the client whose portal or email domain they came with.
-                ClientId = hostClient ?? await ClientAccessRules.ForEmailAsync(db, email, cancellationToken).ConfigureAwait(false) };
+                // Tasks T1, T2: a new person belongs to the client whose directory they signed in with, else
+                // whose email domain they have, else whose portal they came to.
+                ClientId = await Connectors.ClientSignIn.OfProviderAsync(db, principal.FindFirstValue(ZelvoClaimTypes.IdentityProvider), cancellationToken).ConfigureAwait(false)
+                    ?? await ClientAccessRules.ForEmailAsync(db, email, cancellationToken).ConfigureAwait(false) ?? hostClient };
             account.Roles.Add(new UserRole { UserId = account.Id, RoleId = requester.Id });
             db.Users.Add(account);
 

@@ -13,6 +13,8 @@ internal sealed class DemoOrganisationSeeder : IDemoSeeder
 
     public int Order => 0;
 
+    public bool For(DemoOrganisation organisation) => true;
+
     public async Task SeedAsync(DemoSeedContext context, CancellationToken cancellationToken)
     {
         var db = context.Get<ZelvoDbContext>();
@@ -39,6 +41,8 @@ internal sealed class DemoUsersSeeder : IDemoSeeder
     public string Key => "d-users";
 
     public int Order => 10;
+
+    public bool For(DemoOrganisation organisation) => true;
 
     public async Task SeedAsync(DemoSeedContext context, CancellationToken cancellationToken)
     {

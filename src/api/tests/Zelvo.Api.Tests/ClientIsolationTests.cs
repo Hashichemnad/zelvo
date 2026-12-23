@@ -59,7 +59,10 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
 
         var alphaUser = await database.CreateUserAsync(tenant, BuiltInRoles.Requester);
         var betaUser = await database.CreateUserAsync(tenant, BuiltInRoles.Requester);
+        // Task T2: the other client's own administrator, and a visitor of its portal.
+        var betaAdminUser = await database.CreateUserAsync(tenant, BuiltInRoles.ClientAdmin);
         await admin.AssignAsync("user", alphaUser.Id, alpha);
+        await admin.AssignAsync("user", betaAdminUser.Id, beta);
         await admin.AssignAsync("user", betaUser.Id, beta);
         var alphaAgentUser = await database.CreateUserAsync(tenant, BuiltInRoles.Agent);
         var betaAgentUser = await database.CreateUserAsync(tenant, BuiltInRoles.Agent);
@@ -77,13 +80,17 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
             "knowledge.read", "problems.read", "changes.read", "voice.read", "users.read", "directory.read", "events.read", "reviews.read", "improvement.read");
         await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/client-assignments/integration/{integration}", new { access = "Listed", clientIds = new[] { beta } });
 
+        var betaPortal = _factory.ForTenant(tenant);
+        betaPortal.DefaultRequestHeaders.Add("X-Zelvo-Client", beta.ToString("D"));
         var world = new World(tenant, admin, alpha, beta, _factory.ForTenant(tenant).As(alphaUser), _factory.ForTenant(tenant).As(alphaAgentUser),
             [
                 ("agent of beta", _factory.ForTenant(tenant).As(betaAgentUser)),
                 ("wide role on beta", _factory.ForTenant(tenant).As(betaWideUser)),
                 ("requester of beta", _factory.ForTenant(tenant).As(betaUser)),
                 ("integration of beta", _factory.ForTenant(tenant).WithApiKey(key)),
+                ("administrator of beta", _factory.ForTenant(tenant).As(betaAdminUser)),
                 ("visitor", _factory.ForTenant(tenant)),
+                ("visitor of beta", betaPortal),
             ],
             new Dictionary<string, Guid>(StringComparer.Ordinal) { ["user"] = alphaUser.Id, ["client"] = alpha });
         await FillAsync(world, alphaDesk, alphaAgentUser);
@@ -191,6 +198,12 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
             sourceId = ids["source"], alerts = new[] { new { key = "k1", status = "firing", summary = $"{Marker} alert", severity = "critical", host = "alpha-1", labels = new { } } },
         }, HttpStatusCode.Accepted);
         var widget = await Make("widget", "chat/widgets", new { name = Text("chat"), greeting = Text("hello"), groupId = desk, allowedOrigins = Array.Empty<string>(), onPortal = true });
+        // Task T2: its look, wording, privacy notice and web address.
+        await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/settings/branding{forAlpha}", new { productName = Text("desk"), lightColour = "#7a1f3d", darkColour = "#f2b8c6", font = "cairo" });
+        await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/notifications/templates/incident.received{forAlpha}", new { subject = Text("subject"), inApp = Text("in app"), body = Text("body"), action = Text("open") });
+        await admin.SendOkAsync(HttpMethod.Put, $"/api/v1/privacy/notices/draft{forAlpha}", new { title = Text("notice"), body = Text("notice body") });
+        await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/privacy/notices/draft/publish{forAlpha}", new { });
+        await Make("domain", "settings/branding/domains", new { host = $"{Marker.ToLowerInvariant()}-{w.Tenant.Slug}.example" });
         Assert.True(refused.Count == 0, string.Join('\n', refused));
         await using var db = TestData.AppContext(database, w.Tenant);
         ids["alert-group"] = await db.AlertGroups.Select(g => g.Id).SingleAsync(Ct);
@@ -296,7 +309,7 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
         var body = JsonSerializer.Serialize(new { title = "taken over", name = new { en = "taken over" }, body = "taken over", state = "InProgress", to = "Cancelled", active = false, isMajor = false, enabled = false });
         // The widest rights are tried with every record; the others with the records their pages know.
         string[] everyday = ["incident", "voice", "record", "recording", "cobrowse", "alert-group", "user", "article", "item", "problem"];
-        var attempts = operations.SelectMany(o => world.Ids.SelectMany(i => world.Others.Take(4)
+        var attempts = operations.SelectMany(o => world.Ids.SelectMany(i => world.Others.Take(5)
             .Where(c => c.Name.StartsWith("wide", StringComparison.Ordinal) || everyday.Contains(i.Key)).Select(c => (o.Method, o.Path, Id: i, Caller: c))));
         await Parallel.ForEachAsync(attempts, new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = Ct }, async (one, ct) =>
         {

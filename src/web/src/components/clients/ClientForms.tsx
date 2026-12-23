@@ -20,7 +20,7 @@ const toDomains = (text: string) => text.split(/[\s,،]+/).map((d) => d.trim()).
 const field = `block w-full ${controlClass}`;
 
 /** One change at a time and how it went, in the clients' own words. */
-function useClientSave() {
+export function useClientSave() {
   const t = useTranslations("clients.errors");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string; problems?: Problem[] } | null>(null);
@@ -42,7 +42,7 @@ function useClientSave() {
   return { busy, message, run };
 }
 
-function Outcome({ message }: { message: { ok: boolean; text: string; problems?: Problem[] } | null }) {
+export function Outcome({ message }: { message: { ok: boolean; text: string; problems?: Problem[] } | null }) {
   return (
     <>
       {message && !message.ok && message.problems && message.problems.length > 0 && <ProblemsSummary problems={message.problems} />}

@@ -18,7 +18,7 @@ export default async function SettingsLayout({ children, params }: LayoutProps<"
   if (!user) {
     return <p role="alert">{t("unavailable")}</p>;
   }
-  const sections = sectionsFor(user.permissions);
+  const sections = sectionsFor(user.permissions, user.clientId ?? null);
 
   return (
     <div className="space-y-(--space-gap) pb-4">

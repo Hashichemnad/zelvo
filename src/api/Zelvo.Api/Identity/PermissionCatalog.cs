@@ -578,7 +578,14 @@ internal static class PermissionCatalog
     /// the Phase 4 plan): never the organisation's settings, workflow rules, AI or scripts. Rows of
     /// other clients and of the organisation stay hidden by the database.
     /// </summary>
-    public static IReadOnlySet<string> ForClientPeople { get; } = new HashSet<string>(StringComparer.Ordinal);
+    public static IReadOnlySet<string> ForClientPeople { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage,
+    };
+
+    /// <summary>The roles a client's administrator may give to their client's people (task T2).</summary>
+    public static IReadOnlySet<string> RolesForClientPeople { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { BuiltInRoles.Requester, BuiltInRoles.Approver, BuiltInRoles.ClientAdmin };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
     public static IReadOnlyList<string> IntegrationScopes { get; } = [.. All.Where(p => !NotForIntegrations.Contains(p))];
@@ -661,6 +668,10 @@ internal static class PermissionCatalog
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
                 Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
+        // Task T2: applies to people of a client only; everything they see is limited to their client.
+        new(BuiltInRoles.ClientAdmin, new LocalizedText("Client administrator", "مسؤول العميل"),
+            [Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage],
+            new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read, ["users.phone"] = FieldAccess.Edit }),
     ];
 
     /// <summary>Permissions the tenant administrator role always keeps, so a tenant cannot lock itself out.</summary>

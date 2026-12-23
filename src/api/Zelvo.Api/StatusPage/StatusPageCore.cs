@@ -450,28 +450,35 @@ internal static class StatusPageCore
 }
 
 /// <summary>
-/// The public summary of each tenant, kept for 30 seconds so a busy page does not reach the
+/// The public summary of each tenant and, on a client's portal, of each client (task T2), kept for 30 seconds so a busy page does not reach the
 /// database for every visitor; changes made through Zelvo forget it at once.
 /// </summary>
 internal sealed class StatusPageCache(TimeProvider time)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
-    private readonly ConcurrentDictionary<Guid, (DateTimeOffset Expires, PublicStatusResponse? Value)> _entries = new();
+    private readonly ConcurrentDictionary<(Guid Tenant, Guid? Client), (DateTimeOffset Expires, PublicStatusResponse? Value)> _entries = new();
 
-    public async Task<PublicStatusResponse?> GetAsync(Guid tenantId, Func<Task<PublicStatusResponse?>> load)
+    public async Task<PublicStatusResponse?> GetAsync(Guid tenantId, Guid? client, Func<Task<PublicStatusResponse?>> load)
     {
         var now = time.GetUtcNow();
-        if (_entries.TryGetValue(tenantId, out var entry) && entry.Expires > now)
+        if (_entries.TryGetValue((tenantId, client), out var entry) && entry.Expires > now)
         {
             return entry.Value;
         }
 
         var value = await load().ConfigureAwait(false);
-        _entries[tenantId] = (now + Lifetime, value);
+        _entries[(tenantId, client)] = (now + Lifetime, value);
         return value;
     }
 
-    public void Forget(Guid tenantId) => _entries.TryRemove(tenantId, out _);
+    /// <summary>Forgets the organisation's page and its clients'.</summary>
+    public void Forget(Guid tenantId)
+    {
+        foreach (var key in _entries.Keys.Where(k => k.Tenant == tenantId))
+        {
+            _entries.TryRemove(key, out _);
+        }
+    }
 }
 
 /// <summary>The public status page: what visitors see. No personal data.</summary>

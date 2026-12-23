@@ -6,18 +6,19 @@
 import type { CurrentUser } from "./api";
 import { isAdministrator } from "./navigation";
 
-export type HomeKind = "admin" | "lead" | "agent" | "portal";
+export type HomeKind = "admin" | "client" | "lead" | "agent" | "portal";
 
-export const homeKinds: HomeKind[] = ["admin", "lead", "agent", "portal"];
+export const homeKinds: HomeKind[] = ["admin", "client", "lead", "agent", "portal"];
 
-/** The homes a signed-in person may open, highest first; the portal is always last. */
-export function homesFor(user: Pick<CurrentUser, "permissions" | "roles" | "groups"> | null): HomeKind[] {
+/** The homes a signed-in person may open, highest first; the portal is always last. A client's administrator has their client's home (task T2). */
+export function homesFor(user: Pick<CurrentUser, "permissions" | "roles" | "groups" | "clientId"> | null): HomeKind[] {
   if (!user) return ["portal"];
   const has = (p: string) => user.permissions.includes(p);
   const works = has("incidents.read") || has("requests.read");
   const leads = user.roles.some((r) => r.key === "team-lead") || (user.groups ?? []).some((g) => g.isLead);
   const homes: HomeKind[] = [];
   if (isAdministrator(user.permissions)) homes.push("admin");
+  if (user.clientId && has("reports.all")) homes.push("client");
   if (works && leads) homes.push("lead");
   if (works) homes.push("agent");
   homes.push("portal");

@@ -13,6 +13,14 @@ public static class ClientPartition
     private const string Staff = "About the organisation's own staff and their work, never a client's records.";
     private const string Pipeline = "A queue only background jobs read, with ids or masked content.";
 
+    /// <summary>
+    /// The tables whose rows belong to the client of what they hang on, each with the columns that
+    /// point there: column, table and its key (task T1's policies; task T2 exports and erases by them).
+    /// Tables of later tasks are added here with their migration.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<(string Column, string Table, string Key)>> HangsOn { get; } =
+        Migrations.ClientMode.Through.ToDictionary(t => t.Table, t => (IReadOnlyList<(string, string, string)>)t.Parents, StringComparer.Ordinal);
+
     /// <summary>Table name to reason.</summary>
     public static IReadOnlyDictionary<string, string> WithoutClient { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {

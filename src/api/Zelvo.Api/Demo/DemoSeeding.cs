@@ -25,6 +25,12 @@ internal interface IDemoSeeder
     /// <summary>Seeders run in ascending order; later modules use higher numbers (B1 from 100).</summary>
     int Order { get; }
 
+    /// <summary>
+    /// Whether it seeds this organisation. The sample service provider (task T2) shows module 30 and
+    /// has seeders of its own; the others show it nothing.
+    /// </summary>
+    bool For(DemoOrganisation organisation) => organisation.Kind != DemoOrganisationKind.ServiceProvider;
+
     Task SeedAsync(DemoSeedContext context, CancellationToken cancellationToken);
 }
 
@@ -62,6 +68,9 @@ internal sealed class DemoSeeding(IServiceScopeFactory scopes, IEnumerable<IDemo
     /// <summary>The registered seeders in run order.</summary>
     public IReadOnlyList<IDemoSeeder> Seeders { get; } = seeders.OrderBy(s => s.Order).ThenBy(s => s.Key, StringComparer.Ordinal).ToList();
 
+    /// <summary>The seeders of one organisation, in run order.</summary>
+    public IReadOnlyList<IDemoSeeder> SeedersOf(DemoOrganisation organisation) => [.. Seeders.Where(s => s.For(organisation))];
+
     /// <summary>
     /// Runs the seeders that have not run for this tenant yet (all of them after a reset) and
     /// returns their keys.
@@ -76,7 +85,7 @@ internal sealed class DemoSeeding(IServiceScopeFactory scopes, IEnumerable<IDemo
                 .GetAsync(DemoSettings.AppliedSeeders, cancellationToken).ConfigureAwait(false);
         }
 
-        var pending = Seeders.Where(s => !applied.Contains(s.Key, StringComparer.Ordinal)).ToList();
+        var pending = SeedersOf(organisation).Where(s => !applied.Contains(s.Key, StringComparer.Ordinal)).ToList();
         var done = applied.ToList();
         var ran = new List<string>();
         foreach (var seeder in pending)

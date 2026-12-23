@@ -138,12 +138,13 @@ internal static partial class ConnectorEndpoints
     }
 
     internal static async Task<IResult> ListAsync(ZelvoDbContext db, IOptions<IdentityOptions> identity, ITenantContext tenant, CancellationToken cancellationToken) =>
-        TypedResults.Ok((await db.Connectors.AsNoTracking().OrderBy(c => c.Kind).ThenBy(c => c.Name).ToListAsync(cancellationToken))
-            .Select(c => ConnectorResponse.From(c, identity.Value, tenant.Slug!)).ToList());
+        TypedResults.Ok((await db.Connectors.AsNoTracking().OrderBy(c => c.Kind).ThenBy(c => c.Name)
+                .Select(c => new { Connector = c, Key = db.Clients.Where(x => x.Id == c.ClientId).Select(x => x.Key).FirstOrDefault() }).ToListAsync(cancellationToken))
+            .Select(c => ConnectorResponse.From(c.Connector, identity.Value, tenant.Slug!, c.Key)).ToList());
 
     internal static async Task<IResult> GetAsync(Guid id, ZelvoDbContext db, IOptions<IdentityOptions> identity, ITenantContext tenant, CancellationToken cancellationToken) =>
         await db.Connectors.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken) is { } connector
-            ? TypedResults.Ok(ConnectorResponse.From(connector, identity.Value, tenant.Slug!))
+            ? TypedResults.Ok(ConnectorResponse.From(connector, identity.Value, tenant.Slug!, await KeyAsync(db, connector.ClientId, cancellationToken)))
             : NotFound();
 
     internal static async Task<IResult> CreateAsync(
@@ -155,7 +156,7 @@ internal static partial class ConnectorEndpoints
             return UserEndpoints.Validation("kind", "Choose what to connect.");
         }
 
-        var connector = new Connector { Name = string.Empty, Kind = kind };
+        var connector = new Connector { Name = string.Empty, Kind = kind, ClientId = tenant.NewRecordsClient ?? tenant.Clients.OneClient };
         if (await ApplyAsync(connector, request, db, clients, creating: true, cancellationToken) is { } problem)
         {
             return problem;
@@ -236,7 +237,7 @@ internal static partial class ConnectorEndpoints
             try
             {
                 await keycloak.ApplyDirectorySignInAsync(identity.Value.RealmFor(tenant.Slug!), connector.Kind == ConnectorKind.EntraId ? DirectorySignInKind.Entra : DirectorySignInKind.Ldap, null,
-                    cancellationToken);
+                    await KeyAsync(db, connector.ClientId, cancellationToken), cancellationToken);
             }
             catch (Exception ex) when (ex is KeycloakAdminException or HttpRequestException)
             {
@@ -293,7 +294,7 @@ internal static partial class ConnectorEndpoints
         connector.NextSyncAt = DateTimeOffset.UtcNow;
         audit.Add(AuditCategory.Admin, "connectors.sync-requested", "connector", connector.Id.ToString());
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(ConnectorResponse.From(connector, identity.Value, tenant.Slug!));
+        return TypedResults.Ok(ConnectorResponse.From(connector, identity.Value, tenant.Slug!, await KeyAsync(db, connector.ClientId, cancellationToken)));
     }
 
     internal static async Task<IResult> CallsAsync(Guid id, [AsParameters] CallsQuery query, ZelvoDbContext db, CancellationToken cancellationToken)
@@ -576,6 +577,8 @@ internal static partial class ConnectorEndpoints
             connector.SyncMinutes = minutes;
         }
 
+        // Task T2: one Microsoft and one directory sign-in for the organisation and for each client.
+        var clientId = connector.ClientId;
         var current = ConnectorSettings.Read(connector.Settings);
         var next = current;
         var problems = new List<(string Field, string Message)>();
@@ -605,7 +608,7 @@ internal static partial class ConnectorEndpoints
                 }
 
                 problems.AddRange(await MappingProblemsAsync(db, entra.GroupMappings, "entra.groupMappings", id => Guid.TryParse(id, out _), cancellationToken));
-                if (entra.SignIn && (await db.Connectors.AsNoTracking().Where(c => c.Id != connector.Id && c.Kind == ConnectorKind.EntraId).Select(c => c.Settings).ToListAsync(cancellationToken))
+                if (entra.SignIn && (await db.Connectors.AsNoTracking().Where(c => c.Id != connector.Id && c.Kind == ConnectorKind.EntraId && c.ClientId == clientId).Select(c => c.Settings).ToListAsync(cancellationToken))
                     .Any(s => ConnectorSettings.Read(s).Entra?.SignIn == true))
                 {
                     problems.Add(("entra.signIn", "Another Entra connector already offers sign-in."));
@@ -633,7 +636,7 @@ internal static partial class ConnectorEndpoints
                 }
 
                 problems.AddRange(await MappingProblemsAsync(db, ldap.GroupMappings, "ldap.groupMappings", id => id.Contains('=', StringComparison.Ordinal), cancellationToken));
-                if (ldap.SignIn && (await db.Connectors.AsNoTracking().Where(c => c.Id != connector.Id && c.Kind == ConnectorKind.Ldap).Select(c => c.Settings).ToListAsync(cancellationToken))
+                if (ldap.SignIn && (await db.Connectors.AsNoTracking().Where(c => c.Id != connector.Id && c.Kind == ConnectorKind.Ldap && c.ClientId == clientId).Select(c => c.Settings).ToListAsync(cancellationToken))
                     .Any(s => ConnectorSettings.Read(s).Ldap?.SignIn == true))
                 {
                     problems.Add(("ldap.signIn", "Another directory connector already offers sign-in."));
@@ -713,7 +716,7 @@ internal static partial class ConnectorEndpoints
             {
                 try
                 {
-                    await keycloak.ApplyDirectorySignInAsync(identity.RealmFor(tenant.Slug!), kind, wanted ? SignInOf(settings, credential, connector.Name) : null, cancellationToken);
+                    await keycloak.ApplyDirectorySignInAsync(identity.RealmFor(tenant.Slug!), kind, wanted ? SignInOf(settings, credential, connector.Name) : null, await KeyAsync(db, connector.ClientId, cancellationToken), cancellationToken);
                 }
                 catch (Exception ex) when (ex is KeycloakAdminException or HttpRequestException)
                 {
@@ -723,9 +726,12 @@ internal static partial class ConnectorEndpoints
         }
 
         await transaction.CommitAsync(cancellationToken);
-        var response = ConnectorResponse.From(connector, identity, tenant.Slug!);
+        var response = ConnectorResponse.From(connector, identity, tenant.Slug!, await KeyAsync(db, connector.ClientId, cancellationToken));
         return created ? TypedResults.Created($"/api/v1/connectors/{connector.Id}", response) : TypedResults.Ok(response);
     }
+
+    private static Task<string?> KeyAsync(ZelvoDbContext db, Guid? client, CancellationToken cancellationToken) =>
+        client is null ? Task.FromResult<string?>(null) : db.Clients.Where(c => c.Id == client).Select(c => (string?)c.Key).SingleOrDefaultAsync(cancellationToken);
 
     private static DirectorySignIn SignInOf(ConnectorSettings settings, string? secret, string name) =>
         settings.Entra is { } entra
@@ -1006,14 +1012,14 @@ internal sealed class CallsQuery
 internal sealed record ConnectorResponse(
     Guid Id, string Name, ConnectorKind Kind, JsonNode Settings, bool CredentialSet, DateTimeOffset? CredentialSetAt, bool Active, int SyncMinutes,
     DateTimeOffset? LastSyncAt, bool? LastSyncSucceeded, JsonNode? LastSyncStats, DateTimeOffset? NextSyncAt, string? LastError, string? SignInRedirectUri,
-    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid? ClientId)
 {
-    public static ConnectorResponse From(Connector c, IdentityOptions identity, string tenantSlug) => new(
+    public static ConnectorResponse From(Connector c, IdentityOptions identity, string tenantSlug, string? clientKey) => new(
         c.Id, c.Name, c.Kind, JsonNode.Parse(c.Settings) ?? new JsonObject(), c.CredentialCiphertext is not null, c.CredentialSetAt, c.Active, c.SyncMinutes,
         c.LastSyncAt, c.LastSyncSucceeded, c.LastSyncStats is { } stats ? JsonNode.Parse(stats) : null, ConnectorKinds.Syncs(c.Kind) ? c.NextSyncAt : null, c.LastError,
         // Register this redirect address with the Entra app for "Sign in with Microsoft".
-        c.Kind == ConnectorKind.EntraId ? $"{identity.PublicUrl.TrimEnd('/')}/realms/{identity.RealmFor(tenantSlug)}/broker/{KeycloakAdminClient.EntraAlias}/endpoint" : null,
-        c.CreatedAt, c.UpdatedAt);
+        c.Kind == ConnectorKind.EntraId ? $"{identity.PublicUrl.TrimEnd('/')}/realms/{identity.RealmFor(tenantSlug)}/broker/{KeycloakAdminClient.AliasOf(KeycloakAdminClient.EntraAlias, clientKey)}/endpoint" : null,
+        c.CreatedAt, c.UpdatedAt, c.ClientId);
 }
 
 /// <summary>What a connector test found.</summary>

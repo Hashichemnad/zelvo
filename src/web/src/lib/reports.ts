@@ -25,6 +25,11 @@ export const dashboards = [
 
 export type DashboardSlug = (typeof dashboards)[number]["slug"];
 
+/** The dashboards of a scope: a client's administrator sees none about the organisation's staff or its improvement work (task T2). */
+export function dashboardsFor(scope: Pick<ReportScope, "mode">) {
+  return scope.mode === "Client" ? dashboards.filter((d) => d.kind !== "Agents" && d.kind !== "Improvement") : dashboards;
+}
+
 /** The dashboard of a path segment, or null. */
 export function dashboardOf(slug: string): (typeof dashboards)[number] | null {
   return dashboards.find((d) => d.slug === slug) ?? null;
@@ -42,7 +47,8 @@ export interface ReportName {
 
 /** What the caller sees in reports (GET /api/v1/reports/scope). */
 export interface ReportScope {
-  mode: "All" | "Groups" | "Own";
+  /** `Client` (task T2): a client's administrator, their own client only. */
+  mode: "All" | "Groups" | "Own" | "Client";
   types: RecordType[];
   groups: { id: string; name: ReportName }[];
   canManageSchedules: boolean;
@@ -325,14 +331,14 @@ export function formatFigure(value: number, display: ReportDisplay): string {
   return new Intl.NumberFormat(displayLocale(display.locale), { numberingSystem: display.digits, maximumFractionDigits: 1 }).format(value);
 }
 
-/** Who may see reports at all: staff with a read permission of a record type. */
-export function canSeeReports(permissions: readonly string[]): boolean {
-  return ["incidents.read", "requests.read", "voice.read"].some((p) => permissions.includes(p));
+/** Who may see reports at all: staff with a read permission of a record type, and client administrators (task T2). */
+export function canSeeReports(permissions: readonly string[], clientId: string | null = null): boolean {
+  return (!!clientId && permissions.includes("reports.all")) || ["incidents.read", "requests.read", "voice.read"].some((p) => permissions.includes(p));
 }
 
 /** Who sees the full set of dashboards (the groups they lead, or everything). */
-export function seesDashboards(permissions: readonly string[]): boolean {
-  return canSeeReports(permissions) && (permissions.includes("reports.read") || permissions.includes("reports.all"));
+export function seesDashboards(permissions: readonly string[], clientId: string | null = null): boolean {
+  return canSeeReports(permissions, clientId) && (permissions.includes("reports.read") || permissions.includes("reports.all"));
 }
 
 // --- Setup wizard ---

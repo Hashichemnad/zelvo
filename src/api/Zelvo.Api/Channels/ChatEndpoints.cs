@@ -360,10 +360,10 @@ internal static partial class ChatEndpoints
 
     // --- Visitors ---
 
-    internal static async Task<IResult> PortalWidgetAsync(HttpContext http, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    internal static async Task<IResult> PortalWidgetAsync(HttpContext http, ZelvoDbContext db, CurrentUser user, ITenantContext tenant, CancellationToken cancellationToken)
     {
-        // Task T1: a client's person gets their client's widget, else the organisation's; everyone else the organisation's.
-        var client = user.ClientId;
+        // Tasks T1 and T2: a client's person, or a visitor of a client's portal, gets that client's widget, else the organisation's.
+        var client = user.ClientId ?? tenant.Clients.OneClient;
         var widget = await db.ChatWidgets.AsNoTracking().Where(w => w.Active && w.OnPortal && (w.ClientId == null || w.ClientId == client))
             .OrderBy(w => w.ClientId == null).ThenBy(w => w.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         return widget is null ? WidgetNotFound() : TypedResults.Ok(await PublicAsync(http, db, widget, null, cancellationToken));
@@ -389,7 +389,7 @@ internal static partial class ChatEndpoints
             .Any(a => a.Feature == AiFeatures.VirtualAgent && a.Available);
 
     internal static async Task<IResult> StartAsync(
-        Guid id, StartChatRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, IRateLimitStore limits,
+        Guid id, StartChatRequest request, HttpContext http, ZelvoDbContext db, ITenantContext tenant, CurrentUser user, IRateLimitStore limits,
         CancellationToken cancellationToken)
     {
         var widget = await db.ChatWidgets.AsNoTracking().SingleOrDefaultAsync(w => w.Id == id && w.Active, cancellationToken);
@@ -422,7 +422,7 @@ internal static partial class ChatEndpoints
         }
 
         // Task F5: visitors see the privacy notice (when one is published) before they chat.
-        var (noticeProblem, notice) = person is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken) : (null, null);
+        var (noticeProblem, notice) = person is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken, tenant.Clients.OneClient) : (null, null);
         if (noticeProblem is not null)
         {
             return noticeProblem;
@@ -507,7 +507,7 @@ internal static partial class ChatEndpoints
             return UserEndpoints.Validation(string.IsNullOrWhiteSpace(request.Name) ? "name" : "email", "Enter your name and email address.");
         }
 
-        var (noticeProblem, notice) = person is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken) : (null, null);
+        var (noticeProblem, notice) = person is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken, tenant.Clients.OneClient) : (null, null);
         if (noticeProblem is not null)
         {
             return noticeProblem;

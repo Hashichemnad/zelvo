@@ -36,7 +36,8 @@ public partial class ClientMode
         ("report_schedules", []),
     ];
 
-    private static readonly (string Table, (string, string, string)[] Parents)[] Through =
+    // Read again by ClientPartition.HangsOn (task T2) to export and erase a client.
+    internal static readonly (string Table, (string, string, string)[] Parents)[] Through =
     [
         .. Children("tickets", "ticket_id",
             "ai_jobs", "ai_ticket_insights", "ai_triage_suggestions", "approval_decisions", "approval_processes", "connector_calls",

@@ -3,7 +3,7 @@
  * customer's app installs with its own name, colours and icon on its own address.
  */
 
-import { defaultLightColour, isColour, lightSurface, type PublicBranding } from "../branding";
+import { clientOf, defaultLightColour, isColour, lightSurface, type PublicBranding } from "../branding";
 
 /** What the API says about the installable app (GET /api/v1/app). */
 export interface AppInfo {
@@ -45,7 +45,7 @@ export function appIconPath(tenant: string, name: AppIconName, app: AppInfo | nu
   const api = app?.icons?.[name];
   if (api) {
     const version = /[?&]v=([0-9a-f]+)/.exec(api)?.[1] ?? "0";
-    return `/app-icons/${encodeURIComponent(tenant)}/${name}?v=${version}`;
+    return `/app-icons/${encodeURIComponent(tenant)}/${name}?v=${version}${clientOf(api)}`;
   }
   return `/zelvo-icons/${name}.png`;
 }
