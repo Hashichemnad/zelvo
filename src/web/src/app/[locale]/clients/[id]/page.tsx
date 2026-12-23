@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientAccessForm, ClientDetailsForm } from "@/components/clients/ClientForms";
+import { ClientContractCard } from "@/components/clients/ClientContractCard";
 import { ClientAdministratorForm, ClientLeavingCard, ClientPortalCard } from "@/components/clients/ClientPortal";
 import { Localized } from "@/components/directory/common";
 import { Badge, Card, Fact, PageHeader, buttonClass } from "@/components/ui";
@@ -12,6 +13,7 @@ import type { GroupSummary } from "@/lib/directory";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { requireSignedIn } from "@/lib/signed-in";
+import { contractMonths, todayIn, type ClientContract } from "@/lib/time";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/clients/[id]">) {
   const { locale } = await params;
@@ -34,10 +36,13 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
   const manage = user?.permissions.includes("clients.manage") ?? false;
   const token = session.data.accessToken;
   const may = (permission: string) => manage && (user?.permissions.includes(permission) ?? false);
-  const [groups, domains, templates] = await Promise.all([
+  const billing = user?.permissions.includes("billing.read") ?? false;
+  const [groups, domains, templates, contracts] = await Promise.all([
     manage ? getJsonAs<GroupSummary[]>("/api/v1/groups", token, tenant) : null,
     may("branding.manage") ? getJsonAs<CustomDomain[]>("/api/v1/settings/branding/domains", token, tenant) : null,
     may("setup.manage") ? getJsonAs<ClientTemplate[]>("/api/v1/setup/templates", token, tenant) : null,
+    // Task T3: the hours a month its contract covers.
+    manage || billing ? getJsonAs<ClientContract[]>(`/api/v1/clients/${id}/contracts`, token, tenant) : null,
   ]);
   const { client } = detail;
   const n = (value: number) => formatNumber(value, locale, format.digits);
@@ -45,7 +50,12 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
     <section aria-labelledby="client-heading" className="space-y-(--space-gap)" data-testid="client-page">
       <PageHeader title={<Localized text={client.name} locale={l} />} titleId="client-heading" eyebrow={client.key} back={{ href: "/clients", label: tList("title") }}
         meta={<Badge tone={client.active ? "ok" : "neutral"} dot>{tList(client.active ? "active" : "inactive")}</Badge>}
-        actions={<Link href={`/incidents?client=${client.id}`} className={buttonClass("secondary")}>{t("incidents")}</Link>} />
+        actions={
+          <>
+            {billing && <Link href={`/reports/billing?client=${client.id}`} className={buttonClass("secondary")} data-testid="client-report">{t("report")}</Link>}
+            <Link href={`/incidents?client=${client.id}`} className={buttonClass("secondary")}>{t("incidents")}</Link>
+          </>
+        } />
       <Card>
         <dl className="grid gap-4 sm:grid-cols-3">
           <Fact label={t("people")}>{n(detail.people)}</Fact>
@@ -53,6 +63,9 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
           <Fact label={t("since")}>{formatDateTime(new Date(client.createdAt), { locale, ...format })}</Fact>
         </dl>
       </Card>
+      {contracts && (
+        <ClientContractCard clientId={client.id} contracts={contracts} canChange={manage} months={contractMonths(todayIn(format.timeZone))} display={{ locale, digits: format.digits }} csrfToken={session.data.csrfToken} />
+      )}
       {manage && groups ? (
         <div className="grid items-start gap-(--space-gap) xl:grid-cols-2">
           <ClientDetailsForm client={client} csrfToken={session.data.csrfToken} />

@@ -86,6 +86,9 @@ describe("a client's administrator (task T2)", () => {
 
   it("sees no dashboards about staff and no settings of the organisation", () => {
     expect(dashboardsFor({ mode: "Client" }).map((d) => d.kind)).not.toEqual(expect.arrayContaining(["Agents"]));
+    // Task T3: client service reports only with billing.read.
+    expect(dashboardsFor({ mode: "Client" }).map((d) => d.kind)).not.toContain("Billing");
+    expect(dashboardsFor({ mode: "Client", canReadBilling: true }).map((d) => d.kind)).toContain("Billing");
     expect(dashboardsFor({ mode: "All" }).map((d) => d.kind)).toEqual(expect.arrayContaining(["Agents", "Improvement"]));
     const permissions = ["users.read", "users.manage", "statuspage.manage", "reports.all"];
     expect(sectionsFor(permissions, alpha.id).map((s) => s.key)).not.toContain("statusPage");

@@ -1,3 +1,4 @@
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TicketCiPanel } from "@/components/cmdb/TicketCiPanel";
@@ -66,6 +67,9 @@ export default async function ProblemPage({ params }: PageProps<"/[locale]/probl
   const canManage = permissions.includes("problems.manage");
   const reason = incidentSettings?.onHoldReasons.find((r) => r.key === problem.onHoldReason);
 
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: problem.id, permissions: permissions, token, tenant, csrfToken: csrfToken, display });
+
   const chips = (
     <>
       <ProblemStageBadge stage={problem.stage} />
@@ -73,6 +77,7 @@ export default async function ProblemPage({ params }: PageProps<"/[locale]/probl
       {problem.knownError?.status === "Active" && <Badge tone="warn">{tKnownError("heading")} <span dir="ltr">{problem.knownError.number}</span></Badge>}
       <Badge>{t("openIncidents", { count: problem.openIncidentCount })}</Badge>
       {problem.sla.length > 0 && <SlaCell clocks={problem.sla} display={display} />}
+      {time.chip}
     </>
   );
   const actions = (
@@ -131,6 +136,7 @@ export default async function ProblemPage({ params }: PageProps<"/[locale]/probl
       label: tUi("history"),
       content: <ProblemTimeline entries={timeline ?? []} display={display} />,
     },
+    ...time.tabs,
   ];
 
   return (
@@ -142,6 +148,7 @@ export default async function ProblemPage({ params }: PageProps<"/[locale]/probl
           <>
             <ProblemWorkPanel key={`work-${problem.etag}`} problem={problem} reasons={incidentSettings?.onHoldReasons ?? []} groups={choices.groups ?? []}
               canAssign={canManage} csrfToken={csrfToken} />
+            {time.timer}
             <RecordTabs label={tUi("tabs")} tabs={tabs} />
           </>
         }

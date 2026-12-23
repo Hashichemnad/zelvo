@@ -11,6 +11,7 @@ import { IncidentReviewPanel } from "@/components/reviews/IncidentReviewPanel";
 import { AskForRecording } from "@/components/recording/AskForRecording";
 import { StartCobrowse } from "@/components/cobrowse/StartCobrowse";
 import type { RecordingOptions } from "@/lib/recording";
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
 import { buttonClass, type RecordTab } from "@/components/ui";
 import { Composer, ConversationList } from "@/components/workspace/Conversation";
@@ -96,12 +97,16 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
   const directory = { categories: choices.categories, locations: choices.locations, groups };
   const available = new Set(insights?.available ?? []);
 
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: incident.id, permissions: permissions, token, tenant, csrfToken: csrfToken, display });
+
   const chips = (
     <>
       <StateBadge state={incident.state} />
       <PriorityBadge priority={incident.priority} settings={settings} locale={locale as Locale} />
       {incident.isMajor && <MajorBadge />}
       {incident.sla && (view === "workspace" ? <LiveSlaTimers clocks={incident.sla} display={display} /> : <SlaCell clocks={incident.sla} display={display} />)}
+      {time.chip}
     </>
   );
   const actions = (
@@ -118,8 +123,9 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
     </>
   );
   const work = (
-    <div id={view === "workspace" ? "workspace-work" : undefined}>
+    <div id={view === "workspace" ? "workspace-work" : undefined} className="space-y-3">
       <IncidentWorkPanel incident={incident} settings={settings} csrfToken={csrfToken} permissions={permissions} assignees={assignees} directory={directory} />
+      {time.timer}
     </div>
   );
 
@@ -202,7 +208,7 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
     chips,
     actions,
     work,
-    tabs: view === "workspace" ? [conversation, details, related, historyTab] : [details, conversation, related, historyTab],
+    tabs: [...(view === "workspace" ? [conversation, details, related, historyTab] : [details, conversation, related, historyTab]), ...time.tabs],
     side,
   };
 }

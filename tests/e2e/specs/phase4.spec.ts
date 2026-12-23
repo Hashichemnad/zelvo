@@ -316,4 +316,59 @@ test.describe("a service provider's clients (tasks T1 and T2)", () => {
     expect(one).toBeLessThan(all);
     await page.close();
   });
+
+  // Task T3: time on a ticket with the timer, the client's report, its contract and the settings.
+  test("an agent logs time, and the client's service report counts it", async ({ browser, baseURL }) => {
+    const agent = await newPage(browser);
+    await signInAtProvider(agent, "agent", baseURL);
+    // A timer of an earlier run would be in the way.
+    await api(agent, "DELETE", "/me/timer");
+    const incidents = (await api(agent, "GET", "/incidents?state=Assigned&pageSize=1")).json.items as { id: string }[];
+    const incident = incidents[0] ?? ((await api(agent, "GET", "/incidents?pageSize=1")).json.items as { id: string }[])[0]!;
+    await agent.goto(`/en/incidents/${incident.id}`);
+    await agent.getByTestId("timer-start").click();
+    await expect(agent.getByRole("timer")).toBeVisible();
+    await noViolations(agent);
+    // It is kept on the server: the Time page shows it too.
+    await agent.goto("/en/time");
+    await expect(agent.getByTestId("timer").getByRole("link")).toBeVisible();
+    await noViolations(agent);
+    await agent.getByTestId("timer-stop").click();
+    await agent.getByTestId("time-form-stop").getByLabel("Note").fill("Checked the printer queue");
+    await noViolations(agent);
+    await agent.getByTestId("time-form-stop").getByRole("button", { name: "Log time" }).click();
+    await expect(agent.getByTestId("time-list")).toContainText("Checked the printer queue");
+    await agent.goto(`/en/incidents/${incident.id}#tab-time`);
+    const form = agent.getByTestId("time-form-add");
+    await form.getByLabel("Minutes").fill("20");
+    await form.getByRole("button", { name: "Log time" }).click();
+    await expect(agent.getByTestId("ticket-time")).toContainText("20 min");
+    await noViolations(agent);
+    await agent.close();
+
+    const admin = await newPage(browser);
+    await signInAtProvider(admin, "admin", baseURL);
+    const clients = (await api(admin, "GET", "/clients")).json as { id: string; key: string }[];
+    const clinic = clients.find((c) => c.key === "palm-clinic")!.id;
+    await admin.goto(`/en/clients/${clinic}`);
+    await expect(admin.getByTestId("client-contract")).toContainText("30 hours");
+    await admin.getByTestId("client-report").click();
+    await expect(admin.getByTestId("billing-report")).toContainText("Palm Family Clinic");
+    await expect(admin.getByTestId("billing-by-person")).toBeVisible();
+    await noViolations(admin);
+    await admin.goto("/en/settings/time");
+    await expect(admin.getByTestId("work-type").first()).toBeVisible();
+    await noViolations(admin);
+    await admin.close();
+
+    // The client's own administrator reads the same report in Arabic, without names of staff.
+    const client = await newPage(browser);
+    await signInAtProvider(client, "clinic-admin", baseURL, "ar");
+    await client.goto("/ar/reports/billing");
+    await expect(client.getByTestId("billing-report")).toBeVisible();
+    await expect(client.getByTestId("billing-by-person")).toHaveCount(0);
+    await noViolations(client);
+    expect((await api(client, "GET", "/time-entries")).status).toBe(403);
+    await client.close();
+  });
 });

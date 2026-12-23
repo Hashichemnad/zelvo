@@ -11,7 +11,7 @@ import { ReportFilters } from "./ReportFilters";
  * The frame of every dashboard (task F2): the menu of dashboards, what the person sees, the
  * filter, the exports (CSV, Excel, PDF) and "Schedule this report", then the dashboard itself.
  */
-export async function ReportShell({ kind, locale, scope, filter, query, groups, csrfToken, children, showInterval = true }: {
+export async function ReportShell({ kind, locale, scope, filter, query, groups, csrfToken, children, showInterval = true, filters, showExports = true }: {
   kind: ReportKind;
   locale: string;
   scope: ReportScope;
@@ -22,13 +22,17 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
   csrfToken: string;
   children: ReactNode;
   showInterval?: boolean;
+  /** The report's own filter instead of the shared one (task T3: the client and month of a client service report). */
+  filters?: ReactNode;
+  /** False while there is nothing to export (no client chosen). */
+  showExports?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "reports" });
   const own = scope.mode === "Own";
   const title = own ? t("myPerformance.title") : t(`dashboards.${kind}.title`);
   const segment = apiSegment(kind);
   const table = (format: "csv" | "xlsx") => `/bff/api/v1/reports/${segment}/table?${new URLSearchParams([...new URLSearchParams(query), ["format", format]])}`;
-  const scheduleQuery = new URLSearchParams({ report: kind, ...(filter.types.length ? { types: filter.types.join(",") } : {}), ...(filter.groups.length ? { groups: filter.groups.join(",") } : {}) });
+  const scheduleQuery = new URLSearchParams({ report: kind, ...(filter.types.length ? { types: filter.types.join(",") } : {}), ...(filter.groups.length ? { groups: filter.groups.join(",") } : {}), ...(filter.client && !["own", "all"].includes(filter.client) ? { client: filter.client } : {}) });
 
   const scopeText = scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`);
 
@@ -45,7 +49,7 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
         title={title}
         description={own ? t("myPerformance.intro") : t(`dashboards.${kind}.description`)}
         meta={<span className="inline-flex items-center gap-1.5 text-sm text-ink-muted" data-testid="report-scope"><Eye aria-hidden="true" className="size-4" />{scopeText}</span>}
-        actions={
+        actions={showExports &&
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("actions.label")}>
             <a href={table("csv")} className={buttonClass("secondary", "sm")} data-testid="report-csv"><FileText aria-hidden="true" className="size-4" />{t("actions.csv")}</a>
             <a href={table("xlsx")} className={buttonClass("secondary", "sm")} data-testid="report-xlsx"><FileSpreadsheet aria-hidden="true" className="size-4" />{t("actions.xlsx")}</a>
@@ -72,7 +76,7 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
           </ul>
         </nav>
       )}
-      <ReportFilters values={filter} types={scope.types} groups={own ? [] : groups} showInterval={showInterval} />
+      {filters ?? <ReportFilters values={filter} types={scope.types} groups={own ? [] : groups} showInterval={showInterval} />}
       {children}
     </section>
   );

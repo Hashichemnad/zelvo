@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { formatDuration } from "@/lib/time";
 import { Link } from "@/i18n/navigation";
 import {
   bucketLabel, dashboards as allDashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
@@ -273,6 +274,9 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
   const { n, pct } = helpers(t, display);
   const cell = "border-b border-line px-3 py-(--space-row) text-start";
   const num = `${cell} text-end tabular-nums`;
+  // Task T3: time is logged only in organisations that serve clients.
+  const tTime = await getTranslations({ locale: display.locale, namespace: "time" });
+  const withTime = report.agents.some((a) => (a.minutesLogged ?? 0) > 0);
   return (
     <div className="space-y-4">
       <p className="text-sm">{t("period", { from: formatDay(report.from, display), to: formatDay(report.to, display) })}</p>
@@ -291,6 +295,7 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
               <th scope="col" className={`${cell} text-end`}>{t("labels.slaMet")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("labels.reopened")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("figures.happiness")}</th>
+              {withTime && <th scope="col" className={`${cell} text-end`}>{t("labels.timeLogged")}</th>}
             </tr></thead>
             <tbody>
               {report.agents.map((a) => (
@@ -304,6 +309,7 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
                   <td className={num}>{pct(a.slaPercent)}</td>
                   <td className={num}>{pct(a.reopenPercent)}</td>
                   <td className={num}>{pct(a.happinessPercent)} ({n(a.ratings)})</td>
+                  {withTime && <td className={num}>{formatDuration(a.minutesLogged ?? 0, tTime, display.locale, display.digits)}</td>}
                 </tr>
               ))}
             </tbody>

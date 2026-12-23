@@ -58,6 +58,10 @@ Whoever writes or reviews an Arabic template (Zelvo staff, a partner or a tenant
 | Client mode | وضع تعدد العملاء | Proposed with T1, for approval |
 | Client access | صلاحية الوصول إلى العملاء | Proposed with T1, for approval |
 | Client administrator | مسؤول العميل | Proposed with T2, for approval |
+| Time (logged on tickets) | سجل الوقت | Proposed with T3, for approval |
+| Billable | قابل للفوترة | Proposed with T3, for approval |
+| Contracted hours | ساعات العقد | Proposed with T3, for approval |
+| Client service report | تقرير خدمة العميل | Proposed with T3, for approval |
 
 The product owner approved the proposed terms on 2026-11-24, when task B5 built the first templates. New terms are proposed here and approved the same way. Zelvo's own Arabic templates are in `src/api/Zelvo.Notifications/Texts/ar.json`; a test checks them against the punctuation and register rules above (see `docs/architecture/notifications.md`).
 

@@ -17,7 +17,7 @@ export type NavIcon =
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
   | "events" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
   // Task U4: the admin home and the categories of Settings.
-  | "clients" | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
+  | "clients" | "time" | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
 
 export type NavGroupKey =
   | "home" | "selfService" | "serviceDesk" | "requests" | "knowledge" | "problemsChanges" | "operations" | "cmdbAssets" | "reports" | "administration";
@@ -109,6 +109,8 @@ const rules: EntryRule[] = [
   { key: "cobrowse", group: "serviceDesk", href: "/cobrowse", icon: "cobrowse", testId: "nav-cobrowse", shown: (c) => c.has("cobrowse.use") },
   // Task T1: the clients a managed service provider serves.
   { key: "clients", group: "serviceDesk", href: "/clients", icon: "clients", testId: "nav-clients", shown: (c) => c.servesClients },
+  // Task T3: time logged on tickets (time.log is granted only with module 30).
+  { key: "time", group: "serviceDesk", href: "/time", icon: "time", testId: "nav-time", shown: (c) => c.has("time.log") && c.servesClients },
   { key: "customerVoice", group: "serviceDesk", href: "/customer-voice", icon: "voice", shown: (c) => c.has("voice.read") },
   { key: "records", group: "serviceDesk", href: "/records", icon: "records", testId: "nav-records", shown: (c) => c.p !== null && hasRecordPermission(c.p) },
   { key: "apps", group: "serviceDesk", href: "/apps", icon: "apps", testId: "nav-apps", shown: (c) => c.appCount > 0 },

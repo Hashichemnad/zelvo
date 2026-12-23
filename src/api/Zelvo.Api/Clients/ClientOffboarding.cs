@@ -122,6 +122,12 @@ internal sealed class ClientExport(ZelvoDbContext db, IAttachmentStore attachmen
         foreach (var (table, condition) in ClientRows.Tables(db.Model).Where(t => !ClientRows.NotExported.Contains(t.Table)).OrderBy(t => t.Table, StringComparer.Ordinal))
         {
             var hidden = ClientRows.HiddenColumns(db.Model, table);
+            if (table == "time_entries")
+            {
+                // What people of the organisation wrote for each other about their work.
+                hidden = [.. hidden, "note"];
+            }
+
             var where = Without.TryGetValue(table, out var extra) ? $"{condition} AND {extra}" : condition;
             // Table names come from the model and are checked; the client and the columns are parameters.
             var sql = $"SELECT (to_jsonb(x) - {{1}})::text AS \"Value\" FROM \"{table}\" x WHERE {where}";

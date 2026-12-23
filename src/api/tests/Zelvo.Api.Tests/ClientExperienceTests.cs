@@ -239,6 +239,10 @@ public sealed class ClientExperienceTests(DatabaseFixture database) : IAsyncDisp
         await admin.CreateAsync(new { title = "Own outage" });
         await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/incidents/{alphaTicket}/comments", new { body = "We are on it", visibility = "Public" }, HttpStatusCode.Created);
         await admin.SendOkAsync(HttpMethod.Post, $"/api/v1/incidents/{alphaTicket}/comments", new { body = Secret, visibility = "Internal" }, HttpStatusCode.Created);
+        // Task T3: time is the client's to take along, what staff wrote about it is not.
+        await admin.SendOkAsync(HttpMethod.Post, "/api/v1/time-entries", new { ticketId = alphaTicket, minutes = 37, workType = "on-site", note = Secret }, HttpStatusCode.Created);
+        await admin.SendOkAsync(HttpMethod.Post, "/api/v1/me/timer", new { ticketId = alphaTicket }, HttpStatusCode.Created);
+        await admin.SendAsync(HttpMethod.Put, $"/api/v1/clients/{alpha}/contracts/2026-01", new { hoursPerMonth = 10 });
         using (var file = new MultipartFormDataContent())
         {
             file.Add(new ByteArrayContent("Alpha notes"u8.ToArray()) { Headers = { ContentType = new("text/plain") } }, "file", "alpha.txt");
@@ -266,6 +270,7 @@ public sealed class ClientExperienceTests(DatabaseFixture database) : IAsyncDisp
             Assert.Equal("zelvo-client-data/1", (string)JsonNode.Parse(texts["client.json"])!["format"]!);
             Assert.Contains("Alpha outage", texts["data/tickets.json"], StringComparison.Ordinal);
             Assert.Contains("We are on it", texts["data/ticket_comments.json"], StringComparison.Ordinal);
+            Assert.Contains("\"minutes\": 37", texts["data/time_entries.json"], StringComparison.Ordinal);
             Assert.Contains(texts, t => t.Key.StartsWith("files/", StringComparison.Ordinal) && t.Value == "Alpha notes");
             foreach (var (name, text) in texts)
             {

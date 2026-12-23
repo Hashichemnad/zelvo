@@ -9,7 +9,7 @@ namespace Zelvo.Data.Clients;
 /// <summary>
 /// Records the client each audit entry is about (task T1): <c>clientId</c> in its metadata, which
 /// the hash chain covers. It is the record's own client, its ticket's, item's, chat's or person's,
-/// else the client the caller is limited to. Entries about the organisation's own records have none.
+/// else the client the caller is limited to or asked for (<c>?client=</c>). Entries about the organisation's own records have none.
 /// </summary>
 internal static class ClientAuditStamp
 {
@@ -75,7 +75,7 @@ internal static class ClientAuditStamp
 
         foreach (var (entry, ids) in unknown)
         {
-            var client = ids.Select(i => found.TryGetValue(i, out var c) ? c : (Guid?)null).FirstOrDefault(c => c is not null) ?? tenant.Clients.OneClient;
+            var client = ids.Select(i => found.TryGetValue(i, out var c) ? c : (Guid?)null).FirstOrDefault(c => c is not null) ?? tenant.Clients.OneClient ?? tenant.ClientFocus.ClientId;
             if (client is { } value)
             {
                 Set(entry, value);

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Api.Branding;
 using Zelvo.Api.Conventions;
+using Zelvo.Api.Installation;
 using Zelvo.Api.Integrations;
 using Zelvo.Api.Identity;
 using Zelvo.Api.Integrations.Bulk;
@@ -63,7 +64,7 @@ internal static class ReportEndpoints
             .Produces<ExperienceReport>().ProducesValidationProblem();
         reports.MapGet("/billing", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Billing, q, new(db, user, audit, time), ct))
             .WithName("GetBillingReport").WithSummary("A client's service report for one calendar month (module 30, task T3): tickets by record type, priority and channel, time spent (billable and not, by kind of work, group and person; persons are left out for the client's own people), SLA results per priority and the contracted hours used. Never prices. client is needed (their own for a client's people); the month is the one of from, by default the last complete one; the other filters do not apply. Needs billing.read; audited.")
-            .Produces<BillingReport>().ProducesValidationProblem();
+            .Produces<BillingReport>().ProducesValidationProblem().WithMetadata(new LicensedModuleMetadata(LicensedModules.MultiClient));
         reports.MapGet("/{kind}/table", TableAsync).WithName("ExportReportTable")
             .WithSummary("The dashboard's main table as CSV (UTF-8 with BOM) or Excel (format=csv|xlsx; csv by default); cells that look like formulas are neutralised. Audited." + FilterHelp)
             .Produces<string>(contentType: "text/csv");
@@ -97,7 +98,8 @@ internal static class ReportEndpoints
             .Select(g => new ReportGroupResponse(g.Id, ReportName.From(g.Name))).ToListAsync(cancellationToken);
         var mode = scope.Client ? "Client" : scope.OwnFiguresOnly ? "Own" : scope.Groups is null ? "All" : "Groups";
         return TypedResults.Ok(new ReportScopeResponse(mode, [.. scope.Types.Order()], groups,
-            user.Has(Permissions.ReportsManage), user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll)));
+            user.Has(Permissions.ReportsManage), user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll),
+            user.Has(Permissions.BillingRead) && await db.Clients.AnyAsync(cancellationToken)));
     }
 
     internal static async Task<IResult> GetAsync(ReportKind kind, ReportQuery query, ReportContext context, CancellationToken cancellationToken)
@@ -334,7 +336,8 @@ internal sealed record ReportGroupResponse(Guid Id, ReportName Name);
 /// <param name="Groups">The groups, for <c>Groups</c>.</param>
 /// <param name="CanManageSchedules">May schedule reports for other people.</param>
 /// <param name="CanSchedule">May schedule reports for themselves.</param>
-internal sealed record ReportScopeResponse(string Mode, IReadOnlyList<TicketType> Types, IReadOnlyList<ReportGroupResponse> Groups, bool CanManageSchedules, bool CanSchedule);
+/// <param name="CanReadBilling">May read client service reports, of at least one client (task T3).</param>
+internal sealed record ReportScopeResponse(string Mode, IReadOnlyList<TicketType> Types, IReadOnlyList<ReportGroupResponse> Groups, bool CanManageSchedules, bool CanSchedule, bool CanReadBilling);
 
 /// <summary>The main table of each dashboard, for CSV and Excel.</summary>
 internal static class ReportTables

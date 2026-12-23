@@ -67,11 +67,27 @@ The scope comes from who the caller is (`CurrentUserMiddleware`, `ClientAccessRu
 2. *Download its data* (`POST /clients/{id}/export`, `clients.manage`, audited): a ZIP, `zelvo-client-data/1`, with `client.json`, one JSON file per table and the client's clean files. Internal notes and their files, credentials, tokens and hashes are left out.
 3. *Erase* (`POST /clients/{id}/erase`, only while inactive and with the key typed again): every row of the client in one transaction, children first (`ClientPartition.HangsOn`), then its people's Keycloak users, its directory sign-in and its search documents. The audit log stays unchanged as the legal record.
 
+## Time and client reports (task T3)
+
+Hours only: Zelvo keeps no prices, invoices or payments for clients (decision 8 of the Phase 4 plan, built as recommended).
+
+- **Time entries** (`time_entries`) on a ticket of any record type or one of its tasks: person, day, 1 to 1,440 minutes, kind of work, billable or not, and a note for staff. They belong to the client of their ticket in the database (`EnableClientThrough`). People change their own for a number of days (Settings → Time tracking, 7 by default); after that the team leads of their groups correct them (409 `time-locked`). Everyone sees their own, team leads their groups', holders of `reports.all` everyone's; on a ticket, all who may read it and hold `time.log`. Requesters never see them. Every change is audited.
+- **Timer** (`time_timers`): one per person, kept on the server, so it goes on when the page is closed. Stopping it logs an entry; the person may shorten it, not lengthen it.
+- **Kinds of work** (tenant setting `time.settings`): up to 30, bilingual, billable or not by default; saved ones are turned off, not removed.
+- **Contracted hours** (`client_contracts`, optional): hours a month from a month on, with a bilingual note on what applies beyond them. Earlier months' reports stay as they were.
+- **Client service report** (`ReportKind.Billing`): one client and calendar month in the organisation's time zone: tickets by record type, priority and channel, time (billable and not, by kind of work, team and person), contracted hours used, and SLA results per priority. CSV, Excel, PDF in the client's look, and monthly schedules. The client's own people get it without names of staff.
+- **Dashboards** take `client=`: a client's id or `own`. Scheduled reports keep a client; a client's people receive only their own client's.
+- An audit entry of a read narrowed with `?client=` is recorded as being about that client, unless its record belongs to another.
+
+Permissions, all in module 30: `time.log` (agents, team leads, administrators; people only) and `billing.read` (administrators, executives, client administrators; also integrations that serve the client, for the organisation's own billing system). Contracts need `clients.manage`, the settings `settings.manage`.
+
 ## API
 
 - `X-Zelvo-Client: <id>`: the client whose portal a visitor is on (400 `client-invalid` when it is not an id).
 - `?client=` on `/settings/branding…`, `/notifications/settings`, `/notifications/templates…` and `/privacy/notices…`: a client's own instead of the organisation's.
 - `POST /clients/{id}/administrators`, `/export`, `/erase`.
+- `GET`, `POST /time-entries`; `PATCH`, `DELETE /time-entries/{id}` (If-Match); `GET /tickets/{id}/time`; `GET`, `POST`, `DELETE /me/timer`; `POST /me/timer/stop`; `GET`, `PUT /settings/time`.
+- `GET /clients/{id}/contracts`; `PUT`, `DELETE /clients/{id}/contracts/{yyyy-MM}`; `GET /clients/{id}/billing?month=`; `GET /reports/billing?client=&from=`, `/table`, `/exports`.
 
 - `GET`/`PUT /settings/client-mode`; `GET`, `POST /clients`; `GET`, `PATCH`, `DELETE /clients/{id}`; `PUT /clients/{id}/access`.
 - `GET /client-assignments/{kind}?ids=`: whose each record is. `PUT /client-assignments/{kind}/{id}`: gives a person, source, setting, item, catalog, service or article to a client, offers it, or says which clients an integration works for; needs the kind's own manage permission.
@@ -86,15 +102,16 @@ A record of a client the caller does not serve does not exist: 404, never 403.
 - **Client switcher** in the top bar (in the drawer on phones): all clients, our own records, or one client. The choice is the session cookie `zelvo-client`, cleared at sign-out, and shown in the breadcrumbs. `withClient` (`src/web/src/lib/clients.ts`) puts it on lists and new records in one place, `apiFetch`, for server-rendered pages and the browser's calls alike. Addresses that name a record are left alone, so a link to another client's record still opens; the person's own pages, the portal and organisation-wide settings do not follow it.
 - **Client filter** in every staff list's filter panel; it wins over the switcher for that list and is kept by sorting and paging.
 - **Client chip** (`ClientChip`) on every record page and list row, and on sources and settings; for people who manage that kind it opens the choice of client. The chips of a page are asked for together.
+- **Time** (task T3), only in an organisation that serves clients: a timer beside the work panel, a *Time* tab and a total among the chips on staff incident (also in the workspace), request, problem, change, customer voice and custom record pages (`components/time`, loaded by `loadRecordTime`); the page `/time`; the client service report at `/reports/billing`; the client filter on every dashboard; contracted hours on the client's page; Settings → Time tracking.
 
 ## Tests
 
-`ClientIsolationTests` fills a client with one record of every kind (including a recording and a running co-browse session), then calls every documented read and write as an agent, a role with every permission, a requester and an integration of another client and a visitor: no answer may hold the client's data and no write may change its rows. `ClientModeTests` covers client mode, the license's limit, access, the switcher, routing, and recordings and co-browse by hand, also straight in the database. `ClientExperienceTests` covers T2: a client's look, wording, notice and address with the provider's as the fallback, what a client administrator may and may not do, directories per client, onboarding, and the export and erasure of a client while another client and the organisation keep everything.
+`ClientIsolationTests` fills a client with one record of every kind (including a recording and a running co-browse session), then calls every documented read and write as an agent, a role with every permission, a requester and an integration of another client and a visitor: no answer may hold the client's data and no write may change its rows. `ClientModeTests` covers client mode, the license's limit, access, the switcher, routing, and recordings and co-browse by hand, also straight in the database. `ClientExperienceTests` covers T2: a client's look, wording, notice and address with the provider's as the fallback, what a client administrator may and may not do, directories per client, onboarding, and the export and erasure of a client while another client and the organisation keep everything. `ClientTimeTests` covers T3; `time.test.tsx` its screens.
 
 ## Demo
 
-`demo-msp` (Falcon Managed Services, fictional) serves the Palm Family Clinic, whose people work in Arabic, and Marina Logistics, in English. Each has its own look, wording, SLA policy, administrator and requester, and three months of tickets; the provider's article is offered to both (`DemoClientsSeeder`).
+`demo-msp` (Falcon Managed Services, fictional) serves the Palm Family Clinic, whose people work in Arabic, and Marina Logistics, in English. Each has its own look, wording, SLA policy, administrator and requester, and three months of tickets; the provider's article is offered to both (`DemoClientsSeeder`). `DemoTimeSeeder` adds three months of time, a contract each (the logistics company's runs over) and the clinic's monthly report.
 
 ## Not built
 
-The Keycloak sign-in page in a client's look, and choosing a directory by work email before sign-in on the provider's own address.
+The Keycloak sign-in page in a client's look, and choosing a directory by work email before sign-in on the provider's own address. Time is shown on a tab of its own rather than in the History tab the plan names, because it can be changed there.

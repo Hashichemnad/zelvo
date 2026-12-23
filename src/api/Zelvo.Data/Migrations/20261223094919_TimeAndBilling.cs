@@ -202,11 +202,20 @@ namespace Zelvo.Data.Migrations
             }
 
             migrationBuilder.EnableClientShared("client_contracts");
+
+            migrationBuilder.DropCheckConstraint(name: "ck_report_schedules_report", table: "report_schedules");
+            migrationBuilder.AddCheckConstraint(name: "ck_report_schedules_report", table: "report_schedules",
+                sql: "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience', 'Billing')");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("DELETE FROM report_schedules WHERE report = 'Billing';");
+            migrationBuilder.DropCheckConstraint(name: "ck_report_schedules_report", table: "report_schedules");
+            migrationBuilder.AddCheckConstraint(name: "ck_report_schedules_report", table: "report_schedules",
+                sql: "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience')");
+
             migrationBuilder.DropTable(
                 name: "client_contracts");
 

@@ -222,7 +222,8 @@ internal static class TimeEndpoints
         }
 
         var ran = (int)Math.Clamp(Math.Ceiling((time.GetUtcNow() - timer.StartedAt).TotalMinutes), 1, TimeEntry.MaxMinutes);
-        if (request.Minutes is { } given && given > ran)
+        // The person saw the time on their own clock, which may be a little ahead of the server's.
+        if (request.Minutes is { } given && given > ran + 5)
         {
             return UserEndpoints.Validation("minutes", $"The timer ran for {ran} minutes; add longer time by hand.");
         }
@@ -234,7 +235,7 @@ internal static class TimeEndpoints
             Date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timer.StartedAt, zone).DateTime),
         };
         var value = await settings.GetAsync(Settings, cancellationToken);
-        var fields = new TimeEntryRequest { TaskId = timer.TaskId, Minutes = request.Minutes ?? ran, WorkType = request.WorkType, Billable = request.Billable, Note = request.Note };
+        var fields = new TimeEntryRequest { TaskId = timer.TaskId, Minutes = Math.Min(request.Minutes ?? ran, ran), WorkType = request.WorkType, Billable = request.Billable, Note = request.Note };
         if (await ApplyAsync(entry, fields, isNew: true, value, await TodayAsync(db, time, cancellationToken), db, cancellationToken) is { } problem)
         {
             return problem;
