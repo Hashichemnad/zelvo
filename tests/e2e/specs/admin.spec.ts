@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
-import { savePreferences } from "../support/theme";
+import { openWithinLimit, savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U4 (UI-1, UI-2, UI-4), against the demo installation: Settings in the side
@@ -28,6 +28,14 @@ async function signInAsAdmin(page: Page, baseURL: string) {
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
+}
+
+/** The six theme tests open many pages as one person, so each visit stays under the API's per-person limit. */
+async function open(page: Page, url: string) {
+  await openWithinLimit(page, async () => {
+    await page.goto(url);
+    await settle(page);
+  });
 }
 
 async function axe(page: Page, what: string) {
@@ -127,15 +135,14 @@ test.describe("Settings and administration (U4)", () => {
   for (const theme of themes) {
     for (const mode of modes) {
       test(`${theme} ${mode.toLowerCase()}: admin home, settings index and the branding preview pass axe in English and Arabic`, async ({ page, baseURL }) => {
-        test.setTimeout(240_000);
+        test.setTimeout(480_000);
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAsAdmin(page, baseURL!);
         await page.goto("/en/admin");
         await savePreferences(page, theme, mode);
         const name = `${theme}-${mode.toLowerCase()}`;
         for (const language of ["en", "ar"] as const) {
-          await page.goto(`/${language}/admin`);
-          await settle(page);
+          await open(page, `/${language}/admin`);
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           await expect(page.getByTestId("admin-home")).toBeVisible();
           await expect(page.getByTestId("admin-setup")).toBeVisible();
@@ -146,15 +153,13 @@ test.describe("Settings and administration (U4)", () => {
             await page.screenshot({ path: path.join(screenshotDir, `u4-admin-home-${name}-${language}.png`), fullPage: true });
           }
 
-          await page.goto(`/${language}/settings`);
-          await settle(page);
+          await open(page, `/${language}/settings`);
           // Open a category so the side menu shows its sections.
           await page.getByRole("navigation", { name: language === "ar" ? "القائمة الرئيسية" : "Main" }).getByTestId("nav-settings-organisation").click();
           await axe(page, `${name} ${language} settings index`);
           if (screenshots) await page.screenshot({ path: path.join(screenshotDir, `u4-settings-${name}-${language}.png`) });
 
-          await page.goto(`/${language}/settings/branding`);
-          await settle(page);
+          await open(page, `/${language}/settings/branding`);
           await axe(page, `${name} ${language} branding`);
           if (screenshots) {
             const preview = page.getByRole("group", { name: language === "ar" ? /معاينة/ : /preview/i }).first();

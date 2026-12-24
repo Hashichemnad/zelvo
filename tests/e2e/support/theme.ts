@@ -50,6 +50,25 @@ export async function savePreferences(page: Page, theme: string | null, colourSc
   throw new Error("preferences kept answering 429");
 }
 
+/**
+ * Waits for the page's own reads to have been answered: when the API's per-person limit (600 calls
+ * a minute, shared by every page and test of the same sample person) was used up while the page was
+ * made, the page came back without the person's data and theme. Then waits as Retry-After says and
+ * opens the page again.
+ */
+export async function openWithinLimit(page: Page, open: () => Promise<void>) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await open();
+    const retry = await page.evaluate(async () => {
+      const response = await fetch("/bff/api/v1/me/preferences");
+      return response.status === 429 ? Number(response.headers.get("Retry-After") ?? 10) || 10 : null;
+    });
+    if (retry === null) return;
+    await page.waitForTimeout(Math.min(60, Math.max(5, retry)) * 1000);
+  }
+  throw new Error("the API kept answering 429");
+}
+
 /** Visitors cannot choose a theme (the tenant's applies); their light or dark choice is a cookie. */
 export async function chooseVisitorMode(page: Page, baseURL: string, mode: Mode) {
   await page.context().addCookies([{ name: "zelvo-mode", value: mode, url: baseURL }]);

@@ -2249,7 +2249,7 @@
       "none": "None"
     },
     "roles": {
-      "intro": "Each role is a set of permissions and field rules. The six built-in roles match the personas; you can add your own.",
+      "intro": "Each role is a set of permissions and field rules. The built-in roles match the personas; you can add your own.",
       "caption": "Roles",
       "name": "Name",
       "kind": "Kind",
