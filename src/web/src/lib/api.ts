@@ -6,6 +6,7 @@ import { getRequestAuthConfig } from "./auth/config";
 import { getSession } from "./auth/session";
 import { clientAddress, trustedProxyHops } from "./client-address";
 import { clientCookieName, withClient, type ServedClient } from "./clients";
+import { clientOfSession } from "./person-client";
 import type { ApiCalendar, ApiDigits } from "./format";
 
 /**
@@ -76,7 +77,11 @@ const portalClient = cache(async (): Promise<string | null> => {
   try {
     const config = await getRequestAuthConfig();
     const session = await getSession(config);
-    return session ? (await getCurrentUser(session.data.accessToken, config.tenant))?.clientId ?? null : null;
+    if (!session) return null;
+    return await clientOfSession(session.id, async () => {
+      const user = await getCurrentUser(session.data.accessToken, config.tenant);
+      return user ? user.clientId ?? null : undefined;
+    });
   } catch {
     return null;
   }
