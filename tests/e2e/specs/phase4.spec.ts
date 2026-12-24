@@ -269,6 +269,8 @@ test.describe("a service provider's clients (tasks T1 and T2)", () => {
   async function signInAtProvider(page: Page, persona: string, baseURL: string | undefined, locale = "en") {
     const response = await page.request.post("/auth/demo", { form: { tenant: provider, locale, persona }, headers: { Origin: baseURL ?? "http://localhost:3000" } });
     expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
+    // A page to call the API from (it holds the session's CSRF token).
+    await page.goto(`/${locale}`);
   }
 
   test("a client's administrator has their client's home, look and people only", async ({ browser, baseURL }) => {
