@@ -60,7 +60,8 @@ internal static class ServiceRequestRouting
             }
         }
 
-        if (target.Group is { } group && await db.SupportGroups.AnyAsync(g => g.Id == group && g.Active, cancellationToken))
+        if (target.Group is { } group && await db.SupportGroups.AnyAsync(g => g.Id == group && g.Active, cancellationToken)
+            && await Data.Clients.ClientAccessRules.MayTakeAsync(db, ticket, group, cancellationToken))
         {
             ticket.GroupId = group;
             ticket.RoutingRuleId = null;
@@ -115,7 +116,7 @@ internal static class RequestTasks
             return;
         }
 
-        var created = Add(db, ticket, card.Fulfilment.Tasks, 0, 0, now);
+        var created = await AddAsync(db, ticket, card.Fulfilment.Tasks, 0, 0, now, cancellationToken);
         await OpenStageAsync(db, created, 0, now, cancellationToken);
     }
 
@@ -128,7 +129,7 @@ internal static class RequestTasks
     {
         var last = await db.RequestTasks.Where(t => t.TicketId == ticket.Id).OrderByDescending(t => t.Position)
             .Select(t => new { t.Position, t.Stage }).FirstOrDefaultAsync(cancellationToken);
-        return Add(db, ticket, templates, last is null ? 0 : last.Position + 1, last is null ? 0 : last.Stage + 1, now);
+        return await AddAsync(db, ticket, templates, last is null ? 0 : last.Position + 1, last is null ? 0 : last.Stage + 1, now, cancellationToken);
     }
 
     /// <summary>Opens the first stage that still waits (task H3: implementation of a change starts).</summary>
@@ -146,11 +147,13 @@ internal static class RequestTasks
         }
     }
 
-    private static List<RequestTask> Add(ZelvoDbContext db, Ticket ticket, IReadOnlyList<FulfilmentTask> templates, int firstPosition, int firstStage, DateTimeOffset now)
+    private static async Task<List<RequestTask>> AddAsync(
+        ZelvoDbContext db, Ticket ticket, IReadOnlyList<FulfilmentTask> templates, int firstPosition, int firstStage, DateTimeOffset now, CancellationToken cancellationToken)
     {
         // Added after existing tasks: the first one joins the last stage when it runs in parallel with it.
         var stage = firstPosition > 0 && templates.Count > 0 && templates[0].ParallelWithPrevious ? Math.Max(0, firstStage - 1) : firstStage;
         var created = new List<RequestTask>();
+        var serving = await Data.Clients.ClientAccessRules.GroupsServingAsync(db, ticket.ClientId, cancellationToken);
         for (var i = 0; i < templates.Count; i++)
         {
             var template = templates[i];
@@ -167,7 +170,8 @@ internal static class RequestTasks
                 Description = template.Description,
                 Position = firstPosition + i,
                 Stage = stage,
-                GroupId = template.GroupId ?? ticket.GroupId,
+                // Task T1: a group that does not serve the client leaves the task to the request's.
+                GroupId = template.GroupId is { } own && (serving is null || serving.Contains(own)) ? own : ticket.GroupId,
                 TargetMinutes = template.TargetMinutes,
                 CreatedAt = now,
             };

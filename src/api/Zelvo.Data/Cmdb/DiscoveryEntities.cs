@@ -77,7 +77,7 @@ public enum CiReviewState
 /// its settings, its own credential (vCenter only, encrypted), its schedule and its precedence in
 /// reconciliation: a lower <see cref="Priority"/> wins, per attribute where set.
 /// </summary>
-public sealed class CiDiscoverySource : ITenantOwned, IAuditedEntity
+public sealed class CiDiscoverySource : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 100;
@@ -93,6 +93,9 @@ public sealed class CiDiscoverySource : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name shown to administrators.</summary>
     public required string Name { get; set; }

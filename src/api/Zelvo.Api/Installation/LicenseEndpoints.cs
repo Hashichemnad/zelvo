@@ -113,7 +113,7 @@ internal static class LicenseEndpoints
             LicenseService.ProductVersion(), VendorKeys.IsReleaseBuild,
             [.. LicensedModules.All.Select(m => new LicensedModuleResponse(m, license.IsModuleLicensed(m)))],
             [.. fingerprint.Parts.Select(p => new FingerprintPartResponse(p.Key, p.Value, p.Matches))],
-            files);
+            files, status.MaxClients);
     }
 }
 
@@ -158,7 +158,9 @@ internal sealed record LicenseFileResponse(string FileType, string LicenseId, Da
 /// <param name="Modules">Every module with whether it is licensed.</param>
 /// <param name="Fingerprint">These servers' fingerprint.</param>
 /// <param name="Files">License and upgrade-license files kept.</param>
+/// <param name="MaxClients">The most active clients the license allows (module 30, task T1).</param>
 internal sealed record LicenseResponse(
     bool Activated, bool ActivationRequired, LicenseKind Kind, string? Problem, string? Reason, string? LicenseId, LicenseNameResponse? LicensedTo,
     string? CustomerId, string? LicensedVersion, IReadOnlyList<string> Upgrades, DateTimeOffset? IssuedAt, string InstalledVersion, bool ReleaseBuild,
-    IReadOnlyList<LicensedModuleResponse> Modules, IReadOnlyList<FingerprintPartResponse> Fingerprint, IReadOnlyList<LicenseFileResponse> Files);
+    IReadOnlyList<LicensedModuleResponse> Modules, IReadOnlyList<FingerprintPartResponse> Fingerprint, IReadOnlyList<LicenseFileResponse> Files,
+    int MaxClients);

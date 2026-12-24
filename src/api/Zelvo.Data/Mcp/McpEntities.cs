@@ -58,7 +58,7 @@ public enum McpActionStatus
 /// out. Every tool call that changes data has one, with or without approval, so administrators
 /// see what each agent did. Audited like any other record.
 /// </summary>
-public sealed class McpAction : ITenantOwned, IAuditedEntity
+public sealed class McpAction : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Tool"/>.</summary>
     public const int ToolMaxLength = 64;
@@ -86,6 +86,9 @@ public sealed class McpAction : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The agent (<c>api_clients.id</c>); task V2: for the virtual agent's actions, the AI agent whose Zelvo tool ran, none for other kinds.</summary>
     public Guid? ApiClientId { get; init; }

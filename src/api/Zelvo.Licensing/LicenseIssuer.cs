@@ -12,9 +12,10 @@ namespace Zelvo.Licensing;
 /// <param name="Watermark">The customer's watermark (<see cref="Licensing.Watermark.Create"/>).</param>
 /// <param name="Modules">Licensed modules.</param>
 /// <param name="Version">Feature version bought (major.minor).</param>
+/// <param name="MaxClients">The most active clients of module 30 (task T1).</param>
 internal sealed record LicenseTerms(
     string LicenseId, LicenseKind Kind, string CustomerId, string? CustomerNameEn, string? CustomerNameAr, string Watermark,
-    IReadOnlyList<string> Modules, Version Version);
+    IReadOnlyList<string> Modules, Version Version, int? MaxClients = null);
 
 /// <summary>
 /// Turns an activation request into a signed license or upgrade license (module 12). Used by the
@@ -54,6 +55,7 @@ internal static class LicenseIssuer
             Watermark = terms.Watermark,
             Modules = [.. terms.Modules.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             Version = terms.Version.ToString(2),
+            MaxClients = terms.MaxClients,
             IssuedAt = issuedAt,
             ActivationRequestId = request.RequestId,
             Fingerprint = request.Fingerprint,
@@ -62,7 +64,7 @@ internal static class LicenseIssuer
     }
 
     /// <summary>An upgrade license unlocking <paramref name="version"/> for the license installed on the requesting servers.</summary>
-    public static SignedFile Upgrade(ActivationRequestFile request, string licenseId, string upgradeId, Version version, string keyId, RSA privateKey, DateTimeOffset issuedAt)
+    public static SignedFile Upgrade(ActivationRequestFile request, string licenseId, string upgradeId, Version version, string keyId, RSA privateKey, DateTimeOffset issuedAt, int? maxClients = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         var payload = new LicensePayload
@@ -71,6 +73,7 @@ internal static class LicenseIssuer
             LicenseId = licenseId,
             UpgradeId = upgradeId,
             Version = version.ToString(2),
+            MaxClients = maxClients,
             IssuedAt = issuedAt,
             ActivationRequestId = request.RequestId,
             Fingerprint = request.Fingerprint,

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -68,6 +69,7 @@ function WidgetCard({ widget, appUrl, groups, onEdit }: { widget: ChatWidget; ap
   return (
     <section aria-labelledby={`${id}-name`} className="max-w-3xl space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="chat-widget">
       <h3 id={`${id}-name`} className="text-lg font-semibold">{textIn(widget.name, locale)}</h3>
+<ClientChip kind="chat-widget" id={widget.id} />
       <p className="text-sm">
         {widget.active ? t("active") : t("inactive")} · {group ? textOf(group.name, locale) : "—"}
         {widget.onPortal && <> · {t("onPortal")}</>}

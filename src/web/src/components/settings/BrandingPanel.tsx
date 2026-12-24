@@ -17,6 +17,8 @@ import {
   type DnsRecord,
   type SenderDomain,
 } from "@/lib/branding";
+import { ClientChip } from "@/components/clients/ClientChip";
+import { ofClient } from "@/lib/clients";
 import { useConfirm } from "@/components/ui/useConfirm";
 
 const input = "block w-full rounded-control border border-line bg-surface px-3 py-2";
@@ -38,6 +40,7 @@ export function BrandingPanel({
   tenant,
   csrfToken,
   app,
+  client = null,
 }: {
   initial: BrandingSettings;
   domains: CustomDomain[];
@@ -46,18 +49,20 @@ export function BrandingPanel({
   csrfToken: string;
   /** Task J1: the installable app's offline data setting and the address this page was opened on. */
   app?: { offlineData: boolean; address: string };
+  /** Task T2: the client whose look this is; null for the organisation's, with its domains, app and sender. */
+  client?: string | null;
 }) {
   const t = useTranslations("settings.branding");
   const [settings, setSettings] = useState(initial);
   return (
     <div className="space-y-10" data-testid="branding-panel">
       <p className="max-w-3xl">{t("intro")}</p>
-      <Look settings={settings} onChange={setSettings} tenant={tenant} csrfToken={csrfToken} />
-      <Images settings={settings} onChange={setSettings} tenant={tenant} csrfToken={csrfToken} />
-      <Publish settings={settings} onChange={setSettings} csrfToken={csrfToken} />
-      <Domains initial={initialDomains} csrfToken={csrfToken} />
-      {app && <InstallableApp initial={app} domains={initialDomains} csrfToken={csrfToken} />}
-      <Sender initial={initialSender} csrfToken={csrfToken} />
+      <Look settings={settings} onChange={setSettings} tenant={tenant} csrfToken={csrfToken} client={client} />
+      <Images settings={settings} onChange={setSettings} tenant={tenant} csrfToken={csrfToken} client={client} />
+      <Publish settings={settings} onChange={setSettings} csrfToken={csrfToken} client={client} />
+      {!client && <Domains initial={initialDomains} csrfToken={csrfToken} />}
+      {!client && app && <InstallableApp initial={app} domains={initialDomains} csrfToken={csrfToken} />}
+      {!client && <Sender initial={initialSender} csrfToken={csrfToken} />}
       <p className="text-sm text-ink-muted">{t("poweredByNote")}</p>
     </div>
   );
@@ -74,7 +79,7 @@ function useFailure() {
   };
 }
 
-function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSettings; onChange: (s: BrandingSettings) => void; tenant: string; csrfToken: string }) {
+function Look({ settings, onChange, tenant, csrfToken, client }: { client: string | null; settings: BrandingSettings; onChange: (s: BrandingSettings) => void; tenant: string; csrfToken: string }) {
   const t = useTranslations("settings.branding");
   const failure = useFailure();
   const id = useId();
@@ -93,7 +98,7 @@ function Look({ settings, onChange, tenant, csrfToken }: { settings: BrandingSet
     event.preventDefault();
     setMessage(null);
     try {
-      onChange(await putJson<BrandingSettings>("/v1/settings/branding", {
+      onChange(await putJson<BrandingSettings>(`/v1/settings/branding${ofClient(client)}`, {
         productName: { en: nameEn.trim() || null, ar: nameAr.trim() || null },
         lightColour: light.toLowerCase(),
         darkColour: dark.toLowerCase(),
@@ -236,7 +241,7 @@ function Preview({ themeKey, language, mode, colour, family, name, logo }: { the
   );
 }
 
-function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingSettings; onChange: (s: BrandingSettings) => void; tenant: string; csrfToken: string }) {
+function Images({ settings, onChange, tenant, csrfToken, client }: { client: string | null; settings: BrandingSettings; onChange: (s: BrandingSettings) => void; tenant: string; csrfToken: string }) {
   const confirm = useConfirm();
   const t = useTranslations("settings.branding");
   const failure = useFailure();
@@ -249,7 +254,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
     setBusy(slot);
     setMessage(null);
     try {
-      onChange(await postFile<BrandingSettings>(`/v1/settings/branding/images/${slot}`, file, csrfToken));
+      onChange(await postFile<BrandingSettings>(`/v1/settings/branding/images/${slot}${ofClient(client)}`, file, csrfToken));
     } catch (error) {
       setMessage(failure(error));
     } finally {
@@ -261,8 +266,8 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
     if (!(await confirm())) return;
     setMessage(null);
     try {
-      await deleteRequest(`/v1/settings/branding/images/${slot}`, csrfToken);
-      onChange(await getJson<BrandingSettings>("/v1/settings/branding"));
+      await deleteRequest(`/v1/settings/branding/images/${slot}${ofClient(client)}`, csrfToken);
+      onChange(await getJson<BrandingSettings>(`/v1/settings/branding${ofClient(client)}`));
     } catch (error) {
       setMessage(failure(error));
     }
@@ -298,7 +303,7 @@ function Images({ settings, onChange, tenant, csrfToken }: { settings: BrandingS
   );
 }
 
-function Publish({ settings, onChange, csrfToken }: { settings: BrandingSettings; onChange: (s: BrandingSettings) => void; csrfToken: string }) {
+function Publish({ settings, onChange, csrfToken, client }: { client: string | null; settings: BrandingSettings; onChange: (s: BrandingSettings) => void; csrfToken: string }) {
   const t = useTranslations("settings.branding");
   const failure = useFailure();
   const id = useId();
@@ -307,7 +312,7 @@ function Publish({ settings, onChange, csrfToken }: { settings: BrandingSettings
   async function act(path: "publish" | "discard") {
     setMessage(null);
     try {
-      onChange(await postJson<BrandingSettings>(`/v1/settings/branding/${path}`, {}, csrfToken));
+      onChange(await postJson<BrandingSettings>(`/v1/settings/branding/${path}${ofClient(client)}`, {}, csrfToken));
       setMessage({ ok: true, text: t(path === "publish" ? "published" : "discarded") });
       if (path === "discard") window.location.reload();
     } catch (error) {
@@ -404,7 +409,7 @@ function Domains({ initial, csrfToken }: { initial: CustomDomain[]; csrfToken: s
       <ul className="space-y-4">
         {domains.map((d) => (
           <li key={d.id} className="space-y-2 rounded-control border border-line p-3" data-testid="custom-domain">
-            <h3 className="font-semibold" dir="ltr">{d.host}</h3>
+            <h3 className="flex flex-wrap items-center gap-2 font-semibold"><span dir="ltr">{d.host}</span><ClientChip kind="domain" id={d.id} /></h3>
             <p className={d.status === "Verified" ? "text-ok" : ""}>
               {t(`status.${d.status}`)}{d.lastError && d.status !== "Verified" ? ` — ${t(`errors.${d.lastError === "txt-wrong" ? "txtWrong" : "txtMissing"}`)}` : ""}
             </p>

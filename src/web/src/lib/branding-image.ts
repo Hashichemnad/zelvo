@@ -7,8 +7,9 @@ export function isBrandingImage(tenant: string, slot: string): slot is BrandingS
 }
 
 /** Fetches a branding image from the API and passes it on with safe headers. */
-export async function proxyBrandingImage(apiPath: string, token: string, tenant: string, cacheControl: string): Promise<Response> {
-  const response = await apiFetch(apiPath, token, tenant);
+export async function proxyBrandingImage(apiPath: string, token: string, tenant: string, cacheControl: string, client?: string | null): Promise<Response> {
+  if (client && !/^[0-9a-f-]{36}$/i.test(client)) return new Response(null, { status: 404 });
+  const response = await apiFetch(client && token ? `${apiPath}&client=${client}` : apiPath, token, tenant, client && !token ? { headers: { "X-Zelvo-Client": client } } : {});
   if (!response.ok) return new Response(null, { status: 404 });
   return new Response(response.body, {
     status: 200,

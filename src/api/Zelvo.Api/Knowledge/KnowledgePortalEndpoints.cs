@@ -178,6 +178,7 @@ internal static class KnowledgePortalEndpoints
         if (added > 0)
         {
             // Counted in the database so that concurrent views all count; not audited (not a change by anyone).
+            await using var counting = await tenant.UseClientsAsync(db, ClientScope.All, cancellationToken);
             await db.KbArticles.Where(a => a.Id == article.Id).ExecuteUpdateAsync(s => s.SetProperty(a => a.ViewCount, a => a.ViewCount + 1), cancellationToken);
         }
 
@@ -243,6 +244,8 @@ internal static class KnowledgePortalEndpoints
         }
 
         // Totals are counted again in the database, so answers given at the same time all count.
+        // Task T1: the answers of every client's readers of a shared article count.
+        await using var counted = await tenant.UseClientsAsync(db, ClientScope.All, cancellationToken);
         await db.KbArticles.Where(a => a.Id == article.Id).ExecuteUpdateAsync(s => s
             .SetProperty(a => a.HelpfulCount, a => db.KbFeedbackEntries.Count(f => f.ArticleId == a.Id && f.Helpful))
             .SetProperty(a => a.NotHelpfulCount, a => db.KbFeedbackEntries.Count(f => f.ArticleId == a.Id && !f.Helpful)), cancellationToken);

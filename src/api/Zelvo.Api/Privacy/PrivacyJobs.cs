@@ -163,6 +163,8 @@ internal static class PrivacySetup
     {
         services.AddScoped<PersonalDataEraser>();
         services.AddScoped<PersonalDataExport>();
+        services.AddScoped<Clients.ClientExport>();
+        services.AddScoped<Clients.ClientEraser>();
         services.AddScoped<PrivacyRetention>();
         services.AddSingleton<PrivacyJobs>();
         services.AddHostedService(sp => sp.GetRequiredService<PrivacyJobs>());

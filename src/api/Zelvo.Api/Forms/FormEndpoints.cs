@@ -398,7 +398,7 @@ internal static class FormEndpoints
     }
 
     internal static async Task<Results<Ok<List<PersonRef>>, ValidationProblem>> PeopleAsync(
-        [AsParameters] PeopleQuery query, ZelvoDbContext db, CancellationToken cancellationToken)
+        [AsParameters] PeopleQuery query, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
     {
         var ids = (query.Ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Distinct().Take(50).ToList();
@@ -416,7 +416,7 @@ internal static class FormEndpoints
 
         var pattern = "%" + q.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
         return TypedResults.Ok(await db.Users.AsNoTracking()
-            .Where(u => u.Status == UserStatus.Active && u.DisplayName != null && EF.Functions.ILike(u.DisplayName, pattern))
+            .Where(u => (user.ClientId == null || u.ClientId == user.ClientId) && u.Status == UserStatus.Active && u.DisplayName != null && EF.Functions.ILike(u.DisplayName, pattern))
             .OrderBy(u => u.DisplayName).ThenBy(u => u.Id).Take(20)
             .Select(u => new PersonRef(u.Id, u.DisplayName)).ToListAsync(cancellationToken));
     }

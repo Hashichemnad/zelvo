@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime, type DateDisplayOptions } from "@/lib/format";
@@ -31,7 +32,7 @@ export function StaffIncidentTable({ incidents, settings, display, query, basePa
   const columns: Column<Incident>[] = [
     {
       key: "number", header: t("columns.number"), label: t("columns.number"), sortKey: "number",
-      cell: (i) => <Link href={`${basePath}/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{i.number}</Link>,
+      cell: (i) => <span className="inline-flex flex-col items-start gap-1"><Link href={`${basePath}/${i.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{i.number}</Link><ClientChip kind="ticket" id={i.id} /></span>,
     },
     { key: "title", header: t("columns.title"), label: t("columns.title"), sortKey: "title", cell: (i) => <span className="inline-flex flex-wrap items-center gap-2"><span dir="auto">{i.title}</span>{i.isMajor && <MajorBadge />}</span> },
     { key: "state", header: t("columns.state"), label: t("columns.state"), cell: (i) => <StateBadge state={i.state} /> },

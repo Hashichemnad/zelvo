@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiFetch } from "@/lib/api";
+import { clientCookieName } from "@/lib/clients";
 import { authConfigFor } from "@/lib/auth/config";
 import { getOidcConfiguration, oidc } from "@/lib/auth/oidc";
 import { isSameOriginRequest, localeOf, secretsMatch } from "@/lib/auth/security";
@@ -62,6 +63,8 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.redirect(target, 303);
   response.cookies.delete(sessionCookieName(config));
+  // Task T1: the next person on this device starts with every client.
+  response.cookies.delete(clientCookieName);
   // Task J4: signing out in the Teams tab also ends its partitioned cookie.
   if (request.cookies.has(teamsSessionCookieName(config))) {
     response.cookies.set(teamsSessionCookieName(config), "", teamsCookieOptions(0));

@@ -114,6 +114,12 @@ public sealed class Mailbox : ITenantOwned, IAuditedEntity
     /// <inheritdoc />
     public Guid TenantId { get; set; }
 
+    /// <summary>
+    /// Client of a multi-client tenant the mailbox belongs to (module 30); null for the
+    /// organisation's own. (<see cref="ClientId"/> is the mail provider's app.)
+    /// </summary>
+    public Guid? ServedClientId { get; set; }
+
     /// <summary>Name shown to administrators, for example "IT support".</summary>
     public required string Name { get; set; }
 
@@ -402,7 +408,7 @@ public sealed class OutboundEmail : ITenantOwned
 /// with one script tag. Chats go to one support group, whose available members with
 /// <c>chat.handle</c> accept them (product owner decision 2026-11-24).
 /// </summary>
-public sealed class ChatWidget : ITenantOwned, IAuditedEntity
+public sealed class ChatWidget : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 100;
@@ -421,6 +427,9 @@ public sealed class ChatWidget : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Title of the chat window in English and Arabic.</summary>
     public required LocalizedText Name { get; set; }
@@ -511,7 +520,7 @@ public enum ConversationChannel
 /// conversation with the virtual agent on WhatsApp, SMS or Teams (no widget; the person is the
 /// channel's contact), handed over to the ticket conversation.
 /// </summary>
-public sealed class ChatSession : ITenantOwned, IAuditedEntity
+public sealed class ChatSession : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Collected"/> (JSON).</summary>
     public const int CollectedMaxLength = 64 * 1024;
@@ -527,6 +536,9 @@ public sealed class ChatSession : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The widget it started from; none for WhatsApp, SMS and Teams conversations (task V1).</summary>
     public Guid? WidgetId { get; init; }

@@ -1,8 +1,12 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { headers as requestHeaders } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { cache } from "react";
+import { getRequestAuthConfig } from "./auth/config";
+import { getSession } from "./auth/session";
 import { clientAddress, trustedProxyHops } from "./client-address";
+import { clientCookieName, withClient, type ServedClient } from "./clients";
+import { clientOfSession } from "./person-client";
 import type { ApiCalendar, ApiDigits } from "./format";
 
 /**
@@ -43,6 +47,53 @@ async function forwardedFor(): Promise<Record<string, string>> {
   } catch {
     return {};
   }
+}
+
+/** Task T1: the client chosen in the switcher (a cookie of this browser session), or null. */
+export async function chosenClient(): Promise<string | null> {
+  try {
+    return (await cookies()).get(clientCookieName)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Task T2: the client whose portal the request's host is, or null (also outside a request). */
+async function hostClient(): Promise<string | null> {
+  try {
+    return (await getRequestAuthConfig()).client;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Task T2: whose look and public pages the browser gets: the client of the host, else the client
+ * the signed-in person belongs to, else the organisation's own (null).
+ */
+const portalClient = cache(async (): Promise<string | null> => {
+  const host = await hostClient();
+  if (host) return host;
+  try {
+    const config = await getRequestAuthConfig();
+    const session = await getSession(config);
+    if (!session) return null;
+    return await clientOfSession(session.id, async () => {
+      const user = await getCurrentUser(session.data.accessToken, config.tenant);
+      return user ? user.clientId ?? null : undefined;
+    });
+  } catch {
+    return null;
+  }
+});
+
+/** The header that tells the API which client's portal a visitor is on. */
+const forClient = (client: string | null): Record<string, string> => (client ? { "X-Zelvo-Client": client } : {});
+
+/** Image addresses that also say whose image it is, because the browser fetches them without a page around them. */
+function ofClient<T extends Record<string, string | null> | null>(images: T, client: string | null): T {
+  if (!client || !images) return images;
+  return Object.fromEntries(Object.entries(images).map(([name, url]) => [name, url && `${url}${url.includes("?") ? "&" : "?"}client=${client}`])) as T;
 }
 
 async function getJson<T>(path: string): Promise<T | null> {
@@ -139,6 +190,10 @@ export interface CurrentUser {
   availableForAssignment?: boolean;
   /** Assignment groups the user belongs to (task B2). */
   groups?: { id: string; name: LocalizedText; isLead: boolean }[];
+  /** Task T1: the client the person belongs to, in an organisation that serves clients. */
+  clientId?: string | null;
+  /** Task T1: staff only: the active clients they serve; null when the organisation has none. */
+  clients?: ServedClient[] | null;
 }
 
 /**
@@ -151,13 +206,19 @@ export async function apiFetch(path: string, accessToken: string, tenant: string
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
   headers.set("X-Zelvo-Tenant", tenant);
+  const portal = await hostClient();
+  if (portal && !headers.has("X-Zelvo-Client")) {
+    headers.set("X-Zelvo-Client", portal);
+  }
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
   }
   for (const [name, value] of Object.entries(await forwardedFor())) {
     headers.set(name, value);
   }
-  return fetch(new URL(path, apiBaseUrl), {
+  // Task T1: lists and new records follow the client switcher; the API decides what may be seen.
+  const target = accessToken ? withClient(path, init.method ?? "GET", await chosenClient()) : path;
+  return fetch(new URL(target, apiBaseUrl), {
     ...init,
     headers,
     cache: "no-store",
@@ -225,12 +286,15 @@ export function brandingTag(tenant: string): string {
 /** The tenant's published branding, cached for a minute like the language defaults; null when the API cannot be reached. */
 export async function getBranding(tenant: string): Promise<import("./branding").PublicBranding | null> {
   try {
+    const client = await portalClient();
     const response = await fetch(new URL("/api/v1/branding", apiBaseUrl), {
       next: { revalidate: 60, tags: [brandingTag(tenant)] },
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant },
+      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant, ...forClient(client) },
     });
-    return response.ok ? ((await response.json()) as import("./branding").PublicBranding) : null;
+    if (!response.ok) return null;
+    const branding = (await response.json()) as import("./branding").PublicBranding;
+    return { ...branding, images: ofClient(branding.images, client) };
   } catch {
     return null;
   }
@@ -244,12 +308,15 @@ export function appInfoTag(tenant: string): string {
 /** Task J1: whether the installed app may keep data offline and the tenant's app icon sizes (cached for a minute). */
 export async function getAppInfo(tenant: string): Promise<import("./pwa/manifest").AppInfo | null> {
   try {
+    const client = await portalClient();
     const response = await fetch(new URL("/api/v1/app", apiBaseUrl), {
       next: { revalidate: 60, tags: [appInfoTag(tenant), brandingTag(tenant)] },
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant },
+      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant, ...forClient(client) },
     });
-    return response.ok ? ((await response.json()) as import("./pwa/manifest").AppInfo) : null;
+    if (!response.ok) return null;
+    const app = (await response.json()) as import("./pwa/manifest").AppInfo;
+    return { ...app, icons: ofClient(app.icons, client) };
   } catch {
     return null;
   }
@@ -268,6 +335,8 @@ export function forgetBranding(tenant: string): void {
 /** Sign-in methods besides password and email code (GET /api/v1/identity/sign-in-methods). */
 export interface SignInMethods {
   uaePass: { enabled: boolean; signOutUrl: string | null };
+  /** Task T2: the identity provider of the client whose portal this is, or null. */
+  directory?: string | null;
 }
 
 /** The tenant's sign-in methods, readable without signing in; null when the API cannot be reached. */
@@ -276,7 +345,7 @@ export async function getSignInMethods(tenant: string): Promise<SignInMethods | 
     const response = await fetch(new URL("/api/v1/identity/sign-in-methods", apiBaseUrl), {
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant, ...(await forwardedFor()) },
+      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant, ...forClient(await hostClient()), ...(await forwardedFor()) },
     });
     return response.ok ? ((await response.json()) as SignInMethods) : null;
   } catch {
@@ -301,7 +370,7 @@ export async function getSignInRefusal(accessToken: string, tenant: string): Pro
 /** A sample organisation of a demo installation. */
 export interface DemoOrganisation {
   slug: string;
-  kind: "Government" | "Company";
+  kind: "Government" | "Company" | "ServiceProvider";
   name: LocalizedText;
 }
 
@@ -312,6 +381,8 @@ export interface DemoUser {
   roleName: LocalizedText;
   displayName: string;
   username: string;
+  /** The client they belong to (task T2). */
+  client?: LocalizedText | null;
 }
 
 /** Demo mode for the request's sample organisation (GET /api/v1/demo). */
@@ -371,7 +442,7 @@ export async function getPublishedPrivacyNotice(tenant: string): Promise<import(
     const response = await fetch(new URL("/api/v1/privacy/notice", apiBaseUrl), {
       next: { revalidate: 60, tags: [privacyNoticeTag(tenant)] },
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant },
+      headers: { Accept: "application/json", "X-Zelvo-Tenant": tenant, ...forClient(await portalClient()) },
     });
     return response.ok ? ((await response.json()) as import("./privacy").PrivacyNotice) : null;
   } catch {

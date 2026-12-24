@@ -47,7 +47,7 @@ public enum ProblemTrendDimension
 /// itself. Accepting raises the problem with the incidents linked; dismissing keeps the reason, so
 /// the same group of incidents or the same trend is not suggested again.
 /// </summary>
-public sealed class ProblemSuggestion : ITenantOwned, IAuditedEntity
+public sealed class ProblemSuggestion : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Title"/>.</summary>
     public const int TitleMaxLength = 300;
@@ -63,6 +63,9 @@ public sealed class ProblemSuggestion : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Why it was suggested.</summary>
     public ProblemSuggestionKind Kind { get; init; }

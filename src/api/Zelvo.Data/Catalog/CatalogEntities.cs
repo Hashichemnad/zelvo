@@ -10,7 +10,7 @@ namespace Zelvo.Data.Catalog;
 /// several catalogs. Catalogs name editors (users or groups) who may write and submit the
 /// services of that catalog (product owner decision 2026-11-24).
 /// </summary>
-public sealed class ServiceCatalog : ITenantOwned, IAuditedEntity
+public sealed class ServiceCatalog : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Key"/>.</summary>
     public const int KeyMaxLength = 60;
@@ -26,6 +26,15 @@ public sealed class ServiceCatalog : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
+
+    /// <summary>
+    /// Clients the organisation offers this shared row to (module 30): null keeps it to the
+    /// organisation, an empty list offers it to every client. Enforced by row-level security.
+    /// </summary>
+    public List<Guid>? OfferedTo { get; set; }
 
     /// <summary>Stable key, unique in the tenant, for example <c>it-services</c>.</summary>
     public required string Key { get; set; }
@@ -123,7 +132,7 @@ public enum ServiceVersionState
 /// lists, the hierarchy and access checks need, from the published version (from the working
 /// version until it is first published).
 /// </summary>
-public sealed class CatalogService : ITenantOwned, IAuditedEntity
+public sealed class CatalogService : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Code"/>.</summary>
     public const int CodeMaxLength = 30;
@@ -139,6 +148,15 @@ public sealed class CatalogService : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
+
+    /// <summary>
+    /// Clients the organisation offers this shared row to (module 30): null keeps it to the
+    /// organisation, an empty list offers it to every client. Enforced by row-level security.
+    /// </summary>
+    public List<Guid>? OfferedTo { get; set; }
 
     /// <summary>Unique service code, for example <c>IT-LAPTOP</c>; never reused within the tenant.</summary>
     public required string Code { get; set; }

@@ -115,7 +115,7 @@ Until modules register sources (C2, D1 and later), a rebuild only purges.
 
 ## Operations
 
-- **Image.** OpenSearch runs as `zelvo/opensearch` (`deploy/opensearch`): the official image plus the official `analysis-icu` plugin. For offline or mirrored builds, put the plugin zip at `deploy/opensearch/plugins/analysis-icu.zip`. CI builds the image, scans it and uses it for the integration tests.
+- **Image.** OpenSearch runs as `zelvo/opensearch` (`deploy/opensearch`): the official image plus the official `analysis-icu` plugin. For offline or mirrored builds, put the plugin zip at `deploy/opensearch/plugins/analysis-icu.zip`. CI builds the image, scans it and uses it for the integration tests. While OpenSearch 3.10.1 ships a `kafka-clients` library with critical advisories, the Dockerfile replaces it with the fixed 4.3.2 from Maven Central (checksum checked).
 - **Worker configuration.** The worker now needs `ConnectionStrings:Postgres` (the application role), `ConnectionStrings:RabbitMq` and `Services:OpenSearch`.
 - **Tuning.** `Search:Replicas` sets index replicas (0 on a single node). `Search:Pipeline:*` sets the poll interval, republish delay, batch size, retry delay and prefetch.
 - **Security (A5).** OpenSearch runs with its security plugin (HTTPS, TLS 1.3): the API signs in as `zelvo-api` (reads) and the worker as `zelvo-worker` (writes `zelvo-*` indices only), set with `Search:Username`, `Search:Password` and `Search:CaFile`. RabbitMQ is reached with `amqps://` in the `zelvo` virtual host (`RabbitMq:CaFile`). Alias lookups ask only the tenant's own indices (`<alias>-*/_alias/<alias>`), so a limited user may make them. See [security-baseline.md](security-baseline.md).

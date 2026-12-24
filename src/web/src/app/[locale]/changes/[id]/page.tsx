@@ -1,3 +1,4 @@
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChangePlan, RiskQuestionnaire } from "@/components/changes/ChangePlan";
@@ -73,12 +74,16 @@ export default async function ChangePage({ params }: PageProps<"/[locale]/change
   // Task H4: the meetings the change was on, with votes, decisions and minutes.
   const hasBoard = (board?.length ?? 0) > 0 || change.approval?.board === "Advisory";
 
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: change.id, permissions: permissions, token, tenant, csrfToken: csrfToken, display });
+
   const chips = (
     <>
       <ChangeStageBadge stage={change.stage} />
       <Badge>{tKinds(change.kind)}</Badge>
       <RiskBadge level={change.riskLevel} />
       {conflicts.length > 0 && <Badge tone="warn">{tBoard("conflicts", { count: conflicts.length })}</Badge>}
+      {time.chip}
     </>
   );
 
@@ -139,15 +144,17 @@ export default async function ChangePage({ params }: PageProps<"/[locale]/change
       count: links?.length,
       content: <ChangeLinks changeId={change.id} initial={links ?? []} canEdit={canEdit} csrfToken={csrfToken} />,
     },
+    ...time.tabs,
   );
 
   return (
     <article aria-labelledby="change-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="change-heading" backHref="/changes" backLabel={t("back")} number={change.number} title={change.title} chips={chips} />
+      <RecordHeader client={{ kind: "ticket", id: change.id }} headingId="change-heading" backHref="/changes" backLabel={t("back")} number={change.number} title={change.title} chips={chips} />
       <RecordLayout labelledBy="change-heading" sideLabel={tUi("side")}
         main={
           <>
             <ChangeWorkPanel key={`work-${change.etag}`} change={change} groups={choices.groups ?? []} canAssign={canManage} csrfToken={csrfToken} />
+            {time.timer}
             <RecordTabs label={tUi("tabs")} tabs={tabs} />
           </>
         }

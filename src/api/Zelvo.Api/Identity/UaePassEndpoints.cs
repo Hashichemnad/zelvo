@@ -34,7 +34,7 @@ internal static partial class UaePassEndpointMappings
             .RequireTenant()
             .AllowAnonymousAccess()
             .WithName("GetSignInMethods")
-            .WithSummary("Sign-in methods the tenant offers besides password and email code: whether UAE PASS is on, and where to end a UAE PASS session when signing out. Open to visitors.");
+            .WithSummary("Sign-in methods the tenant offers besides password and email code: whether UAE PASS is on, where to end a UAE PASS session when signing out, and on a client's portal the client's own directory (task T2). Open to visitors.");
 
         return group;
     }
@@ -136,13 +136,14 @@ internal static partial class UaePassEndpointMappings
     }
 
     internal static async Task<Ok<SignInMethodsResponse>> GetSignInMethodsAsync(
-        TenantSettingsStore store, IOptions<UaePassOptions> uaePass, CancellationToken cancellationToken)
+        TenantSettingsStore store, ZelvoDbContext db, ITenantContext tenant, IOptions<UaePassOptions> uaePass, CancellationToken cancellationToken)
     {
         var enabled = await store.GetAsync(UaePassSettings.Enabled, cancellationToken);
         var environment = await store.GetAsync(UaePassSettings.Environment, cancellationToken);
         var available = enabled && uaePass.Value.Environments.Contains(environment);
         return TypedResults.Ok(new SignInMethodsResponse(new UaePassSignIn(
-            available, available ? uaePass.Value.EndpointsFor(environment).Logout : null)));
+            available, available ? uaePass.Value.EndpointsFor(environment).Logout : null),
+            await Connectors.ClientSignIn.ProviderAsync(db, tenant, cancellationToken)));
     }
 }
 
@@ -222,7 +223,7 @@ public sealed class UpdateUaePassSettingsRequest
 }
 
 /// <summary>Sign-in methods the tenant offers besides password and email code.</summary>
-internal sealed record SignInMethodsResponse(UaePassSignIn UaePass);
+internal sealed record SignInMethodsResponse(UaePassSignIn UaePass, string? Directory = null);
 
 /// <summary>UAE PASS sign-in.</summary>
 /// <param name="Enabled">Whether the sign-in page offers UAE PASS.</param>

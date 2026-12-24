@@ -679,7 +679,7 @@ internal static partial class IncidentEndpoints
             ? requesterLanguage!
             : await settings.GetAsync(LocalizationSettings.DefaultLanguage, cancellationToken);
         var fallback = await settings.GetAsync(AssignmentSettings.Default, cancellationToken);
-        var decision = await TicketRouter.RouteAsync(db, new RoutingRequest(ticket.CategoryId, ticket.LocationId, language), fallback, now, cancellationToken);
+        var decision = await TicketRouter.RouteAsync(db, await TicketRouter.RequestAsync(db, ticket, language, cancellationToken), fallback, now, cancellationToken);
         ticket.GroupId = decision.GroupId;
         ticket.RoutingRuleId = decision.Rule?.Id;
         TicketWorkflow.Assign(ticket, decision.AssigneeId, now);

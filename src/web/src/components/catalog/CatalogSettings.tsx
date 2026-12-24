@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -70,7 +71,8 @@ function ServiceTable({ services, catalogs }: { services: ServiceSummary[]; cata
               <td className={cellClass}>
                 <Link href={`/settings/catalog/services/${s.id}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{s.code}</Link>
               </td>
-              <td className={cellClass}><Localized text={s.name} locale={locale} /></td>
+              <td className={cellClass}><Localized text={s.name} locale={locale} />
+<ClientChip kind="service" id={s.id} /></td>
               <td className={cellClass}><ServiceStateBadge state={s.state} /></td>
               <td className={cellClass}>{s.catalogIds.map((c) => textOf(names.get(c), locale)).filter(Boolean).join(locale === "ar" ? "، " : ", ")}</td>
               <td className={cellClass}>
@@ -237,6 +239,7 @@ function CatalogsSection({ catalogs, departments, groups, manager, csrfToken }: 
                 <tr key={c.id}>
                   <td className={cellClass}>
                     <Localized text={c.name} locale={locale} />
+<ClientChip kind="catalog" id={c.id} />
                     {!c.active && <span className="ms-2 text-sm text-ink-muted">({t("inactive")})</span>}
                   </td>
                   <td className={cellClass}><span className="font-mono" dir="ltr">{c.key}</span></td>

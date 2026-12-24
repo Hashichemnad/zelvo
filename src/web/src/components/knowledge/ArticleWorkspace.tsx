@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -103,6 +104,7 @@ export function ArticleWorkspace({
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <div className="flex gap-1"><dt className="font-semibold">{t("state")}:</dt><dd data-testid="article-state">{tStates(article.state)}</dd></div>
           <div className="flex gap-1"><dt className="font-semibold">{t("visibility")}:</dt><dd>{tVisibility(article.visibility)}</dd></div>
+<div><dt className="sr-only">{t("visibility")}</dt><dd><ClientChip kind="article" id={article.id} /></dd></div>
           {working && <div className="flex gap-1"><dt className="font-semibold">{t("pending")}:</dt><dd data-testid="pending-state">{t(`pendingStates.${working.state}`, { number: working.number })}</dd></div>}
           <div className="flex gap-1"><dt className="font-semibold">{t("views")}:</dt><dd>{formatNumber(article.viewCount, display.locale, display.digits)}</dd></div>
           <div className="flex gap-1"><dt className="font-semibold">{t("helpful")}:</dt><dd>{t("helpfulValue", { yes: formatNumber(article.helpfulCount, display.locale, display.digits), no: formatNumber(article.notHelpfulCount, display.locale, display.digits) })}</dd></div>

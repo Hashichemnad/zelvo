@@ -18,7 +18,7 @@ namespace Zelvo.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1254,6 +1254,65 @@ namespace Zelvo.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Branding.ClientBranding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
+                    b.Property<string>("Draft")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("draft");
+
+                    b.Property<string>("Published")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("published");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<Guid?>("PublishedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_brandings");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_client_brandings_client_id");
+
+                    b.HasIndex("PublishedById")
+                        .HasDatabaseName("ix_client_brandings_published_by_id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_brandings_tenant_id_client_id");
+
+                    b.ToTable("client_brandings", (string)null);
+                });
+
             modelBuilder.Entity("Zelvo.Data.Branding.DocumentExport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1506,6 +1565,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(32768)")
                         .HasColumnName("certificate_pem");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1557,6 +1622,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_tenant_domains");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_tenant_domains_client_id");
 
                     b.HasIndex("Host")
                         .IsUnique()
@@ -1643,6 +1711,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnName("category_ids")
                         .HasDefaultValueSql("'{}'");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1663,6 +1737,10 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("editor_catalog_ids")
                         .HasDefaultValueSql("'{}'");
+
+                    b.PrimitiveCollection<List<Guid>>("OfferedTo")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("offered_to");
 
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uuid")
@@ -1736,6 +1814,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_catalog_services");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_catalog_services_client_id");
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_catalog_services_created_by_id");
@@ -2225,6 +2306,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2238,6 +2325,10 @@ namespace Zelvo.Data.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("key");
+
+                    b.PrimitiveCollection<List<Guid>>("OfferedTo")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("offered_to");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -2289,6 +2380,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_service_catalogs");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_service_catalogs_client_id");
 
                     b.HasIndex("DepartmentId")
                         .HasDatabaseName("ix_service_catalogs_department_id");
@@ -2640,6 +2734,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<Guid?>("ConfigurationItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("configuration_item_id");
@@ -2683,6 +2783,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_change_blackouts");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_change_blackouts_client_id");
 
                     b.HasIndex("ConfigurationItemId")
                         .HasDatabaseName("ix_change_blackouts_configuration_item_id");
@@ -3351,6 +3454,12 @@ namespace Zelvo.Data.Migrations
                         .HasDefaultValue("Web")
                         .HasColumnName("channel");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("Collected")
                         .HasColumnType("jsonb")
                         .HasColumnName("collected");
@@ -3455,6 +3564,9 @@ namespace Zelvo.Data.Migrations
                         .HasDatabaseName("ix_chat_sessions_answer_due_at")
                         .HasFilter("answer_due_at IS NOT NULL");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_chat_sessions_client_id");
+
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_chat_sessions_group_id");
 
@@ -3527,6 +3639,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -3592,6 +3710,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_chat_widgets_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_chat_widgets_client_id");
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_chat_widgets_group_id");
@@ -3820,6 +3941,10 @@ namespace Zelvo.Data.Migrations
                         .HasDefaultValue("Tickets")
                         .HasColumnName("purpose");
 
+                    b.Property<Guid?>("ServedClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("served_client_id");
+
                     b.Property<string>("SignedInAs")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
@@ -3878,6 +4003,9 @@ namespace Zelvo.Data.Migrations
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_mailboxes_group_id");
 
+                    b.HasIndex("ServedClientId")
+                        .HasDatabaseName("ix_mailboxes_served_client_id");
+
                     b.HasIndex("Status", "NextCheckAt")
                         .HasDatabaseName("ix_mailboxes_status_next_check_at");
 
@@ -3923,6 +4051,12 @@ namespace Zelvo.Data.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
+
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -4019,6 +4153,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_messaging_channels_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_messaging_channels_client_id");
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_messaging_channels_group_id");
@@ -4302,6 +4439,314 @@ namespace Zelvo.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_access");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_client_access_group_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_client_access_tenant_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_client_access_user_id");
+
+                    b.HasIndex("ClientId", "GroupId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_access_client_id_group_id")
+                        .HasFilter("group_id IS NOT NULL");
+
+                    b.HasIndex("ClientId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_access_client_id_user_id")
+                        .HasFilter("user_id IS NOT NULL");
+
+                    b.ToTable("client_access", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_client_access_who", "num_nonnulls(user_id, group_id) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientContract", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<decimal?>("HoursPerMonth")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("hours_per_month");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "OverageNote", "Zelvo.Data.Clients.ClientContract.OverageNote#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("overage_note_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("overage_note_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_contracts");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_client_contracts_client_id");
+
+                    b.HasIndex("TenantId", "ClientId", "FromMonth")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_contracts_tenant_id_client_id_from_month");
+
+                    b.ToTable("client_contracts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_client_contracts_hours", "hours_per_month IS NULL OR hours_per_month BETWEEN 0 AND 100000");
+
+                            t.HasCheckConstraint("ck_client_contracts_month", "extract(day FROM from_month) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientOrganisation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.PrimitiveCollection<List<string>>("EmailDomains")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("email_domains");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Zelvo.Data.Clients.ClientOrganisation.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("name_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("name_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_clients");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clients_tenant_id_key");
+
+                    b.ToTable("clients", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_clients_key", "key ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$'");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Billable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("billable");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("WorkType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("work_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_entries");
+
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_time_entries_task_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_time_entries_ticket_id");
+
+                    b.HasIndex("PersonId", "Date")
+                        .HasDatabaseName("ix_time_entries_person_id_date");
+
+                    b.HasIndex("TenantId", "Date")
+                        .HasDatabaseName("ix_time_entries_tenant_id_date");
+
+                    b.ToTable("time_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_time_entries_minutes", "minutes BETWEEN 1 AND 1440");
+                        });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeTimer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_timers");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_time_timers_person_id");
+
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_time_timers_task_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_time_timers_tenant_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_time_timers_ticket_id");
+
+                    b.ToTable("time_timers", (string)null);
+                });
+
             modelBuilder.Entity("Zelvo.Data.Cmdb.Asset", b =>
                 {
                     b.Property<Guid>("ConfigurationItemId")
@@ -4411,6 +4856,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<decimal?>("CostAed")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -4479,6 +4930,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_asset_contracts");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_asset_contracts_client_id");
 
                     b.HasIndex("OwnerId")
                         .HasDatabaseName("ix_asset_contracts_owner_id");
@@ -4677,6 +5131,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("attribute_priorities");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<Guid?>("ConnectorId")
                         .HasColumnType("uuid")
                         .HasColumnName("connector_id");
@@ -4759,6 +5219,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_ci_discovery_sources");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_ci_discovery_sources_client_id");
 
                     b.HasIndex("ConnectorId")
                         .HasDatabaseName("ix_ci_discovery_sources_connector_id");
@@ -5247,6 +5710,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("class_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -5324,6 +5793,9 @@ namespace Zelvo.Data.Migrations
                     b.HasIndex("ClassId")
                         .HasDatabaseName("ix_configuration_items_class_id");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_configuration_items_client_id");
+
                     b.HasIndex("LocationId")
                         .HasDatabaseName("ix_configuration_items_location_id");
 
@@ -5370,6 +5842,12 @@ namespace Zelvo.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
 
                     b.Property<decimal?>("CostAed")
                         .HasPrecision(12, 2)
@@ -5453,6 +5931,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_software_licenses");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_software_licenses_client_id");
 
                     b.HasIndex("OwnerId")
                         .HasDatabaseName("ix_software_licenses_owner_id");
@@ -5702,6 +6183,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -5785,6 +6272,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_connectors");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_connectors_client_id");
 
                     b.HasIndex("SystemUserId")
                         .HasDatabaseName("ix_connectors_system_user_id");
@@ -6153,6 +6643,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6209,6 +6705,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_monitoring_sources");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_monitoring_sources_client_id");
 
                     b.HasIndex("MailboxId")
                         .HasDatabaseName("ix_monitoring_sources_mailbox_id");
@@ -6411,6 +6910,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6441,6 +6946,9 @@ namespace Zelvo.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_departments");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_departments_client_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_departments_tenant_id");
 
@@ -6456,6 +6964,12 @@ namespace Zelvo.Data.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
                         .HasColumnName("active");
+
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -6504,6 +7018,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_locations");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_locations_client_id");
 
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_locations_parent_id");
@@ -6758,6 +7275,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cleared_at");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<bool>("CloseOnClear")
                         .HasColumnType("boolean")
                         .HasColumnName("close_on_clear");
@@ -6826,6 +7349,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("AcknowledgedById")
                         .HasDatabaseName("ix_alert_groups_acknowledged_by_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_alert_groups_client_id");
 
                     b.HasIndex("RootConfigurationItemId")
                         .HasDatabaseName("ix_alert_groups_root_configuration_item_id");
@@ -7032,6 +7558,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("class_ids");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("ConfigurationItemIds")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -7089,6 +7621,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_maintenance_windows");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_maintenance_windows_client_id");
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_maintenance_windows_created_by_id");
@@ -7388,6 +7923,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -7420,17 +7961,20 @@ namespace Zelvo.Data.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_form_bindings_category_id");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_form_bindings_client_id");
+
                     b.HasIndex("CustomRecordTypeId")
                         .HasDatabaseName("ix_form_bindings_custom_record_type_id");
 
                     b.HasIndex("FormId")
                         .HasDatabaseName("ix_form_bindings_form_id");
 
-                    b.HasIndex("TenantId", "RecordType", "CustomRecordTypeId", "CategoryId")
+                    b.HasIndex("TenantId", "ClientId", "RecordType", "CustomRecordTypeId", "CategoryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_form_bindings_tenant_id_record_type_custom_record_type_id_c");
+                        .HasDatabaseName("ix_form_bindings_tenant_id_client_id_record_type_custom_record");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "RecordType", "CustomRecordTypeId", "CategoryId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ClientId", "RecordType", "CustomRecordTypeId", "CategoryId"), false);
 
                     b.ToTable("form_bindings", null, t =>
                         {
@@ -7815,6 +8359,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("calendar");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("ColourScheme")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
@@ -7931,6 +8481,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_users_client_id");
 
                     b.HasIndex("DepartmentId")
                         .HasDatabaseName("ix_users_department_id");
@@ -8104,6 +8657,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -8243,6 +8802,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_improvement_items");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_improvement_items_client_id");
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_improvement_items_created_by_id");
@@ -8564,6 +9126,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("answers");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<int?>("Effort")
                         .HasColumnType("integer")
                         .HasColumnName("effort");
@@ -8620,6 +9188,9 @@ namespace Zelvo.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_survey_responses");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_survey_responses_client_id");
+
                     b.HasIndex("FollowUpTicketId")
                         .HasDatabaseName("ix_survey_responses_follow_up_ticket_id");
 
@@ -8666,6 +9237,12 @@ namespace Zelvo.Data.Migrations
                     b.Property<long?>("AiCallId")
                         .HasColumnType("bigint")
                         .HasColumnName("ai_call_id");
+
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
 
                     b.Property<int?>("Confidence")
                         .HasColumnType("integer")
@@ -8760,6 +9337,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_voice_themes");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_voice_themes_client_id");
 
                     b.HasIndex("DecidedById")
                         .HasDatabaseName("ix_voice_themes_decided_by_id");
@@ -9000,6 +9580,19 @@ namespace Zelvo.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("ClientAccess")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Own")
+                        .HasColumnName("client_access");
+
+                    b.PrimitiveCollection<Guid[]>("ClientIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("client_ids");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -9341,6 +9934,19 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ClientAccess")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Own")
+                        .HasColumnName("client_access");
+
+                    b.PrimitiveCollection<Guid[]>("ClientIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("client_ids");
+
                     b.Property<int>("ConsecutiveFailures")
                         .HasColumnType("integer")
                         .HasColumnName("consecutive_failures");
@@ -9428,6 +10034,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -9449,6 +10061,10 @@ namespace Zelvo.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("number");
+
+                    b.PrimitiveCollection<List<Guid>>("OfferedTo")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("offered_to");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
@@ -9503,6 +10119,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_kb_articles_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_kb_articles_client_id");
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_kb_articles_created_by_id");
@@ -10093,6 +10712,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("chat_session_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -10183,6 +10808,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("ChatSessionId")
                         .HasDatabaseName("ix_mcp_actions_chat_session_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_mcp_actions_client_id");
 
                     b.HasIndex("DecidedById")
                         .HasDatabaseName("ix_mcp_actions_decided_by_id");
@@ -10501,6 +11129,111 @@ namespace Zelvo.Data.Migrations
 
                             t.HasCheckConstraint("ck_virtual_agent_actions_kind", "kind IN ('ZelvoTool', 'McpTool', 'Connector', 'Script')");
                         });
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Notifications.ClientNotificationTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("event_type");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Action", "Zelvo.Data.Notifications.ClientNotificationTemplate.Action#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("action_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("action_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Body", "Zelvo.Data.Notifications.ClientNotificationTemplate.Body#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("body_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("body_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "InApp", "Zelvo.Data.Notifications.ClientNotificationTemplate.InApp#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("in_app_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("in_app_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "Zelvo.Data.Notifications.ClientNotificationTemplate.Subject#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Ar")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("subject_ar");
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("subject_en");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_notification_templates");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_client_notification_templates_client_id");
+
+                    b.HasIndex("TenantId", "ClientId", "EventType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_notification_templates_tenant_id_client_id_event_type");
+
+                    b.ToTable("client_notification_templates", (string)null);
                 });
 
             modelBuilder.Entity("Zelvo.Data.Notifications.Notification", b =>
@@ -11804,6 +12537,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -11877,25 +12616,34 @@ namespace Zelvo.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_privacy_notices");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_privacy_notices_client_id");
+
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_privacy_notices_created_by_id");
 
                     b.HasIndex("PublishedById")
                         .HasDatabaseName("ix_privacy_notices_published_by_id");
 
-                    b.HasIndex("TenantId", "Version")
+                    b.HasIndex("TenantId", "ClientId", "Version")
                         .IsUnique()
-                        .HasDatabaseName("ix_privacy_notices_tenant_id_version");
+                        .HasDatabaseName("ix_privacy_notices_tenant_id_client_id_version");
 
-                    b.HasIndex(new[] { "TenantId" }, "ix_privacy_notices_draft")
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ClientId", "Version"), false);
+
+                    b.HasIndex(new[] { "TenantId", "ClientId" }, "ix_privacy_notices_draft")
                         .IsUnique()
-                        .HasDatabaseName("ix_privacy_notices_tenant_id")
+                        .HasDatabaseName("ix_privacy_notices_tenant_id_client_id")
                         .HasFilter("state = 'Draft'");
 
-                    b.HasIndex(new[] { "TenantId" }, "ix_privacy_notices_published")
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "ClientId" }, "ix_privacy_notices_draft"), false);
+
+                    b.HasIndex(new[] { "TenantId", "ClientId" }, "ix_privacy_notices_published")
                         .IsUnique()
-                        .HasDatabaseName("ix_privacy_notices_tenant_id1")
+                        .HasDatabaseName("ix_privacy_notices_tenant_id_client_id1")
                         .HasFilter("state = 'Published'");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "ClientId" }, "ix_privacy_notices_published"), false);
 
                     b.ToTable("privacy_notices", null, t =>
                         {
@@ -12197,6 +12945,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<int?>("Confidence")
                         .HasColumnType("integer")
                         .HasColumnName("confidence");
@@ -12289,6 +13043,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_problem_suggestions_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_problem_suggestions_client_id");
 
                     b.HasIndex("ConfigurationItemId")
                         .HasDatabaseName("ix_problem_suggestions_configuration_item_id");
@@ -12605,6 +13362,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -12677,6 +13440,9 @@ namespace Zelvo.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_report_schedules");
 
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_report_schedules_client_id");
+
                     b.HasIndex("NextRunAt")
                         .HasDatabaseName("ix_report_schedules_due")
                         .HasFilter("active AND next_run_at IS NOT NULL");
@@ -12695,7 +13461,7 @@ namespace Zelvo.Data.Migrations
 
                             t.HasCheckConstraint("ck_report_schedules_frequency", "frequency IN ('Daily', 'Weekly', 'Monthly')");
 
-                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience')");
+                            t.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience', 'Billing')");
 
                             t.HasCheckConstraint("ck_report_schedules_time_of_day", "time_of_day BETWEEN 0 AND 1439");
                         });
@@ -13823,6 +14589,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -13868,6 +14640,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_business_calendars");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_business_calendars_client_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_business_calendars_tenant_id");
@@ -13985,6 +14760,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -14027,6 +14808,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_customer_groups");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_customer_groups_client_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_customer_groups_tenant_id");
@@ -14205,6 +14989,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -14263,6 +15053,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_sla_policies_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_sla_policies_client_id");
 
                     b.HasIndex("CustomRecordTypeId")
                         .HasDatabaseName("ix_sla_policies_custom_record_type_id");
@@ -14421,6 +15214,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<Guid>("ConfigurationItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("configuration_item_id");
@@ -14530,6 +15329,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_status_components");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_status_components_client_id");
 
                     b.HasIndex("ConfigurationItemId")
                         .HasDatabaseName("ix_status_components_configuration_item_id");
@@ -14654,6 +15456,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("ComponentIds")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -14736,6 +15544,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_status_incidents");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_status_incidents_client_id");
 
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("ix_status_incidents_created_by_id");
@@ -14880,6 +15691,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("channel");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("ComponentIds")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -14942,6 +15759,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_status_subscribers");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_status_subscribers_client_id");
 
                     b.HasIndex("ConfirmationHash")
                         .HasDatabaseName("ix_status_subscribers_confirmation_hash");
@@ -15174,6 +15994,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("channel");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
@@ -15307,6 +16133,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_tickets_category_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_tickets_client_id");
 
                     b.HasIndex("CreatedByApiClientId")
                         .HasDatabaseName("ix_tickets_created_by_api_client_id");
@@ -15842,6 +16671,12 @@ namespace Zelvo.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("channel");
 
+                    b.Property<Guid?>("ClientId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id")
+                        .HasDefaultValueSql("NULL");
+
                     b.Property<string>("Comment")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -15887,6 +16722,9 @@ namespace Zelvo.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_happiness_ratings");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_happiness_ratings_client_id");
 
                     b.HasIndex("ServiceId")
                         .HasDatabaseName("ix_happiness_ratings_service_id");
@@ -16878,6 +17716,29 @@ namespace Zelvo.Data.Migrations
                         .HasConstraintName("fk_audit_events_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Branding.ClientBranding", b =>
+                {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_brandings_clients_client_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PublishedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_client_brandings_users_published_by_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_brandings_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("Zelvo.Data.Branding.DocumentExport", b =>
                 {
                     b.HasOne("Zelvo.Data.Tickets.Ticket", null)
@@ -16929,6 +17790,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Branding.TenantDomain", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tenant_domains_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -16968,6 +17835,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Catalog.CatalogService", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_services_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -17124,6 +17997,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Catalog.ServiceCatalog", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_service_catalogs_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Directory.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentId")
@@ -17284,6 +18163,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Changes.ChangeBlackout", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_change_blackouts_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Cmdb.ConfigurationItem", null)
                         .WithMany()
                         .HasForeignKey("ConfigurationItemId")
@@ -17503,6 +18388,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_chat_sessions_users_agent_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_chat_sessions_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
                         .WithMany()
                         .HasForeignKey("GroupId")
@@ -17556,6 +18447,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_chat_widgets_categories_category_id");
+
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_chat_widgets_clients_client_id");
 
                     b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
                         .WithMany()
@@ -17615,6 +18512,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_mailboxes_support_groups_group_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ServedClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_mailboxes_clients_served_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -17630,6 +18533,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_messaging_channels_categories_category_id");
+
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_messaging_channels_clients_client_id");
 
                     b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
                         .WithMany()
@@ -17735,6 +18644,122 @@ namespace Zelvo.Data.Migrations
                         .HasConstraintName("fk_voice_notes_tickets_ticket_id");
                 });
 
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientAccess", b =>
+                {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_access_clients_client_id");
+
+                    b.HasOne("Zelvo.Data.Directory.SupportGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_client_access_support_groups_group_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_access_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_client_access_users_user_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientContract", b =>
+                {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_contracts_clients_client_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_contracts_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.ClientOrganisation", b =>
+                {
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_clients_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeEntry", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_users_person_id");
+
+                    b.HasOne("Zelvo.Data.Catalog.RequestTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_time_entries_request_tasks_task_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_tickets_ticket_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Clients.TimeTimer", b =>
+                {
+                    b.HasOne("Zelvo.Data.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_users_person_id");
+
+                    b.HasOne("Zelvo.Data.Catalog.RequestTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_time_timers_request_tasks_task_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_tenants_tenant_id");
+
+                    b.HasOne("Zelvo.Data.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_timers_tickets_ticket_id");
+                });
+
             modelBuilder.Entity("Zelvo.Data.Cmdb.Asset", b =>
                 {
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
@@ -17766,6 +18791,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Cmdb.AssetContract", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_asset_contracts_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -17832,6 +18863,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Cmdb.CiDiscoverySource", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ci_discovery_sources_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Connectors.Connector", null)
                         .WithMany()
                         .HasForeignKey("ConnectorId")
@@ -18017,6 +19054,12 @@ namespace Zelvo.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_configuration_items_ci_classes_class_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_configuration_items_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Directory.Location", null)
                         .WithMany()
                         .HasForeignKey("LocationId")
@@ -18045,6 +19088,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Cmdb.SoftwareLicense", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_software_licenses_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -18143,6 +19192,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Connectors.Connector", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_connectors_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("SystemUserId")
@@ -18246,6 +19301,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Connectors.MonitoringSource", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_monitoring_sources_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Channels.Mailbox", null)
                         .WithMany()
                         .HasForeignKey("MailboxId")
@@ -18320,6 +19381,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Directory.Department", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_departments_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -18330,6 +19397,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Directory.Location", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_locations_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Directory.Location", null)
                         .WithMany()
                         .HasForeignKey("ParentId")
@@ -18426,6 +19499,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_alert_groups_users_acknowledged_by_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_alert_groups_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Cmdb.ConfigurationItem", null)
                         .WithMany()
                         .HasForeignKey("RootConfigurationItemId")
@@ -18499,6 +19578,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Events.MaintenanceWindow", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_maintenance_windows_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -18587,6 +19672,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_form_bindings_categories_category_id");
+
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_form_bindings_clients_client_id");
 
                     b.HasOne("Zelvo.Data.Records.RecordType", null)
                         .WithMany()
@@ -18744,6 +19835,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Identity.UserAccount", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Directory.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentId")
@@ -18813,6 +19910,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Improvement.ImprovementItem", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_improvement_items_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -18940,6 +20043,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Improvement.SurveyResponse", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_survey_responses_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tickets.Ticket", null)
                         .WithMany()
                         .HasForeignKey("FollowUpTicketId")
@@ -18994,6 +20103,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Improvement.VoiceTheme", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_voice_themes_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("DecidedById")
@@ -19115,6 +20230,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_kb_articles_categories_category_id");
+
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_kb_articles_clients_client_id");
 
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
@@ -19274,6 +20395,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_mcp_actions_chat_sessions_chat_session_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_mcp_actions_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("DecidedById")
@@ -19365,6 +20492,23 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_virtual_agent_actions_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Zelvo.Data.Notifications.ClientNotificationTemplate", b =>
+                {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_notification_templates_clients_client_id");
+
+                    b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_notification_templates_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Zelvo.Data.Notifications.Notification", b =>
@@ -19684,6 +20828,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Privacy.PrivacyNotice", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_notices_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -19828,6 +20978,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_problem_suggestions_categories_category_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_problem_suggestions_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Cmdb.ConfigurationItem", null)
                         .WithMany()
                         .HasForeignKey("ConfigurationItemId")
@@ -19944,6 +21100,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Reports.ReportSchedule", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_report_schedules_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -20228,6 +21390,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Sla.BusinessCalendar", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_business_calendars_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -20258,6 +21426,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Sla.CustomerGroup", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_customer_groups_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -20332,6 +21506,12 @@ namespace Zelvo.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_sla_policies_categories_category_id");
 
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sla_policies_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Records.RecordType", null)
                         .WithMany()
                         .HasForeignKey("CustomRecordTypeId")
@@ -20386,6 +21566,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.StatusPage.StatusComponent", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_status_components_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Cmdb.ConfigurationItem", null)
                         .WithMany()
                         .HasForeignKey("ConfigurationItemId")
@@ -20438,6 +21624,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.StatusPage.StatusIncident", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_status_incidents_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -20499,6 +21691,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.StatusPage.StatusSubscriber", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_status_subscribers_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -20559,6 +21757,12 @@ namespace Zelvo.Data.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_tickets_categories_category_id");
+
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tickets_clients_client_id");
 
                     b.HasOne("Zelvo.Data.Integrations.ApiClient", null)
                         .WithMany()
@@ -20782,6 +21986,12 @@ namespace Zelvo.Data.Migrations
 
             modelBuilder.Entity("Zelvo.Data.Voice.HappinessRating", b =>
                 {
+                    b.HasOne("Zelvo.Data.Clients.ClientOrganisation", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_happiness_ratings_clients_client_id");
+
                     b.HasOne("Zelvo.Data.Catalog.CatalogService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")

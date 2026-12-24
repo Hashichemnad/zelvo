@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deleteRequest, getJson, postJson, putJson } from "@/lib/client-api";
@@ -342,6 +343,7 @@ export function SlaPoliciesPanel({ initial, choices, csrfToken, canManage, displ
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-ink-muted">{index + 1}.</span>
                     <span className="font-semibold"><Localized text={policy.name} locale={locale} /></span>
+<ClientChip kind="sla-policy" id={policy.id} />
                     {!policy.active && <span className="rounded-full border border-line px-2 text-xs">{t("inactive")}</span>}
                     {canManage && (
                       <span className="ms-auto flex flex-wrap gap-1">

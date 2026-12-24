@@ -8,6 +8,7 @@ using Zelvo.Api.Identity;
 using Zelvo.Api.Security.RateLimiting;
 using Zelvo.Api.Tenancy;
 using Zelvo.Data;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Channels;
 using Zelvo.Data.Localization;
 using Zelvo.Data.StatusPage;
@@ -106,10 +107,10 @@ internal static class StatusSubscriptions
             .AllowAnonymousAccess().Produces<SubscribeResponse>(StatusCodes.Status202Accepted).ProducesValidationProblem();
         subscriptions.MapPost("/confirm", ConfirmAsync).WithName("ConfirmStatusSubscription")
             .WithSummary("Confirms a subscription with the email link's token, or with the subscription and the code sent by SMS or WhatsApp (five tries; codes work 15 minutes, links 24 hours). Wrong or expired ones answer 404 alike.")
-            .AllowAnonymousAccess().Produces<ConfirmedResponse>();
+            .AllowAnonymousAccess().FindsBySecret().Produces<ConfirmedResponse>();
         subscriptions.MapPost("/unsubscribe", UnsubscribeAsync).WithName("UnsubscribeFromStatus")
             .WithSummary("Ends a subscription with the token of a message's unsubscribe link (one click, no sign-in); the subscriber is removed. Answers 204 whether or not the token was known.")
-            .AllowAnonymousAccess().Produces(StatusCodes.Status204NoContent);
+            .AllowAnonymousAccess().FindsBySecret().Produces(StatusCodes.Status204NoContent);
         group.MapGet("/status-page/subscribers", CountsAsync).WithTags("Status page").RequireTenant().WithName("CountStatusSubscribers")
             .WithSummary("How many people subscribe per channel (active and waiting for confirmation), never their addresses.")
             .RequirePermission(Permissions.StatusPageManage).Produces<SubscriberCountsResponse>();
@@ -123,7 +124,7 @@ internal static class StatusSubscriptions
     private static IResult NotFound() => ApiProblem.Create(StatusCodes.Status404NotFound, "subscription-not-found", "The link or code is wrong or no longer works.");
 
     internal static async Task<IResult> SubscribeAsync(
-        SubscribeRequest request, HttpContext http, ZelvoDbContext db, CurrentUser user, Settings.TenantSettingsStore settings, IRateLimitStore limits,
+        SubscribeRequest request, HttpContext http, ZelvoDbContext db, ITenantContext tenant, CurrentUser user, Settings.TenantSettingsStore settings, IRateLimitStore limits,
         CancellationToken cancellationToken)
     {
         if (await ChatEndpoints.LimitedAsync(limits, http, "status-subscribe", http.Connection.RemoteIpAddress?.ToString(), PerClientPerHour, TimeSpan.FromHours(1), cancellationToken) is { } limited)
@@ -166,7 +167,7 @@ internal static class StatusSubscriptions
             return UserEndpoints.Validation("componentIds", "Choose services shown on the status page.");
         }
 
-        var (noticeProblem, notice) = user.Account is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken) : (null, null);
+        var (noticeProblem, notice) = user.Account is null ? await Privacy.PrivacyConsents.VisitorCheckAsync(db, request.PrivacyNoticeAccepted, cancellationToken, tenant.Clients.OneClient) : (null, null);
         if (noticeProblem is not null)
         {
             return noticeProblem;

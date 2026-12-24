@@ -52,7 +52,11 @@ public abstract class TreeNode : ITenantOwned, IAuditedEntity
 public sealed class Category : TreeNode;
 
 /// <summary>Where the requester is, for example Ajman → Main building → Floor 2.</summary>
-public sealed class Location : TreeNode;
+public sealed class Location : TreeNode, IClientOwned
+{
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
+}
 
 /// <summary>Something an agent can do, for example "Networks" or "SAP"; used by round-robin rules.</summary>
 public sealed class Skill : ITenantOwned, IAuditedEntity
@@ -253,7 +257,7 @@ public sealed class AssignmentRule : ITenantOwned, IAuditedEntity
 /// "Finance" or "IT". People belong to one; forms fill it in from the requester's profile, and
 /// services name their owning department (task C2).
 /// </summary>
-public sealed class Department : ITenantOwned, IAuditedEntity
+public sealed class Department : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 150;
@@ -263,6 +267,9 @@ public sealed class Department : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name in English and Arabic.</summary>
     public required LocalizedText Name { get; set; }

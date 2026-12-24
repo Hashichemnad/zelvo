@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Tickets;
@@ -20,6 +21,7 @@ namespace Zelvo.Tickets;
 /// <param name="MailboxId">The mailbox it came in through.</param>
 /// <param name="FollowUpOfId">The closed incident it follows up.</param>
 /// <param name="MessagingContactId">The WhatsApp, SMS or Teams conversation it came in through (task E3).</param>
+/// <param name="ClientId">Task T1: the client it is about when its requester does not say (monitoring alerts).</param>
 public sealed record IncidentIntakeRequest(
     string Title,
     string? Description,
@@ -34,7 +36,8 @@ public sealed record IncidentIntakeRequest(
     Guid? MessagingContactId = null,
     int? Impact = null,
     int? Urgency = null,
-    Guid? ParentId = null);
+    Guid? ParentId = null,
+    Guid? ClientId = null);
 
 /// <summary>
 /// Creates incidents for channels (task E2) exactly as the API does for people: the tenant's number
@@ -68,6 +71,7 @@ public sealed class IncidentIntake(ZelvoDbContext db, ISearchIndexer indexer, Sl
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : Clean(request.Description, Ticket.DescriptionMaxLength),
             Channel = request.Channel,
             RequesterId = request.RequesterId,
+            ClientId = request.ClientId,
             CreatedById = request.CreatedById,
             CategoryId = request.CategoryId,
             GroupId = request.GroupId,
@@ -82,8 +86,10 @@ public sealed class IncidentIntake(ZelvoDbContext db, ISearchIndexer indexer, Sl
         var urgency = Math.Clamp(request.Urgency ?? DefaultLevel, 1, PriorityMatrix.Levels);
         ticket.ParentId = request.ParentId;
         ticket.Incident = new Incident { TicketId = ticket.Id, Impact = impact, Urgency = urgency, Priority = matrix.PriorityOf(impact, urgency) };
-        if (request.GroupId is null)
+        // Task T1: a mailbox's, widget's or alert rule's group that does not serve the requester's client leaves it to the rules.
+        if (request.GroupId is not { } group || !await ClientAccessRules.MayTakeAsync(db, ticket, group, cancellationToken).ConfigureAwait(false))
         {
+            ticket.GroupId = null;
             await RouteAsync(ticket, now, cancellationToken).ConfigureAwait(false);
         }
         else if (request.AssigneeId is { } assignee)
@@ -122,7 +128,7 @@ public sealed class IncidentIntake(ZelvoDbContext db, ISearchIndexer indexer, Sl
                 v => v is LocalizedText.English or LocalizedText.Arabic, cancellationToken).ConfigureAwait(false);
         var fallback = await TicketSettingKeys.ReadAsync(db, AssignmentSettingKeys.Default, AssignmentDefault.None, d => Enum.IsDefined(d.Method), cancellationToken)
             .ConfigureAwait(false);
-        var decision = await TicketRouter.RouteAsync(db, new RoutingRequest(ticket.CategoryId, ticket.LocationId, language), fallback, now, cancellationToken)
+        var decision = await TicketRouter.RouteAsync(db, await TicketRouter.RequestAsync(db, ticket, language, cancellationToken).ConfigureAwait(false), fallback, now, cancellationToken)
             .ConfigureAwait(false);
         ticket.GroupId = decision.GroupId;
         ticket.RoutingRuleId = decision.Rule?.Id;
@@ -182,8 +188,8 @@ public static class ContactAccounts
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Stages a requester account for someone who wrote by WhatsApp or SMS (task E3), known by <paramref name="phone"/> only.</summary>
-    public static async Task<UserAccount> CreateForPhoneAsync(ZelvoDbContext db, string phone, string? name, string? language, CancellationToken cancellationToken)
+    /// <summary>Stages a requester account for someone who wrote by WhatsApp or SMS (task E3), known by <paramref name="phone"/> only; <paramref name="clientId"/> is the channel's client (task T1).</summary>
+    public static async Task<UserAccount> CreateForPhoneAsync(ZelvoDbContext db, string phone, string? name, string? language, Guid? clientId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(db);
         var requester = await db.Roles.SingleAsync(r => r.Key == BuiltInRoles.Requester, cancellationToken).ConfigureAwait(false);
@@ -191,6 +197,7 @@ public static class ContactAccounts
         {
             Subject = $"{SubjectPrefix}{Guid.NewGuid():N}",
             Phone = phone,
+            ClientId = clientId,
             DisplayName = string.IsNullOrWhiteSpace(name) ? null : IncidentIntake.Clean(name, UserAccount.DisplayNameMaxLength),
             PreferredLanguage = language is LocalizedText.English or LocalizedText.Arabic ? language : null,
             // They wrote to us there: updates go back the same way.
@@ -202,8 +209,12 @@ public static class ContactAccounts
         return account;
     }
 
-    /// <summary>Stages a requester account for <paramref name="email"/> (saved by the caller).</summary>
-    public static async Task<UserAccount> CreateAsync(ZelvoDbContext db, string email, string? name, string? language, CancellationToken cancellationToken)
+    /// <summary>
+    /// Stages a requester account for <paramref name="email"/> (saved by the caller). They belong to
+    /// <paramref name="clientId"/>, the client whose portal, mailbox or channel they wrote to, else
+    /// to the client with their email's domain (task T1).
+    /// </summary>
+    public static async Task<UserAccount> CreateAsync(ZelvoDbContext db, string email, string? name, string? language, Guid? clientId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(db);
         var requester = await db.Roles.SingleAsync(r => r.Key == BuiltInRoles.Requester, cancellationToken).ConfigureAwait(false);
@@ -211,6 +222,7 @@ public static class ContactAccounts
         {
             Subject = $"{SubjectPrefix}{Guid.NewGuid():N}",
             Email = email.Trim(),
+            ClientId = clientId ?? await ClientAccessRules.ForEmailAsync(db, email, cancellationToken).ConfigureAwait(false),
             DisplayName = string.IsNullOrWhiteSpace(name) ? null : IncidentIntake.Clean(name, UserAccount.DisplayNameMaxLength),
             PreferredLanguage = language is LocalizedText.English or LocalizedText.Arabic ? language : null,
         };

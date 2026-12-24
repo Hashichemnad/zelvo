@@ -91,6 +91,8 @@ export interface CustomDomain {
   certificateMode: "Automatic" | "Uploaded";
   certificateExpiresAt: string | null;
   records: DnsRecord[];
+  /** Task T2: the client whose portal the host is, or null. */
+  clientId?: string | null;
 }
 
 export interface SenderDomain {
@@ -154,10 +156,16 @@ export function brandingCss(look: { lightColour: string; darkColour: string; fon
   );
 }
 
+/** Task T2: whose image an address names (`&client=…`), or nothing for the organisation's own. */
+export function clientOf(apiUrl: string): string {
+  const client = /[?&]client=([0-9a-f-]{36})(&|$)/i.exec(apiUrl)?.[1];
+  return client ? `&client=${client}` : "";
+}
+
 /** The web app's address of a branding image (it proxies the API's), for pages and the sign-in pages. */
 export function brandingImagePath(tenant: string, slot: BrandingSlot, apiUrl: string | null | undefined): string | null {
   if (!apiUrl) return null;
   const version = /[?&]v=([0-9a-f]+)/.exec(apiUrl)?.[1] ?? "0";
   const draft = /[?&]draft=true/.test(apiUrl) ? "/draft" : "";
-  return `/branding/${encodeURIComponent(tenant)}/${slot}${draft}?v=${version}`;
+  return `/branding/${encodeURIComponent(tenant)}/${slot}${draft}?v=${version}${clientOf(apiUrl)}`;
 }

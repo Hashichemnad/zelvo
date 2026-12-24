@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Zelvo.Data;
 using Zelvo.Data.Branding;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
@@ -439,9 +440,19 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         scope.ServiceProvider.GetRequiredService<ITenantContext>().SetTenant(tenantId, slug);
         var db = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
         var export = await db.DocumentExports.SingleAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false);
+        // Task T1: the document holds only what the person who asked may see.
+        await ClientAccessRules.ActForPersonAsync(scope.ServiceProvider.GetRequiredService<ITenantContext>(), db, export.RequestedById, cancellationToken).ConfigureAwait(false);
         try
         {
+            // Task T3: a dashboard narrowed to one client on the page is so in its PDF.
+            var tenant = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            if (export.Kind == ExportKind.Report && Reports.ReportRequest.FromJson(export.Parameters)?.Filter.Client is { } client && ClientFocus.TryParse(client, out var focus))
+            {
+                tenant.SetClientFocus(focus);
+            }
+
             var (html, name) = await HtmlAsync(db, export, cancellationToken).ConfigureAwait(false);
+            tenant.SetClientFocus(ClientFocus.None);
             var pdf = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             // The installation's hidden mark (module 12, task F6).
             export.Content = InstallationMark.MarkPdf(pdf, scope.ServiceProvider.GetService<IInstallationWatermark>()?.Current);
@@ -451,6 +462,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         }
         catch (PdfRenderException exception)
         {
+            scope.ServiceProvider.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             LogExportFailed(logger, exception, id);
             export.Error = exception.Message.Length > DocumentExport.ErrorMaxLength ? exception.Message[..DocumentExport.ErrorMaxLength] : exception.Message;
             if (export.Attempts >= MaxAttempts)
@@ -512,7 +524,9 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         var zone = await db.BusinessCalendars.AsNoTracking().Where(c => c.IsDefault).Select(c => c.TimeZone).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? Data.Sla.BusinessCalendar.DefaultTimeZone;
         var format = new DocumentFormat(export.Language, person.Calendar ?? defaultCalendar, person.Digits ?? defaultDigits, Zone(zone));
-        var branding = await BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false);
+        // Task T2: a client's ticket has the client's look.
+        var look = await BrandingReader.LookAsync(db, ticket.ClientId, cancellationToken).ConfigureAwait(false);
+        var branding = look.Value;
         var logo = await BrandingReader.ImageAsync(db, branding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
 
         var language = export.Language;
@@ -550,7 +564,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
         var messages = comments.Select(c => new TicketDocument.Message(authors.GetValueOrDefault(c.AuthorId) ?? string.Empty, c.ByStaff,
             c.Visibility == CommentVisibility.Internal, c.CreatedAt, c.Language, c.Body)).ToList();
 
-        var html = TicketDocument.Html(branding, tenant, logo, format, ticket.Type, ticket.Number, ticket.Title, facts, ticket.Description,
+        var html = TicketDocument.Html(branding, look.NameOr(tenant), logo, format, ticket.Type, ticket.Number, ticket.Title, facts, ticket.Description,
             ticket.ResolutionNotes, messages, time.GetUtcNow(), options.FontsDirectory);
         return (html, $"{ticket.Number}-{language}.pdf");
     }
@@ -560,8 +574,13 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
     {
         var request = Reports.ReportRequest.FromJson(export.Parameters) ?? throw new PdfRenderException("The report export has no valid dashboard and filter.");
         var permissions = await Reports.ReportAccess.PermissionsOfAsync(db, export.RequestedById, cancellationToken).ConfigureAwait(false);
-        var scope = await Reports.ReportAccess.ScopeAsync(db, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
+        var scope = await Reports.ReportAccess.ScopeForAsync(db, request.Kind, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
             ?? throw new PdfRenderException("The person who asked may no longer see reports.");
+        if (!scope.Sees(request.Kind))
+        {
+            throw new PdfRenderException("The person who asked may not see this report.");
+        }
+
         return await new Reports.ReportRenderer(db, time).HtmlAsync(request, scope, export.RequestedById, export.Language, options.FontsDirectory, cancellationToken)
             .ConfigureAwait(false);
     }

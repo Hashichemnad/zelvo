@@ -107,7 +107,7 @@ internal sealed partial class DemoResetJobs(
                 return null;
             }
 
-            var total = DemoCatalog.Organisations.Count * (seeding.Seeders.Count + DemoReset.StepsBesidesSeeders);
+            var total = DemoCatalog.Organisations.Sum(StepsOf);
             run = new DemoResetRun(Guid.NewGuid(), DemoResetState.Running, DateTimeOffset.UtcNow, null,
                 DemoCatalog.Organisations[0].Slug, DemoResetStage.Emptying, null, 0, total, []);
             _run = run;
@@ -165,6 +165,8 @@ internal sealed partial class DemoResetJobs(
         }
     }
 
+    private int StepsOf(DemoOrganisation organisation) => seeding.SeedersOf(organisation).Count + DemoReset.StepsBesidesSeeders;
+
     private void Advance(Guid id, DemoResetStep step)
     {
         lock (_lock)
@@ -175,18 +177,18 @@ internal sealed partial class DemoResetJobs(
             }
 
             // Each report starts a step, so the steps before it are done.
-            var position = DemoCatalog.Organisations.ToList().FindIndex(o => o.Slug == step.Organisation);
-            var perOrganisation = seeding.Seeders.Count + DemoReset.StepsBesidesSeeders;
+            var organisation = DemoCatalog.Find(step.Organisation) ?? DemoCatalog.Organisations[0];
+            var before = DemoCatalog.Organisations.TakeWhile(o => o != organisation).Sum(StepsOf);
             var within = step.Stage switch
             {
                 DemoResetStage.Emptying => 0,
-                DemoResetStage.Seeding => 1 + Math.Max(0, seeding.Seeders.ToList().FindIndex(s => s.Key == step.Seeder)),
-                _ => perOrganisation - 1,
+                DemoResetStage.Seeding => 1 + Math.Max(0, seeding.SeedersOf(organisation).ToList().FindIndex(s => s.Key == step.Seeder)),
+                _ => StepsOf(organisation) - 1,
             };
             _run = run with
             {
                 Organisation = step.Organisation, Stage = step.Stage, Seeder = step.Seeder,
-                Done = Math.Max(run.Done, Math.Min(run.Total, (Math.Max(0, position) * perOrganisation) + within)),
+                Done = Math.Max(run.Done, Math.Min(run.Total, before + within)),
             };
         }
     }

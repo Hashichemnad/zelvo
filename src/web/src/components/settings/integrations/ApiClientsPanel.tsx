@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -110,6 +111,7 @@ export function ApiClientsPanel({
                 <tr key={client.id} data-testid="api-client-row">
                   <td className={cellClass}>
                     <span className="block font-semibold">{client.name}</span>
+<ClientChip kind="integration" id={client.id} />
                     <code dir="ltr" lang="en" className="text-xs text-ink-muted">
                       {client.keyHint ?? client.clientId}
                     </code>

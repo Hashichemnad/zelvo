@@ -32,4 +32,4 @@ services:
     environment:
       ZELVO_TENANT: demo-municipality
       # The sample organisations the demo panel switches between.
-      ZELVO_DEMO_TENANTS: demo-municipality,demo-company
+      ZELVO_DEMO_TENANTS: demo-municipality,demo-company,demo-msp

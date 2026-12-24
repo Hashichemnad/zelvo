@@ -116,7 +116,11 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
             // Task M4: modules 22 (events), 23 (virtual agent), 24 (reviews), 27 (library) and 28 (scripts).
             "/api/v1/alert-groups", "/api/v1/event-rules", "/api/v1/ai/virtual-agent/actions", "/api/v1/incident-reviews", "/api/v1/library", "/api/v1/scripts",
             // Tasks S1 and S2: module 31.
-            "/api/v1/recording", "/api/v1/settings/recording", "/api/v1/cobrowse/sessions", "/api/v1/me/cobrowse" })
+            "/api/v1/recording", "/api/v1/settings/recording", "/api/v1/cobrowse/sessions", "/api/v1/me/cobrowse",
+            // Task T1: module 30.
+            "/api/v1/clients", "/api/v1/settings/client-mode",
+            // Task T3: module 30 too.
+            "/api/v1/time-entries", "/api/v1/me/timer", "/api/v1/settings/time", $"/api/v1/clients/{Guid.NewGuid()}/contracts", $"/api/v1/clients/{Guid.NewGuid()}/billing", "/api/v1/reports/billing" })
         {
             var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
             Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");
@@ -126,7 +130,7 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
         Assert.DoesNotContain(after, p => p.StartsWith("problems.", StringComparison.Ordinal) || p.StartsWith("changes.", StringComparison.Ordinal)
             || p.StartsWith("cmdb.", StringComparison.Ordinal) || p.StartsWith("assets.", StringComparison.Ordinal) || p.StartsWith("wellbeing.", StringComparison.Ordinal)
             || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal) || p is "surveys.manage" or "xla.manage" or "statuspage.manage"
-            || p.StartsWith("events.", StringComparison.Ordinal) || p.StartsWith("reviews.", StringComparison.Ordinal) || p.StartsWith("scripts.", StringComparison.Ordinal) || p is "virtualagent.approve");
+            || p.StartsWith("events.", StringComparison.Ordinal) || p.StartsWith("reviews.", StringComparison.Ordinal) || p.StartsWith("scripts.", StringComparison.Ordinal) || p is "virtualagent.approve" or "time.log" or "billing.read" or "clients.manage");
         Assert.False((bool)(await admin.SendOkAsync(HttpMethod.Get, "/api/v1/app"))["offlineData"]!);
         Assert.DoesNotContain(LicensedModules.Payments, (await admin.GetFromJsonAsync<JsonObject>("/api/v1/system/info", Ct))!["modules"]!.AsArray().Select(m => (string?)m));
 

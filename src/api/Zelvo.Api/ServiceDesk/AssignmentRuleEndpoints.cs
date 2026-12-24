@@ -162,7 +162,7 @@ internal static class AssignmentRuleEndpoints
         }
 
         var fallback = await settings.GetAsync(AssignmentSettings.Default, cancellationToken);
-        var decision = await TicketRouter.PreviewAsync(db, new RoutingRequest(request.CategoryId, request.LocationId, request.Language), fallback, cancellationToken);
+        var decision = await TicketRouter.PreviewAsync(db, new RoutingRequest(request.CategoryId, request.LocationId, request.Language, request.ClientId), fallback, cancellationToken);
         return TypedResults.Ok(await RoutingPreviewResponse.FromAsync(db, decision, cancellationToken));
     }
 
@@ -323,4 +323,7 @@ public sealed class RoutingTestRequest
     /// <summary>Requester language (en or ar).</summary>
     [MaxLength(2)]
     public string? Language { get; init; }
+
+    /// <summary>Task T1: the client the ticket is for; only groups that serve it are used.</summary>
+    public Guid? ClientId { get; init; }
 }

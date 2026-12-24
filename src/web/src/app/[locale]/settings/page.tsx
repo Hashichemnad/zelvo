@@ -24,7 +24,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/sett
     getTranslations({ locale, namespace: "settings" }),
     getTranslations({ locale: otherLocale(locale as Locale), namespace: "settings" }),
   ]);
-  const sections = sectionsFor(user?.permissions ?? []);
+  const sections = sectionsFor(user?.permissions ?? [], user?.clientId ?? null);
   // Task F2: administrators are reminded of the setup wizard until they finish it.
   const setup = user?.permissions.includes("setup.manage") ? await getJsonAs<SetupState>("/api/v1/setup", session.data.accessToken, tenant) : null;
   // Task M1: the installation's administrators are warned while the malware definitions are out of date.

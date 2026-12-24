@@ -5,6 +5,9 @@ import en from "../../../messages/en.json";
 import type { BrandingSettings } from "@/lib/branding";
 import { BrandingPanel } from "./BrandingPanel";
 
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), Link: ({ href, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...rest} /> }));
+
 afterEach(() => vi.unstubAllGlobals());
 
 const settings: BrandingSettings = {

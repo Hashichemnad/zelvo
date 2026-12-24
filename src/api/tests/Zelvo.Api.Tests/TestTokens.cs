@@ -222,16 +222,16 @@ internal sealed class FakeKeycloakAdmin : IKeycloakAdmin
         return Task.CompletedTask;
     }
 
-    public List<(string Realm, DirectorySignInKind Kind, DirectorySignIn? SignIn)> DirectorySignInCalls { get; } = [];
+    public List<(string Realm, DirectorySignInKind Kind, DirectorySignIn? SignIn, string? ClientKey)> DirectorySignInCalls { get; } = [];
 
-    public Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, CancellationToken cancellationToken)
+    public Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, string? clientKey, CancellationToken cancellationToken)
     {
         if (Fail)
         {
             throw new KeycloakAdminException("Keycloak is down (test).");
         }
 
-        DirectorySignInCalls.Add((realm, kind, signIn));
+        DirectorySignInCalls.Add((realm, kind, signIn, clientKey));
         return Task.CompletedTask;
     }
 

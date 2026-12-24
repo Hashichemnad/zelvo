@@ -55,7 +55,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/review
 
   return (
     <article aria-labelledby="review-heading" className="space-y-6">
-      <RecordHeader backHref="/reviews" backLabel={t("back")} number={review.review.number} headingId="review-heading" title={textIn(review.review.title, lang)} summary={t("blameless")} actions={<><ExportPdfButton path={`/incident-reviews/${review.review.id}`} csrfToken={session.data.csrfToken} /></>} />
+      <RecordHeader client={{ kind: "ticket", id: review.review.incident.id }} backHref="/reviews" backLabel={t("back")} number={review.review.number} headingId="review-heading" title={textIn(review.review.title, lang)} summary={t("blameless")} actions={<><ExportPdfButton path={`/incident-reviews/${review.review.id}`} csrfToken={session.data.csrfToken} /></>} />
 
       <dl className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("status")}</dt><dd data-testid="review-status">{t(`statuses.${review.review.status}`)}</dd></div>

@@ -154,11 +154,13 @@ public sealed partial class StatusDeliveryJob(IServiceScopeFactory scopes, Notif
         var language = subscriber.Language == LocalizedText.Arabic ? LocalizedText.Arabic : LocalizedText.English;
         var arabic = language == LocalizedText.Arabic;
         var host = await HostAsync(db, cancellationToken).ConfigureAwait(false);
-        var root = host is null ? options.WebUrl : new Uri($"https://{host}/");
+        var composer = services.GetRequiredService<NotificationComposer>();
+        // Task T2: a client's subscribers get its own host and look.
+        var root = subscriber.ClientId is not null ? await composer.PortalAsync(subscriber.ClientId, cancellationToken).ConfigureAwait(false)
+            : host is null ? options.WebUrl : new Uri($"https://{host}/");
         var page = new Uri(root, $"{language}/status");
         var unsubscribe = new Uri(root, $"{language}/status/unsubscribe?token={subscriber.UnsubscribeToken}");
-        var composer = services.GetRequiredService<NotificationComposer>();
-        var letterhead = await composer.LetterheadAsync(cancellationToken).ConfigureAwait(false);
+        var letterhead = await composer.LetterheadAsync(cancellationToken, subscriber.ClientId).ConfigureAwait(false);
         var organisation = (arabic ? letterhead.Name.Ar : letterhead.Name.En) ?? letterhead.Name.En ?? letterhead.Name.Ar ?? letterhead.Fallback;
         static string Of(LocalizedText text, bool arabic) => (arabic ? text.Ar ?? text.En : text.En ?? text.Ar) ?? string.Empty;
         // Text from people never forms placeholders.
@@ -227,7 +229,7 @@ public sealed partial class StatusDeliveryJob(IServiceScopeFactory scopes, Notif
         var rendered = NotificationRenderer.Render(new TemplateText(subject, body, string.Empty, actionLabel), new Dictionary<string, PlaceholderValue>(), format, letterhead,
             new NotificationLinks(action, null, unsubscribe, language == LocalizedText.Arabic ? "إلغاء الاشتراك" : "Unsubscribe"));
         var message = await services.GetRequiredService<NotificationProcessor>().MessageAsync(subscriber.Address, language, rendered.Subject, rendered.Html, rendered.Text,
-            $"zelvo.status.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken).ConfigureAwait(false);
+            $"zelvo.status.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken, subscriber.ClientId).ConfigureAwait(false);
         var result = await services.GetRequiredService<IEmailSender>().SendAsync(message, cancellationToken).ConfigureAwait(false);
         delivery.Error = result.Error is { Length: > StatusDelivery.ErrorMaxLength } error ? error[..StatusDelivery.ErrorMaxLength] : result.Error;
         if (result.Sent)

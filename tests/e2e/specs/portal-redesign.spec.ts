@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
+import { savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U3 (UI-2, UI-4), against the demo installation: the requester's pages in the new
@@ -24,31 +25,8 @@ async function signInAsRequester(page: Page, baseURL: string) {
   expect(response.ok(), "demo sign-in as the requester").toBeTruthy();
 }
 
-async function csrfToken(page: Page): Promise<string> {
-  // The sign-out form (with the session's CSRF token) is in the profile menu.
-  await page.getByTestId("profile-menu").click();
-  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
-  await page.keyboard.press("Escape");
-  return csrf;
-}
-
-/** The person's own theme and mode, through the same API as Account → Language and region. */
-async function choose(page: Page, theme: string | null, colourScheme: string | null) {
-  const csrf = await csrfToken(page);
-  const status = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-    const me = await (await fetch("/bff/api/v1/me/preferences")).json();
-    const response = await fetch("/bff/api/v1/me/preferences", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-      body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-    });
-    return response.status;
-  }, { csrf, theme, colourScheme });
-  expect(status).toBe(200);
-}
-
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -107,7 +85,7 @@ test.describe("portal and requester pages (U3)", () => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAsRequester(page, baseURL!);
         await page.goto("/en");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         const ids = await sampleIds(page);
         const pages: { key: string; path: string; ready: (p: Page) => Promise<void>; shot: boolean }[] = [
           { key: "home", path: "", ready: (p) => expect(p.getByTestId("portal-hero")).toBeVisible(), shot: true },
@@ -146,7 +124,7 @@ test.describe("portal and requester pages (U3)", () => {
             if (screenshots) await page.screenshot({ path: path.join(screenshotDir, `u3-chat-${theme}-${mode.toLowerCase()}-${language}.png`) });
           }
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
       });
     }
   }

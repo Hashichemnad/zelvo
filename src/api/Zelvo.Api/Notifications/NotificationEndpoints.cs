@@ -77,7 +77,7 @@ internal static class NotificationEndpoints
 
         settings.MapPut("/templates/{eventType}", SaveTemplateAsync)
             .WithName("SaveNotificationTemplate")
-            .WithSummary("Saves the tenant's wording of an event: subject, email body, in-app text and link label, each in English and Arabic (a missing language uses Zelvo's default and is listed under Missing translations). Only the event's placeholders are allowed. Needs notifications.manage; audited.")
+            .WithSummary("Saves the tenant's wording of an event: subject, email body, in-app text and link label, each in English and Arabic (a missing language uses Zelvo's default and is listed under Missing translations). Only the event's placeholders are allowed. With ?client=, a client's own wording for its people (task T2); without one they get the organisation's. Needs notifications.manage; audited.")
             .RequirePermission(Permissions.NotificationsManage)
             .Produces<NotificationEventResponse>()
             .ProducesValidationProblem();
@@ -247,10 +247,18 @@ internal static class NotificationEndpoints
         ];
     }
 
-    internal static async Task<IResult> SettingsAsync(ZelvoDbContext db, NotificationOptions options, CancellationToken cancellationToken)
+    internal static async Task<IResult> SettingsAsync(string? client, ZelvoDbContext db, NotificationOptions options, CancellationToken cancellationToken)
     {
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
         var settings = await NotificationSettings.ReadAsync(db, cancellationToken);
-        var templates = await db.NotificationTemplates.AsNoTracking().ToDictionaryAsync(t => t.EventType, StringComparer.Ordinal, cancellationToken);
+        var templates = of is { } id
+            ? (await db.ClientNotificationTemplates.AsNoTracking().Where(t => t.ClientId == id).ToListAsync(cancellationToken)).ToDictionary(t => t.EventType, INotificationWording (t) => t, StringComparer.Ordinal)
+            : (await db.NotificationTemplates.AsNoTracking().ToListAsync(cancellationToken)).ToDictionary(t => t.EventType, INotificationWording (t) => t, StringComparer.Ordinal);
         return TypedResults.Ok(new NotificationSettingsResponse(
             options.Smtp.Configured,
             [.. NotificationEvents.All.Select(e => NotificationEventResponse.From(e, settings, templates.GetValueOrDefault(e.Type)))],
@@ -274,7 +282,7 @@ internal static class NotificationEndpoints
     }
 
     internal static async Task<IResult> SaveTemplateAsync(
-        string eventType, NotificationTemplateRequest request, ZelvoDbContext db, CancellationToken cancellationToken)
+        string eventType, NotificationTemplateRequest request, string? client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         if (NotificationEvents.Find(eventType) is not { } definition)
         {
@@ -286,8 +294,28 @@ internal static class NotificationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var row = await db.NotificationTemplates.SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken);
-        if (row is null)
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        INotificationWording? row = of is { } id
+            ? await db.ClientNotificationTemplates.SingleOrDefaultAsync(t => t.ClientId == id && t.EventType == definition.Type, cancellationToken)
+            : await db.NotificationTemplates.SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken);
+        if (row is null && of is not null)
+        {
+            db.ClientNotificationTemplates.Add(new ClientNotificationTemplate
+            {
+                ClientId = of,
+                EventType = definition.Type,
+                Subject = request.Subject!.ToValue(),
+                Body = request.Body!.ToValue(),
+                InApp = request.InApp!.ToValue(),
+                Action = request.Action!.ToValue(),
+            });
+        }
+        else if (row is null)
         {
             db.NotificationTemplates.Add(new NotificationTemplate
             {
@@ -308,27 +336,36 @@ internal static class NotificationEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(await EventAsync(definition, db, cancellationToken));
+        return TypedResults.Ok(await EventAsync(definition, db, cancellationToken, of));
     }
 
-    internal static async Task<IResult> ResetTemplateAsync(string eventType, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> ResetTemplateAsync(string eventType, string? client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         if (NotificationEvents.Find(eventType) is not { } definition)
         {
             return EventNotFound();
         }
 
-        if (await db.NotificationTemplates.SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken) is { } row)
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
         {
-            db.NotificationTemplates.Remove(row);
+            return problem;
+        }
+
+        object? row = of is { } id
+            ? await db.ClientNotificationTemplates.SingleOrDefaultAsync(t => t.ClientId == id && t.EventType == definition.Type, cancellationToken)
+            : await db.NotificationTemplates.SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken);
+        if (row is not null)
+        {
+            db.Remove(row);
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        return TypedResults.Ok(await EventAsync(definition, db, cancellationToken));
+        return TypedResults.Ok(await EventAsync(definition, db, cancellationToken, of));
     }
 
     internal static async Task<IResult> PreviewAsync(
-        string eventType, NotificationPreviewRequest request, CurrentUser user, ZelvoDbContext db, NotificationComposer composer,
+        string eventType, NotificationPreviewRequest request, string? client, CurrentUser user, ZelvoDbContext db, NotificationComposer composer,
         CancellationToken cancellationToken)
     {
         if (NotificationEvents.Find(eventType) is not { } definition)
@@ -342,7 +379,13 @@ internal static class NotificationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var saved = await composer.TemplateAsync(definition.Type, language, cancellationToken);
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        var saved = await composer.TemplateAsync(definition.Type, language, cancellationToken, of);
         var template = request.Template is { } t
             ? new TemplateText(
                 t.Subject?.ToValue().Get(language) ?? saved.Subject,
@@ -443,10 +486,12 @@ internal static class NotificationEndpoints
         return TypedResults.Accepted("/api/v1/notifications/deliveries", NotificationDeliveryResponse.From(copy));
     }
 
-    private static async Task<NotificationEventResponse> EventAsync(NotificationEventDefinition definition, ZelvoDbContext db, CancellationToken cancellationToken)
+    private static async Task<NotificationEventResponse> EventAsync(NotificationEventDefinition definition, ZelvoDbContext db, CancellationToken cancellationToken, Guid? client = null)
     {
         var settings = await NotificationSettings.ReadAsync(db, cancellationToken);
-        var row = await db.NotificationTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken);
+        INotificationWording? row = client is { } id
+            ? await db.ClientNotificationTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.ClientId == id && t.EventType == definition.Type, cancellationToken)
+            : await db.NotificationTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.EventType == definition.Type, cancellationToken);
         return NotificationEventResponse.From(definition, settings, row);
     }
 
@@ -543,7 +588,7 @@ internal sealed record NotificationEventResponse(
     string EventType, NotificationAudience Audience, bool EmailOptional, bool Enabled, bool Email, IReadOnlyList<string> Placeholders,
     bool Customised, NotificationTemplateDto? Template, NotificationTemplateDto Default, bool Messaging = true, bool Push = true)
 {
-    public static NotificationEventResponse From(NotificationEventDefinition definition, IReadOnlyDictionary<string, EventSetting> settings, NotificationTemplate? row)
+    public static NotificationEventResponse From(NotificationEventDefinition definition, IReadOnlyDictionary<string, EventSetting> settings, INotificationWording? row)
     {
         var setting = NotificationSettings.For(settings, definition.Type);
         var (en, ar) = NotificationTexts.Default(definition.Type);

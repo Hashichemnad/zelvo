@@ -81,7 +81,7 @@ internal static class PaymentEndpoints
             .RequirePerson().RequireAuthorization().Produces<PaymentResponse>();
         payments.MapPost("/callback/{reference}", CallbackAsync).WithName("PaymentCallback")
             .WithSummary("The gateway's direct notification. Its signature is checked when the connector names one; the result is then confirmed with the status API and applied once. Always answers 200 so nothing is learnt from it.")
-            .AllowAnonymousAccess().DisableAntiforgery().Produces(StatusCodes.Status200OK);
+            .AllowAnonymousAccess().FindsBySecret().DisableAntiforgery().Produces(StatusCodes.Status200OK);
         payments.MapGet("/reconciliations", ReconciliationsAsync).WithName("ListPaymentReconciliations")
             .WithSummary("Daily reconciliations by gateway and day, newest first. Needs payments.read.")
             .RequirePermission(Permissions.PaymentsRead).Produces<IReadOnlyList<ReconciliationResponse>>();

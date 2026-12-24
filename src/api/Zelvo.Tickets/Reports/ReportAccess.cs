@@ -20,6 +20,12 @@ public static class ReportAccess
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(permissions);
+        if (await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.ClientId != null, cancellationToken).ConfigureAwait(false))
+        {
+            // Task T2: a client's administrator sees their client's figures, nobody else of a client does.
+            return permissions.Contains(ReportPermissions.All) ? ReportScope.OfClient : null;
+        }
+
         var types = ReportPermissions.TypesFor(permissions);
         if (types.Count == 0)
         {
@@ -45,6 +51,29 @@ public static class ReportAccess
     }
 
     /// <summary>
+    /// The scope of one report: a client's billing report needs <see cref="ReportPermissions.Billing"/>
+    /// and counts all of the client's tickets (task T3); every other dashboard as <see cref="ScopeAsync"/>.
+    /// Row-level security keeps both to the clients the person serves.
+    /// </summary>
+    public static async Task<ReportScope?> ScopeForAsync(ZelvoDbContext db, ReportKind kind, Guid userId, IReadOnlySet<string> permissions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(permissions);
+        if (kind != ReportKind.Billing)
+        {
+            return await ScopeAsync(db, userId, permissions, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!permissions.Contains(ReportPermissions.Billing))
+        {
+            return null;
+        }
+
+        var ofClient = await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.ClientId != null, cancellationToken).ConfigureAwait(false);
+        return ReportScope.Everything with { Billing = true, Client = ofClient, PortalRatings = false };
+    }
+
+    /// <summary>
     /// The permissions an active person holds through their roles, for the worker (no token, so a
     /// role that needs a second factor counts: the person set up the schedule with it).
     /// Empty for people who are not active.
@@ -64,10 +93,10 @@ public static class ReportAccess
     }
 
     /// <summary>Whether the person may receive scheduled reports: active and holding a reports permission.</summary>
-    public static bool MayReceive(IReadOnlySet<string> permissions)
+    public static bool MayReceive(IReadOnlySet<string> permissions, ReportKind kind = ReportKind.Overview)
     {
         ArgumentNullException.ThrowIfNull(permissions);
-        return (permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All)) && ReportPermissions.TypesFor(permissions).Count > 0;
+        return kind == ReportKind.Billing ? permissions.Contains(ReportPermissions.Billing) : permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All);
     }
 }
 

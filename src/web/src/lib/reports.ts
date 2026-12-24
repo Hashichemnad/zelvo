@@ -5,7 +5,7 @@
 
 import { displayLocale, type CalendarSystem, type DigitSystem } from "./format";
 
-export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness" | "Improvement" | "Experience";
+export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness" | "Improvement" | "Experience" | "Billing";
 export type ReportInterval = "Day" | "Week" | "Month";
 export type RecordType = "Incident" | "ServiceRequest" | "Complaint" | "Inquiry" | "Suggestion";
 
@@ -21,9 +21,19 @@ export const dashboards = [
   { kind: "Happiness", slug: "happiness" },
   { kind: "Improvement", slug: "improvement" },
   { kind: "Experience", slug: "experience" },
+  // Task T3: a client's service report of one month.
+  { kind: "Billing", slug: "billing" },
 ] as const satisfies readonly { kind: ReportKind; slug: string }[];
 
 export type DashboardSlug = (typeof dashboards)[number]["slug"];
+
+/**
+ * The dashboards of a scope: a client's administrator sees none about the organisation's staff or
+ * its improvement work (task T2); client service reports are for holders of `billing.read` (task T3).
+ */
+export function dashboardsFor(scope: Pick<ReportScope, "mode" | "canReadBilling">) {
+  return dashboards.filter((d) => (d.kind !== "Billing" || scope.canReadBilling) && (scope.mode !== "Client" || (d.kind !== "Agents" && d.kind !== "Improvement")));
+}
 
 /** The dashboard of a path segment, or null. */
 export function dashboardOf(slug: string): (typeof dashboards)[number] | null {
@@ -42,11 +52,14 @@ export interface ReportName {
 
 /** What the caller sees in reports (GET /api/v1/reports/scope). */
 export interface ReportScope {
-  mode: "All" | "Groups" | "Own";
+  /** `Client` (task T2): a client's administrator, their own client only. */
+  mode: "All" | "Groups" | "Own" | "Client";
   types: RecordType[];
   groups: { id: string; name: ReportName }[];
   canManageSchedules: boolean;
   canSchedule: boolean;
+  /** Task T3: may read the service reports of clients. */
+  canReadBilling?: boolean;
 }
 
 export interface ReportTargets {
@@ -151,6 +164,8 @@ export interface AgentRow {
   reopenPercent: number | null;
   ratings: number;
   happinessPercent: number | null;
+  /** Task T3: time logged in the period. */
+  minutesLogged?: number;
 }
 
 export interface AgentsReport {
@@ -216,6 +231,8 @@ export interface ReportSchedule {
   types: RecordType[];
   groups: string[];
   categories: string[];
+  /** Task T3: only this client's records. */
+  client?: string | null;
   active: boolean;
   owner: ReportPerson;
   recipients: ReportPerson[];
@@ -249,6 +266,7 @@ export interface ReportScheduleInput {
   time: string;
   types: RecordType[];
   groups: string[];
+  client?: string | null;
   recipientIds?: string[];
   active: boolean;
 }
@@ -260,6 +278,8 @@ export interface ReportFilterValues {
   types: RecordType[];
   groups: string[];
   interval: ReportInterval | "";
+  /** Task T3: a client's id, `own`, or `all` (which wins over the client switcher). */
+  client?: string;
 }
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -280,6 +300,7 @@ export function readFilter(search: Record<string, string | string[] | undefined>
     types: [...new Set(many(search.types).filter((t): t is RecordType => (recordTypes as string[]).includes(t)))],
     groups: [...new Set(many(search.groups).filter((g) => idPattern.test(g)))].slice(0, 50),
     interval: (reportIntervals as string[]).includes(interval) ? (interval as ReportInterval) : "",
+    ...(["own", "all"].includes(one("client")) || idPattern.test(one("client")) ? { client: one("client") } : {}),
   };
 }
 
@@ -291,6 +312,7 @@ export function filterQuery(filter: ReportFilterValues): string {
   if (filter.types.length > 0) query.set("types", filter.types.join(","));
   if (filter.groups.length > 0) query.set("groups", filter.groups.join(","));
   if (filter.interval) query.set("interval", filter.interval);
+  if (filter.client) query.set("client", filter.client);
   return query.toString();
 }
 
@@ -325,14 +347,14 @@ export function formatFigure(value: number, display: ReportDisplay): string {
   return new Intl.NumberFormat(displayLocale(display.locale), { numberingSystem: display.digits, maximumFractionDigits: 1 }).format(value);
 }
 
-/** Who may see reports at all: staff with a read permission of a record type. */
-export function canSeeReports(permissions: readonly string[]): boolean {
-  return ["incidents.read", "requests.read", "voice.read"].some((p) => permissions.includes(p));
+/** Who may see reports at all: staff with a read permission of a record type, and client administrators (task T2). */
+export function canSeeReports(permissions: readonly string[], clientId: string | null = null): boolean {
+  return (!!clientId && permissions.includes("reports.all")) || ["incidents.read", "requests.read", "voice.read"].some((p) => permissions.includes(p));
 }
 
 /** Who sees the full set of dashboards (the groups they lead, or everything). */
-export function seesDashboards(permissions: readonly string[]): boolean {
-  return canSeeReports(permissions) && (permissions.includes("reports.read") || permissions.includes("reports.all"));
+export function seesDashboards(permissions: readonly string[], clientId: string | null = null): boolean {
+  return canSeeReports(permissions, clientId) && (permissions.includes("reports.read") || permissions.includes("reports.all"));
 }
 
 // --- Setup wizard ---

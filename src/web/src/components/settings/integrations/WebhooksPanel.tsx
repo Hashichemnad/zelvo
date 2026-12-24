@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -82,7 +83,8 @@ export function WebhooksPanel({ initial, info, csrfToken }: { initial: Page<Webh
             <tbody>
               {webhooks.map((webhook) => (
                 <tr key={webhook.id} data-testid="webhook-row">
-                  <td className={`${cellClass} font-semibold`}>{webhook.name}</td>
+                  <td className={`${cellClass} font-semibold`}>{webhook.name}
+<ClientChip kind="webhook" id={webhook.id} /></td>
                   <td className={cellClass}>
                     <code dir="ltr" lang="en" className="break-all text-xs">{webhook.url}</code>
                   </td>

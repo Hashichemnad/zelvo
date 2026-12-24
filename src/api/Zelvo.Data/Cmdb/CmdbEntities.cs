@@ -165,7 +165,7 @@ public sealed class CiClass : ITenantOwned, IAuditedEntity
 /// Numbered <c>CI-000123</c> per tenant (prefix a tenant setting), never reused: items are retired,
 /// and deleted only while nothing refers to them.
 /// </summary>
-public sealed class ConfigurationItem : ITenantOwned, IAuditedEntity
+public sealed class ConfigurationItem : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Number"/>.</summary>
     public const int NumberMaxLength = 20;
@@ -181,6 +181,9 @@ public sealed class ConfigurationItem : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Number shown to people, for example <c>CI-000123</c>.</summary>
     public required string Number { get; init; }

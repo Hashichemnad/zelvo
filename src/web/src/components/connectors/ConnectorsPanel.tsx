@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -62,6 +63,7 @@ export function ConnectorsPanel({ initial, csrfToken, groups, display }: { initi
                   <tr key={c.id} data-testid="connector-row">
                     <td className={cellClass}>
                       <span className="font-semibold">{c.name}</span>
+<ClientChip kind="connector" id={c.id} />
                       {!c.active && <span className="block text-sm text-ink-muted">{t("off")}</span>}
                     </td>
                     <td className={cellClass}>{t(`kinds.${c.kind}`)}</td>

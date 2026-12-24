@@ -141,7 +141,7 @@ public sealed class DuplicateFinder(ZelvoDbContext db, IAiGateway gateway, TimeP
 
         var since = ticket.CreatedAt.AddDays(-WindowDays);
         var open = await db.Tickets.AsNoTracking()
-            .Where(t => t.Type == TicketType.Incident && t.Id != ticket.Id && t.CreatedAt >= since && t.CreatedAt <= ticket.CreatedAt
+            .Where(t => t.Type == TicketType.Incident && t.Id != ticket.Id && t.ClientId == ticket.ClientId && t.CreatedAt >= since && t.CreatedAt <= ticket.CreatedAt
                 && t.State != TicketState.Resolved && t.State != TicketState.Closed)
             .OrderByDescending(t => t.CreatedAt).Take(500)
             .Select(t => new { t.Id, t.Number, t.Title, t.Description, t.CategoryId, t.CreatedAt })

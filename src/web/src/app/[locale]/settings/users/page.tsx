@@ -1,9 +1,10 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AddUserForm } from "@/components/directory/AddUserForm";
 import { Pagination } from "@/components/incidents/IncidentTable";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
-import { textOf, type Role, type UserPage } from "@/lib/directory";
+import { textOf, type AssignableRole, type UserPage } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { requireSignedIn } from "@/lib/signed-in";
 
@@ -42,7 +43,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
   const token = session.data.accessToken;
   const [page, roles] = await Promise.all([
     getJsonAs<UserPage>(`/api/v1/users?${new URLSearchParams({ ...query, pageSize: "25" })}`, token, tenant),
-    user.permissions.includes("roles.manage") ? getJsonAs<Role[]>("/api/v1/roles", token, tenant) : Promise.resolve(null),
+    user.permissions.includes("users.manage") ? getJsonAs<AssignableRole[]>("/api/v1/users/assignable-roles", token, tenant) : Promise.resolve(null),
   ]);
   const roleName = (key: string) => {
     const role = roles?.find((r) => r.key === key);
@@ -106,6 +107,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
                       <Link href={`/settings/users/${u.id}`} className="font-semibold text-brand underline-offset-4 hover:underline" dir="auto">
                         {u.displayName ?? t("noName")}
                       </Link>
+<ClientChip kind="user" id={u.id} />
                     </td>
                     <td className={cellClass} dir="ltr">{u.email ?? "—"}</td>
                     <td className={cellClass}>{u.roles?.map(roleName).join(locale === "ar" ? "، " : ", ") ?? "—"}</td>

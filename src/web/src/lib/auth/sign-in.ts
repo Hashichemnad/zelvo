@@ -33,6 +33,8 @@ export interface SignInOptions {
    * (`webauthn-register-passwordless`), started from Account → Security.
    */
   action?: "webauthn-register-passwordless";
+  /** Task T2: go straight to this identity provider (`kc_idp_hint`): the directory of the client whose portal this is. */
+  identityProvider?: string;
 }
 
 /**
@@ -72,6 +74,7 @@ export async function startSignIn(config: AuthConfig, options: SignInOptions): P
     ...(options.mfa ? { acr_values: "mfa" } : {}),
     ...(options.loginHint ? { login_hint: options.loginHint } : {}),
     ...(options.action ? { kc_action: options.action } : {}),
+    ...(options.identityProvider ? { kc_idp_hint: options.identityProvider } : {}),
   });
 
   const response = NextResponse.redirect(authorizationUrl, 303);

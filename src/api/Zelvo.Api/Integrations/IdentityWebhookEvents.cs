@@ -30,14 +30,14 @@ internal sealed class IdentityWebhookEvents : IWebhookEventSource
         var tracker = context.ChangeTracker;
 
         var createdUsers = new HashSet<Guid>();
-        var changedUsers = new Dictionary<Guid, (UserStatus Status, SortedSet<string> Fields)>();
+        var changedUsers = new Dictionary<Guid, (UserStatus Status, SortedSet<string> Fields, Guid? ClientId)>();
         foreach (var entry in tracker.Entries<UserAccount>())
         {
             var user = entry.Entity;
             if (entry.State == EntityState.Added)
             {
                 createdUsers.Add(user.Id);
-                events.Add(new WebhookEvent(WebhookEventTypes.UserCreated, new UserEventData(user.Id, user.Status, null)));
+                events.Add(new WebhookEvent(WebhookEventTypes.UserCreated, new UserEventData(user.Id, user.Status, null), user.ClientId));
             }
             else if (entry.State == EntityState.Modified)
             {
@@ -51,13 +51,13 @@ internal sealed class IdentityWebhookEvents : IWebhookEventSource
                         && (UserStatus?)entry.Property(u => u.Status).OriginalValue != UserStatus.Disabled;
                     if (disabled)
                     {
-                        events.Add(new WebhookEvent(WebhookEventTypes.UserDisabled, new UserEventData(user.Id, user.Status, null)));
+                        events.Add(new WebhookEvent(WebhookEventTypes.UserDisabled, new UserEventData(user.Id, user.Status, null), user.ClientId));
                         set.Remove("status");
                     }
 
                     if (set.Count > 0)
                     {
-                        changedUsers[user.Id] = (user.Status, set);
+                        changedUsers[user.Id] = (user.Status, set, user.ClientId);
                     }
                 }
             }
@@ -73,9 +73,9 @@ internal sealed class IdentityWebhookEvents : IWebhookEventSource
 
             if (!changedUsers.TryGetValue(userId, out var change))
             {
-                var status = tracker.Entries<UserAccount>().FirstOrDefault(u => u.Entity.Id == userId)?.Entity.Status
-                    ?? await context.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Status).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-                change = (status, new SortedSet<string>(StringComparer.Ordinal));
+                var account = tracker.Entries<UserAccount>().FirstOrDefault(u => u.Entity.Id == userId)?.Entity
+                    ?? await context.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false);
+                change = (account?.Status ?? default, new SortedSet<string>(StringComparer.Ordinal), account?.ClientId);
                 changedUsers[userId] = change;
             }
 
@@ -83,7 +83,7 @@ internal sealed class IdentityWebhookEvents : IWebhookEventSource
         }
 
         events.AddRange(changedUsers.Select(c =>
-            new WebhookEvent(WebhookEventTypes.UserUpdated, new UserEventData(c.Key, c.Value.Status, [.. c.Value.Fields]))));
+            new WebhookEvent(WebhookEventTypes.UserUpdated, new UserEventData(c.Key, c.Value.Status, [.. c.Value.Fields]), c.Value.ClientId)));
 
         // Roles: the role itself, and its permissions and field rules.
         var createdOrDeleted = new HashSet<Guid>();

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -101,6 +102,7 @@ export function KnowledgeList({ initial, display }: { initial: Page<ArticleSumma
                   <tr key={a.id} data-testid="knowledge-row">
                     <td className={cellClass}>
                       <span className="block text-xs text-ink-muted" dir="ltr">{a.number}</span>
+<ClientChip kind="article" id={a.id} />
                       <Link href={`/knowledge/${a.id}`} className="font-semibold text-brand underline" lang={title.lang} dir={title.dir}>
                         {title.value || t("untitled")}
                       </Link>

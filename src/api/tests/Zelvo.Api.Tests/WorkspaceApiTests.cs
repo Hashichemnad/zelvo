@@ -339,12 +339,14 @@ public sealed class WorkspaceApiTests(DatabaseFixture database) : IAsyncDisposab
         await asAgent.SendOkAsync(HttpMethod.Post, Comments(id), new { body = "Secret note text", visibility = "Internal" }, HttpStatusCode.Created);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         wait.CancelAfter(TimeSpan.FromSeconds(5));
-        while (received.Count == 0)
+        // Other tests share the database's channel, so this waits for its own tenant's message.
+        bool Ours(string payload) => LiveEvent.Parse(payload)?.Tenant == tenant.Id;
+        while (!received.Any(Ours))
         {
             await listener.WaitAsync(wait.Token);
         }
 
-        var live = LiveEvent.Parse(received[0]);
+        var live = LiveEvent.Parse(received.First(Ours));
         Assert.Equal((tenant.Id, LiveEvent.Ticket, (Guid?)id), (live!.Tenant, live.Kind, live.Id));
         Assert.DoesNotContain(received, p => p.Contains("Secret", StringComparison.Ordinal));
     }

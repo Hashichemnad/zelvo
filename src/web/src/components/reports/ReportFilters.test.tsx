@@ -4,6 +4,9 @@ import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
 import { ReportFilters } from "./ReportFilters";
 
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+
 const groups = [
   { id: "g1", name: { en: "Service desk", ar: "مكتب الخدمة" } },
   { id: "g2", name: { en: "Network team", ar: "فريق الشبكات" } },

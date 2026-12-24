@@ -1,6 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ClientFilter } from "@/components/clients/ClientFilter";
 import { Link } from "@/i18n/navigation";
 import { buttonClass } from "./Button";
 
@@ -33,6 +34,7 @@ export function FilterPanel({ label, active, clearHref, keep = {}, children, ope
       </summary>
       <form method="get" aria-label={label} className="flex flex-wrap items-end gap-3 border-t border-line px-(--space-card) py-3">
         {Object.entries(keep).map(([name, value]) => value ? <input key={name} type="hidden" name={name} value={value} /> : null)}
+        <ClientFilter />
         {children}
         <div className="flex items-center gap-2 pb-0.5">
           <button type="submit" className={buttonClass("primary", "sm")}>{t("apply")}</button>

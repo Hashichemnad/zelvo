@@ -2,17 +2,18 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useClients } from "@/components/clients/ClientsProvider";
 import { SaveStatusLine, useSaver } from "@/components/directory/common";
 import { fieldButton, fieldInput, primaryAction } from "@/components/forms/ui";
 import { useRouter } from "@/i18n/navigation";
 import { getJson, postJson, putJson } from "@/lib/client-api";
+import { clientName } from "@/lib/clients";
 import {
   nameIn, recordTypes, reportFrequencies, type RecordType, type ReportFrequency, type ReportKind, type ReportName, type ReportPerson,
   type ReportSchedule, type ReportScheduleInput,
 } from "@/lib/reports";
 import type { ScheduleFormInitial } from "./schedule-defaults";
 
-const kinds: ReportKind[] = ["Overview", "Volumes", "Backlog", "Sla", "Agents", "Happiness", "Improvement", "Experience"];
 const days = [1, 2, 3, 4, 5, 6, 7];
 
 /**
@@ -21,8 +22,10 @@ const days = [1, 2, 3, 4, 5, 6, 7];
  * other recipients, who must be able to see reports. Each recipient gets the report built with
  * their own access, in their language.
  */
-export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrfToken }: {
+export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipients, csrfToken }: {
   initial: ScheduleFormInitial;
+  /** The reports the person may see. */
+  kinds: readonly ReportKind[];
   types: RecordType[];
   groups: { id: string; name: ReportName }[];
   canChooseRecipients: boolean;
@@ -35,6 +38,9 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
   const id = useId();
   const { status, run, busy } = useSaver();
   const [value, setValue] = useState(initial);
+  // Task T3: a client service report is of one client and sent monthly.
+  const { clients } = useClients();
+  const billing = value.report === "Billing";
   const [problem, setProblem] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<ReportPerson[] | null>(null);
@@ -44,7 +50,7 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
 
   async function findPeople() {
     try {
-      setFound(await getJson<ReportPerson[]>(`/v1/reports/schedules/recipients?${new URLSearchParams({ search })}`));
+      setFound(await getJson<ReportPerson[]>(`/v1/reports/schedules/recipients?${new URLSearchParams({ search, ...(billing ? { report: "Billing" } : {}) })}`));
     } catch {
       setFound([]);
     }
@@ -60,12 +66,16 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
       setProblem(t("recipientsRequired"));
       return;
     }
+    if (billing && clients.length > 0 && !value.client) {
+      setProblem(t("clientRequired"));
+      return;
+    }
     setProblem(null);
     const body: ReportScheduleInput = {
       name: value.name.trim(), report: value.report, frequency: value.frequency,
       dayOfWeek: value.frequency === "Weekly" ? value.dayOfWeek : null,
       dayOfMonth: value.frequency === "Monthly" ? value.dayOfMonth : null,
-      time: value.time, types: value.types, groups: value.groups, active: value.active,
+      time: value.time, types: billing ? [] : value.types, groups: billing ? [] : value.groups, ...(value.client ? { client: value.client } : {}), active: value.active,
       ...(canChooseRecipients ? { recipientIds: value.recipients.map((r) => r.id) } : {}),
     };
     const saved = await run(() => (value.id ? putJson<ReportSchedule>(`/v1/reports/schedules/${value.id}`, body, csrfToken) : postJson<ReportSchedule>("/v1/reports/schedules", body, csrfToken)));
@@ -84,17 +94,31 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor={`${id}-report`} className="block font-semibold">{t("report")}</label>
-          <select id={`${id}-report`} value={value.report} onChange={(e) => set("report", e.target.value as ReportKind)} className={fieldInput}>
+          <select id={`${id}-report`} value={value.report} onChange={(e) => {
+            const report = e.target.value as ReportKind;
+            setValue((current) => ({ ...current, report, ...(report === "Billing" ? { frequency: "Monthly" as const } : {}) }));
+          }} className={fieldInput}>
             {kinds.map((k) => <option key={k} value={k}>{tReports(`dashboards.${k}.title`)}</option>)}
           </select>
         </div>
         <div className="space-y-1">
           <label htmlFor={`${id}-frequency`} className="block font-semibold">{t("frequency")}</label>
           <select id={`${id}-frequency`} value={value.frequency} onChange={(e) => set("frequency", e.target.value as ReportFrequency)} className={fieldInput} aria-describedby={`${id}-period`}>
-            {reportFrequencies.map((f) => <option key={f} value={f}>{t(`frequencies.${f}`)}</option>)}
+            {reportFrequencies.filter((f) => !billing || f === "Monthly").map((f) => <option key={f} value={f}>{t(`frequencies.${f}`)}</option>)}
           </select>
           <p id={`${id}-period`} className="text-sm text-ink-muted">{t(`periods.${value.frequency}`)}</p>
         </div>
+        {clients.length > 0 && (
+          <div className="space-y-1">
+            <label htmlFor={`${id}-client`} className="block font-semibold">{t("client")}</label>
+            <select id={`${id}-client`} value={value.client} required={billing} aria-invalid={problem === t("clientRequired")} aria-describedby={`${id}-client-hint`}
+              onChange={(e) => set("client", e.target.value)} className={fieldInput}>
+              <option value="">{t(billing ? "chooseClient" : "everyClient")}</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{clientName(c, locale)}</option>)}
+            </select>
+            <p id={`${id}-client-hint`} className="text-sm text-ink-muted">{t("clientHint")}</p>
+          </div>
+        )}
         {value.frequency === "Weekly" && (
           <div className="space-y-1">
             <label htmlFor={`${id}-dow`} className="block font-semibold">{t("dayOfWeek")}</label>
@@ -116,7 +140,7 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
           <p id={`${id}-time-hint`} className="text-sm text-ink-muted">{t("timeHint")}</p>
         </div>
       </div>
-      {shownTypes.length > 1 && (
+      {!billing && shownTypes.length > 1 && (
         <fieldset className="space-y-1">
           <legend className="font-semibold">{tReports("filters.types")}</legend>
           <div className="flex flex-wrap gap-3">
@@ -130,7 +154,7 @@ export function ScheduleForm({ initial, types, groups, canChooseRecipients, csrf
           <p className="text-sm text-ink-muted">{tReports("filters.hint")}</p>
         </fieldset>
       )}
-      {groups.length > 1 && (
+      {!billing && groups.length > 1 && (
         <fieldset className="space-y-1">
           <legend className="font-semibold">{tReports("filters.groups")}</legend>
           <div className="flex flex-wrap gap-3">

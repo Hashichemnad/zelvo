@@ -176,7 +176,7 @@ public sealed partial class EmailIntake(
                 return await FinishAsync(entry, InboundEmailOutcome.Rejected, "sender-not-allowed", cancellationToken).ConfigureAwait(false);
             }
 
-            sender = await ContactAccounts.CreateAsync(db, from, email.FromName, email.Language, cancellationToken).ConfigureAwait(false);
+            sender = await ContactAccounts.CreateAsync(db, from, email.FromName, email.Language, mailbox.ServedClientId, cancellationToken).ConfigureAwait(false);
             audit.Add(AuditCategory.Create, "channels.email.requester-created", "user", sender.Id.ToString(),
                 new Dictionary<string, object?>(StringComparer.Ordinal) { ["mailboxId"] = mailbox.Id.ToString() });
         }

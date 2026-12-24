@@ -111,4 +111,22 @@ internal static class AccessEndpointExtensions
     public static TBuilder AllowAnonymousAccess<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>
         builder.AllowAnonymous().RequireTenant();
+
+    /// <summary>
+    /// Task T1: the endpoint finds its one record by a secret the caller sends (a chat's token, a
+    /// tracking code, a webhook's signature), so visitors are not limited to a portal's client
+    /// first: whose the record is follows from the record.
+    /// </summary>
+    public static TBuilder FindsBySecret<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        builder.Add(e => e.Metadata.Add(FindsBySecretMetadata.Instance));
+        return builder;
+    }
+}
+
+/// <summary>Marks endpoints of <see cref="AccessEndpointExtensions.FindsBySecret"/>.</summary>
+internal sealed class FindsBySecretMetadata
+{
+    public static FindsBySecretMetadata Instance { get; } = new();
 }

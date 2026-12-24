@@ -24,11 +24,13 @@ export function HomeSwitch({ homes, current }: { homes: HomeKind[]; current: Hom
 }
 
 /** A figure tile: a number, what it counts, and the list behind it. "—" when the figure could not be loaded. */
-export function FigureTile({ label, value, href, tone = "neutral", display, testId }: {
+export function FigureTile({ label, value, href, tone = "neutral", unit = "", display, testId }: {
   label: ReactNode;
   value: number | null;
   href: string;
   tone?: "neutral" | "warn" | "bad";
+  /** What follows the figure, for example a percent sign. */
+  unit?: string;
   display: DateDisplayOptions;
   testId?: string;
 }) {
@@ -36,7 +38,7 @@ export function FigureTile({ label, value, href, tone = "neutral", display, test
   return (
     <Link href={href} data-testid={testId}
       className={`block rounded-card border border-line border-s-4 ${accent} bg-surface p-(--space-card) text-ink shadow-card hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}>
-      <span className="block text-3xl font-bold tabular-nums">{value === null ? "—" : formatNumber(value, display.locale, display.digits)}</span>
+      <span className="block text-3xl font-bold tabular-nums">{value === null ? "—" : `${formatNumber(value, display.locale, display.digits)}${unit}`}</span>
       <span className="mt-1 block text-sm font-semibold text-ink-muted">{label}</span>
     </Link>
   );

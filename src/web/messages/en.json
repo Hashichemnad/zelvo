@@ -433,6 +433,22 @@
       "recording": {
         "title": "Recording and co-browse",
         "description": "Whether requesters may record their screen and share their portal tab with the service desk."
+      },
+      "clientMode": {
+        "title": "Client mode",
+        "description": "Serve several clients from this Zelvo, each with their own records."
+      },
+      "clients": {
+        "title": "Clients",
+        "description": "The organisations you serve and their email domains."
+      },
+      "clientAccess": {
+        "title": "Client access",
+        "description": "Which groups and people serve each client."
+      },
+      "time": {
+        "title": "Time tracking",
+        "description": "The kinds of work staff log time for, and for how many days they may change it."
       }
     },
     "missingWarning": "{count, plural, one {# text is} other {# texts are}} missing a translation.",
@@ -719,7 +735,11 @@
         "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
         "reviews_read": "See post-incident reviews and work on their action items",
         "cobrowse_use": "Co-browse a requester's portal tab with their consent",
-        "cobrowse_review": "See every co-browse session and the agents' notes"
+        "cobrowse_review": "See every co-browse session and the agents' notes",
+        "clients_manage": "Turn client mode on, add clients and say who serves them",
+        "clients_all": "Serve every client",
+        "time_log": "Log working time on tickets and tasks",
+        "billing_read": "Read the service reports of clients: tickets, time and contracted hours"
       },
       "events": {
         "user_created": "A user was created",
@@ -1470,7 +1490,8 @@
       },
       "push": "Web push",
       "pushNote": "Web push needs this installation's connection to the internet (the browsers' push services). Messages name the event and the reference number only.",
-      "pushNotAvailable": "Web push is off in this installation because it has no connection to the internet. People get notifications in Zelvo, by email and in Microsoft Teams."
+      "pushNotAvailable": "Web push is off in this installation because it has no connection to the internet. People get notifications in Zelvo, by email and in Microsoft Teams.",
+      "ofClient": "This is the wording this client’s people receive. Which events are sent, and how, is the same for every client."
     },
     "branding": {
       "intro": "Run Zelvo under your own brand. Changes are a draft until you publish them; the preview shows them in English and Arabic, in light and dark mode.",
@@ -1706,6 +1727,25 @@
       "cobrowseLegend": "Co-browse",
       "cobrowseEnabled": "Agents may co-browse requesters' portal tabs",
       "cobrowseHelp": "Agents ask from an incident or chat, or join with a requester's \"Get help\" code. The requester allows it first; hidden fields and private pages never leave their browser, and nothing is recorded."
+    },
+    "time": {
+      "editDays": "Days to change one’s own time",
+      "editDaysHelp": "How many days back people may add, change and delete their own time. 0 means only today. Team leads may correct the time of their groups on any day.",
+      "daysInvalid": "Give a whole number of days from 0 to {max}.",
+      "workTypes": "Kinds of work",
+      "workTypesHelp": "Every time entry has one. A saved kind can be turned off but not removed, because time already logged names it.",
+      "name": "Kind of work {number}",
+      "newKind": "New kind of work",
+      "billable": "Billable by default",
+      "active": "Can be chosen",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "remove": "Remove {name}",
+      "add": "Add a kind of work",
+      "namesRequired": "Give every kind of work a name in English and in Arabic.",
+      "oneActive": "At least one kind of work must be available to choose.",
+      "saved": "Saved.",
+      "failed": "The settings could not be saved."
     }
   },
   "demo": {
@@ -1729,7 +1769,8 @@
     "resetPercent": "{percent} % done",
     "resetStageEmptying": "{organisation}: removing the demo's changes",
     "resetStageSeeding": "{organisation}: adding the sample data",
-    "resetStageIndexing": "{organisation}: rebuilding the search index"
+    "resetStageIndexing": "{organisation}: rebuilding the search index",
+    "kindServiceProvider": "Sample service provider with two clients"
   },
   "incidents": {
     "nav": {
@@ -2208,7 +2249,7 @@
       "none": "None"
     },
     "roles": {
-      "intro": "Each role is a set of permissions and field rules. The six built-in roles match the personas; you can add your own.",
+      "intro": "Each role is a set of permissions and field rules. The built-in roles match the personas; you can add your own.",
       "caption": "Roles",
       "name": "Name",
       "kind": "Kind",
@@ -2294,7 +2335,10 @@
         "virtualagent": "Virtual agent",
         "statuspage": "Status page",
         "reviews": "Post-incident reviews",
-        "cobrowse": "Co-browse"
+        "cobrowse": "Co-browse",
+        "clients": "Clients",
+        "time": "Time tracking",
+        "billing": "Client reports"
       },
       "tenant_manage": "Change the organisation's name",
       "translations_read": "See missing translations",
@@ -2383,7 +2427,11 @@
       "statuspage_manage": "Manage the public status page and post its incidents and maintenance",
       "reviews_read": "See post-incident reviews and work on their action items",
       "cobrowse_use": "Co-browse a requester's portal tab with their consent",
-      "cobrowse_review": "See every co-browse session and the agents' notes"
+      "cobrowse_review": "See every co-browse session and the agents' notes",
+      "clients_manage": "Turn client mode on, add clients and say who serves them",
+      "clients_all": "Serve every client",
+      "time_log": "Log working time on tickets and tasks",
+      "billing_read": "Read the service reports of clients: tickets, time and contracted hours"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -5856,7 +5904,8 @@
     "scope": {
       "All": "You see the whole organisation.",
       "Groups": "You see the groups you lead: {groups}.",
-      "Own": "You see your own figures."
+      "Own": "You see your own figures.",
+      "Client": "You see your own organisation."
     },
     "dashboards": {
       "Overview": {
@@ -5890,6 +5939,10 @@
       "Experience": {
         "title": "Customer experience",
         "description": "Experience targets (XLAs) met or missed, per month or quarter, and the surveys' answers."
+      },
+      "Billing": {
+        "title": "Client service report",
+        "description": "One client and month: tickets, time spent, contracted hours used and SLA results."
       }
     },
     "filters": {
@@ -5994,7 +6047,8 @@
       "openNow": "Open now",
       "slaMet": "SLA met",
       "reopened": "Reopened",
-      "score": "{score} of {points}"
+      "score": "{score} of {points}",
+      "timeLogged": "Time logged"
     },
     "headings": {
       "trend": "Over time",
@@ -6089,7 +6143,12 @@
         "Sent": "Sent",
         "Failed": "Failed",
         "Skipped": "Skipped"
-      }
+      },
+      "client": "Client",
+      "everyClient": "Every client",
+      "chooseClient": "Choose a client",
+      "clientRequired": "Choose the client the report is for.",
+      "clientHint": "Only this client’s records. A client’s own people receive only reports of their client."
     },
     "settings": {
       "intro": "The dashboards compare SLA compliance and happiness with these targets.",
@@ -6136,6 +6195,27 @@
       "netScore": "Net score",
       "averageEffort": "Average effort",
       "explained": "Scores are averages of 0–10, effort of 1–5 (lower is better); the net score is the share of 9–10 minus the share of 0–6."
+    },
+    "billing": {
+      "client": "Client",
+      "choose": "Choose a client",
+      "month": "Month",
+      "chooseClient": "Choose a client to see its report.",
+      "noAccess": "You cannot see client service reports.",
+      "resolved": "{count} resolved",
+      "billableTime": "Billable time",
+      "otherTime": "and {time} not billable",
+      "total": "Total",
+      "noTime": "No time logged this month.",
+      "contract": "Contracted hours",
+      "noContract": "No contracted hours this month.",
+      "used": "{used} of {hours} hours used ({percent}).",
+      "over": "{time} beyond the contracted hours.",
+      "byWorkType": "Time by kind of work",
+      "byGroup": "Time by team",
+      "byPerson": "Time by person",
+      "slaByPriority": "SLA results by priority",
+      "explained": "Tickets created in the month and the SLA clocks of those tickets; time by the day it was worked. Billable time counts against the contracted hours. The report holds no prices."
     }
   },
   "setup": {
@@ -7020,7 +7100,8 @@
       "m26-status-page": "Public status page",
       "m24-post-incident-reviews": "AI post-incident reviews",
       "m27-integration-library": "Integration library (connector packages)",
-      "m31-recording-cobrowse": "Screen recording and co-browse"
+      "m31-recording-cobrowse": "Screen recording and co-browse",
+      "m30-multi-client": "Multi-client (MSP) mode"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -7071,7 +7152,8 @@
         "ImageMismatch": "Other images running",
         "other": "Unknown"
       }
-    }
+    },
+    "maxClients": "Active clients allowed"
   },
   "updates": {
     "intro": "Install Zelvo's signed update packages. Security and bug-fix releases are free; feature releases need an upgrade license. Packages can be carried in on USB, and everything works offline. Zelvo backs up the databases and configuration first and returns to the previous version by itself if a step fails.",
@@ -10613,7 +10695,8 @@
       "configurationItem": "Configuration item",
       "asset": "Asset",
       "improvementItem": "Improvement item",
-      "recordScreen": "Record my screen"
+      "recordScreen": "Record my screen",
+      "client": "New client"
     },
     "sideNav": {
       "favourites": "Favourites",
@@ -10683,7 +10766,9 @@
       "privacyRequests": "Privacy requests",
       "knownErrors": "Known error database",
       "adminHome": "Admin home",
-      "cobrowse": "Co-browse"
+      "cobrowse": "Co-browse",
+      "clients": "Clients",
+      "time": "Time"
     }
   },
   "themes": {
@@ -10761,7 +10846,8 @@
       "lead": "Team lead",
       "agent": "My work",
       "portal": "Self-service",
-      "admin": "Administration"
+      "admin": "Administration",
+      "client": "Our organisation"
     },
     "openWorkspace": "Open the workspace",
     "seeAll": "See all",
@@ -10823,6 +10909,19 @@
       "title": "Co-browse",
       "active": "Running",
       "waiting": "Waiting for the requester"
+    },
+    "client": {
+      "title": "Our organisation",
+      "intro": "Your organisation’s tickets, service levels, approvals and people.",
+      "figures": "The last 30 days",
+      "reports": "All reports",
+      "open": "Open tickets",
+      "resolved": "Resolved",
+      "sla": "Solved in time",
+      "happiness": "Happiness",
+      "people": "Active people",
+      "addPerson": "Add or manage people",
+      "statusPage": "Status page"
     }
   },
   "admin": {
@@ -11119,6 +11218,307 @@
       "note": "Note",
       "empty": "No co-browse sessions yet.",
       "emptyOpen": "No open co-browse sessions."
+    }
+  },
+  "clients": {
+    "switcher": {
+      "label": "Client shown",
+      "client": "Client",
+      "all": "All clients",
+      "own": "Our own records"
+    },
+    "chip": {
+      "label": "Client:",
+      "own": "Our own",
+      "another": "Another client",
+      "worksAll": "Every client",
+      "offeredAll": "Offered to every client",
+      "offeredTo": "{count, plural, one {Offered to # client} other {Offered to # clients}}",
+      "change": "Change the client"
+    },
+    "assign": {
+      "title": "Which client is this for?",
+      "intro": "Only this client and the staff who serve it see it. Existing tickets keep their client.",
+      "introUser": "The person sees only this client’s records. What they already raised stays where it is.",
+      "introAccess": "It reads and changes only the records you choose here.",
+      "client": "Client",
+      "own": "Our organisation",
+      "offer": "Offered to clients",
+      "offers": {
+        "none": "No client",
+        "all": "Every client",
+        "some": "Chosen clients"
+      },
+      "access": "Records it works with",
+      "accessModes": {
+        "Own": "Our own records only",
+        "Listed": "Chosen clients’ records only",
+        "All": "Our own and every client’s records"
+      },
+      "clients": "Clients",
+      "chooseOne": "Choose at least one client.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "failed": "The client could not be changed. Please try again.",
+      "errors": {
+        "person-is-staff": "This person has a staff role. Take the role away first; staff serve clients through Client access.",
+        "item-in-use": "The item is linked to another client’s tickets or items.",
+        "forbidden": "Your role does not allow this change."
+      }
+    },
+    "mode": {
+      "intro": "For managed service providers. Each client’s tickets, people, assets and settings are kept apart in the database, and staff see only the clients they serve.",
+      "enabled": "We serve clients",
+      "enabledHelp": "Nothing changes for your own organisation until you add a client.",
+      "inUse": "Client mode stays on while there are clients.",
+      "count": "{active} active clients of the {max} your license allows.",
+      "saved": "Saved.",
+      "toClients": "Go to the clients"
+    },
+    "list": {
+      "title": "Clients",
+      "intro": "The organisations you serve. Choose one at the top of the page to see only its records.",
+      "access": "Client access",
+      "new": "New client",
+      "noAccess": "Your role does not include clients.",
+      "unavailable": "The clients could not be loaded. Please try again.",
+      "empty": "No clients yet",
+      "off": "Client mode is off.",
+      "turnOn": "Turn on client mode",
+      "count": "{active} active clients of the {max} your license allows.",
+      "name": "Client",
+      "key": "Key",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Not active",
+      "domains": "Email domains"
+    },
+    "detail": {
+      "title": "Client",
+      "incidents": "Incidents",
+      "people": "People",
+      "openTickets": "Open tickets",
+      "since": "Added",
+      "groups": "Groups that serve it",
+      "staff": "People who serve it",
+      "report": "Service report"
+    },
+    "form": {
+      "newTitle": "New client",
+      "newIntro": "Its records are kept apart from yours and every other client’s.",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "domains": "Email domains",
+      "domainsHelp": "New people with an address of these domains belong to this client. Separate several with commas.",
+      "key": "Key",
+      "keyHelp": "Lower-case letters, digits and hyphens. It never changes.",
+      "add": "Add client",
+      "details": "Details",
+      "active": "Active",
+      "activeHelp": "People of a client that is not active cannot sign in to Zelvo.",
+      "deactivate": "Stop serving {name}?",
+      "deactivateHelp": "Its people cannot use Zelvo until it is active again. Its records are kept.",
+      "deactivateShort": "Stop serving",
+      "save": "Save",
+      "saved": "Saved.",
+      "delete": "Delete {name}?",
+      "deleteHelp": "Only a client without people or records can be deleted. This cannot be undone.",
+      "deleteShort": "Delete"
+    },
+    "access": {
+      "title": "Who serves this client",
+      "intro": "Staff see your own records and those of the clients they serve. A client’s tickets go only to groups that serve it. Administrators serve every client.",
+      "noClients": "No clients yet",
+      "formLabel": "Who serves {name}",
+      "groups": "Groups",
+      "groupsHelp": "Their members see the client’s records, and its tickets can be assigned to them.",
+      "noGroups": "There are no groups yet.",
+      "people": "People",
+      "peopleHelp": "Staff who serve the client without being in one of those groups.",
+      "remove": "Remove {name}",
+      "find": "Find staff",
+      "findShort": "Find",
+      "nobody": "Nobody found.",
+      "add": "Add {name}",
+      "save": "Save access",
+      "saved": "Saved."
+    },
+    "errors": {
+      "failed": "That could not be saved. Please try again.",
+      "client-mode-off": "Turn on client mode first.",
+      "clients-exist": "Client mode stays on while there are clients.",
+      "client-limit": "Your license allows no more active clients.",
+      "client-key-taken": "Another client has this key.",
+      "email-domain-taken": "Another client has one of these email domains.",
+      "client-in-use": "The client has people or records, so it cannot be deleted. Stop serving it instead.",
+      "person-not-of-client": "Someone with this email address exists who is not an active person of this client.",
+      "client-inactive": "The client is not active.",
+      "client-active": "Stop serving the client first.",
+      "client-referenced": "Your own records still refer to this client, so nothing was erased.",
+      "identity-provider-unavailable": "The sign-in service did not answer. Nothing was changed; please try again.",
+      "too-many-domains": "You have the most web addresses allowed.",
+      "contract-not-found": "The contract does not change in this month any more."
+    },
+    "settingsOf": {
+      "label": "Whose settings",
+      "own": "Our own organisation",
+      "show": "Show",
+      "help": "A client without its own settings here uses your organisation’s."
+    },
+    "portal": {
+      "title": "Portal and settings",
+      "host": "Web address",
+      "hostHelp": "Visitors of this address get the client’s own portal. It works once its DNS record is found.",
+      "newHost": "New web address",
+      "addHost": "Add",
+      "hostAdded": "Added. Publish its DNS records next.",
+      "verified": "Verified",
+      "pending": "Waiting for its DNS record",
+      "records": "DNS records",
+      "own": "Its own settings",
+      "ownHelp": "Until the client has its own, it uses your organisation’s.",
+      "pages": {
+        "branding": "Name, logo and colours",
+        "notifications": "Notification wording",
+        "privacy": "Privacy notice"
+      },
+      "template": "Start from a department template",
+      "templateHelp": "Makes groups that serve only this client, with categories, SLA policies and a draft catalog.",
+      "templateChoice": "Template",
+      "apply": "Apply",
+      "applyTitle": "Apply {template} for {name}?",
+      "applyHelp": "Nothing that exists is changed.",
+      "applied": "The template was applied."
+    },
+    "administrator": {
+      "title": "Client administrator",
+      "intro": "Manages the client’s people and sees its reports, approvals and status page, never your settings or another client.",
+      "email": "Email address",
+      "name": "Name",
+      "add": "Add administrator",
+      "made": "Give {email} this link to choose a password. It works once, for 72 hours, and is not shown again.",
+      "link": "Setup link",
+      "copy": "Copy the link",
+      "copied": "Copied"
+    },
+    "leaving": {
+      "title": "When the client leaves",
+      "intro": "Download everything the client may take along: its records and files, without passwords or your internal notes.",
+      "export": "Download its data",
+      "exporting": "Collecting the data…",
+      "exported": "The download has started.",
+      "erase": "Erase the client",
+      "eraseActive": "Stop serving the client before erasing it.",
+      "eraseHelp": "Removes its records, files, settings and people for good. The audit log stays.",
+      "eraseTitle": "Erase {name}?",
+      "eraseWarning": "Everything of this client is removed for good. Download its data first.",
+      "typeKey": "Type {key} to confirm",
+      "eraseNow": "Erase for good",
+      "cancel": "Cancel"
+    },
+    "contract": {
+      "title": "Contracted hours",
+      "intro": "The hours a month the client’s contract covers. The service report shows how much of them was used. Zelvo keeps no prices.",
+      "none": "No contracted hours yet.",
+      "from": "From",
+      "hours": "Hours a month",
+      "hoursValue": "{hours} hours",
+      "hoursInvalid": "Give the hours as a number from 0 to 100,000.",
+      "ended": "No contract",
+      "ends": "The contract ends with this month",
+      "note": "Beyond the hours",
+      "noteLabel": "What applies beyond the hours (shown on the report)",
+      "set": "Set the hours from a month on",
+      "save": "Save",
+      "saved": "Saved. Reports of earlier months stay as they were.",
+      "remove": "Remove",
+      "removeRow": "Remove the hours from {month}",
+      "removeTitle": "Remove the hours from {month}?",
+      "removeHelp": "The contract before it applies again from that month.",
+      "removed": "Removed."
+    }
+  },
+  "time": {
+    "title": "Time",
+    "tab": "Time",
+    "pageTitle": "Time",
+    "pageIntro": "The time you logged on tickets and tasks. Team leads also see their groups’ time, executives and administrators everyone’s. Log time on the ticket itself.",
+    "noAccess": "Logging time is for staff.",
+    "unavailable": "Time cannot be shown right now. Please try again later.",
+    "staffOnly": "Requesters do not see this. The client’s service report counts the time, without names or notes.",
+    "chip": "Time: {duration}",
+    "totals": "Total {total}: {billable} billable, {other} not billable.",
+    "hours": "{hours} h",
+    "minutes": "{minutes} min",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "billable": "Billable",
+    "notBillable": "Not billable",
+    "empty": "No time logged on this ticket yet.",
+    "emptyPage": "No time logged in this period.",
+    "logged": "Time logged.",
+    "saved": "Saved.",
+    "deleted": "Deleted.",
+    "deleteTitle": "Delete this time?",
+    "deleteHelp": "{duration} of {person} on {date}. The audit log keeps that it was there.",
+    "filters": {
+      "label": "Filter the time",
+      "from": "From",
+      "to": "To",
+      "mine": "Only mine"
+    },
+    "fields": {
+      "date": "Day",
+      "ticket": "Ticket",
+      "person": "Person",
+      "time": "Time",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "workType": "Kind of work",
+      "task": "Task",
+      "wholeTicket": "The ticket itself",
+      "billable": "Billable",
+      "note": "Note",
+      "noteHint": "For staff only."
+    },
+    "form": {
+      "add": "Log time",
+      "edit": "Change time",
+      "stop": "Log the timer"
+    },
+    "actions": {
+      "label": "Actions",
+      "log": "Log time",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "edit": "Change the time of {person} on {date}",
+      "deleteEntry": "Delete the time of {person} on {date}"
+    },
+    "timer": {
+      "title": "Timer",
+      "idle": "No timer is running.",
+      "running": "Your timer is running on this ticket.",
+      "runningOn": "Your timer is running on",
+      "start": "Start timer",
+      "started": "Timer started. It keeps running when you leave this page.",
+      "stop": "Stop and log",
+      "stopTitle": "Log the time of your timer",
+      "stopHelp": "Shorten it if you were interrupted. The timer runs until you log it.",
+      "discard": "Discard",
+      "discardTitle": "Discard the timer?",
+      "discardHelp": "Its time is not logged.",
+      "discarded": "Timer discarded."
+    },
+    "errors": {
+      "failed": "That did not work. Please try again.",
+      "duration": "Give a time of at least 1 minute and at most 24 hours, in whole numbers.",
+      "longerThanTimer": "Give a time of at least 1 minute and not longer than the timer ran.",
+      "time-locked": "This day can no longer be changed. A team lead can correct it.",
+      "timer-running": "A timer of yours is already running.",
+      "timer-not-running": "Your timer is not running any more.",
+      "time-entry-not-found": "This time is not there any more.",
+      "ticket-not-found": "This ticket is not there any more, or you cannot see it.",
+      "version-mismatch": "Someone changed this time meanwhile. Close this and look again."
     }
   }
 }

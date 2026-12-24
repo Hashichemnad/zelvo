@@ -47,7 +47,7 @@ export default async function ImprovementItemPage({ params }: PageProps<"/[local
 
   return (
     <article aria-labelledby="item-heading" className="space-y-6">
-      <RecordHeader backHref="/improvement" backLabel={t("back")} number={item.number} headingId="item-heading" title={textIn(item.title, lang)} />
+      <RecordHeader client={{ kind: "improvement", id: item.id }} backHref="/improvement" backLabel={t("back")} number={item.number} headingId="item-heading" title={textIn(item.title, lang)} />
       <dl className="space-y-3 rounded-card border border-line bg-surface p-(--space-card) shadow-card">
         <div className={fact}><dt className="text-sm font-semibold text-ink-muted">{t("status")}</dt><dd data-testid="item-status">{t(`statuses.${item.status}`)}
           {isOverdue(item, today) && <> <span className="font-semibold text-bad">{t("overdue")}</span></>}</dd></div>

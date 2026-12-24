@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
+import { savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U5 (UI-2), against the demo installation: the pages that remained after U2–U4
@@ -28,39 +29,8 @@ async function signIn(page: Page, baseURL: string, persona: Persona) {
   expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
 }
 
-async function csrfToken(page: Page): Promise<string> {
-  await page.getByTestId("profile-menu").click();
-  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
-  await page.keyboard.press("Escape");
-  return csrf;
-}
-
-/** The person's own theme and mode, through the same API as Account → Language and region (tried again after a 429). */
-async function choose(page: Page, theme: string | null, colourScheme: string | null) {
-  const csrf = await csrfToken(page);
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const outcome = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-      const read = await fetch("/bff/api/v1/me/preferences");
-      if (read.status === 429) return { status: 429, retry: Number(read.headers.get("Retry-After") ?? 10) };
-      const me = await read.json();
-      const response = await fetch("/bff/api/v1/me/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-      });
-      return { status: response.status, retry: Number(response.headers.get("Retry-After") ?? 10) };
-    }, { csrf, theme, colourScheme });
-    if (outcome.status !== 429) {
-      expect(outcome.status).toBe(200);
-      return;
-    }
-    await page.waitForTimeout(Math.min(60, Math.max(5, outcome.retry || 10)) * 1000);
-  }
-  throw new Error("preferences kept answering 429");
-}
-
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -148,7 +118,7 @@ test.describe("the remaining pages (U5)", () => {
           await page.context().clearCookies();
           await signIn(page, baseURL!, persona);
           await page.goto("/en");
-          await choose(page, theme, mode);
+          await savePreferences(page, theme, mode);
           for (const language of ["en", "ar"] as const) {
             const entries = [...pages[persona]];
             if (persona === "admin") {
@@ -172,7 +142,7 @@ test.describe("the remaining pages (U5)", () => {
               }
             }
           }
-          await choose(page, null, null);
+          await savePreferences(page, null, null);
         }
       });
     }

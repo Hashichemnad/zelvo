@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Connectors;
 using Zelvo.Data.Directory;
 using Zelvo.Data.Identity;
@@ -92,9 +93,10 @@ public sealed class DirectorySync(ZelvoDbContext db, IAuditLog audit, TimeProvid
         var stats = new SyncStats { Read = people.Count };
         var links = await db.ConnectorLinks.Where(l => l.ConnectorId == connector.Id && l.Entity == ConnectorEntity.User).ToDictionaryAsync(l => l.ExternalId, StringComparer.Ordinal, cancellationToken)
             .ConfigureAwait(false);
-        var byEmail = (await db.Users.Where(u => u.Email != null).Select(u => new { u.Id, u.Email }).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .GroupBy(u => u.Email!.ToUpperInvariant(), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
-        var departments = await db.Departments.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var byEmail = (await db.Users.Where(u => u.Email != null).Select(u => new { u.Id, u.Email, u.ClientId }).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .GroupBy(u => u.Email!.ToUpperInvariant(), StringComparer.Ordinal).ToDictionary(g => g.Key, g => (g.First().Id, g.First().ClientId), StringComparer.Ordinal);
+        // Task T1: a client's directory makes and changes that client's people and departments only.
+        var departments = await db.Departments.Where(d => d.ClientId == connector.ClientId).ToListAsync(cancellationToken).ConfigureAwait(false);
         var linkedUserIds = links.Values.Select(l => l.ZelvoId).ToHashSet();
         var users = await db.Users.Where(u => linkedUserIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, cancellationToken).ConfigureAwait(false);
         var requester = await db.Roles.SingleAsync(r => r.Key == BuiltInRoles.Requester, cancellationToken).ConfigureAwait(false);
@@ -133,15 +135,25 @@ public sealed class DirectorySync(ZelvoDbContext db, IAuditLog audit, TimeProvid
 
                 if (byEmail.TryGetValue(email.ToUpperInvariant(), out var existing))
                 {
-                    user = await db.Users.FirstAsync(u => u.Id == existing, cancellationToken).ConfigureAwait(false);
+                    if (connector.ClientId is { } ofClient && existing.ClientId != ofClient)
+                    {
+                        stats.Skipped++;
+                        continue;
+                    }
+
+                    user = await db.Users.FirstAsync(u => u.Id == existing.Id, cancellationToken).ConfigureAwait(false);
                     stats.Linked++;
                 }
                 else
                 {
-                    user = new UserAccount { Subject = $"{ContactAccounts.SubjectPrefix}{Guid.NewGuid():N}", Email = email.Trim() };
+                    user = new UserAccount
+                    {
+                        Subject = $"{ContactAccounts.SubjectPrefix}{Guid.NewGuid():N}", Email = email.Trim(),
+                        ClientId = connector.ClientId ?? await ClientAccessRules.ForEmailAsync(db, email, cancellationToken).ConfigureAwait(false),
+                    };
                     user.Roles.Add(new UserRole { UserId = user.Id, RoleId = requester.Id });
                     db.Users.Add(user);
-                    byEmail[email.ToUpperInvariant()] = user.Id;
+                    byEmail[email.ToUpperInvariant()] = (user.Id, user.ClientId);
                     stats.Created++;
                 }
 
@@ -190,7 +202,7 @@ public sealed class DirectorySync(ZelvoDbContext db, IAuditLog audit, TimeProvid
                 {
                     // Named as the directory names it; the other language is listed as missing.
                     var cut = departmentName.Length <= Department.NameMaxLength ? departmentName : departmentName[..Department.NameMaxLength];
-                    department = new Department { TenantId = connector.TenantId, Name = Arabic(cut) ? new LocalizedText(null, cut) : new LocalizedText(cut, null) };
+                    department = new Department { TenantId = connector.TenantId, ClientId = connector.ClientId, Name = Arabic(cut) ? new LocalizedText(null, cut) : new LocalizedText(cut, null) };
                     db.Departments.Add(department);
                     departments.Add(department);
                 }
@@ -241,7 +253,8 @@ public sealed class DirectorySync(ZelvoDbContext db, IAuditLog audit, TimeProvid
             }
         }
 
-        var mappings = settings.Entra?.GroupMappings ?? settings.Ldap?.GroupMappings ?? [];
+        // A client's people never join the organisation's support groups.
+        var mappings = connector.ClientId is not null ? [] : settings.Entra?.GroupMappings ?? settings.Ldap?.GroupMappings ?? [];
         foreach (var mapping in mappings)
         {
             if (!await db.SupportGroups.AnyAsync(g => g.Id == mapping.GroupId, cancellationToken).ConfigureAwait(false))
@@ -325,10 +338,20 @@ public sealed class CrmSync(ZelvoDbContext db, IAuditLog audit, TimeProvider tim
                 user = await ContactAccounts.FindByEmailAsync(db, contact.Email, cancellationToken).ConfigureAwait(false);
                 if (user is null)
                 {
-                    user = new UserAccount { Subject = $"{ContactAccounts.SubjectPrefix}{Guid.NewGuid():N}", Email = contact.Email.Trim() };
+                    user = new UserAccount
+                    {
+                        Subject = $"{ContactAccounts.SubjectPrefix}{Guid.NewGuid():N}", Email = contact.Email.Trim(),
+                        ClientId = connector.ClientId ?? await ClientAccessRules.ForEmailAsync(db, contact.Email, cancellationToken).ConfigureAwait(false),
+                    };
                     user.Roles.Add(new UserRole { UserId = user.Id, RoleId = requester.Id });
                     db.Users.Add(user);
                     stats.Created++;
+                }
+                else if (connector.ClientId is { } ofClient && user.ClientId != ofClient)
+                {
+                    // Task T1: a client's CRM never reaches another client's people.
+                    stats.Skipped++;
+                    continue;
                 }
                 else
                 {
@@ -374,7 +397,7 @@ public sealed class CrmSync(ZelvoDbContext db, IAuditLog audit, TimeProvider tim
                 else if (contact.CompanyName is { Length: > 0 } companyName)
                 {
                     var cut = companyName.Length <= CustomerGroup.NameMaxLength ? companyName : companyName[..CustomerGroup.NameMaxLength];
-                    group = new CustomerGroup { TenantId = connector.TenantId, Name = DirectorySync.Arabic(cut) ? new LocalizedText(null, cut) : new LocalizedText(cut, null) };
+                    group = new CustomerGroup { TenantId = connector.TenantId, ClientId = connector.ClientId ?? user.ClientId, Name = DirectorySync.Arabic(cut) ? new LocalizedText(null, cut) : new LocalizedText(cut, null) };
                     db.CustomerGroups.Add(group);
                     companyLink = new ConnectorLink { TenantId = connector.TenantId, ConnectorId = connector.Id, Entity = ConnectorEntity.CustomerGroup, ZelvoId = group.Id, ExternalId = companyId };
                     db.ConnectorLinks.Add(companyLink);

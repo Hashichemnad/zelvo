@@ -115,6 +115,7 @@ internal static class ProblemEndpoints
         var incidents = await db.Tickets.AsNoTracking().Include(t => t.Incident).Where(t => incidentIds.Contains(t.Id)).ToListAsync(cancellationToken);
         var categoryId = request.CategoryId ?? (incidents.Select(i => i.CategoryId).Distinct().ToList() is [{ } only] ? only : null);
         var priority = request.Priority ?? incidents.Select(i => i.Incident?.Priority).OfType<int>().DefaultIfEmpty(3).Min();
+        await Data.Clients.ClientAccessRules.FollowAsync(tenant, db, incidentIds, [], cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var ticket = await ProblemCore.CreateAsync(http, db, settings, tenant, indexer,
             new ProblemDraft(request.Title!, request.Description, user.Account!.Id, categoryId, Math.Clamp(priority, 1, 5), incidentIds), cancellationToken);
