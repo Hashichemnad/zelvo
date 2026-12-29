@@ -71,14 +71,25 @@ export function CobrowseHost({ csrfToken }: { csrfToken: string }) {
   const [tick, setTick] = useState(0);
   const live = useLive(csrfToken, { cobrowseChanged: () => { void refresh(); setTick((n) => n + 1); } });
 
+  // Look once when the page opens; live messages say when something changes. While the live channel is
+  // down, look every 30 s, and once more when it comes back, as a request may have come meanwhile. Not
+  // again when it first connects: each look counts against the person's API limit on every page.
   useEffect(() => {
     const first = setTimeout(() => void refresh(), 0);
-    if (live === "live") return () => clearTimeout(first);
+    return () => clearTimeout(first);
+  }, [refresh]);
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (live === "live") {
+      if (!wasOffline.current) return;
+      wasOffline.current = false;
+      const again = setTimeout(() => void refresh(), 0);
+      return () => clearTimeout(again);
+    }
+    if (live !== "offline") return;
+    wasOffline.current = true;
     const timer = setInterval(() => void refresh(), lookEvery);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
+    return () => clearInterval(timer);
   }, [refresh, live]);
 
   async function act(path: string, body: unknown, method: "post" | "put" = "post") {
