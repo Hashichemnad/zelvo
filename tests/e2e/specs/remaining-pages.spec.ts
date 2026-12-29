@@ -30,7 +30,8 @@ async function signIn(page: Page, baseURL: string, persona: Persona) {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
+  // Bounded: a long-polling live channel (after a refused connection) keeps the network busy for good.
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 
