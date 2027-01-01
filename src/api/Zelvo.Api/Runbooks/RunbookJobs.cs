@@ -62,8 +62,8 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
             try
             {
                 running.RemoveAll(t => t.IsCompleted);
-                await SignalsAsync(stoppingToken);
-                while (running.Count < MaxParallel && await LeaseAsync(stoppingToken) is { } leased)
+                await SignalsAsync(null, stoppingToken);
+                while (running.Count < MaxParallel && await LeaseAsync(null, stoppingToken) is { } leased)
                 {
                     running.Add(AdvanceAsync(leased, stoppingToken));
                 }
@@ -86,12 +86,15 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
         await Task.WhenAll(running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    /// <summary>Works on every due run until none is left (tests call it); returns how many turns were made.</summary>
-    public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Works on every due run of <paramref name="tenant"/> until none is left; returns how many turns were
+    /// made. For tests: they share one database, so each leaves the runs of other tests' tenants alone.
+    /// </summary>
+    public async Task<int> RunOnceAsync(Guid tenant, CancellationToken cancellationToken)
     {
-        await SignalsAsync(cancellationToken);
+        await SignalsAsync(tenant, cancellationToken);
         var turns = 0;
-        while (turns < 1000 && await LeaseAsync(cancellationToken) is { } leased)
+        while (turns < 1000 && await LeaseAsync(tenant, cancellationToken) is { } leased)
         {
             await AdvanceAsync(leased, cancellationToken);
             turns++;
@@ -101,14 +104,14 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
     }
 
     // Task R2: what happened since the last look may start runbooks. Leased for two minutes: whatever fails is looked at again.
-    private async Task SignalsAsync(CancellationToken cancellationToken)
+    private async Task SignalsAsync(Guid? only, CancellationToken cancellationToken)
     {
         if (!scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Runbooks))
         {
             return;
         }
 
-        foreach (var (tenant, slug) in await TenantsAsync(cancellationToken))
+        foreach (var (tenant, slug) in await TenantsAsync(only, cancellationToken))
         {
             for (var handled = 0; handled < MaxSignals; handled++)
             {
@@ -167,15 +170,15 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
         }
     }
 
-    // The next due run of any tenant, leased.
-    private async Task<(Guid Tenant, string Slug, Guid Run)?> LeaseAsync(CancellationToken cancellationToken)
+    // The next due run of any tenant (or of one), leased.
+    private async Task<(Guid Tenant, string Slug, Guid Run)?> LeaseAsync(Guid? only, CancellationToken cancellationToken)
     {
         if (!scopes.ModuleLicensed(Zelvo.Licensing.LicensedModules.Runbooks))
         {
             return null;
         }
 
-        foreach (var (id, slug) in await TenantsAsync(cancellationToken))
+        foreach (var (id, slug) in await TenantsAsync(only, cancellationToken))
         {
             await using var scope = Scope(id, slug);
             var now = time.GetUtcNow();
@@ -204,7 +207,7 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
         return scope;
     }
 
-    private async Task<List<(Guid Id, string Slug)>> TenantsAsync(CancellationToken cancellationToken)
+    private async Task<List<(Guid Id, string Slug)>> TenantsAsync(Guid? only, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
@@ -214,7 +217,10 @@ internal sealed partial class RunbookJobs(IServiceScopeFactory scopes, RunbookSi
         var tenants = new List<(Guid, string)>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            tenants.Add((reader.GetGuid(0), reader.GetString(1)));
+            if (only is null || only == reader.GetGuid(0))
+            {
+                tenants.Add((reader.GetGuid(0), reader.GetString(1)));
+            }
         }
 
         return tenants;

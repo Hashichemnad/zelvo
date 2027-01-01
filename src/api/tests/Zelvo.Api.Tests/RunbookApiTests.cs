@@ -162,7 +162,7 @@ public sealed partial class RunbookApiTests : IAsyncDisposable
         var jobs = _factory.Services.GetRequiredService<RunbookJobs>();
         for (var turn = 0; turn < 20; turn++)
         {
-            await jobs.RunOnceAsync(Ct);
+            await jobs.RunOnceAsync(w.Tenant.Id, Ct);
             var now = await w.Admin.SendOkAsync(HttpMethod.Get, $"/api/v1/runbook-runs/{run}");
             if (now["run"]!["finishedAt"] is not null || Status(now) == "WaitingForPerson")
             {
@@ -252,7 +252,7 @@ public sealed partial class RunbookApiTests : IAsyncDisposable
         _systems.RestBody = """{"id":"77","status":"running","text":"restarted by sara@example.ae"}""";
         await w.Agent.SendOkAsync(HttpMethod.Post, $"/api/v1/runbook-runs/{run}/confirm", new { confirmed = true });
         Assert.Equal("not-waiting", (await (await w.Agent.SendAsync(HttpMethod.Post, $"/api/v1/runbook-runs/{run}/confirm", new { confirmed = true })).ProblemAsync()).Code);
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         _systems.RestBody = """{"id":"77","status":"Successful","text":"restarted by sara@example.ae"}""";
         var done = await FinishAsync(w, run);
         Assert.Equal("Succeeded", Status(done));
@@ -304,7 +304,7 @@ public sealed partial class RunbookApiTests : IAsyncDisposable
         var stopped = await StartAsync(w.Agent, id, new { configurationItemId = w.Server });
         await FinishAsync(w, stopped);
         await w.Agent.SendOkAsync(HttpMethod.Post, $"/api/v1/runbook-runs/{stopped}/stop");
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         Assert.Equal("Stopped", Status(await w.Agent.SendOkAsync(HttpMethod.Get, $"/api/v1/runbook-runs/{stopped}")));
         Assert.Equal("run-ended", (await (await w.Agent.SendAsync(HttpMethod.Post, $"/api/v1/runbook-runs/{stopped}/stop")).ProblemAsync()).Code);
     }

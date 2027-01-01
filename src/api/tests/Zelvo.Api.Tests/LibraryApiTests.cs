@@ -377,7 +377,7 @@ public sealed class LibraryApiTests(DatabaseFixture database) : IDisposable
         var jobs = factory.Services.GetRequiredService<Runbooks.RunbookJobs>();
         for (var turn = 0; turn < 20; turn++)
         {
-            await jobs.RunOnceAsync(Ct);
+            await jobs.RunOnceAsync(tenant.Id, Ct);
             var now = await client.SendOkAsync(HttpMethod.Get, $"/api/v1/runbook-runs/{id}");
             if (now["run"]!["finishedAt"] is not null)
             {

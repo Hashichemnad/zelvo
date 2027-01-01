@@ -47,7 +47,7 @@ public sealed partial class RunbookApiTests
     {
         await using var db = TestData.AppContext(_database, w.Tenant);
         await db.RunbookSignals.ExecuteUpdateAsync(s => s.SetProperty(x => x.DueAt, DateTimeOffset.UtcNow.AddSeconds(-1)), Ct);
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         if (followed)
         {
             foreach (var id in await db.RunbookRuns.Where(r => !r.DryRun && r.FinishedAt == null && r.Status != RunbookRunStatus.WaitingApproval).Select(r => r.Id).ToListAsync(Ct))
@@ -78,7 +78,7 @@ public sealed partial class RunbookApiTests
         await monitoring.AlertAsync("low", "resolved", "low");
 
         await monitoring.AlertAsync("disk");
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         await using var db = TestData.AppContext(_database, w.Tenant);
         var run = await db.RunbookRuns.AsNoTracking().SingleAsync(r => !r.DryRun, Ct);
         Assert.Equal((RunbookTrigger.Alert, RunbookRunStatus.Verifying, (Guid?)w.Server, (Guid?)null), (run.Trigger, run.Status, run.ConfigurationItemId, run.RequestedById));
@@ -202,7 +202,7 @@ public sealed partial class RunbookApiTests
         var asked = await w.Agent.SendOkAsync(HttpMethod.Post, $"/api/v1/runbooks/{id}/run", new { ticketId = incident, askApproval = true }, HttpStatusCode.Accepted);
         Assert.Equal("WaitingApproval", Status(asked));
         var run = Guid.Parse((string)asked["run"]!["id"]!);
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         Assert.Empty(_systems.RestCalls);
         await _factory.DeliverNotificationsAsync(w.Tenant);
         Assert.Contains("runbook.approval-requested", (await lead.InboxAsync()).Events());
@@ -268,7 +268,7 @@ public sealed partial class RunbookApiTests
         await IncidentAsync(w);
         var late = (await RunsAsync(w))[^1];
         await _database.ExecuteAsOwnerAsync("UPDATE runbook_runs SET created_at = now() - interval '2 days', next_attempt_at = now() WHERE id = @id", ("id", late.Id));
-        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(Ct);
+        await _factory.Services.GetRequiredService<RunbookJobs>().RunOnceAsync(w.Tenant.Id, Ct);
         Assert.Equal("Expired", Status(await w.Agent.SendOkAsync(HttpMethod.Get, $"/api/v1/runbook-runs/{late.Id}")));
     }
 
