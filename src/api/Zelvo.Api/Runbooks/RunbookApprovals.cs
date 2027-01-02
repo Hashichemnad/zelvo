@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Zelvo.Api.Identity;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Mcp;
 using Zelvo.Data.Runbooks;
+using Zelvo.Data.Tenancy;
 using Zelvo.Notifications;
 
 namespace Zelvo.Api.Runbooks;
@@ -41,11 +43,12 @@ internal sealed class RunbookApprovals(ZelvoDbContext db, RunbookStarter starter
     }
 
     /// <summary>Adds the approvals <paramref name="run"/> needs and tells those who may give them; saved with the run.</summary>
-    public static async Task AddAsync(ZelvoDbContext db, PendingNotifications notifications, RunbookStart start, RunbookRun run, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task AddAsync(ZelvoDbContext db, ITenantContext tenant, PendingNotifications notifications, RunbookStart start, RunbookRun run, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (requester, version) = (start.Requester?.Id, start.Version);
         var team = start.Target.Ticket?.GroupId ?? start.Target.Item?.OwnerGroupId;
-        var holders = await HoldersAsync(db, Permissions.RunbooksRun, cancellationToken);
+        var client = start.Target.Client;
+        var holders = await HoldersAsync(db, tenant, Permissions.RunbooksRun, client, cancellationToken);
         var members = team is { } id ? await db.SupportGroupMembers.AsNoTracking().Where(m => m.GroupId == id).Select(m => m.UserId).ToListAsync(cancellationToken) : [];
         var ofTeam = holders.Where(h => h != requester && members.Contains(h)).ToList();
         // A team without anyone who may approve must not leave the run waiting for nobody.
@@ -54,7 +57,7 @@ internal sealed class RunbookApprovals(ZelvoDbContext db, RunbookStarter starter
         if (version is { Risk: RunbookRisk.High, ChangesSystems: true })
         {
             Add(Permissions.ChangesManage, null);
-            approvers = [.. approvers.Union((await HoldersAsync(db, Permissions.ChangesManage, cancellationToken)).Where(h => h != requester))];
+            approvers = [.. approvers.Union((await HoldersAsync(db, tenant, Permissions.ChangesManage, client, cancellationToken)).Where(h => h != requester))];
         }
 
         if (approvers.Count > 0)
@@ -64,7 +67,7 @@ internal sealed class RunbookApprovals(ZelvoDbContext db, RunbookStarter starter
 
         void Add(string permission, Guid? group) => db.McpActions.Add(new McpAction
         {
-            Tool = Tool, Permission = permission, ApproverGroupId = group, RunbookRunId = run.Id, OnBehalfOfId = requester, TicketId = run.TicketId, ApprovalRequired = true,
+            ClientId = client, Tool = Tool, Permission = permission, ApproverGroupId = group, RunbookRunId = run.Id, OnBehalfOfId = requester, TicketId = run.TicketId, ApprovalRequired = true,
             Arguments = new JsonObject { ["run"] = run.Number, ["inputs"] = JsonNode.Parse(run.Input) }.ToJsonString(),
             Summary = $"{run.Number} {start.Runbook.Name.En ?? start.Runbook.Name.Ar}{(start.Target.Item is { } item ? $" — {item.Name}" : string.Empty)}",
             RequestedAt = now, ExpiresAt = now + McpAction.ApprovalWindow,
@@ -80,10 +83,14 @@ internal sealed class RunbookApprovals(ZelvoDbContext db, RunbookStarter starter
         [Placeholders.AlertItem] = PlaceholderValue.OfText(target?.Item?.Name ?? "—"),
     };
 
-    /// <summary>Active people whose roles hold <paramref name="permission"/>.</summary>
-    public static Task<List<Guid>> HoldersAsync(ZelvoDbContext db, string permission, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && u.ErasedAt == null && u.Roles.Any(r => r.Role!.Permissions.Any(p => p.Permission == permission)))
+    /// <summary>Active people whose roles hold <paramref name="permission"/> and who serve <paramref name="client"/> (null: the organisation's own).</summary>
+    public static async Task<List<Guid>> HoldersAsync(ZelvoDbContext db, ITenantContext tenant, string permission, Guid? client, CancellationToken cancellationToken)
+    {
+        var people = await db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && u.ErasedAt == null && u.Roles.Any(r => r.Role!.Permissions.Any(p => p.Permission == permission)))
             .Select(u => u.Id).Take(200).ToListAsync(cancellationToken);
+        var serving = await ClientAccessRules.WhoMaySeeAsync(tenant, db, client, people, cancellationToken);
+        return [.. people.Where(serving.Contains)];
+    }
 
     /// <summary>
     /// One approver's decision. The run starts once everyone it needs agreed; a run that cannot

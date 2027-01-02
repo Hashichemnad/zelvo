@@ -13,6 +13,7 @@ using Zelvo.Data.Auditing;
 using Zelvo.Data.Events;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Runbooks;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
 using Zelvo.Licensing;
 using Zelvo.Notifications;
@@ -28,7 +29,7 @@ namespace Zelvo.Api.Runbooks;
 /// </summary>
 internal sealed class RunbookAutomation(
     ZelvoDbContext db, TenantSettingsStore settings, RunbookStarter starter, RunbookApprovals approvals, EventEngine events, IAiGateway gateway, RunbookChooser chooser,
-    IAuditLog audit, PendingNotifications notifications, TimeProvider time, ILicenseService? license = null)
+    IAuditLog audit, PendingNotifications notifications, TimeProvider time, ITenantContext tenant, ILicenseService? license = null)
 {
     /// <summary>How long a start that met a busy runbook waits before the next try.</summary>
     public static readonly TimeSpan Retry = TimeSpan.FromSeconds(30);
@@ -121,7 +122,7 @@ internal sealed class RunbookAutomation(
             var target = await RunbookTargets.FindAsync(db, x.Version, entry.TicketId, entry.AlertGroupId, null, cancellationToken);
             var fits = (target.Item is { } item ? RunbookTargets.ItemAllowed(x.Version, item, classes) : x.Version is { ItemIds.Length: 0, ClassIds.Length: 0 })
                 && RunbookTargets.GroupAllowed(x.Version, target);
-            if (fits)
+            if (fits && await RunbookTargets.KeepsToClientAsync(db, tenant, x.Version, target, cancellationToken))
             {
                 found.Add(new Candidate(x.Runbook, x.Version, automatic, target, byAlert ? RunbookTrigger.Alert : RunbookTrigger.Incident));
             }
@@ -301,7 +302,7 @@ internal sealed class RunbookAutomation(
         var ticket = run.TicketId is { } ticketId ? await db.Tickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == ticketId, cancellationToken) : null;
         var item = run.ConfigurationItemId is { } itemId ? await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken) : null;
         var target = new RunbookTarget(ticket, null, item);
-        var managers = await RunbookApprovals.HoldersAsync(db, Permissions.RunbooksManage, cancellationToken);
+        var managers = await RunbookApprovals.HoldersAsync(db, tenant, Permissions.RunbooksManage, target.Client, cancellationToken);
         var people = ticket?.AssigneeId is { } assignee ? [assignee]
             : ticket?.GroupId is { } team ? await db.SupportGroupMembers.AsNoTracking().Where(m => m.GroupId == team).Select(m => m.UserId).ToListAsync(cancellationToken) : [];
         notifications.Add(new NotificationRequest(NotificationEvents.RunbookFailed, people.Count > 0 ? people : managers, RunbookApprovals.Values(runbook, run, target),

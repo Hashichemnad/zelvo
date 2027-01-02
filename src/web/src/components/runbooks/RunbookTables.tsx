@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { ClientChip } from "@/components/clients/ClientChip";
 import { Localized } from "@/components/directory/common";
 import { DataTable, type Column } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -26,6 +27,8 @@ export async function RunTable({ runs, display, withRunbook = true }: { runs: Ru
           {r.alertGroup && <Link href={`/events?group=${r.alertGroup.id}`} className={link}><bdi>{r.alertGroup.title}</bdi></Link>}
           {r.configurationItem && <Link href={`/cmdb/${r.configurationItem.id}`} className={link}><bdi>{r.configurationItem.name}</bdi></Link>}
           {!r.ticket && !r.alertGroup && !r.configurationItem && "—"}
+          {r.ticket ? <ClientChip kind="ticket" id={r.ticket.id} /> : r.alertGroup ? <ClientChip kind="alert-group" id={r.alertGroup.id} />
+            : r.configurationItem && <ClientChip kind="configuration-item" id={r.configurationItem.id} />}
         </span>
       ),
     },

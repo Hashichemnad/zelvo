@@ -9,6 +9,7 @@ using Zelvo.Data.Connectors;
 using Zelvo.Data.Events;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Runbooks;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Search;
 using Zelvo.Data;
 using Zelvo.Notifications;
@@ -93,7 +94,7 @@ internal sealed class DemoAutomaticRunbooksSeeder : IDemoSeeder
             db.RunbookRuns.Add(run);
             var position = 0;
             db.RunbookRunSteps.AddRange(RunbookDocuments.ReadSteps(restart.Version.Steps).Select(s => new RunbookRunStep { RunId = run.Id, Phase = RunbookPhase.Forward, Position = position++, StepKey = s.Key }));
-            await RunbookApprovals.AddAsync(db, new PendingNotifications(), new RunbookStart(restart.Runbook, restart.Version, new RunbookTarget(ticket, null, item), null, RunbookTrigger.Manual, agent), run, asked, cancellationToken)
+            await RunbookApprovals.AddAsync(db, context.Get<ITenantContext>(), new PendingNotifications(), new RunbookStart(restart.Runbook, restart.Version, new RunbookTarget(ticket, null, item), null, RunbookTrigger.Manual, agent), run, asked, cancellationToken)
                 .ConfigureAwait(false);
             foreach (var approval in db.McpActions.Local.Where(a => a.RunbookRunId == run.Id))
             {

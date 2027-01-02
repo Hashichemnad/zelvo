@@ -20,7 +20,7 @@ public static class ClientAccessRules
     public static IReadOnlySet<string> NeedAllClients { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "clients.manage", "audit.read", "integrations.manage", "ai.manage", "connectors.manage", "channels.manage", "scripts.manage",
-        "payments.manage", "privacy.manage", "search.manage", "demo.reset",
+        "payments.manage", "privacy.manage", "search.manage", "demo.reset", "runbooks.manage", "runbooks.approve",
     };
 
     /// <summary>Whether the tenant has clients. Answered once per scope.</summary>

@@ -129,7 +129,7 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
 
     /// <summary>
     /// The clients of an integration. A script runs for the ticket that started it and sees that
-    /// ticket's client; scripts without one (a schedule, a test) work for every client.
+    /// ticket's client, a runbook's script that of the run; others (a schedule, a test) work for every client.
     /// </summary>
     private static async Task<ClientScope> ForClientAsync(ClaimsPrincipal principal, Zelvo.Data.Integrations.ApiClient client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
@@ -141,6 +141,16 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
         var ticket = Guid.TryParse(principal.FindFirst(Integrations.ApiClientClaims.ScriptRun)?.Value, out var run)
             ? await db.ScriptRuns.AsNoTracking().Where(r => r.Id == run).Join(db.Tickets, r => r.TicketId, t => (Guid?)t.Id, (r, t) => new { t.ClientId }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             : null;
+        // Task R1: a step of a runbook works for the client of what the runbook runs on, else for the organisation itself.
+        if (ticket is null && run != Guid.Empty && await db.RunbookRunSteps.AsNoTracking().Where(s => s.ScriptRunId == run).Join(db.RunbookRuns, s => s.RunId, r => r.Id, (s, r) => new
+        {
+            Client = db.AlertGroups.Where(g => g.Id == r.AlertGroupId).Select(g => g.ClientId).FirstOrDefault()
+                ?? db.ConfigurationItems.Where(i => i.Id == r.ConfigurationItemId).Select(i => i.ClientId).FirstOrDefault(),
+        }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } step)
+        {
+            return step.Client is { } served ? ClientScope.Only(served) : ClientScope.Own;
+        }
+
         return ticket is null ? ClientScope.All : ticket.ClientId is { } of ? ClientScope.Only(of) : ClientScope.Own;
     }
 

@@ -82,7 +82,7 @@ internal sealed class LiveHub : Hub
 
         if (Runbooks.RunbookAccess.MaySee(user))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, RunbooksGroup(tenantId)).ConfigureAwait(false);
+            await JoinAsync(RunbooksGroup(tenantId), context!.Clients).ConfigureAwait(false);
         }
 
         if (user.Has(Permissions.ChatHandle))
@@ -175,7 +175,7 @@ internal sealed partial class LiveListener(IHubContext<LiveHub> hub, IConfigurat
             LiveEvent.Cobrowse when live.Id is { } person => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, person)).SendAsync(LiveHub.CobrowseChanged),
             LiveEvent.Events when live.Id is not null => hub.Clients.Groups(LiveHub.Serving(LiveHub.EventsGroup(live.Tenant), live.Client))
                 .SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
-            LiveEvent.Runbook => hub.Clients.Group(LiveHub.RunbooksGroup(live.Tenant)).SendAsync(LiveHub.RunbookChanged, new { runId = live.Id }),
+            LiveEvent.Runbook => hub.Clients.Groups(LiveHub.Serving(LiveHub.RunbooksGroup(live.Tenant), live.Client)).SendAsync(LiveHub.RunbookChanged, new { runId = live.Id }),
             LiveEvent.Events => hub.Clients.Group(LiveHub.EventsGroup(live.Tenant)).SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             _ => Task.CompletedTask,
         };

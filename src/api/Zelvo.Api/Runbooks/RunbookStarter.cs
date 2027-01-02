@@ -9,6 +9,7 @@ using Zelvo.Connectors;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Changes;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Runbooks;
@@ -141,7 +142,7 @@ internal sealed class RunbookStarter(
 
         if (start.NeedsApproval)
         {
-            await RunbookApprovals.AddAsync(db, notifications, start, run, now, cancellationToken);
+            await RunbookApprovals.AddAsync(db, tenant, notifications, start, run, now, cancellationToken);
         }
 
         var position = 0;
@@ -271,9 +272,13 @@ internal sealed class RunbookStarter(
             return Conflict("limit-tenant", "The organisation reached its automatic runs of this hour.");
         }
 
-        if (!limits.InMaintenance && await (await Events.MaintenanceCoverage.AtAsync(db, now, cancellationToken)).CoveringAsync(item, cancellationToken) is not null)
+        if (!limits.InMaintenance)
         {
-            return Conflict("maintenance", "The configuration item is in a maintenance window.");
+            await using var clients = await ClientWork.UseTicketAsync(tenant, db, start.Target.Client, cancellationToken);
+            if (await (await Events.MaintenanceCoverage.AtAsync(db, now, cancellationToken)).CoveringAsync(item, cancellationToken) is not null)
+            {
+                return Conflict("maintenance", "The configuration item is in a maintenance window.");
+            }
         }
 
         if (await BlackedOutAsync(start.Target, now, cancellationToken))
@@ -286,8 +291,12 @@ internal sealed class RunbookStarter(
             ? Conflict("limit-concurrent", "As many runs of the runbook are going on as may at a time.") : null;
     }
 
-    private async Task<bool> BlackedOutAsync(RunbookTarget target, DateTimeOffset now, CancellationToken cancellationToken) =>
-        (await ChangeConflicts.ForWindowAsync(db, null, now, now + ChangeWindow, target.Item is { } item ? [item.Id] : [], cancellationToken)).Any(c => c.Kind == "blackout");
+    // The organisation's blackouts and those of the target's client, never another client's.
+    private async Task<bool> BlackedOutAsync(RunbookTarget target, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var clients = await ClientWork.UseTicketAsync(tenant, db, target.Client, cancellationToken);
+        return (await ChangeConflicts.ForWindowAsync(db, null, now, now + ChangeWindow, target.Item is { } item ? [item.Id] : [], cancellationToken)).Any(c => c.Kind == "blackout");
+    }
 
     private async Task<RunbookRefusal?> RefusalAsync(RunbookStart start, bool dry, CancellationToken cancellationToken)
     {
@@ -313,6 +322,12 @@ internal sealed class RunbookStarter(
             return Conflict("target-not-allowed", "The runbook may not act on this configuration item.");
         }
 
+        // Module 30: one client at most, and never another client's systems. A dry run without a target sends nothing.
+        if (!(dry && target is { Ticket: null, AlertGroup: null, Item: null }) && !await RunbookTargets.KeepsToClientAsync(db, tenant, version, target, cancellationToken))
+        {
+            return Conflict("target-not-allowed", "The runbook may not act for this client.");
+        }
+
         // A dry run may be made without a target; a named one must still be allowed.
         if (!(dry && target is { Ticket: null, Item: null }) && !RunbookTargets.GroupAllowed(version, target))
         {
@@ -332,7 +347,7 @@ internal sealed class RunbookStarter(
 
         // Named: an approved emergency change for the same item, whatever the calendar says.
         var change = await ChangeCore.Changes(db).AsNoTracking().FirstOrDefaultAsync(t => t.Id == changeId, cancellationToken);
-        var covered = change is not null && (target.Item is null
+        var covered = change is not null && (change.ClientId is null || change.ClientId == target.Client) && (target.Item is null
             || await db.TicketConfigurationItems.AnyAsync(l => l.TicketId == changeId && l.ConfigurationItemId == target.Item.Id, cancellationToken));
         return change?.Change?.Kind == ChangeKind.Emergency && change.Change.ApprovedAt is not null && covered
             && ChangeCore.StageOf(change) is ChangeStage.Scheduled or ChangeStage.Implementation
@@ -352,22 +367,33 @@ internal sealed class RunbookStarter(
         var name = start.Runbook.Name.En ?? start.Runbook.Name.Ar ?? start.Runbook.Key;
         // Saved first: the change's rows refer to the account.
         await db.SaveChangesAsync(cancellationToken);
+        // The change is the client's whose systems the run changes, for a group that serves it.
+        var before = tenant.NewRecordsClient;
+        tenant.NewRecordsClient = start.Target.Client;
         var ticket = await ChangeCore.CreateAsync(db, settings, tenant, indexer, new ChangeDraft(
             $"{name} ({run.Number})", template.Description.En ?? template.Description.Ar, ChangeKind.Standard, actor, null, template,
             now, now + ChangeWindow, null, null, null), cancellationToken);
+        ticket.ClientId = start.Target.Client;
+        tenant.NewRecordsClient = before;
         if (start.Target.Item is { } item)
         {
             db.TicketConfigurationItems.Add(new Data.Cmdb.TicketConfigurationItem { TicketId = ticket.Id, ConfigurationItemId = item.Id, AddedById = start.Requester?.Id });
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        var conflicts = await ChangeConflicts.ForAsync(db, ticket, cancellationToken);
+        IReadOnlyList<ChangeConflictResponse> conflicts;
+        await using (await ClientWork.UseTicketAsync(tenant, db, start.Target.Client, cancellationToken))
+        {
+            conflicts = await ChangeConflicts.ForAsync(db, ticket, cancellationToken);
+        }
+
         if (await ChangeApprovals.SubmitAsync(db, approvals, audit, ticket, await settings.GetAsync(ChangeSettings.Changes, cancellationToken), conflicts, actor, now, cancellationToken) == SubmitError.Blackout)
         {
             return (null, Conflict("blackout", "The configuration item is in a blackout period: name an approved emergency change."));
         }
 
-        ticket.AssigneeId = actor;
+        // A client's change is given only to people who serve it, never to the runbook's own account.
+        ticket.AssigneeId = ticket.ClientId is null ? actor : start.Requester?.Id;
         TicketWorkflow.Apply(ticket, TicketState.InProgress, null, null, now);
         ticket.Change!.Phase = ChangePhase.Implementation;
         ticket.Change.ActualStart = now;

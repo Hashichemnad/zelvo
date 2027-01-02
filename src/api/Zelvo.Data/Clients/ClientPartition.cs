@@ -19,7 +19,7 @@ public static class ClientPartition
     /// Tables of later tasks are added here with their migration.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<(string Column, string Table, string Key)>> HangsOn { get; } =
-        Migrations.ClientMode.Through.Concat(Migrations.TimeAndBilling.Through).ToDictionary(t => t.Table, t => (IReadOnlyList<(string, string, string)>)t.Parents, StringComparer.Ordinal);
+        Migrations.ClientMode.Through.Concat(Migrations.TimeAndBilling.Through).Concat(Migrations.RunbookClients.Through).ToDictionary(t => t.Table, t => (IReadOnlyList<(string, string, string)>)t.Parents, StringComparer.Ordinal);
 
     /// <summary>Table name to reason.</summary>
     public static IReadOnlyDictionary<string, string> WithoutClient { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -65,6 +65,8 @@ public static class ClientPartition
         ["role_field_rules"] = Config,
         ["role_permissions"] = Config,
         ["roles"] = Config,
+        ["runbook_versions"] = Config,
+        ["runbooks"] = Config,
         ["script_secrets"] = Credentials,
         ["script_versions"] = Config,
         ["scripts"] = Config,
@@ -98,6 +100,7 @@ public static class ClientPartition
         ["improvement_number_sequences"] = Numbers,
         ["known_error_number_sequences"] = Numbers,
         ["review_number_sequences"] = Numbers,
+        ["runbook_number_sequences"] = Numbers,
         ["ticket_number_sequences"] = Numbers,
 
         // Staff.
@@ -107,6 +110,7 @@ public static class ClientPartition
         ["wellbeing_thresholds"] = Staff,
 
         // Background work.
+        ["runbook_signals"] = Pipeline,
         ["search_index_states"] = Pipeline,
         ["search_outbox"] = Pipeline,
         ["status_snapshots"] = Pipeline,

@@ -30,6 +30,8 @@ export default async function RunbookRunPage({ params }: PageProps<"/[locale]/ru
   return (
     <article aria-labelledby="run-heading" className="space-y-(--space-gap)">
       <RecordHeader headingId="run-heading" backHref="/runbooks/runs" backLabel={t("backToRuns")} number={run.run.number} title={<Localized text={run.run.runbook.name} locale={locale as Locale} />}
+        client={run.run.ticket ? { kind: "ticket", id: run.run.ticket.id } : run.run.alertGroup ? { kind: "alert-group", id: run.run.alertGroup.id }
+          : run.run.configurationItem ? { kind: "configuration-item", id: run.run.configurationItem.id } : undefined}
         actions={<Link href={`/runbooks/${run.run.runbook.id}`} className={buttonClass("secondary", "sm")}>{t("openRunbook")}</Link>} />
       <Card><RunView initial={run} csrfToken={session.data.csrfToken} display={{ locale, ...format }} /></Card>
     </article>

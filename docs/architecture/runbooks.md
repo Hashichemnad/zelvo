@@ -52,6 +52,16 @@ A **dry run** (`POST /runbooks/{id}/dry-run`) is given the runbook's values (the
 
 None of them can be given to integrations. Audited: `runbooks.draft.saved`, `runbooks.draft.discarded`, `runbooks.version.approved` (risk and content hash), `runbooks.dry-run.started`/`.finished`, `runbooks.run.started`/`.finished`/`.confirmed`/`.refused`/`.stopped`, `runbooks.settings.changed`, and field changes of the runbook.
 
+### Clients
+
+In an organisation that serves clients (module 30, `multi-client.md`), runbooks, their versions and settings are the organisation's and shared by all its clients, so writing, approving and pausing them needs every client (`ClientAccessRules.NeedAllClients`). Runs, their steps and suggestions belong to the client of what they are for, in the database (migration `RunbookClients`, `EnableClientThrough` on the incident, alert group and configuration item); a run without a target is the organisation's own.
+
+- A run whose incident, alert group and item belong to different clients, or that would call another client's connector, is refused (409 `target-not-allowed`), also for administrators; an automatic start passes over such a runbook.
+- Scripts of a run see only the client's records, or the organisation's own when it is for no client.
+- Its standard change is the client's, for a group that serves it, and is assigned to the person who started it, or to nobody. An emergency change named for a run must be the client's or the organisation's.
+- Only people who serve the client are asked for approval, told about failures and hear of the run live. Blackouts and maintenance windows of other clients do not hold it back; the limits an hour count every client's runs.
+- The client's copy of its data leaves runs out (the organisation's own technical work); erasing the client removes them.
+
 ### Screens
 
 Operations → **Runbooks** (list, and the record page with Details, Steps, Versions, Runs and History), **Runs**, a *Runbook* tab on incident pages and in the workspace, a *Runbooks* section on alert groups and a tab on configuration items, and Settings → Operations → **Automation**. Steps are moved with buttons that keep the focus and announce the new position (WCAG 2.2 2.5.7).

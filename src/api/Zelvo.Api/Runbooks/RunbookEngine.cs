@@ -404,8 +404,9 @@ internal sealed class RunbookEngine(
             TicketId = _run.TicketId, RequestedById = _run.RequestedById,
         };
         db.ScriptRuns.Add(scriptRun);
-        var execution = await scripts.ExecuteAsync(scriptRun, script, version, input, queued: false, cancellationToken);
+        // Known before the script calls back: it then sees only the client this run works for.
         row.ScriptRunId = scriptRun.Id;
+        var execution = await scripts.ExecuteAsync(scriptRun, script, version, input, queued: false, cancellationToken);
         var output = Sample(step);
         foreach (var (key, value) in execution.Result.Output ?? [])
         {

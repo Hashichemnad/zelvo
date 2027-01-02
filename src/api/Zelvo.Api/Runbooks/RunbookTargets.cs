@@ -5,10 +5,12 @@ using Zelvo.Api.Cmdb;
 using Zelvo.Api.Events;
 using Zelvo.Api.Identity;
 using Zelvo.Data;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Cmdb;
 using Zelvo.Data.Events;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Runbooks;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
 using Zelvo.Integrations;
 using Zelvo.Scripts;
@@ -24,7 +26,16 @@ internal static class RunbookAccess
 }
 
 /// <summary>What a run is for: the incident, the alert group and the configuration item it acts on.</summary>
-internal sealed record RunbookTarget(Ticket? Ticket, AlertGroup? AlertGroup, ConfigurationItem? Item);
+internal sealed record RunbookTarget(Ticket? Ticket, AlertGroup? AlertGroup, ConfigurationItem? Item)
+{
+    private IEnumerable<Guid> Clients => new[] { Ticket?.ClientId, AlertGroup?.ClientId, Item?.ClientId }.OfType<Guid>().Distinct();
+
+    /// <summary>The client the run works for (module 30); null for the organisation itself.</summary>
+    public Guid? Client => Clients.Select(c => (Guid?)c).FirstOrDefault();
+
+    /// <summary>Its parts belong to different clients: no run may mix them.</summary>
+    public bool OfSeveralClients => Clients.Skip(1).Any();
+}
 
 /// <summary>Finds a run's target, checks it against what the runbook may act on, and reads the values templates use.</summary>
 internal static class RunbookTargets
@@ -73,6 +84,28 @@ internal static class RunbookTargets
         var items = await db.ConfigurationItems.AsNoTracking().Where(i => ids.Contains(i.Id) && i.Status != CiStatus.Retired).OrderBy(i => i.Number).ToListAsync(cancellationToken);
         var classes = await CiClassIndex.LoadAsync(db, cancellationToken);
         return [.. items.Where(i => ItemAllowed(version, i, classes))];
+    }
+
+    /// <summary>
+    /// Whether <paramref name="version"/> keeps to one client on <paramref name="target"/>: the
+    /// target is of one client at most, and no step calls a connector of another client.
+    /// </summary>
+    public static async Task<bool> KeepsToClientAsync(ZelvoDbContext db, ITenantContext tenant, RunbookVersion version, RunbookTarget target, CancellationToken cancellationToken)
+    {
+        if (target.OfSeveralClients)
+        {
+            return false;
+        }
+
+        var connectors = RunbookParts.All(RunbookDocuments.ReadSteps(version.Steps)).Select(s => s.Connector?.ConnectorId ?? s.Automation?.ConnectorId).OfType<Guid>().Distinct().ToList();
+        if (connectors.Count == 0 || !await tenant.HasClientsAsync(db, cancellationToken))
+        {
+            return true;
+        }
+
+        // The caller may not see another client's connector, so it is looked for among every client's.
+        await using var all = await tenant.UseClientsAsync(db, ClientScope.All, cancellationToken);
+        return !await db.Connectors.AnyAsync(c => connectors.Contains(c.Id) && c.ClientId != null && c.ClientId != target.Client, cancellationToken);
     }
 
     /// <summary>Whether <paramref name="version"/> may act on <paramref name="item"/>: one of its items, or of its classes or those below; any item when it names neither.</summary>

@@ -87,7 +87,9 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
     internal const string Sql = "SELECT pg_notify('" + Channel + "', (p || jsonb_build_object('client', CASE p ->> 'kind'"
         + " WHEN 'ticket' THEN (SELECT client_id FROM tickets WHERE id = (p ->> 'id')::uuid)"
         + " WHEN 'chat' THEN (SELECT client_id FROM chat_sessions WHERE id = (p ->> 'id')::uuid)"
-        + " WHEN 'events' THEN (SELECT client_id FROM alert_groups WHERE id = (p ->> 'id')::uuid) END))::text)"
+        + " WHEN 'events' THEN (SELECT client_id FROM alert_groups WHERE id = (p ->> 'id')::uuid)"
+        + " WHEN 'runbook' THEN (SELECT coalesce(t.client_id, g.client_id, i.client_id) FROM runbook_runs r LEFT JOIN tickets t ON t.id = r.ticket_id"
+        + " LEFT JOIN alert_groups g ON g.id = r.alert_group_id LEFT JOIN configuration_items i ON i.id = r.configuration_item_id WHERE r.id = (p ->> 'id')::uuid) END))::text)"
         + " FROM (SELECT unnest(@payloads)::jsonb AS p) AS x";
 
     private static NpgsqlParameter Parameter(string[] payloads) =>
@@ -181,7 +183,7 @@ public sealed class LiveUpdateInterceptor : SaveChangesInterceptor
 /// <param name="Tenant">The tenant.</param>
 /// <param name="Kind"><c>ticket</c>, <c>refresh</c> (many tickets), <c>notifications</c>, <c>chat</c> or <c>events</c> (task N1).</param>
 /// <param name="Id">The ticket (<c>ticket</c>), the person (<c>notifications</c>) or the live chat (<c>chat</c>).</param>
-/// <param name="Client">The client the ticket, chat or alert group belongs to (task T1); null for the organisation's own.</param>
+/// <param name="Client">The client the ticket, chat, alert group or runbook run belongs to (task T1); null for the organisation's own.</param>
 public sealed record LiveEvent(Guid Tenant, string Kind, Guid? Id, Guid? Client = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
