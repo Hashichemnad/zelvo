@@ -459,7 +459,10 @@ jobs:
         run: sudo scripts/backup/drill.sh /opt/zelvo
       - name: Service logs on failure
         if: failure()
-        run: sudo docker compose --project-directory /opt/zelvo logs --tail 200
+        run: |
+          # What holds the proxy's ports, when it could not publish them.
+          sudo ss -tunap '( sport = :80 or sport = :443 )' || true
+          sudo docker compose --project-directory /opt/zelvo logs --tail 200
 
   images:
     name: Container scan and SBOM (${{ matrix.image.name }})

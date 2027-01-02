@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
-import { savePreferences } from "../support/theme";
+import { openWithinLimit, savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U3 (UI-2, UI-4), against the demo installation: the requester's pages in the new
@@ -29,6 +29,18 @@ async function settle(page: Page) {
   // Bounded: a long-polling live channel (after a refused connection) keeps the network busy for good.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
+}
+
+/** Between page visits, so that one person's tests stay under the API's per-person limit (600 calls a minute). */
+const interval = Number(process.env.E2E_PAGE_INTERVAL_MS ?? 1500);
+
+/** The six theme tests open about 130 pages as the same requester: paced, and opened again after a 429. */
+async function open(page: Page, url: string) {
+  await page.waitForTimeout(interval);
+  await openWithinLimit(page, async () => {
+    await page.goto(url);
+    await settle(page);
+  });
 }
 
 async function axe(page: Page, what: string) {
@@ -85,7 +97,7 @@ test.describe("portal and requester pages (U3)", () => {
         test.setTimeout(360_000);
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAsRequester(page, baseURL!);
-        await page.goto("/en");
+        await open(page, "/en");
         await savePreferences(page, theme, mode);
         const ids = await sampleIds(page);
         const pages: { key: string; path: string; ready: (p: Page) => Promise<void>; shot: boolean }[] = [
@@ -102,9 +114,8 @@ test.describe("portal and requester pages (U3)", () => {
         ];
         for (const language of ["en", "ar"] as const) {
           for (const entry of pages) {
-            await page.goto(`/${language}${entry.path}`);
+            await open(page, `/${language}${entry.path}`);
             await entry.ready(page);
-            await settle(page);
             await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
             await expect(page.locator("html")).toHaveAttribute("data-mode", mode.toLowerCase());
             await axe(page, `${theme} ${mode} ${language} ${entry.key}`);
@@ -114,7 +125,7 @@ test.describe("portal and requester pages (U3)", () => {
             }
           }
           // The chat's look (the portal's chat window, the same one the widget shows on other websites).
-          await page.goto(`/${language}`);
+          await open(page, `/${language}`);
           const launcher = page.getByRole("button", { name: chat[language].open });
           // The launcher appears once the portal's chat widget has loaded (the demo turns one on).
           if (await launcher.waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
