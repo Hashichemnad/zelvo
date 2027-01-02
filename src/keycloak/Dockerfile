@@ -7,7 +7,7 @@
 # CI runners with 429 at times for half an hour (decided 2026-12-08).
 FROM scratch AS maven-seed
 
-FROM maven:3.10.0-eclipse-temurin-27 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /src
 # A short retry of 429 and 503 answers, so a refused download fails the build in a minute or two.
 # Both names of the settings: Maven Resolver 1.x reads aether.connector.http.*, 2.x aether.transport.http.*.
