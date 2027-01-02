@@ -291,7 +291,10 @@ internal static partial class VirtualAgentActionEndpoints
             {
                 var connector = action.ConnectorId is { } id ? await db.Connectors.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id && c.Kind == ConnectorKind.Rest, cancellationToken) : null;
                 return connector is null ? ("connectorId", "Choose one of the organisation's REST connectors.")
-                    : (ConnectorSettings.Read(connector.Settings).Rest?.Operations ?? []).Any(o => o.Key == action.Operation) ? null : ("operation", "Choose one of the connector's operations.");
+                    : (ConnectorSettings.Read(connector.Settings).Rest?.Operations ?? []).FirstOrDefault(o => o.Key == action.Operation) is not { } operation
+                        ? ("operation", "Choose one of the connector's operations.")
+                        // Task R1: only runbook steps have inputs to give.
+                        : RestSettings.InputsOf(operation).Count > 0 ? ("operation", "This operation takes inputs that only a runbook gives.") : null;
             }
 
             default:

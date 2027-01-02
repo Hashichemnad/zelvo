@@ -5,6 +5,7 @@ import type { CiClass, CiPage } from "@/lib/cmdb";
 import type { MonitoringSource } from "@/lib/connectors";
 import { loadDirectoryChoices } from "@/lib/directory-pages";
 import type { EventRule, EventSettings } from "@/lib/events";
+import type { Paged, RunbookSummary } from "@/lib/runbooks";
 import { requireSignedIn } from "@/lib/signed-in";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/settings/event-rules">) {
@@ -42,6 +43,7 @@ export default async function EventRulesPage({ params }: PageProps<"/[locale]/se
     groups: directory.groups ?? [],
     categories: directory.categories,
     locations: directory.locations,
+    runbooks: permissions.some((p) => p.startsWith("runbooks.")) ? ((await getJsonAs<Paged<RunbookSummary>>("/api/v1/runbooks?pageSize=100", token, tenant))?.items ?? []) : [],
   };
   return (
     <section aria-labelledby="settings-heading" className="space-y-4">

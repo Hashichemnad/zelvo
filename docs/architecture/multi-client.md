@@ -33,6 +33,8 @@ The scope comes from who the caller is (`CurrentUserMiddleware`, `ClientAccessRu
 
 **Recordings and co-browse** (module 31) follow the ticket or chat they belong to: a screen recording is an attachment of the ticket, and a co-browse session, its relayed page and its code are visible only to staff who serve the requester's client. An agent of another client who types a valid code is told it is unknown.
 
+**Runbooks** (module 29) are set up by the organisation for all its clients; a run, its steps and the AI's suggestions belong to the client of their incident, alert group and configuration item. A run never mixes two clients, never calls another client's connector, its scripts see only that client, and its standard change and approvals are the client's. Details: `runbooks.md`, "Clients".
+
 **Everywhere else**: search documents carry the client and queries filter on it; live updates, notifications, webhooks, exports, scheduled reports, AI jobs, the MCP server, the virtual agent, problem detection and voice themes work client by client or within the reader's scope; audit entries record the client (`audit_events.client_id`); integrations and webhooks name the clients they work for (own records only by default). Permissions that reveal credentials or logs of every client apply only to people who serve every client (`ClientAccessRules.NeedAllClients`).
 
 ## Each client's own portal and administrator (task T2)

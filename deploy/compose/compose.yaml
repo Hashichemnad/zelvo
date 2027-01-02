@@ -429,6 +429,27 @@ services:
       timeout: 5s
       retries: 20
 
+  # Development and demo only (tasks R1, R3): a fictional automation platform with the parts of
+  # AAP/AWX's REST API that runbooks use, at http://automation.demo.zelvo.test:8100.
+  automation-mock:
+    <<: *restart
+    image: node:24-alpine
+    command: ["node", "/app/server.mjs"]
+    user: node
+    working_dir: /app
+    environment:
+      PORT: "8100"
+    volumes:
+      - ./automation-mock:/app:ro
+    networks:
+      default:
+        aliases: [automation.demo.zelvo.test]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8100/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Development and demo only (task L2): stands in for the DMZ web server that receives the status
   # page's static copy (task N4). The API publishes each tenant's copy to it every 5 minutes and
   # after changes; http://localhost:8093/<tenant>/en/index.html shows it, and the WCAG audit checks it.

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { primaryButton } from "@/components/directory/common";
 import { DataTable, EmptyState, buttonClass, type Column } from "@/components/ui";
 import { fieldInput } from "@/components/forms/ui";
+import { RunbookPanel } from "@/components/runbooks/RunbookPanel";
 import { Link } from "@/i18n/navigation";
 import { ApiError, getJson, postJson } from "@/lib/client-api";
 import { textOf } from "@/lib/directory";
@@ -22,8 +23,10 @@ import { AlertTable, SeverityBadge } from "./common";
  * with its alerts and the acknowledgement (with a note). The list follows live updates (B4's
  * channel, `eventsChanged`). The alert group list has no server-side sort.
  */
-export function EventConsole({ initial, query, csrfToken, display, openGroup }: {
+export function EventConsole({ initial, query, csrfToken, display, openGroup, canRunRunbooks = false }: {
   initial: AlertGroupPage;
+  /** Task R1: runbooks may be run for an alert group (runbooks.run). */
+  canRunRunbooks?: boolean;
   query: string;
   csrfToken: string;
   display: DateDisplayOptions;
@@ -94,7 +97,7 @@ export function EventConsole({ initial, query, csrfToken, display, openGroup }: 
         toolbar={<><span>{t("count", { count: page.totalCount })}</span><span aria-hidden="true">·</span><span>{live === "offline" ? t("notLive") : t("live")}</span></>} />
       <div id={panelId}>
         {opened && (
-          <GroupPanel key={opened.id} group={opened} csrfToken={csrfToken} display={display}
+          <GroupPanel key={opened.id} group={opened} csrfToken={csrfToken} display={display} canRunRunbooks={canRunRunbooks}
             onChanged={(changed) => setPage((current) => ({ ...current, items: current.items.map((g) => (g.id === changed.id ? changed : g)) }))} />
         )}
       </div>
@@ -103,13 +106,15 @@ export function EventConsole({ initial, query, csrfToken, display, openGroup }: 
 }
 
 /** One alert group opened below the table: maintenance windows, the acknowledgement and its alerts. */
-function GroupPanel({ group, csrfToken, display, onChanged }: {
+function GroupPanel({ group, csrfToken, display, canRunRunbooks, onChanged }: {
   group: AlertGroup;
+  canRunRunbooks: boolean;
   csrfToken: string;
   display: DateDisplayOptions;
   onChanged: (group: AlertGroup) => void;
 }) {
   const t = useTranslations("events.console");
+  const tRunbooks = useTranslations("runbooks");
   const id = useId();
   const [detail, setDetail] = useState<AlertGroupDetail | null>(null);
   const [failed, setFailed] = useState(false);
@@ -177,6 +182,13 @@ function GroupPanel({ group, csrfToken, display, onChanged }: {
       )}
       {failed && <p role="alert">{t("detailFailed")}</p>}
       {detail && <AlertTable alerts={detail.alerts} display={display} caption={t("alertsOf", { title: group.title })} />}
+      {/* Task R1: runbooks for this alert group. */}
+      {canRunRunbooks && (
+        <details className="space-y-3">
+          <summary className="cursor-pointer font-semibold">{tRunbooks("title")}</summary>
+          <RunbookPanel target={{ alertGroupId: group.id }} csrfToken={csrfToken} display={display} headingLevel={3} />
+        </details>
+      )}
     </section>
   );
 }

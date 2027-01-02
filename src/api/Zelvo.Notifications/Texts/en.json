@@ -241,7 +241,36 @@
     "push.title.review.started": "A post-incident review was started",
     "push.title.improvement.due": "An improvement item is due soon",
     "push.title.improvement.overdue": "An improvement item is overdue",
-    "recording.request": "Could you record your screen while the problem happens? It helps us see exactly what you see. Open your incident and choose “Record my screen”; you can watch the recording before you send it: {{link}}"
+    "recording.request": "Could you record your screen while the problem happens? It helps us see exactly what you see. Open your incident and choose “Record my screen”; you can watch the recording before you send it: {{link}}",
+    "runbook.held": "Runbook “{{name}}” was not started automatically: {{reason}}. Please handle this by hand.",
+    "runbook.held.automation-paused": "automatic runs are paused for the whole organisation",
+    "runbook.held.circuit-open": "its automatic runs are paused",
+    "runbook.held.limit-item": "it already ran as often on this item as it may in an hour",
+    "runbook.held.limit-tenant": "the organisation reached its automatic runs for this hour",
+    "runbook.held.limit-concurrent": "too many of its runs were going on",
+    "runbook.held.maintenance": "the item is in a maintenance window",
+    "runbook.held.blackout": "the item is in a change blackout period",
+    "runbook.held.runbook-unavailable": "it is switched off or has no approved version",
+    "runbook.held.runbook-changed": "something it uses changed since it was approved",
+    "runbook.held.item-required": "no single configuration item it may act on was found",
+    "runbook.held.target-not-allowed": "it may not act on this item or for this team",
+    "runbook.held.input-invalid": "a value it needs is missing",
+    "runbook.held.other": "it could not be started",
+    "runbook.status.Rejected": "not approved",
+    "runbook.status.Expired": "not approved in time",
+    "runbook.not-verified": "Every step went through, but the alerts did not clear in time.",
+    "push.title.runbook.approval-requested": "A runbook waits for your approval",
+    "push.title.runbook.failed": "An automatic runbook failed",
+    "push.title.runbook.paused": "Automatic runs of a runbook were paused",
+    "runbook.note": "Runbook “{{name}}” ({{run}}): {{outcome}}",
+    "runbook.undo": "Undo:",
+    "runbook.status.Succeeded": "completed",
+    "runbook.status.Failed": "failed",
+    "runbook.status.RolledBack": "failed, and what it had changed was undone",
+    "runbook.status.Stopped": "stopped",
+    "runbook.step.Succeeded": "done",
+    "runbook.step.Failed": "failed",
+    "runbook.step.Skipped": "not run"
   },
   "templates": {
     "incident.received": {
@@ -663,6 +692,24 @@
       "inApp": "A verification code was sent to your email to confirm {{assistant.action}}.",
       "body": "Dear {{recipient.name}},\n\nYour code to confirm {{assistant.action}} in the conversation with our virtual agent is:\n\n{{assistant.code}}\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email; nothing will be done without the code.\n\nKind regards,\n{{tenant.name}}",
       "action": "Open the portal"
+    },
+    "runbook.approval-requested": {
+      "subject": "Approval needed: runbook {{runbook.run}}",
+      "inApp": "The runbook “{{runbook.name}}” ({{runbook.run}}) waits for your approval. Item: {{alert.item}}, incident: {{ticket.number}}.",
+      "body": "Dear {{recipient.name}},\n\nA run of a runbook waits for your approval. Nothing is changed before it is approved.\n\nRunbook: {{runbook.name}} ({{runbook.run}})\nConfiguration item: {{alert.item}}\nIncident: {{ticket.number}}\n\nPlease look at what it would do and approve or reject it within 24 hours.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Review the run"
+    },
+    "runbook.failed": {
+      "subject": "Automatic runbook {{runbook.run}} failed",
+      "inApp": "The runbook “{{runbook.name}}” ({{runbook.run}}) started automatically and failed. Item: {{alert.item}}, incident: {{ticket.number}}.",
+      "body": "Dear {{recipient.name}},\n\nA runbook that started automatically did not solve the problem, so it needs you now.\n\nRunbook: {{runbook.name}} ({{runbook.run}})\nConfiguration item: {{alert.item}}\nIncident: {{ticket.number}}\n\nWhat each step did is in the note on the incident and on the run.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open"
+    },
+    "runbook.paused": {
+      "subject": "Automatic runs of “{{runbook.name}}” were paused",
+      "inApp": "Zelvo paused the automatic runs of “{{runbook.name}}” after repeated failures. The last one was {{runbook.run}}.",
+      "body": "Dear {{recipient.name}},\n\nZelvo paused the automatic runs of a runbook because they failed several times in a row.\n\nRunbook: {{runbook.name}}\nLast run: {{runbook.run}}\n\nPlease look at what went wrong, then resume its automatic runs. It can still be run by hand.\n\nKind regards,\n{{tenant.name}}",
+      "action": "Open the runbook"
     },
     "review.requested": {
       "subject": "Post-incident review {{review.number}} waits for your approval",

@@ -31,7 +31,7 @@ export interface VirtualAgentAction {
   sensitive: boolean;
   approval: VirtualAgentApproval;
   active: boolean;
-  /** Who may approve it in AI approvals: a Zelvo tool's own permission, else virtualagent.approve. */
+  /** Who may approve it in Approvals for automation: a Zelvo tool's own permission, else virtualagent.approve. */
   approverPermission: string;
   updatedAt: string;
 }

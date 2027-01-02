@@ -166,11 +166,13 @@ public sealed class RestRunner(ZelvoDbContext db, IConnectorClients clients, Con
         };
     }
 
-    /// <summary>Renders and sends <paramref name="operation"/>; never throws for the other system's refusals.</summary>
-    public async Task<RestOutcome> RunAsync(Connector connector, RestSettings settings, string? credential, RestOperation operation, IReadOnlyDictionary<string, string?> values,
-        ExchangeLog log, CancellationToken cancellationToken)
+    /// <summary>
+    /// The request <paramref name="operation"/> would send with <paramref name="values"/>: its
+    /// address (null when a value would move it off the base address), its body, and both as shown
+    /// to people with personal data masked. Nothing is sent.
+    /// </summary>
+    public static (Uri? Url, string? Body, string Shown) Prepare(RestSettings settings, RestOperation operation, IReadOnlyDictionary<string, string?> values)
     {
-        ArgumentNullException.ThrowIfNull(connector);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(operation);
         var path = RestSettings.Render(operation.Path, values, Uri.EscapeDataString);
@@ -179,14 +181,29 @@ public sealed class RestRunner(ZelvoDbContext db, IConnectorClients clients, Con
         // Placeholders cannot move the call to another host or above the base path.
         if (!string.Equals(url.Host, baseUrl.Host, StringComparison.OrdinalIgnoreCase) || !url.AbsolutePath.StartsWith(baseUrl.AbsolutePath, StringComparison.Ordinal))
         {
-            return new RestOutcome(false, null, 0, $"{operation.Method} {url.GetLeftPart(UriPartial.Path)}", null, new Dictionary<string, string?>(), null, "path-outside-base");
+            return (null, null, $"{operation.Method} {url.GetLeftPart(UriPartial.Path)}");
         }
 
         var body = operation.Body is { Length: > 0 } template && operation.Method is not ("GET" or "DELETE")
             ? RestSettings.Render(template, values, v => JsonEncodedText.Encode(v, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping).Value)
             : null;
-        var request = $"{operation.Method} {url.GetLeftPart(UriPartial.Path)}{PersonalDataMasker.MaskQueryString(url.Query)}"
-            + (body is null ? string.Empty : "\n\n" + PersonalDataMasker.MaskBody(body, "application/json", 8000));
+        return (url, body, $"{operation.Method} {url.GetLeftPart(UriPartial.Path)}{PersonalDataMasker.MaskQueryString(url.Query)}"
+            + (body is null ? string.Empty : "\n\n" + PersonalDataMasker.MaskBody(body, "application/json", 8000)));
+    }
+
+    /// <summary>Renders and sends <paramref name="operation"/>; never throws for the other system's refusals.</summary>
+    public async Task<RestOutcome> RunAsync(Connector connector, RestSettings settings, string? credential, RestOperation operation, IReadOnlyDictionary<string, string?> values,
+        ExchangeLog log, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(operation);
+        var (address, body, request) = Prepare(settings, operation, values);
+        if (address is not { } url)
+        {
+            return new RestOutcome(false, null, 0, request, null, new Dictionary<string, string?>(), null, "path-outside-base");
+        }
+
         try
         {
             var answer = await clients.CallAsync(connector, settings, credential, new RestCall(operation.Method, url, settings.Headers, body), log, cancellationToken).ConfigureAwait(false);

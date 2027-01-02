@@ -19,6 +19,7 @@ public static class WorkflowsServiceCollectionExtensions
         {
             services.AddScoped<Notifications.PendingNotifications>();
             services.AddZelvoSaveChangesInterceptor<WorkflowRuleInterceptor>();
+            services.AddZelvoSaveChangesInterceptor<RunbookSignalInterceptor>();
         }
 
         return services;

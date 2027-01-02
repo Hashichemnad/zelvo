@@ -475,6 +475,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureLibrary(modelBuilder);
         ConfigureCobrowse(modelBuilder);
         ConfigureClients(modelBuilder);
+        ConfigureRunbooks(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -2299,6 +2300,11 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             action.HasIndex(a => new { a.VirtualAgentActionId, a.RequestedAt }).HasFilter("virtual_agent_action_id IS NOT NULL");
             action.HasIndex(a => a.DecidedById);
             action.HasIndex(a => a.TicketId);
+            // Task R2: the approval of one run of a runbook, by a member of the ticket's group.
+            action.HasOne<Runbooks.RunbookRun>().WithMany().HasForeignKey(a => a.RunbookRunId).OnDelete(DeleteBehavior.Cascade);
+            action.HasOne<SupportGroup>().WithMany().HasForeignKey(a => a.ApproverGroupId).OnDelete(DeleteBehavior.SetNull);
+            action.HasIndex(a => a.RunbookRunId);
+            action.HasIndex(a => a.ApproverGroupId);
         });
 
         modelBuilder.Entity<VirtualAgentAction>(va =>

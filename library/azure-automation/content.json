@@ -1,0 +1,287 @@
+{
+  "connectors": [
+    {
+      "key": "azure",
+      "name": {
+        "en": "Azure Automation",
+        "ar": "أتمتة أزور"
+      },
+      "credential": "clientSecret",
+      "rest": {
+        "baseUrl": "https://management.azure.com",
+        "auth": "OAuth2",
+        "tokenUrl": "https://login.microsoftonline.com/{{settings.directoryId}}/oauth2/v2.0/token",
+        "clientId": "{{settings.clientId}}",
+        "scope": "https://management.azure.com/.default",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "operations": [
+          {
+            "key": "start-service-job",
+            "name": {
+              "en": "Start an Azure runbook for a service",
+              "ar": "بدء دليل تشغيل في أزور لخدمة"
+            },
+            "method": "PUT",
+            "path": "/subscriptions/{{settings.subscriptionId}}/resourceGroups/{{settings.resourceGroup}}/providers/Microsoft.Automation/automationAccounts/{{settings.account}}/jobs/{{input.jobName}}?api-version=2023-11-01",
+            "body": "{\"properties\":{\"runbook\":{\"name\":\"{{input.runbook}}\"},\"parameters\":{\"ComputerName\":\"{{input.host}}\",\"ServiceName\":\"{{input.service}}\"},\"runOn\":\"{{settings.workerGroup}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "properties.status"
+              }
+            ],
+            "externalRefPath": "name"
+          },
+          {
+            "key": "start-host-job",
+            "name": {
+              "en": "Start an Azure runbook for a server",
+              "ar": "بدء دليل تشغيل في أزور لخادم"
+            },
+            "method": "PUT",
+            "path": "/subscriptions/{{settings.subscriptionId}}/resourceGroups/{{settings.resourceGroup}}/providers/Microsoft.Automation/automationAccounts/{{settings.account}}/jobs/{{input.jobName}}?api-version=2023-11-01",
+            "body": "{\"properties\":{\"runbook\":{\"name\":\"{{input.runbook}}\"},\"parameters\":{\"ComputerName\":\"{{input.host}}\"},\"runOn\":\"{{settings.workerGroup}}\"}}",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "properties.status"
+              }
+            ],
+            "externalRefPath": "name"
+          },
+          {
+            "key": "job-status",
+            "name": {
+              "en": "Look at a job",
+              "ar": "الاطلاع على مهمة"
+            },
+            "method": "GET",
+            "path": "/subscriptions/{{settings.subscriptionId}}/resourceGroups/{{settings.resourceGroup}}/providers/Microsoft.Automation/automationAccounts/{{settings.account}}/jobs/{{input.jobId}}?api-version=2023-11-01",
+            "results": [
+              {
+                "key": "status",
+                "name": {
+                  "en": "Status",
+                  "ar": "الحالة"
+                },
+                "path": "properties.status"
+              },
+              {
+                "key": "exception",
+                "name": {
+                  "en": "Error",
+                  "ar": "الخطأ"
+                },
+                "path": "properties.exception"
+              }
+            ]
+          },
+          {
+            "key": "job-output",
+            "name": {
+              "en": "Read a job's output",
+              "ar": "قراءة مخرجات مهمة"
+            },
+            "method": "GET",
+            "path": "/subscriptions/{{settings.subscriptionId}}/resourceGroups/{{settings.resourceGroup}}/providers/Microsoft.Automation/automationAccounts/{{settings.account}}/jobs/{{input.jobId}}/streams?api-version=2023-11-01&$filter=properties/streamType%20eq%20'Output'",
+            "results": [
+              {
+                "key": "output",
+                "name": {
+                  "en": "Output",
+                  "ar": "المخرجات"
+                },
+                "path": "value.0.properties.summary"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "runbooks": [
+    {
+      "key": "azure-restart-service",
+      "name": {
+        "en": "Restart a service with Azure Automation",
+        "ar": "إعادة تشغيل خدمة عبر أتمتة أزور"
+      },
+      "description": {
+        "en": "Starts the Azure runbook that restarts a service on a server and waits for the job to end.",
+        "ar": "يبدأ دليل أزور الذي يعيد تشغيل خدمة على خادم وينتظر انتهاء المهمة."
+      },
+      "inputs": [
+        {
+          "key": "runbook",
+          "label": {
+            "en": "Azure runbook",
+            "ar": "دليل التشغيل في أزور"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.restartRunbook}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        },
+        {
+          "key": "service",
+          "label": {
+            "en": "Service",
+            "ar": "الخدمة"
+          },
+          "type": "Text",
+          "required": true
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Restart the service",
+            "ar": "إعادة تشغيل الخدمة"
+          },
+          "timeoutSeconds": 900,
+          "inputs": {
+            "jobName": "{{run.id}}",
+            "runbook": "{{input.runbook}}",
+            "host": "{{input.host}}",
+            "service": "{{input.service}}"
+          },
+          "automation": {
+            "connector": "azure",
+            "start": "start-service-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "Completed"
+            ],
+            "failed": [
+              "Failed",
+              "Stopped",
+              "Suspended"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "Completed",
+            "output": "Done"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Medium"
+    },
+    {
+      "key": "azure-clear-disk",
+      "name": {
+        "en": "Clear a server's disk with Azure Automation",
+        "ar": "إفراغ مساحة قرص خادم عبر أتمتة أزور"
+      },
+      "description": {
+        "en": "Starts the Azure runbook that removes temporary files and old logs of a server.",
+        "ar": "يبدأ دليل أزور الذي يحذف الملفات المؤقتة والسجلات القديمة من خادم."
+      },
+      "inputs": [
+        {
+          "key": "runbook",
+          "label": {
+            "en": "Azure runbook",
+            "ar": "دليل التشغيل في أزور"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{settings.clearRunbook}}"
+        },
+        {
+          "key": "host",
+          "label": {
+            "en": "Server",
+            "ar": "الخادم"
+          },
+          "type": "Text",
+          "required": true,
+          "default": "{{item.hostName}}"
+        }
+      ],
+      "steps": [
+        {
+          "key": "job",
+          "type": "Automation",
+          "name": {
+            "en": "Clear the disk",
+            "ar": "إفراغ مساحة القرص"
+          },
+          "timeoutSeconds": 1800,
+          "inputs": {
+            "jobName": "{{run.id}}",
+            "runbook": "{{input.runbook}}",
+            "host": "{{input.host}}"
+          },
+          "automation": {
+            "connector": "azure",
+            "start": "start-host-job",
+            "status": "job-status",
+            "output": "job-output",
+            "statusResult": "status",
+            "succeeded": [
+              "Completed"
+            ],
+            "failed": [
+              "Failed",
+              "Stopped",
+              "Suspended"
+            ],
+            "pollSeconds": 15
+          },
+          "sampleOutput": {
+            "status": "Completed",
+            "output": "Done"
+          }
+        }
+      ],
+      "changesSystems": true,
+      "proposedRisk": "Low",
+      "automatic": {
+        "startItself": false,
+        "triggers": [
+          {
+            "kind": "Alert",
+            "match": "All",
+            "conditions": [
+              {
+                "field": "severity",
+                "op": "gte",
+                "value": "High"
+              },
+              {
+                "field": "title",
+                "op": "contains",
+                "value": "disk"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

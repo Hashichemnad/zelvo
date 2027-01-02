@@ -11,6 +11,7 @@ import { IncidentReviewPanel } from "@/components/reviews/IncidentReviewPanel";
 import { AskForRecording } from "@/components/recording/AskForRecording";
 import { StartCobrowse } from "@/components/cobrowse/StartCobrowse";
 import type { RecordingOptions } from "@/lib/recording";
+import { RunbookPanel } from "@/components/runbooks/RunbookPanel";
 import { loadRecordTime } from "@/components/time/RecordTime";
 import { SlaCell, SlaClocks } from "@/components/sla/SlaClocks";
 import { buttonClass, type RecordTab } from "@/components/ui";
@@ -71,6 +72,7 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
   const t = await getTranslations({ locale, namespace: "incidents" });
   const tUi = await getTranslations({ locale, namespace: "ui.record" });
   const tWorkspace = await getTranslations({ locale, namespace: "workspace" });
+  const tRunbooks = await getTranslations({ locale, namespace: "runbooks" });
   const tStatusPage = await getTranslations({ locale, namespace: "statusPage.admin" });
   const get = <T,>(path: string) => getJsonAs<T>(path, token, tenant);
   const mayEdit = permissions.includes("incidents.edit");
@@ -186,6 +188,12 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
       </>
     ),
   };
+  // Task R1: approved runbooks that may act for the incident, and their runs step by step.
+  const runbookTab: RecordTab | null = permissions.includes("runbooks.run") ? {
+    key: "runbook",
+    label: tRunbooks("runbook"),
+    content: <RunbookPanel key={`rb-${incident.id}`} target={{ ticketId: incident.id }} csrfToken={csrfToken} display={display} canStart={!closed} />,
+  } : null;
   const historyTab: RecordTab = {
     key: "history",
     label: tUi("history"),
@@ -208,7 +216,7 @@ export async function loadIncidentRecord({ id, locale, token, tenant, csrfToken,
     chips,
     actions,
     work,
-    tabs: [...(view === "workspace" ? [conversation, details, related, historyTab] : [details, conversation, related, historyTab]), ...time.tabs],
+    tabs: [...(view === "workspace" ? [conversation, details, related] : [details, conversation, related]), ...(runbookTab ? [runbookTab] : []), historyTab, ...time.tabs],
     side,
   };
 }

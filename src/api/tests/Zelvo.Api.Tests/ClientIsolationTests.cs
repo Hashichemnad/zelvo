@@ -212,6 +212,22 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
         await using var db = TestData.AppContext(database, w.Tenant);
         ids["alert-group"] = await db.AlertGroups.Select(g => g.Id).SingleAsync(Ct);
         ids["sla-target"] = widget;
+        // Module 29: a finished run of a runbook on its incident and item, and a suggestion for it.
+        var runbook = (await admin.SendOkAsync(HttpMethod.Post, "/api/v1/runbooks", new { key = "clean-up", name = new { en = "Clean up", ar = "تنظيف" }, description = new { en = "Cleans up.", ar = "ينظف." } }, HttpStatusCode.Created)).Id();
+        var version = new Zelvo.Data.Runbooks.RunbookVersion { TenantId = w.Tenant.Id, RunbookId = runbook, Number = 1, ContentHash = new string('0', 64) };
+        db.RunbookVersions.Add(version);
+        var now = DateTimeOffset.UtcNow;
+        var run = new Zelvo.Data.Runbooks.RunbookRun
+        {
+            TenantId = w.Tenant.Id, RunbookId = runbook, VersionId = version.Id, Number = $"{Marker}-RUN/1", ContentHash = version.ContentHash, Status = Zelvo.Data.Runbooks.RunbookRunStatus.Failed,
+            TicketId = incident, ConfigurationItemId = service, AlertGroupId = ids["alert-group"], Error = $"{Marker} failed", FinishedAt = now,
+        };
+        db.RunbookRuns.Add(run);
+        db.RunbookRunSteps.Add(new Zelvo.Data.Runbooks.RunbookRunStep { TenantId = w.Tenant.Id, RunId = run.Id, StepKey = "one", Phase = Zelvo.Data.Runbooks.RunbookPhase.Forward, Request = $"{Marker} request" });
+        var suggestion = new Zelvo.Data.Runbooks.RunbookSuggestion { TenantId = w.Tenant.Id, RunbookId = runbook, VersionId = version.Id, TicketId = incident, Reason = $"{Marker} reason" };
+        db.RunbookSuggestions.Add(suggestion);
+        await db.SaveChangesAsync(Ct);
+        (ids["runbook-run"], ids["runbook-suggestion"]) = (run.Id, suggestion.Id);
     }
 
     /// <summary>The operations of the OpenAPI document, by method.</summary>
@@ -312,7 +328,7 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
         // One body with the fields most changes take; unknown fields are ignored.
         var body = JsonSerializer.Serialize(new { title = "taken over", name = new { en = "taken over" }, body = "taken over", state = "InProgress", to = "Cancelled", active = false, isMajor = false, enabled = false });
         // The widest rights are tried with every record; the others with the records their pages know.
-        string[] everyday = ["incident", "voice", "record", "recording", "cobrowse", "alert-group", "user", "article", "item", "problem"];
+        string[] everyday = ["incident", "voice", "record", "recording", "cobrowse", "alert-group", "user", "article", "item", "problem", "runbook-run", "runbook-suggestion"];
         var attempts = operations.SelectMany(o => world.Ids.SelectMany(i => world.Others.Take(5)
             .Where(c => c.Name.StartsWith("wide", StringComparison.Ordinal) || everyday.Contains(i.Key)).Select(c => (o.Method, o.Path, Id: i, Caller: c))));
         await Parallel.ForEachAsync(attempts, new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = Ct }, async (one, ct) =>
@@ -361,6 +377,13 @@ public sealed class ClientIsolationTests(DatabaseFixture database) : IAsyncDispo
         foreach (var table in new[] { "ticket_comments", "ticket_attachments", "cobrowse_events", "time_entries", "time_timers" })
         {
             await using var command = new NpgsqlCommand($"SELECT count(*)::text FROM {table} WHERE tenant_id = @tenant", connection);
+            command.Parameters.AddWithValue("tenant", world.Tenant.Id);
+            snapshot[table] = (string)(await command.ExecuteScalarAsync(Ct))!;
+        }
+
+        foreach (var table in new[] { "runbook_runs", "runbook_run_steps", "runbook_suggestions" })
+        {
+            await using var command = new NpgsqlCommand($"SELECT count(*) || ' ' || md5(string_agg(to_jsonb(t)::text, '|' ORDER BY id)) FROM {table} t WHERE tenant_id = @tenant", connection);
             command.Parameters.AddWithValue("tenant", world.Tenant.Id);
             snapshot[table] = (string)(await command.ExecuteScalarAsync(Ct))!;
         }

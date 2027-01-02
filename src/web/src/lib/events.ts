@@ -5,9 +5,9 @@ export const alertSeverities = ["Critical", "High", "Medium", "Low", "Info"] as 
 export type AlertSeverity = (typeof alertSeverities)[number];
 export type AlertState = "Firing" | "Acknowledged" | "Cleared" | "Suppressed";
 export type AlertGroupState = "Open" | "Acknowledged" | "Cleared";
-export type AlertGroupOutcome = "Unmatched" | "Incident" | "Waiting" | "Notified" | "Ignored" | "Suppressed";
+export type AlertGroupOutcome = "Unmatched" | "Incident" | "Waiting" | "Notified" | "Ignored" | "Suppressed" | "Runbook";
 export type CiMatch = "None" | "Linked" | "Ambiguous";
-export const eventRuleActions = ["CreateIncident", "AddToIncident", "Notify", "Ignore"] as const;
+export const eventRuleActions = ["CreateIncident", "AddToIncident", "Notify", "Ignore", "RunRunbook"] as const;
 export type EventRuleAction = (typeof eventRuleActions)[number];
 
 export interface EventItem {
@@ -124,6 +124,8 @@ export interface EventRule {
   priority: number | null;
   recipients: string[];
   closeOnClear: boolean;
+  /** Task R2: the runbook to run. */
+  runbookId?: string | null;
   updatedAt: string;
   etag: string;
 }

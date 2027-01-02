@@ -106,6 +106,12 @@ export interface ConnectorAction {
   operation: string | null;
 }
 
+/** Task R2: run an approved runbook for the incident, within the limits of automatic runs. */
+export interface RunbookAction {
+  type: "runbook";
+  runbookId: string | null;
+}
+
 /** Task X1: run an approved script for the ticket; its outputs become an internal note and answers on the ticket's form. */
 export interface ScriptAction {
   type: "script";
@@ -128,7 +134,7 @@ export interface ScriptChoice {
   outputs: { key: string; label: { en: string | null; ar: string | null }; type: string }[];
 }
 
-export type WorkflowAction = AssignAction | NotifyAction | ApprovalAction | ConnectorAction | ScriptAction;
+export type WorkflowAction = AssignAction | NotifyAction | ApprovalAction | ConnectorAction | ScriptAction | RunbookAction;
 
 /** A REST connector and its operations, for the rule builder (task E7). */
 export interface RestConnectorOperations {
@@ -314,6 +320,8 @@ export function emptyAction(type: WorkflowAction["type"]): WorkflowAction {
       return { type, recipients: ["requester"], subject: { en: null, ar: null }, body: { en: null, ar: null }, email: true, channels: [] };
     case "connector":
       return { type, connectorId: null, operation: null };
+    case "runbook":
+      return { type, runbookId: null };
     case "script":
       return { type, scriptId: null, inputs: {}, note: true, fields: {} };
     default:
