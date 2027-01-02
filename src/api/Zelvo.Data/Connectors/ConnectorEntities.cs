@@ -33,7 +33,7 @@ public enum ConnectorKind
 /// a schedule, or a REST API that workflow rules call. Settings that are not secret are JSON; the
 /// credential is encrypted with the tenant's data key (<c>Zelvo.Secrets</c>) and never returned.
 /// </summary>
-public sealed class Connector : ITenantOwned, IAuditedEntity
+public sealed class Connector : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 100;
@@ -46,6 +46,9 @@ public sealed class Connector : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name shown to administrators.</summary>
     public required string Name { get; set; }
@@ -261,7 +264,7 @@ public enum AlertFormat
 /// SHA-256 is stored), emails arrive through a mailbox of purpose Alerts, and integrations post
 /// through the events API. Its alerts are grouped and the event rules decide what they raise.
 /// </summary>
-public sealed class MonitoringSource : ITenantOwned, IAuditedEntity
+public sealed class MonitoringSource : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 100;
@@ -271,6 +274,9 @@ public sealed class MonitoringSource : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name shown to administrators and as the incidents' requester.</summary>
     public required string Name { get; set; }

@@ -6,7 +6,7 @@ import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { formatDateTime } from "@/lib/format";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
-import { formatDay, type ReportDelivery, type ReportSchedule } from "@/lib/reports";
+import { dashboardsFor, formatDay, type ReportDelivery, type ReportSchedule } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
 import { PageHeader } from "@/components/ui";
 
@@ -46,7 +46,7 @@ export default async function SchedulePage({ params }: PageProps<"/[locale]/repo
       <PageHeader back={{ href: "/reports/schedules", label: t("schedules.back") }} titleId="schedule-heading" title={<><bdi>{schedule.name}</bdi></>} />
       <p className="text-sm text-ink-muted">{t("schedules.ownedBy", { name: schedule.owner.name })}</p>
       {schedule.canEdit ? (
-        <ScheduleForm initial={fromSchedule(schedule)} types={scope.types} groups={groups} canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
+        <ScheduleForm initial={fromSchedule(schedule)} kinds={[...new Set([schedule.report, "Overview" as const, ...dashboardsFor(scope).map((d) => d.kind)])]} types={scope.types} groups={groups} canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
       ) : (
         <p>{t("schedules.receiveOnly")}</p>
       )}

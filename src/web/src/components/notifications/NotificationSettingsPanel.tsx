@@ -11,6 +11,7 @@ import {
   type NotificationTemplate,
 } from "@/lib/notifications";
 import { codeClass, inputClass, primaryButton, secondaryButton } from "../settings/integrations/ui";
+import { ofClient } from "@/lib/clients";
 import { useConfirm } from "@/components/ui/useConfirm";
 
 type Field = "subject" | "inApp" | "body" | "action";
@@ -32,7 +33,12 @@ function problemsOf(error: unknown): string | null {
 }
 
 /** Settings → Notifications → Events and wording (task B5). */
-export function NotificationSettingsPanel({ initial, csrfToken }: { initial: NotificationSettings; csrfToken: string }) {
+export function NotificationSettingsPanel({ initial, csrfToken, client = null }: {
+  initial: NotificationSettings;
+  csrfToken: string;
+  /** Task T2: the client whose wording this is; which events are sent stays the organisation's choice. */
+  client?: string | null;
+}) {
   const t = useTranslations("settings.notifications");
   const [events, setEvents] = useState(initial.events);
   const [editing, setEditing] = useState<string | null>(null);
@@ -69,18 +75,20 @@ export function NotificationSettingsPanel({ initial, csrfToken }: { initial: Not
 
   return (
     <div className="space-y-4" data-testid="notification-settings">
-      {!initial.mailServerConfigured && (
+      {!client && !initial.mailServerConfigured && (
         <p role="note" className="rounded-control border border-warn bg-surface-muted p-3" data-testid="no-mail-server">
           {t("noMailServer")}
         </p>
       )}
       {/* Task J2: web push needs outgoing internet (product owner decision 2026-11-26). */}
       <p role="note" className="rounded-control border border-line bg-surface-muted p-3 text-sm" data-testid="push-note">
-        {initial.pushAvailable ? t("pushNote") : t("pushNotAvailable")}
+        {client ? t("ofClient") : initial.pushAvailable ? t("pushNote") : t("pushNotAvailable")}
       </p>
-      <button type="button" className={secondaryButton} onClick={testEmail}>
-        {t("testEmail")}
-      </button>
+      {!client && (
+        <button type="button" className={secondaryButton} onClick={testEmail}>
+          {t("testEmail")}
+        </button>
+      )}
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-ok" : "text-bad"}>
           {message.text}
@@ -96,6 +104,7 @@ export function NotificationSettingsPanel({ initial, csrfToken }: { initial: Not
             onToggle={(enabled, email, push) => void toggle(event, enabled, email, push)}
             pushAvailable={initial.pushAvailable ?? false}
             onSaved={replace}
+            client={client}
             csrfToken={csrfToken}
           />
         ))}
@@ -112,7 +121,9 @@ function EventRow({
   onSaved,
   csrfToken,
   pushAvailable,
+  client,
 }: {
+  client: string | null;
   event: NotificationEventSettings;
   editing: boolean;
   onEdit: () => void;
@@ -137,11 +148,11 @@ function EventRow({
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={event.enabled} onChange={(e) => onToggle(e.target.checked, event.email)} aria-describedby={`${id}-name`} />
+            <input type="checkbox" checked={event.enabled} disabled={client !== null} onChange={(e) => onToggle(e.target.checked, event.email)} aria-describedby={`${id}-name`} />
             {t("enabled")}
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={event.email} disabled={!event.enabled} onChange={(e) => onToggle(event.enabled, e.target.checked)} aria-describedby={`${id}-name`} />
+            <input type="checkbox" checked={event.email} disabled={!event.enabled || client !== null} onChange={(e) => onToggle(event.enabled, e.target.checked)} aria-describedby={`${id}-name`} />
             {t("email")}
           </label>
           {pushAvailable && (
@@ -149,7 +160,7 @@ function EventRow({
               <input
                 type="checkbox"
                 checked={event.push ?? true}
-                disabled={!event.enabled}
+                disabled={!event.enabled || client !== null}
                 onChange={(e) => onToggle(event.enabled, event.email, e.target.checked)}
                 aria-describedby={`${id}-name`}
                 data-testid={`push-${event.eventType}`}
@@ -166,14 +177,14 @@ function EventRow({
       {!event.emailOptional && <p className="mt-1 text-sm text-ink-muted">{t("emailFixed")}</p>}
       {editing && (
         <div id={`${id}-editor`}>
-          <TemplateEditor event={event} onSaved={onSaved} csrfToken={csrfToken} />
+          <TemplateEditor event={event} onSaved={onSaved} csrfToken={csrfToken} client={client} />
         </div>
       )}
     </li>
   );
 }
 
-function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEventSettings; onSaved: (e: NotificationEventSettings) => void; csrfToken: string }) {
+function TemplateEditor({ event, onSaved, csrfToken, client }: { client: string | null; event: NotificationEventSettings; onSaved: (e: NotificationEventSettings) => void; csrfToken: string }) {
   const confirm = useConfirm();
   const t = useTranslations("settings.notifications");
   const id = useId();
@@ -185,7 +196,7 @@ function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEven
 
   async function save() {
     try {
-      onSaved(await putJson<NotificationEventSettings>(`/v1/notifications/templates/${event.eventType}`, body(), csrfToken));
+      onSaved(await putJson<NotificationEventSettings>(`/v1/notifications/templates/${event.eventType}${ofClient(client)}`, body(), csrfToken));
       setMessage({ ok: true, text: t("saved") });
     } catch (error) {
       const problems = problemsOf(error);
@@ -196,7 +207,7 @@ function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEven
   async function reset() {
     if (!(await confirm({ danger: false }))) return;
     try {
-      await deleteRequest(`/v1/notifications/templates/${event.eventType}`, csrfToken);
+      await deleteRequest(`/v1/notifications/templates/${event.eventType}${ofClient(client)}`, csrfToken);
       onSaved({ ...event, customised: false, template: null });
       setDraft(draftOf(event.default));
       setMessage({ ok: true, text: t("resetDone") });
@@ -207,7 +218,7 @@ function TemplateEditor({ event, onSaved, csrfToken }: { event: NotificationEven
 
   async function show(language: "en" | "ar") {
     try {
-      setPreview(await postJson<NotificationPreview>(`/v1/notifications/templates/${event.eventType}/preview`, { language, template: body() }, csrfToken));
+      setPreview(await postJson<NotificationPreview>(`/v1/notifications/templates/${event.eventType}/preview${ofClient(client)}`, { language, template: body() }, csrfToken));
       setMessage(null);
     } catch (error) {
       const problems = problemsOf(error);

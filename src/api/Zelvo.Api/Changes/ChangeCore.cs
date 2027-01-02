@@ -141,6 +141,7 @@ internal static class ChangeCore
         var ticket = new Ticket
         {
             Type = TicketType.Change,
+            ClientId = tenant.NewRecordsClient ?? tenant.Clients.OneClient,
             Number = TicketNumbers.Format(TicketNumbers.PrefixOf(prefixes, TicketType.Change), sequence),
             Sequence = sequence,
             Title = title[..Math.Min(title.Length, Ticket.TitleMaxLength)],
@@ -168,7 +169,8 @@ internal static class ChangeCore
             RiskLevel = draft.Kind == ChangeKind.Standard ? ChangeRiskLevel.Low : null,
         };
 
-        if (template?.GroupId is { } group && await db.SupportGroups.AnyAsync(g => g.Id == group && g.Active, cancellationToken).ConfigureAwait(false))
+        if (template?.GroupId is { } group && await db.SupportGroups.AnyAsync(g => g.Id == group && g.Active, cancellationToken).ConfigureAwait(false)
+            && await Data.Clients.ClientAccessRules.MayTakeAsync(db, ticket, group, cancellationToken).ConfigureAwait(false))
         {
             ticket.GroupId = group;
         }

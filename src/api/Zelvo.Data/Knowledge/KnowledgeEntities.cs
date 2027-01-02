@@ -56,7 +56,7 @@ public enum ArticleVersionState
 /// 2026-11-24). Articles are retired rather than deleted once published, and numbers
 /// (<c>KB-000123</c>) are never reused.
 /// </summary>
-public sealed class KbArticle : ITenantOwned, IAuditedEntity
+public sealed class KbArticle : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Number"/>.</summary>
     public const int NumberMaxLength = 20;
@@ -66,6 +66,15 @@ public sealed class KbArticle : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
+
+    /// <summary>
+    /// Clients the organisation offers this shared row to (module 30): null keeps it to the
+    /// organisation, an empty list offers it to every client. Enforced by row-level security.
+    /// </summary>
+    public List<Guid>? OfferedTo { get; set; }
 
     /// <summary>Number shown to people, for example <c>KB-000123</c>.</summary>
     public required string Number { get; init; }

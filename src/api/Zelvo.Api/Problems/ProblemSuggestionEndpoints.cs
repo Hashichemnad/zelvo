@@ -128,6 +128,7 @@ internal static class ProblemSuggestionEndpoints
             ?? (suggestion.CategoryId is { } c && await TreeEndpoints.IsSelectableAsync(db.Categories, c, cancellationToken) ? c : null);
         var priority = request.Priority ?? incidents.Select(i => i.Incident?.Priority).OfType<int>().DefaultIfEmpty(3).Min();
 
+        tenant.NewRecordsClient = suggestion.ClientId;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var ticket = await ProblemCore.CreateAsync(http, db, settings, tenant, indexer,
             new ProblemDraft(title, request.Description ?? suggestion.Reason, user.Account!.Id, categoryId, Math.Clamp(priority, 1, 5), incidentIds), cancellationToken);

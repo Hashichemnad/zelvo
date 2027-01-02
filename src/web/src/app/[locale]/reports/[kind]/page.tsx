@@ -1,17 +1,21 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AgentsView, BacklogView, ExperienceView, HappinessView, ImprovementView, SlaView, VolumesView } from "@/components/reports/DashboardViews";
+import { BillingFilter } from "@/components/reports/BillingFilter";
+import { BillingView } from "@/components/reports/BillingView";
 import { ReportShell } from "@/components/reports/ReportShell";
 import { redirect } from "@/i18n/navigation";
-import { getJsonAs } from "@/lib/api";
+import { chosenClient, getJsonAs } from "@/lib/api";
+import { isClientChoice, ownClient } from "@/lib/clients";
 import { getDisplayFormat } from "@/lib/display";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
 import {
   apiSegment, dashboardOf, filterQuery, readFilter, type AgentsReport, type BacklogReport, type HappinessReport, type ImprovementReport, type SlaReport,
-  type VolumesReport,
+  type ReportFilterValues, type ReportScope, type VolumesReport,
 } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
 import type { ExperienceReport } from "@/lib/surveys";
+import { lastMonth, monthStart, recentMonths, todayIn, type BillingReport } from "@/lib/time";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reports/[kind]">) {
   const { locale, kind } = await params;
@@ -40,6 +44,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   if (scope.mode === "Own") {
     redirect({ href: "/reports", locale });
   }
+  if (dashboard.kind === "Billing") {
+    return <ClientReport locale={locale} scope={scope} filter={readFilter(await searchParams)} token={token} tenant={tenant} csrfToken={session.data.csrfToken} ownClientId={user?.clientId ?? null} />;
+  }
   const filter = readFilter(await searchParams);
   const query = filterQuery(filter);
   const path = `/api/v1/reports/${apiSegment(dashboard.kind)}?${query}`;
@@ -62,6 +69,40 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     <ReportShell kind={dashboard.kind} locale={locale} scope={scope} filter={filter} query={query} groups={groups} csrfToken={session.data.csrfToken}
       showInterval={dashboard.kind !== "Agents"}>
       {body}
+    </ReportShell>
+  );
+}
+
+/**
+ * A client's service report of one month (task T3): the client of the filter, else the one the
+ * person is working for; people of a client see their own.
+ */
+async function ClientReport({ locale, scope, filter, token, tenant, csrfToken, ownClientId }: {
+  locale: string;
+  scope: ReportScope;
+  filter: ReportFilterValues;
+  token: string;
+  tenant: string;
+  csrfToken: string;
+  ownClientId: string | null;
+}) {
+  const t = await getTranslations({ locale, namespace: "reports" });
+  if (!scope.canReadBilling) return <p role="alert" data-testid="reports-no-access">{t("billing.noAccess")}</p>;
+  const [format, working] = await Promise.all([getDisplayFormat(), chosenClient()]);
+  const today = todayIn(format.timeZone);
+  const months = recentMonths(today);
+  const month = months.includes(filter.from.slice(0, 7)) ? filter.from.slice(0, 7) : lastMonth(today);
+  const client = ownClientId ?? [filter.client, working].find((c) => isClientChoice(c) && c !== ownClient) ?? null;
+  // Only what the report takes: the client and the month.
+  const values: ReportFilterValues = { from: monthStart(month), to: "", types: [], groups: [], interval: "", ...(client ? { client } : {}) };
+  const query = filterQuery(values);
+  const report = client ? await getJsonAs<BillingReport>(`/api/v1/reports/billing?${query}`, token, tenant) : null;
+  return (
+    <ReportShell kind="Billing" locale={locale} scope={scope} filter={values} query={query} groups={[]} csrfToken={csrfToken} showExports={report !== null}
+      filters={<BillingFilter key={`${client}:${month}`} client={client} month={month} months={months} chooseClient={ownClientId === null} display={{ locale, digits: format.digits }} />}>
+      {!client ? <p role="status">{t("billing.chooseClient")}</p>
+        : !report ? <p role="alert">{t("unavailable")}</p>
+          : <BillingView report={report} display={{ locale, calendar: format.calendar, digits: format.digits }} />}
     </ReportShell>
   );
 }

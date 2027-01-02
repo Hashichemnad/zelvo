@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useTranslations } from "next-intl";
 import { Localized } from "@/components/directory/common";
 import { DataTable, type Column } from "@/components/ui";
@@ -16,7 +17,7 @@ export function CiTable({ items, locale }: { items: CiSummary[]; locale: Locale 
   const columns: Column<CiSummary>[] = [
     {
       key: "number", header: t("number"), label: t("number"),
-      cell: (item) => <Link href={`/cmdb/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{item.number}</Link>,
+      cell: (item) => <span className="inline-flex flex-col items-start gap-1"><Link href={`/cmdb/${item.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{item.number}</Link><ClientChip kind="configuration-item" id={item.id} /></span>,
     },
     { key: "name", header: t("name"), label: t("name"), cell: (item) => <span dir="auto">{item.name}</span> },
     {

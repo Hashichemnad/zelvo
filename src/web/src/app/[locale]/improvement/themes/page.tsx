@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { DetectThemesButton } from "@/components/improvement/Improvement";
 import { Pagination } from "@/components/incidents/IncidentTable";
@@ -80,6 +81,7 @@ export default async function VoiceThemesPage({ params, searchParams }: PageProp
                   <h2 className="text-xl font-bold">
                     <Link href={`/improvement/themes/${theme.id}`} className="text-brand underline-offset-4 hover:underline" dir="auto">{textIn(theme.title, lang)}</Link>
                   </h2>
+<ClientChip kind="voice-theme" id={theme.id} />
                   {textIn(theme.description, lang) && <p dir="auto">{textIn(theme.description, lang)}</p>}
                   <p>{t("counts", { complaints: n(theme.complaints), suggestions: n(theme.suggestions) })}</p>
                   {theme.dismissReason && <p><span className="font-semibold">{t("dismissedBecause")}</span> <span dir="auto">{theme.dismissReason}</span></p>}

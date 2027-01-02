@@ -10,7 +10,7 @@ namespace Zelvo.Data.Sla;
 /// the week (so a Friday half-day or a Saturday–Sunday weekend is just a pattern) and public
 /// holidays. SLA clocks count only working time. One calendar per tenant is the default.
 /// </summary>
-public sealed class BusinessCalendar : ITenantOwned, IAuditedEntity
+public sealed class BusinessCalendar : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 150;
@@ -26,6 +26,9 @@ public sealed class BusinessCalendar : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name in English and Arabic.</summary>
     public required LocalizedText Name { get; set; }
@@ -107,7 +110,7 @@ public sealed class BusinessCalendarHoliday : ITenantOwned, IAuditedEntity
 /// 2026-11-24), for example "VIP" or a ministry. Requesters belong to it when an administrator adds
 /// them or when their email domain is one of <see cref="EmailDomains"/>.
 /// </summary>
-public sealed class CustomerGroup : ITenantOwned, IAuditedEntity
+public sealed class CustomerGroup : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 150;
@@ -120,6 +123,9 @@ public sealed class CustomerGroup : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name in English and Arabic.</summary>
     public required LocalizedText Name { get; set; }
@@ -167,7 +173,7 @@ public sealed class CustomerGroupMember : ITenantOwned, IAuditedEntity
 /// group, response and resolution targets per priority, a calendar and escalation thresholds.
 /// Policies are tried in <see cref="Position"/> order and the first match wins.
 /// </summary>
-public sealed class SlaPolicy : ITenantOwned, IAuditedEntity
+public sealed class SlaPolicy : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 150;
@@ -177,6 +183,9 @@ public sealed class SlaPolicy : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name in English and Arabic.</summary>
     public required LocalizedText Name { get; set; }

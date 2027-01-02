@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getBranding, getCurrentUser, getDemo, getJsonAs, getSystemInfo } from "@/lib/api";
+import { chosenClient, getBranding, getCurrentUser, getDemo, getJsonAs, getSystemInfo } from "@/lib/api";
 import { brandingImagePath } from "@/lib/branding";
 import { getRequestAuthConfig } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
@@ -15,6 +15,7 @@ import { LanguageSwitcher } from "../LanguageSwitcher";
 import { MaintenanceBanner } from "../MaintenanceBanner";
 import { TestInstallationBanner } from "../TestInstallationBanner";
 import { NotificationBell } from "../notifications/NotificationBell";
+import { ClientsProvider } from "../clients/ClientsProvider";
 import { ProfileMenu } from "./ProfileMenu";
 import { ShellFrame } from "./ShellFrame";
 
@@ -48,7 +49,7 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
     lastReset = formatDateTime(new Date(demo.lastResetAt), { locale, ...demoFormat });
   }
 
-  const sections = sectionsFor(user?.permissions ?? []);
+  const sections = sectionsFor(user?.permissions ?? [], user?.clientId ?? null);
   const showSettings = sections.length > 0;
   // Task U4: the Settings sections in the Administration area, findable in the palette in either language.
   const [tSettings, tOtherSettings] = showSettings
@@ -62,7 +63,7 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
       (key) => [tSettings(`sections.${key}.description` as never), tOtherSettings(`sections.${key}.title` as never)],
     )
     : [];
-  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings, settingsCategories };
+  const context = { permissions: user?.permissions ?? null, licensed, appCount, settings: showSettings, settingsCategories, servesClients: !!user?.clients, clientId: user?.clientId ?? null };
   const label = (key: string) => t(key as never);
   const groups = navigationFor(context, label);
   const createActions = createActionsFor(context, label);
@@ -114,8 +115,10 @@ export async function AppShell({ children, mode }: { children: ReactNode; mode: 
   );
 
   return (
-    <ShellFrame groups={groups} createActions={createActions} product={product} logo={logo} personId={user?.id ?? null} actions={actions} banners={banners}>
-      {children}
-    </ShellFrame>
+    <ClientsProvider key={user?.id ?? "visitor"} clients={user?.clients ?? []} choice={user ? await chosenClient() : null} permissions={user?.permissions ?? []} csrfToken={session?.data.csrfToken ?? null}>
+      <ShellFrame groups={groups} createActions={createActions} product={product} logo={logo} personId={user?.id ?? null} actions={actions} banners={banners}>
+        {children}
+      </ShellFrame>
+    </ClientsProvider>
   );
 }

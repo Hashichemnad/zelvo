@@ -44,6 +44,9 @@ internal sealed class LiveHub : Hub
 
     public static string ChatAgentsGroup(Guid tenant) => $"chat:{tenant:N}";
 
+    /// <summary>Those of <paramref name="group"/> who may see records of <paramref name="client"/> (task T1; null: the organisation's own).</summary>
+    public static IReadOnlyList<string> Serving(string group, Guid? client) => [$"{group}:all", $"{group}:{client?.ToString("N") ?? "own"}"];
+
     public static string UserGroup(Guid tenant, Guid user) => $"user:{tenant:N}:{user:N}";
 
     /// <inheritdoc />
@@ -52,7 +55,8 @@ internal sealed class LiveHub : Hub
         // The connection's own request: tenant resolution and the current user ran for it.
         var services = Context.GetHttpContext()?.RequestServices;
         var user = services?.GetService<CurrentUser>();
-        var tenant = services?.GetService<ITenantContext>()?.TenantId;
+        var context = services?.GetService<ITenantContext>();
+        var tenant = context?.TenantId;
         if (user?.Account is not { } account || tenant is not { } tenantId)
         {
             // Integrations and anonymous callers have no live updates.
@@ -63,20 +67,34 @@ internal sealed class LiveHub : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(tenantId, account.Id)).ConfigureAwait(false);
         if (user.Has(Permissions.IncidentsRead))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroup(tenantId)).ConfigureAwait(false);
+            await JoinAsync(StaffGroup(tenantId), context!.Clients).ConfigureAwait(false);
         }
 
         if (user.Has(Permissions.EventsRead))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, EventsGroup(tenantId)).ConfigureAwait(false);
+            await JoinAsync(EventsGroup(tenantId), context!.Clients).ConfigureAwait(false);
         }
 
         if (user.Has(Permissions.ChatHandle))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, ChatAgentsGroup(tenantId)).ConfigureAwait(false);
+            await JoinAsync(ChatAgentsGroup(tenantId), context!.Clients).ConfigureAwait(false);
         }
 
         await base.OnConnectedAsync().ConfigureAwait(false);
+    }
+
+    private async Task JoinAsync(string group, ClientScope clients)
+    {
+        IEnumerable<string> names = clients.Kind switch
+        {
+            ClientScopeKind.All => [group, $"{group}:all"],
+            ClientScopeKind.Only => [group, .. clients.Clients.Select(c => $"{group}:{c:N}")],
+            _ => [group, $"{group}:own", .. clients.Clients.Select(c => $"{group}:{c:N}")],
+        };
+        foreach (var name in names)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, name).ConfigureAwait(false);
+        }
     }
 }
 
@@ -140,11 +158,13 @@ internal sealed partial class LiveListener(IHubContext<LiveHub> hub, IConfigurat
 
         var send = live.Kind switch
         {
-            LiveEvent.Ticket => hub.Clients.Group(LiveHub.StaffGroup(live.Tenant)).SendAsync(LiveHub.TicketChanged, new { ticketId = live.Id }),
+            LiveEvent.Ticket => hub.Clients.Groups(LiveHub.Serving(LiveHub.StaffGroup(live.Tenant), live.Client)).SendAsync(LiveHub.TicketChanged, new { ticketId = live.Id }),
             LiveEvent.RefreshAll => hub.Clients.Group(LiveHub.StaffGroup(live.Tenant)).SendAsync(LiveHub.Refresh),
             LiveEvent.Notifications when live.Id is { } user => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, user)).SendAsync(LiveHub.NotificationsChanged),
-            LiveEvent.Chat => hub.Clients.Group(LiveHub.ChatAgentsGroup(live.Tenant)).SendAsync(LiveHub.ChatChanged, new { chatId = live.Id }),
+            LiveEvent.Chat => hub.Clients.Groups(LiveHub.Serving(LiveHub.ChatAgentsGroup(live.Tenant), live.Client)).SendAsync(LiveHub.ChatChanged, new { chatId = live.Id }),
             LiveEvent.Cobrowse when live.Id is { } person => hub.Clients.Group(LiveHub.UserGroup(live.Tenant, person)).SendAsync(LiveHub.CobrowseChanged),
+            LiveEvent.Events when live.Id is not null => hub.Clients.Groups(LiveHub.Serving(LiveHub.EventsGroup(live.Tenant), live.Client))
+                .SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             LiveEvent.Events => hub.Clients.Group(LiveHub.EventsGroup(live.Tenant)).SendAsync(LiveHub.EventsChanged, new { groupId = live.Id }),
             _ => Task.CompletedTask,
         };

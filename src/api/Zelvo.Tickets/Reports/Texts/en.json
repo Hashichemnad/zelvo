@@ -7,7 +7,8 @@
     "Agents": "Agent performance",
     "Happiness": "Customer happiness",
     "Improvement": "Continual improvement",
-    "Experience": "Customer experience"
+    "Experience": "Customer experience",
+    "Billing": "Client service report"
   },
   "period": "Period: {from} to {to}",
   "filters": "Filters",
@@ -70,7 +71,10 @@
     "Complaint": "Complaints",
     "Inquiry": "Inquiries",
     "Suggestion": "Suggestions",
-    "Portal": "Portal"
+    "Portal": "Portal",
+    "Problem": "Problem",
+    "Change": "Change",
+    "Custom": "Other records"
   },
   "channels": {
     "Portal": "Portal",
@@ -251,5 +255,17 @@
       "change": "Change",
       "child": "Child incident"
     }
-  }
+  },
+  "timeSpent": "Time spent",
+  "billableTime": "Billable time",
+  "nonBillableTime": "Not billable",
+  "duration": "{hours} h {minutes} min",
+  "contract": "Contracted hours",
+  "contractedHours": "Covered this month",
+  "contractUsed": "Used (billable)",
+  "contractOver": "Beyond the contract",
+  "byWorkType": "By kind of work",
+  "byPerson": "By person",
+  "slaByPriority": "SLA results by priority",
+  "ownRecords": "Our own records"
 }

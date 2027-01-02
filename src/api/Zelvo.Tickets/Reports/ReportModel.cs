@@ -30,6 +30,9 @@ public enum ReportKind
 
     /// <summary>Experience targets (XLAs) and surveys (module 25, task P3).</summary>
     Experience,
+
+    /// <summary>A client's month: tickets, time spent, SLA results and contracted hours (module 30, task T3). Needs a client.</summary>
+    Billing,
 }
 
 /// <summary>How the period is split for trends.</summary>
@@ -56,6 +59,9 @@ public static class ReportPermissions
 
     /// <summary>Scheduled reports for other people and every schedule of the tenant; report targets.</summary>
     public const string Manage = "reports.manage";
+
+    /// <summary>Clients' billing reports (module 30, task T3).</summary>
+    public const string Billing = "billing.read";
 
     /// <summary>The record types a person with <paramref name="permissions"/> may see in reports.</summary>
     public static IReadOnlySet<TicketType> TypesFor(IReadOnlySet<string> permissions)
@@ -100,10 +106,11 @@ public static class ReportPermissions
 
 /// <summary>
 /// What a dashboard shows: a period of local dates in the tenant's time zone (both included) and
-/// optional record types, groups and categories (a category includes the ones below it).
+/// optional record types, groups and categories (a category includes the ones below it). <c>Client</c>
+/// is one client's id or <c>own</c> (module 30, task T3), kept with exports and schedules.
 /// </summary>
 public sealed record ReportFilter(
-    DateOnly From, DateOnly To, IReadOnlyList<TicketType> Types, IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories, ReportInterval? Interval = null)
+    DateOnly From, DateOnly To, IReadOnlyList<TicketType> Types, IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories, ReportInterval? Interval = null, string? Client = null)
 {
     /// <summary>Longest period (two years).</summary>
     public const int MaxDays = 731;
@@ -116,6 +123,13 @@ public sealed record ReportFilter(
 
     /// <summary>The last 30 days up to <paramref name="today"/>.</summary>
     public static ReportFilter LastDays(DateOnly today, int days = 30) => new(today.AddDays(1 - days), today, [], [], []);
+
+    /// <summary>The month that holds <paramref name="day"/>, for one client (billing reports).</summary>
+    public static ReportFilter Month(DateOnly day, Guid client)
+    {
+        var first = new DateOnly(day.Year, day.Month, 1);
+        return new(first, first.AddMonths(1).AddDays(-1), [], [], [], ReportInterval.Month, client.ToString("D"));
+    }
 
     /// <summary>Why the filter cannot be used, or null.</summary>
     public string? Problem()
@@ -185,6 +199,7 @@ public sealed record ReportFilter(
         ["types"] = Types.Count == 0 ? null : string.Join(",", Types),
         ["groups"] = Groups.Count,
         ["categories"] = Categories.Count,
+        ["client"] = Client,
     };
 }
 
@@ -199,6 +214,23 @@ public sealed record ReportFilter(
 /// <param name="PortalRatings">General portal ratings (no ticket) are included.</param>
 public sealed record ReportScope(IReadOnlySet<TicketType> Types, IReadOnlySet<Guid>? Groups, Guid? Agent, bool PortalRatings)
 {
+    /// <summary>The dashboards a client's administrator sees (module 30, task T2): never the organisation's agents or its improvement work.</summary>
+    public static IReadOnlySet<ReportKind> ForClientPeople { get; } =
+        new HashSet<ReportKind> { ReportKind.Overview, ReportKind.Volumes, ReportKind.Backlog, ReportKind.Sla, ReportKind.Happiness, ReportKind.Experience, ReportKind.Billing };
+
+    /// <summary>The scope of a client's administrator: their client's tickets of the types its people raise. Row-level security keeps to the client.</summary>
+    public static ReportScope OfClient { get; } =
+        new(new HashSet<TicketType> { TicketType.Incident, TicketType.ServiceRequest, TicketType.Complaint, TicketType.Inquiry, TicketType.Suggestion }, null, null, false) { Client = true };
+
+    /// <summary>Whether the reader is a client's administrator.</summary>
+    public bool Client { get; init; }
+
+    /// <summary>Whether this is the scope of a client's billing report: every ticket of the client.</summary>
+    public bool Billing { get; init; }
+
+    /// <summary>Whether the reader may see <paramref name="kind"/>.</summary>
+    public bool Sees(ReportKind kind) => Billing == (kind == ReportKind.Billing) && (!Client || ForClientPeople.Contains(kind));
+
     /// <summary>The whole tenant, every record type.</summary>
     public static ReportScope Everything { get; } = new(Enum.GetValues<TicketType>().ToHashSet(), null, null, true);
 
@@ -282,7 +314,7 @@ public sealed record SlaReport(
 /// <summary>Figures of one agent in the period.</summary>
 public sealed record AgentRow(
     Guid Id, string Name, int Assigned, int Resolved, int OpenNow, double? MedianResponseMinutes, double? MedianResolutionHours,
-    double? SlaPercent, double? ReopenPercent, int Ratings, double? HappinessPercent);
+    double? SlaPercent, double? ReopenPercent, int Ratings, double? HappinessPercent, int MinutesLogged = 0);
 
 /// <summary>Agent performance in the period.</summary>
 public sealed record AgentsReport(DateOnly From, DateOnly To, IReadOnlyList<AgentRow> Agents);

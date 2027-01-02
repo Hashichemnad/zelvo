@@ -12,6 +12,9 @@ export interface SettingsSection {
   /** Key under `settings.sections` in the translation files. */
   key:
     | "language"
+    | "clientMode"
+    | "clients"
+    | "clientAccess"
     | "eventRules"
     | "statusPage"
     | "branding"
@@ -45,6 +48,7 @@ export interface SettingsSection {
     | "improvement"
     | "reviews"
     | "recording"
+    | "time"
     | "surveys"
     | "experienceTargets"
     | "knowledge"
@@ -85,10 +89,14 @@ export const settingsSections: readonly SettingsSection[] = [
   // Task F4: offline update packages for the whole installation.
   { key: "updates", category: "installation", href: "/settings/updates", permission: "installation.manage" },
   { key: "language", category: "organisation", href: "/settings/language", permission: "settings.manage" },
+  // Task T1: multi-client (MSP) mode, the clients and who serves them (module 30).
+  { key: "clientMode", category: "organisation", href: "/settings/client-mode", permission: "clients.manage" },
+  { key: "clients", category: "organisation", href: "/clients", permission: "clients.manage" },
   // Task F1: white-label branding, custom domains and the email sender domain.
   { key: "branding", category: "organisation", href: "/settings/branding", permission: "branding.manage" },
   { key: "signIn", category: "peopleAccess", href: "/settings/sign-in", permission: "identity.manage" },
   { key: "users", category: "peopleAccess", href: "/settings/users", permission: "users.read" },
+  { key: "clientAccess", category: "peopleAccess", href: "/settings/client-access", permission: "clients.manage" },
   { key: "roles", category: "peopleAccess", href: "/settings/roles", permission: "roles.manage" },
   { key: "groups", category: "peopleAccess", href: "/settings/groups", permission: "directory.read" },
   { key: "categories", category: "serviceDesk", href: "/settings/categories", permission: "directory.read" },
@@ -139,6 +147,8 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "reviews", category: "serviceDesk", href: "/settings/reviews", permission: "settings.manage" },
   // Task S1: screen recording and, with S2, co-browse of the portal (module 31).
   { key: "recording", category: "serviceDesk", href: "/settings/recording", permission: "settings.manage" },
+  // Task T3: kinds of work and how long people change their own time (module 30).
+  { key: "time", category: "serviceDesk", href: "/settings/time", permission: "settings.manage" },
   // Task P3: experience surveys and experience targets (XLAs) (module 25).
   { key: "surveys", category: "experience", href: "/settings/surveys", permission: "surveys.manage" },
   { key: "experienceTargets", category: "experience", href: "/settings/experience-targets", permission: "xla.manage" },
@@ -162,10 +172,13 @@ export const settingsSections: readonly SettingsSection[] = [
   { key: "translations", category: "organisation", href: "/settings/translations", permission: "translations.read" },
 ];
 
+/** Task T2: settings of the whole organisation that a client's administrator does not see although they hold the permission. */
+const organisationOnly: readonly SettingsSection["key"][] = ["statusPage"];
+
 /** Sections the user may open, in menu order. */
-export function sectionsFor(permissions: readonly string[]): SettingsSection[] {
+export function sectionsFor(permissions: readonly string[], clientId: string | null = null): SettingsSection[] {
   const held = new Set(permissions);
-  return settingsSections.filter((section) => held.has(section.permission) || (section.orPermissions ?? []).some((p) => held.has(p)));
+  return settingsSections.filter((section) => !(clientId && organisationOnly.includes(section.key))).filter((section) => held.has(section.permission) || (section.orPermissions ?? []).some((p) => held.has(p)));
 }
 
 /** The sections a person may open, grouped by category in the categories' order (empty ones left out). */

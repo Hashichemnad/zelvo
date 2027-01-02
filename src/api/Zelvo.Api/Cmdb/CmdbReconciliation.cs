@@ -6,6 +6,7 @@ using Zelvo.Api.Settings;
 using Zelvo.Connectors;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Cmdb;
 using Zelvo.Data.Tenancy;
 using Zelvo.Search;
@@ -319,6 +320,8 @@ internal sealed class CmdbReconciler(ZelvoDbContext db, ITenantContext tenant, T
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(records);
+        // Task T1: a client's source matches and makes the client's items only.
+        await using var clients = await ClientWork.UseSourceAsync(tenant, db, source.ClientId, cancellationToken).ConfigureAwait(false);
         var started = time.GetUtcNow();
         var stats = new ReconcileStats { Received = records.Count };
         var classes = await CiClassIndex.LoadAsync(db, cancellationToken).ConfigureAwait(false);
@@ -410,6 +413,7 @@ internal sealed class CmdbReconciler(ZelvoDbContext db, ITenantContext tenant, T
             {
                 TenantId = tenant.TenantId!.Value, Number = CmdbNumbers.Format(prefix, sequence), Sequence = sequence, ClassId = record.ClassId, Name = record.Name,
                 Status = CiStatus.Active, CreatedAt = now, UpdatedAt = now,
+                ClientId = await db.CiDiscoverySources.Where(s => s.Id == record.SourceId).Select(s => s.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false),
             };
             db.ConfigurationItems.Add(item);
         }
@@ -676,6 +680,12 @@ internal sealed class CmdbReconciler(ZelvoDbContext db, ITenantContext tenant, T
 
             foreach (var other in await CmdbIdentification.MatchAsync(db, scope, values.Identifiers, values.Name, item.Id, cancellationToken).ConfigureAwait(false))
             {
+                // Task T1: items of two clients are never the same item.
+                if (await db.ConfigurationItems.AnyAsync(i => i.Id == other && i.ClientId != item.ClientId, cancellationToken).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
                 var (first, second) = item.Id.CompareTo(other) < 0 ? (item.Id, other) : (other, item.Id);
                 if (await db.CiReviewItems.AnyAsync(r => r.Kind == CiReviewKind.PossibleDuplicate && r.ConfigurationItemId == first && r.OtherItemId == second, cancellationToken)
                         .ConfigureAwait(false)

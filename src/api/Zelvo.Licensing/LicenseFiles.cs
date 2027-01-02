@@ -89,6 +89,11 @@ internal sealed record LicensePayload
     /// <summary>Feature version (major.minor) covered: for a license, the version bought; for an upgrade, the version it unlocks.</summary>
     [JsonPropertyName("version")] public required string Version { get; init; }
 
+    /// <summary>The most active clients (module 30): in an upgrade, the new maximum. Left out when it says nothing about clients.</summary>
+    [JsonPropertyName("maxClients")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxClients { get; init; }
+
     /// <summary>When we issued it.</summary>
     [JsonPropertyName("issuedAt")] public required DateTimeOffset IssuedAt { get; init; }
 

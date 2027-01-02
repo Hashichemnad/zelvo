@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -214,6 +215,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
                           className="block min-w-0 flex-1 space-y-1 rounded focus-visible:outline-2 focus-visible:outline-brand">
                           <span className="flex flex-wrap items-center gap-2 text-xs">
                             <span dir="ltr" className="font-mono text-ink-muted">{incident.number}</span>
+<ClientChip kind="ticket" id={incident.id} />
                             <StateBadge state={incident.state} />
                             {incident.isMajor && <MajorBadge />}
                             {settings && incident.priority !== undefined && (

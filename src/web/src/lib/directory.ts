@@ -113,6 +113,9 @@ export interface UserPage {
 export type FieldAccess = "Hidden" | "Read" | "Edit";
 export const fieldAccessLevels: FieldAccess[] = ["Hidden", "Read", "Edit"];
 
+/** GET /api/v1/users/assignable-roles (task T2): what the caller may give a person. */
+export type AssignableRole = Pick<Role, "key" | "name">;
+
 export interface Role {
   id: string;
   key: string;

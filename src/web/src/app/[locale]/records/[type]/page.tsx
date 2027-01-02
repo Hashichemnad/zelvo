@@ -32,7 +32,7 @@ export default async function RecordListPage({ params, searchParams }: PageProps
   const type = await getJsonAs<RecordType>(`/api/v1/record-types/${key}`, token, tenant);
   if (!type) notFound();
   const raw = readListQuery(await searchParams, [...filterKeys, "sort", "page"]);
-  const query: ListQuery = {};
+  const query: ListQuery = raw.client ? { client: raw.client } : {};
   if (raw.state && type.states.some((s) => s.key === raw.state)) query.state = raw.state;
   if (raw.open === "true") query.open = "true";
   if (type.access.read && raw.assignee && ["me", "none"].includes(raw.assignee)) query.assignee = raw.assignee;

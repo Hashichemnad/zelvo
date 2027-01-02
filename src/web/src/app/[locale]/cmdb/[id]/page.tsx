@@ -70,7 +70,7 @@ export default async function CiPage({ params }: PageProps<"/[locale]/cmdb/[id]"
 
   return (
     <article aria-labelledby="ci-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="ci-heading" backHref="/cmdb" backLabel={t("back")} number={item.number} title={item.name}
+      <RecordHeader client={{ kind: "configuration-item", id: item.id }} headingId="ci-heading" backHref="/cmdb" backLabel={t("back")} number={item.number} title={item.name}
         chips={
           <>
             <CiStatusBadge status={item.status} />

@@ -48,6 +48,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["StatusPage:Jobs:Enabled"] = "false",
         // Task P1: tests run the review job themselves (it would otherwise start required reviews first).
         ["Reviews:Jobs:Enabled"] = "false",
+        // Task M4: tests run the due-date alerts themselves (the hourly job of another class's API could send them first).
+        ["Improvement:Jobs:Enabled"] = "false",
         // Task S2: tests end co-browse sessions themselves.
         ["Cobrowse:Jobs:Enabled"] = "false",
         // Task X3: tests read lookups themselves.

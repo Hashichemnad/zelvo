@@ -65,7 +65,7 @@ internal sealed partial class UsersBulkType(
         var columns = Columns.Select(c => c.Key)
             .Where(c => c == Roles || FieldFilter.IsVisible(user, PermissionCatalog.Users, c))
             .ToList();
-        var users = await db.Users.AsNoTracking().Include(u => u.Roles).ThenInclude(r => r.Role)
+        var users = await Identity.UserEndpoints.Theirs(db, user).AsNoTracking().Include(u => u.Roles).ThenInclude(r => r.Role)
             .OrderBy(u => u.Email).ThenBy(u => u.Id).ToListAsync(cancellationToken);
         var refs = await ProfileNames.LoadAsync(db, cancellationToken);
         var emails = users.ToDictionary(u => u.Id, u => u.Email);
@@ -111,7 +111,7 @@ internal sealed partial class UsersBulkType(
 
         var roles = await db.Roles.ToDictionaryAsync(r => r.Key, StringComparer.Ordinal, cancellationToken);
         var names = await ProfileNames.LoadAsync(db, cancellationToken);
-        var existing = await db.Users.Include(u => u.Roles).ThenInclude(r => r.Role).ToListAsync(cancellationToken);
+        var existing = await Identity.UserEndpoints.Theirs(db, user).Include(u => u.Roles).ThenInclude(r => r.Role).ToListAsync(cancellationToken);
         var byEmail = existing.Where(u => u.Email is not null).GroupBy(u => u.Email!.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.ToList());
         var emiratesIds = existing.Where(u => u.EmiratesId is not null).ToDictionary(u => u.EmiratesId!, u => u.Id);
 
@@ -195,6 +195,14 @@ internal sealed partial class UsersBulkType(
                 if (unknown.Count > 0)
                 {
                     errors.Add(new(rowNumber, Roles, "role-unknown", $"Unknown roles: {string.Join(", ", unknown)}."));
+                }
+                else if (Identity.UserEndpoints.RolesNotTheirs(user, keys) is { Count: > 0 } notTheirs)
+                {
+                    errors.Add(new(rowNumber, Roles, "role-not-allowed", $"You cannot give these roles: {string.Join(", ", notTheirs)}."));
+                }
+                else if (keys.Contains(BuiltInRoles.ClientAdmin) && (plan.Existing is { } person ? person.ClientId : tenant.NewRecordsClient ?? user.ClientId) is null)
+                {
+                    errors.Add(new(rowNumber, Roles, "role-not-allowed", "The client administrator role is for people of a client."));
                 }
                 else if (keys.Count == 0)
                 {
@@ -308,7 +316,7 @@ internal sealed partial class UsersBulkType(
             var account = plan.Existing ?? (plan.Subject is { } s && bySubject.TryGetValue(s, out var known) ? known : null);
             if (account is null)
             {
-                account = new UserAccount { Subject = plan.Subject!, Email = plan.Email, Status = UserStatus.Active };
+                account = new UserAccount { Subject = plan.Subject!, Email = plan.Email, Status = UserStatus.Active, ClientId = tenant.NewRecordsClient ?? user.ClientId };
                 var keys = plan.Roles ?? [BuiltInRoles.Requester];
                 foreach (var key in keys)
                 {
@@ -358,7 +366,16 @@ internal sealed partial class UsersBulkType(
 
         // Saved and copied to Keycloak together: if Keycloak refuses an Emirates ID or a status, nothing changes.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            // Task T2: someone in the file belongs to a client the caller does not see.
+            throw new BulkImportRefusedException(StatusCodes.Status409Conflict, "user-exists", "A person in the file already has a Zelvo account that you cannot change.");
+        }
+
         foreach (var (subject, emiratesId) in emiratesIdChanges)
         {
             await CallKeycloakAsync(async () =>

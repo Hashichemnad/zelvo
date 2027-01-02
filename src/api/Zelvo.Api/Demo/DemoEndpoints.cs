@@ -115,12 +115,14 @@ internal sealed record DemoOrganisationResponse(string Slug, DemoOrganisationKin
 /// <param name="RoleName">The role's built-in name in English and Arabic.</param>
 /// <param name="DisplayName">The user's name.</param>
 /// <param name="Username">Sign-in name (a reserved .example address).</param>
-internal sealed record DemoUserResponse(string Persona, string RoleKey, LocalizedTextDto RoleName, string DisplayName, string Username)
+/// <param name="Client">The client they belong to (task T2); none for the organisation's own people.</param>
+internal sealed record DemoUserResponse(string Persona, string RoleKey, LocalizedTextDto RoleName, string DisplayName, string Username, LocalizedTextDto? Client)
 {
     public static DemoUserResponse From(DemoOrganisation organisation, DemoUser user)
     {
         var role = PermissionCatalog.Roles.Single(r => r.Key == user.RoleKey);
-        return new(user.Persona, user.RoleKey, LocalizedTextDto.From(role.Name), user.DisplayName, organisation.UsernameOf(user));
+        return new(user.Persona, user.RoleKey, LocalizedTextDto.From(role.Name), user.DisplayName, organisation.UsernameOf(user),
+            organisation.ClientOf(user) is { } client ? LocalizedTextDto.From(client.Name) : null);
     }
 }
 

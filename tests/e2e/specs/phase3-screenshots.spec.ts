@@ -23,7 +23,8 @@ type Persona = "admin" | "lead" | "visitor";
 interface Entry { key: string; path: string | ((page: Page, language: string) => Promise<string | null>) }
 
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  // Bounded: a long-polling live channel (after a refused connection) keeps the network busy for good.
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 }
 

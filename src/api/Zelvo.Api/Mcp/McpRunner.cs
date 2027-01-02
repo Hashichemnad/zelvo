@@ -6,6 +6,7 @@ using Zelvo.Api.Identity;
 using Zelvo.Api.Settings;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Integrations;
 using Zelvo.Data.Mcp;
@@ -132,6 +133,8 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
     {
         await using var scope = scopes.CreateAsyncScope();
         SetTenant(scope);
+        // Task T1: only changes of clients the approver serves.
+        scope.ServiceProvider.GetRequiredService<TenantContext>().SetClients(tenant.Clients);
         var audit = scope.ServiceProvider.GetRequiredService<AuditContext>();
         CopyCaller(audit);
         var db = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
@@ -217,6 +220,7 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
     {
         await using var scope = scopes.CreateAsyncScope();
         SetTenant(scope);
+        scope.ServiceProvider.GetRequiredService<TenantContext>().SetClients(tenant.Clients);
         CopyCaller(scope.ServiceProvider.GetRequiredService<AuditContext>());
         var db = scope.ServiceProvider.GetRequiredService<ZelvoDbContext>();
         var action = await db.McpActions.SingleOrDefaultAsync(a => a.Id == actionId, cancellationToken).ConfigureAwait(false);
@@ -332,6 +336,8 @@ internal sealed partial class McpRunner(IServiceScopeFactory scopes, ITenantCont
     {
         var scope = scopes.CreateAsyncScope();
         SetTenant(scope);
+        // Task T1: the agent sees its own clients, also when a person approves its change.
+        scope.ServiceProvider.GetRequiredService<TenantContext>().SetClients(ClientAccessRules.ForIntegration(agent.Client.ClientAccess, agent.Client.ClientIds));
         var audit = scope.ServiceProvider.GetRequiredService<AuditContext>();
         audit.SetActor(AuditActorType.AiAgent, agent.Client.Id.ToString(), agent.Client.Name);
         CopyMetadata(audit);

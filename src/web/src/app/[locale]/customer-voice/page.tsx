@@ -36,10 +36,11 @@ export default async function CustomerVoicePage({ params, searchParams }: PagePr
   const sort = allowed("sort", voiceSorts);
   const requested = Number(raw.page);
   const page = Number.isInteger(requested) && requested > 0 && requested < 10_000 ? requested : 1;
-  const filter: ListQuery = { ...(type ? { type } : {}), ...(state ? { state } : { open }), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}) };
+  const client: ListQuery = raw.client ? { client: raw.client } : {};
+  const filter: ListQuery = { ...client, ...(type ? { type } : {}), ...(state ? { state } : { open }), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}) };
   // The page's address: the filters as chosen (open only when "all" was chosen), the sort and the page.
   const query: ListQuery = {
-    ...(type ? { type } : {}), ...(state ? { state } : {}), ...(open === "false" ? { open } : {}), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}),
+    ...client, ...(type ? { type } : {}), ...(state ? { state } : {}), ...(open === "false" ? { open } : {}), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}),
     ...(sort ? { sort } : {}), ...(page > 1 ? { page: String(page) } : {}),
   };
   const [records, format] = await Promise.all([
@@ -47,7 +48,7 @@ export default async function CustomerVoicePage({ params, searchParams }: PagePr
     getDisplayFormat(),
   ]);
   const sortOnly = pick(query, ["sort"]);
-  const active = [type, state, assignee, group].filter(Boolean).length + (open === "false" ? 1 : 0);
+  const active = [type, state, assignee, group].filter(Boolean).length + (open === "false" ? 1 : 0) + (raw.client ? 1 : 0);
   return (
     <section aria-labelledby="voice-heading" className="space-y-(--space-gap)">
       <PageHeader

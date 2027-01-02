@@ -1,3 +1,4 @@
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Integrations;
 
@@ -44,6 +45,27 @@ internal sealed class CurrentUser(Installation.LicenseGate? gate = null)
     public bool MfaRequired => Roles.Any(r => r.RequiresMfa) && !HasMfa;
 
     public bool Has(string permission) => Permissions.Contains(permission);
+
+    /// <summary>The client the person belongs to (module 30, task T1); null for staff, the organisation's own requesters and integrations.</summary>
+    public Guid? ClientId => Account?.ClientId;
+
+    /// <summary>
+    /// Task T1: applies the client partition to the permissions, in a tenant with clients. A
+    /// client's person holds only what a client's administrator may (none of the organisation's
+    /// settings, whatever roles they were given), and staff who do not see every client lose the
+    /// permissions that show logs and settings of all of them.
+    /// </summary>
+    public void LimitToClients()
+    {
+        Permissions = Permissions.Where(p => ClientId is not null
+                ? PermissionCatalog.ForClientPeople.Contains(p)
+                : Has(ClientPermissions.All) || ApiClient is { ClientAccess: ClientAccessMode.All } || !ClientAccessRules.NeedAllClients.Contains(p))
+            .ToHashSet(StringComparer.Ordinal);
+        if (ClientId is not null)
+        {
+            PendingMfaPermissions = PendingMfaPermissions.Where(PermissionCatalog.ForClientPeople.Contains).ToHashSet(StringComparer.Ordinal);
+        }
+    }
 
     /// <summary>
     /// An integration: it acts with its role, narrowed by its scopes, and never with the permissions

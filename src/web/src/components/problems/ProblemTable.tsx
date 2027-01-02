@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useTranslations } from "next-intl";
 import { Localized } from "@/components/directory/common";
 import { Badge, DataTable, type Column } from "@/components/ui";
@@ -32,7 +33,7 @@ export function ProblemTable({ problems, display, query, basePath = "/problems" 
   const columns: Column<Problem>[] = [
     {
       key: "number", header: t("number"), label: t("number"), sortKey: "number",
-      cell: (p) => <Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{p.number}</Link>,
+      cell: (p) => <span className="inline-flex flex-col items-start gap-1"><Link href={`${basePath}/${p.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{p.number}</Link><ClientChip kind="ticket" id={p.id} /></span>,
     },
     { key: "title", header: t("titleColumn"), label: t("titleColumn"), sortKey: "title", cell: (p) => <span dir="auto">{p.title}</span> },
     { key: "stage", header: t("stage"), label: t("stage"), cell: (p) => <ProblemStageBadge stage={p.stage} /> },

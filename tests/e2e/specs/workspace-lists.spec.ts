@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { axeFromTop } from "../support/axe";
+import { savePreferences } from "../support/theme";
 
 /**
  * UI redesign task U2 (UI-2, UI-4), against the demo installation: the agent's and the team
@@ -23,33 +24,6 @@ const modes = ["Light", "Dark"] as const;
 async function signInAs(page: Page, persona: "agent" | "lead", baseURL: string) {
   const response = await page.request.post("/auth/demo", { form: { tenant, locale: "en", persona }, headers: { Origin: baseURL } });
   expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
-}
-
-/** The person's own theme and mode, through the same API as Account → Language and region. */
-async function choose(page: Page, theme: string | null, colourScheme: string | null) {
-  await page.getByTestId("profile-menu").click();
-  const csrf = await page.locator('form[action="/auth/logout"] input[name="csrf"]').first().inputValue();
-  await page.keyboard.press("Escape");
-  // Other demo projects sign in as the same sample people at the same time, so the API's
-  // per-person limit can answer 429: wait as its Retry-After says and try again.
-  for (let attempt = 1; ; attempt++) {
-    const { status, retryAfter } = await page.evaluate(async ({ csrf, theme, colourScheme }) => {
-      const current = await fetch("/bff/api/v1/me/preferences");
-      if (current.status === 429) return { status: 429, retryAfter: current.headers.get("Retry-After") };
-      const me = await current.json();
-      const response = await fetch("/bff/api/v1/me/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify({ language: me.language, calendar: me.calendar, digits: me.digits, theme, colourScheme }),
-      });
-      return { status: response.status, retryAfter: response.headers.get("Retry-After") };
-    }, { csrf, theme, colourScheme });
-    if (status !== 429 || attempt === 5) {
-      expect(status).toBe(200);
-      return;
-    }
-    await page.waitForTimeout(Math.min(60, Math.max(5, Number(retryAfter) || 10)) * 1000);
-  }
 }
 
 /**
@@ -193,7 +167,7 @@ test.describe("workspace and lists (U2)", () => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await signInAs(page, "agent", baseURL!);
         await visit(page, "/en");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
           await visit(page, `/${language}`);
           await settle(page);
@@ -218,12 +192,12 @@ test.describe("workspace and lists (U2)", () => {
           await axe(page, `${theme} ${mode} ${language} workspace`);
           await shoot(page, `u2-workspace-${theme}-${m}-${language}`);
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
 
         await page.context().clearCookies();
         await signInAs(page, "lead", baseURL!);
         await visit(page, "/en");
-        await choose(page, theme, mode);
+        await savePreferences(page, theme, mode);
         for (const language of ["en", "ar"] as const) {
           await visit(page, `/${language}`);
           await settle(page);
@@ -231,7 +205,7 @@ test.describe("workspace and lists (U2)", () => {
           await axe(page, `${theme} ${mode} ${language} team lead home`);
           await shoot(page, `u2-lead-home-${theme}-${m}-${language}`);
         }
-        await choose(page, null, null);
+        await savePreferences(page, null, null);
       });
     }
   }

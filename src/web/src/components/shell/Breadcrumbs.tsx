@@ -4,6 +4,7 @@ import { ChevronRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { useChosenClientName } from "../clients/ClientSwitcher";
 import { trailForPath, type NavGroup } from "@/lib/navigation";
 
 export interface BreadcrumbsProps {
@@ -21,6 +22,7 @@ export interface BreadcrumbsProps {
 export function Breadcrumbs({ groups, pathname, favourite, onToggleFavourite }: BreadcrumbsProps) {
   const t = useTranslations("shell");
   const [heading, setHeading] = useState<string | null>(null);
+  const client = useChosenClientName();
   const trail = trailForPath(groups, pathname);
   const entry = trail?.entry ?? null;
   const group = trail?.group ?? null;
@@ -43,6 +45,8 @@ export function Breadcrumbs({ groups, pathname, favourite, onToggleFavourite }: 
   if (pathname === "/") return null;
 
   const crumbs: { label: string; href?: string }[] = [{ label: t("breadcrumbs.home"), href: "/" }];
+  // Task T1: the client the lists follow, while one is chosen.
+  if (client) crumbs.push({ label: client });
   if (group && group.key !== "home") crumbs.push({ label: group.label });
   // Task U4: a Settings section's category, which leads to its part of the settings index.
   if (trail?.parent) crumbs.push({ label: trail.parent.label, href: trail.parent.href });

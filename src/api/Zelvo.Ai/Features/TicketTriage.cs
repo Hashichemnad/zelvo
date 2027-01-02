@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
 using Zelvo.Data.Ai;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Directory;
 using Zelvo.Data.Tickets;
 using Zelvo.Search;
@@ -94,7 +95,9 @@ public sealed class TicketTriage(ZelvoDbContext db, IAiGateway gateway, SlaTrack
         }
 
         var categories = await SelectableCategoriesAsync(db, cancellationToken).ConfigureAwait(false);
-        var groups = await db.SupportGroups.AsNoTracking().Where(g => g.Active).OrderBy(g => g.Name.En).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Task T1: only groups that serve the ticket's client are offered.
+        var serving = await ClientAccessRules.GroupsServingAsync(db, ticket.ClientId, cancellationToken).ConfigureAwait(false);
+        var groups = await db.SupportGroups.AsNoTracking().Where(g => g.Active && (serving == null || serving.Contains(g.Id))).OrderBy(g => g.Name.En).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var categoryRefs = categories.Select((c, i) => (Ref: AiText.Ref('c', i), c.Id, c.Path)).ToList();
         var groupRefs = groups.Select((g, i) => (Ref: AiText.Ref('g', i), g.Id, Name: $"{g.Name.En} / {g.Name.Ar}")).ToList();
 

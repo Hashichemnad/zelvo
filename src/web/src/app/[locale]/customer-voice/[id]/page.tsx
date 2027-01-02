@@ -1,3 +1,4 @@
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { FormAnswersView } from "@/components/forms/FormAnswersView";
@@ -56,6 +57,8 @@ export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[l
     );
   }
   const services = (catalog?.services ?? []).map((s) => ({ id: s.id, name: s.name }));
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: record.id, permissions: permissions, token, tenant, csrfToken: session.data.csrfToken, display });
   const tabs: RecordTab[] = [
     {
       key: "details",
@@ -86,17 +89,19 @@ export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[l
           csrfToken={session.data.csrfToken} />
       ),
     },
+    ...time.tabs,
   ];
 
   return (
     <article aria-labelledby="voice-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="voice-heading" backHref="/customer-voice" backLabel={t("back")} number={record.number} title={record.title}
+      <RecordHeader client={{ kind: "ticket", id: record.id }} headingId="voice-heading" backHref="/customer-voice" backLabel={t("back")} number={record.number} title={record.title}
         chips={
           <>
             <Badge tone="brand">{tVoice(`types.${record.type}`)}</Badge>
             <StateBadge state={record.state} />
             {record.anonymous && <Badge>{tVoice("anonymous")}</Badge>}
             {record.sla.length > 0 && <SlaCell clocks={record.sla} display={display} />}
+            {time.chip}
           </>
         } />
       <RecordLayout labelledBy="voice-heading" sideLabel={tUi("side")}
@@ -108,6 +113,7 @@ export default async function CustomerVoiceRecordPage({ params }: PageProps<"/[l
                   services={services} permissions={permissions} csrfToken={session.data.csrfToken} />
               </div>
             )}
+            {time.timer}
             <RecordTabs label={tUi("tabs")} tabs={tabs} />
           </>
         } />

@@ -16,17 +16,24 @@ namespace Zelvo.Notifications;
 /// </summary>
 public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions options)
 {
-    private TenantDefaults? _defaults;
+    private readonly Dictionary<Guid, TenantDefaults> _defaults = [];
 
     /// <summary>The tenant's own wording of <paramref name="eventType"/> in <paramref name="language"/>, each field falling back to Zelvo's default.</summary>
-    public async Task<TemplateText> TemplateAsync(string eventType, string language, CancellationToken cancellationToken)
+    /// <remarks>Task T2: <paramref name="clientId"/>'s own wording comes first, for its people.</remarks>
+    public async Task<TemplateText> TemplateAsync(string eventType, string language, CancellationToken cancellationToken, Guid? clientId = null)
     {
+        if (clientId is { } client && await db.ClientNotificationTemplates.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.ClientId == client && t.EventType == eventType, cancellationToken).ConfigureAwait(false) is { } own)
+        {
+            return Effective(own, eventType, language);
+        }
+
         var row = await db.NotificationTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.EventType == eventType, cancellationToken).ConfigureAwait(false);
         return Effective(row, eventType, language);
     }
 
     /// <summary>The wording of <paramref name="row"/> in <paramref name="language"/>, with Zelvo's default for missing fields.</summary>
-    public static TemplateText Effective(NotificationTemplate? row, string eventType, string language)
+    public static TemplateText Effective(INotificationWording? row, string eventType, string language)
     {
         var fallback = NotificationTexts.For(language).Templates[eventType];
         return row is null
@@ -42,16 +49,20 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
     public async Task<RecipientFormat> FormatAsync(UserAccount user, CancellationToken cancellationToken, string? language = null)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var defaults = await DefaultsAsync(cancellationToken).ConfigureAwait(false);
+        var defaults = await DefaultsAsync(user.ClientId, cancellationToken).ConfigureAwait(false);
         var chosen = language is LocalizedText.English or LocalizedText.Arabic ? language
             : user.PreferredLanguage is LocalizedText.English or LocalizedText.Arabic ? user.PreferredLanguage
             : defaults.Language;
         return new(chosen, user.Calendar ?? defaults.Calendar, user.Digits ?? defaults.Digits, defaults.TimeZone);
     }
 
-    /// <summary>The tenant's names for the letterhead.</summary>
-    public async Task<TenantLetterhead> LetterheadAsync(CancellationToken cancellationToken) =>
-        (await DefaultsAsync(cancellationToken).ConfigureAwait(false)).Letterhead;
+    /// <summary>The tenant's names for the letterhead, or those of <paramref name="clientId"/> when it has its own look (task T2).</summary>
+    public async Task<TenantLetterhead> LetterheadAsync(CancellationToken cancellationToken, Guid? clientId = null) =>
+        (await DefaultsAsync(clientId, cancellationToken).ConfigureAwait(false)).Letterhead;
+
+    /// <summary>The address of the portal: the client's own verified host when it has one (task T2), else the installation's.</summary>
+    public async Task<Uri> PortalAsync(Guid? clientId, CancellationToken cancellationToken) =>
+        (await DefaultsAsync(clientId, cancellationToken).ConfigureAwait(false)).Portal;
 
     /// <summary>
     /// Renders <paramref name="template"/> for <paramref name="user"/> with <paramref name="values"/>
@@ -63,13 +74,14 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(format);
-        var letterhead = await LetterheadAsync(cancellationToken).ConfigureAwait(false);
+        var defaults = await DefaultsAsync(user.ClientId, cancellationToken).ConfigureAwait(false);
+        var letterhead = defaults.Letterhead;
         var all = new Dictionary<string, PlaceholderValue>(values, StringComparer.Ordinal)
         {
             [Placeholders.RecipientName] = PlaceholderValue.OfText(user.DisplayName ?? user.Email),
             [Placeholders.TenantName] = PlaceholderValue.OfText(letterhead.Name.HasAnyValue ? letterhead.Name : new LocalizedText(letterhead.Fallback, letterhead.Fallback)),
         };
-        return NotificationRenderer.Render(template, all, format, letterhead, LinksFor(eventType, format.Language, linkPath));
+        return NotificationRenderer.Render(template, all, format, letterhead, LinksFor(eventType, format.Language, linkPath, defaults.Portal));
     }
 
     /// <summary>
@@ -77,9 +89,9 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
     /// Approve and Reject buttons; both open the approval in Zelvo with the choice made, and the
     /// approver signs in before it is recorded (WhatsApp and SMS carry the same two links, E3).
     /// </summary>
-    public NotificationLinks LinksFor(string? eventType, string language, string? linkPath)
+    public NotificationLinks LinksFor(string? eventType, string language, string? linkPath, Uri? portal = null)
     {
-        var links = Links(language, linkPath);
+        var links = Links(language, linkPath, portal);
         if (eventType == NotificationEvents.ApprovalRequested && links.Action is { } approve)
         {
             links = links with
@@ -113,15 +125,15 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
     }
 
     /// <summary>Links of an email in <paramref name="language"/>: the page at <paramref name="linkPath"/> and Account → Notifications.</summary>
-    public NotificationLinks Links(string language, string? linkPath) =>
-        new(linkPath is null ? null : new Uri(options.WebUrl, $"{language}/{linkPath.TrimStart('/')}"),
-            new Uri(options.WebUrl, $"{language}/account#notifications"));
+    public NotificationLinks Links(string language, string? linkPath, Uri? portal = null) =>
+        new(linkPath is null ? null : new Uri(portal ?? options.WebUrl, $"{language}/{linkPath.TrimStart('/')}"),
+            new Uri(portal ?? options.WebUrl, $"{language}/account#notifications"));
 
-    private async Task<TenantDefaults> DefaultsAsync(CancellationToken cancellationToken)
+    private async Task<TenantDefaults> DefaultsAsync(Guid? clientId, CancellationToken cancellationToken)
     {
-        if (_defaults is not null)
+        if (_defaults.TryGetValue(clientId ?? Guid.Empty, out var known))
         {
-            return _defaults;
+            return known;
         }
 
         var language = await TicketSettingKeys.ReadAsync(db, "localization.defaultLanguage", LocalizedText.English,
@@ -134,15 +146,19 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? BusinessCalendar.DefaultTimeZone;
         var tenant = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => new { t.Name, t.Slug }).FirstAsync(cancellationToken).ConfigureAwait(false);
         // Task F1: the published branding colours the letterhead; its logo is embedded when sent.
-        var branding = await Zelvo.Tickets.Branding.BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false);
+        var look = await Zelvo.Tickets.Branding.BrandingReader.LookAsync(db, clientId, cancellationToken).ConfigureAwait(false);
+        var branding = look.Value;
+        var host = clientId is { } client
+            ? await db.TenantDomains.AsNoTracking().Where(d => d.ClientId == client && d.Status == Data.Branding.DomainStatus.Verified).OrderBy(d => d.VerifiedAt)
+                .Select(d => d.Host).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
         var hasLogo = await Zelvo.Tickets.Branding.BrandingReader.ImageAsync(db, branding, Data.Branding.BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false) is not null;
-        _defaults = new(language, calendar, digits, TimeZone(zone), new TenantLetterhead(tenant.Name, tenant.Slug)
+        return _defaults[clientId ?? Guid.Empty] = new(language, calendar, digits, TimeZone(zone), new TenantLetterhead(look.NameOr(tenant.Name), tenant.Slug)
         {
             Accent = branding.LightColour,
             ProductName = branding.ProductName,
             HasLogo = hasLogo,
-        });
-        return _defaults;
+        }, host is null ? options.WebUrl : new Uri($"https://{host}/"));
     }
 
     private static TimeZoneInfo TimeZone(string id)
@@ -157,5 +173,5 @@ public sealed class NotificationComposer(ZelvoDbContext db, NotificationOptions 
         }
     }
 
-    private sealed record TenantDefaults(string Language, CalendarSystem Calendar, DigitSystem Digits, TimeZoneInfo TimeZone, TenantLetterhead Letterhead);
+    private sealed record TenantDefaults(string Language, CalendarSystem Calendar, DigitSystem Digits, TimeZoneInfo TimeZone, TenantLetterhead Letterhead, Uri Portal);
 }

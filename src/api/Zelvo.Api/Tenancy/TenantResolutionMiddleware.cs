@@ -13,6 +13,9 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next, IConfigur
 {
     public const string HeaderName = "X-Zelvo-Tenant";
 
+    /// <summary>Task T2: the client whose portal the caller is on; the web app sends it for a client's host.</summary>
+    public const string ClientHeaderName = "X-Zelvo-Client";
+
     public async Task InvokeAsync(HttpContext context, TenantResolver resolver, ITenantContext tenantContext)
     {
         if (!context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
@@ -49,6 +52,17 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next, IConfigur
             }
 
             tenantContext.SetTenant(tenant.Id, tenant.Slug);
+
+            // Task T1: until the caller is known a request sees no client's rows. Task T2: on a client's
+            // portal visitors see that client's public pages; CurrentUserMiddleware checks the client.
+            var portal = context.Request.Headers[ClientHeaderName].ToString();
+            if (portal.Length > 0 && !Guid.TryParseExact(portal, "D", out _))
+            {
+                await ApiProblem.WriteAsync(context, StatusCodes.Status400BadRequest, "client-invalid", $"{ClientHeaderName} is a client's id.").ConfigureAwait(false);
+                return;
+            }
+
+            tenantContext.SetClients(portal.Length > 0 ? ClientScope.Only(Guid.ParseExact(portal, "D")) : ClientScope.Own);
             System.Diagnostics.Activity.Current?.SetTag(Zelvo.Observability.ZelvoTelemetry.TenantTag, tenant.Slug);
         }
 

@@ -16,7 +16,8 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }),
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@/lib/live", () => ({ useLive: () => "offline" }));
+const live = vi.hoisted(() => ({ status: "offline" as "connecting" | "live" | "offline" }));
+vi.mock("@/lib/live", () => ({ useLive: () => live.status }));
 vi.mock("rrweb", () => ({ record: Object.assign(() => () => {}, { mirror: { getNode: () => null }, takeFullSnapshot: () => {} }) }));
 
 function wrap(node: ReactNode, locale: "en" | "ar" = "en") {
@@ -36,6 +37,7 @@ function json(body: unknown, status = 200) {
 }
 
 afterEach(() => {
+  live.status = "offline";
   window.sessionStorage.clear();
   vi.unstubAllGlobals();
   push.mockReset();
@@ -155,6 +157,23 @@ describe("co-browse screens (task S2)", () => {
     expect(screen.queryByTestId("cobrowse-bar")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(urls.some((u) => u.includes("/events") || u.includes("/commands"))).toBe(false);
+  });
+
+  it("asks once per page, not again when the live channel connects, and again after it was offline", async () => {
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal("fetch", fetch);
+    live.status = "connecting";
+    const view = wrap(<CobrowseHost csrfToken="csrf" />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    live.status = "live";
+    view.rerender(<NextIntlClientProvider locale="en" messages={en}><CobrowseHost csrfToken="csrf" /></NextIntlClientProvider>);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    live.status = "offline";
+    view.rerender(<NextIntlClientProvider locale="en" messages={en}><CobrowseHost csrfToken="csrf" /></NextIntlClientProvider>);
+    live.status = "live";
+    view.rerender(<NextIntlClientProvider locale="en" messages={en}><CobrowseHost csrfToken="csrf" /></NextIntlClientProvider>);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });
 
   it("shows nothing when no one asks", async () => {

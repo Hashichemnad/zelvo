@@ -4,12 +4,12 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { postJson } from "@/lib/client-api";
-import type { DirectoryUser, Role } from "@/lib/directory";
+import type { DirectoryUser, AssignableRole } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { Localized, SaveStatusLine, inputClass, primaryButton, useSaver } from "./common";
 
 /** "Add user" (users.manage): creates the person in the tenant's sign-in realm and in Zelvo. */
-export function AddUserForm({ roles, csrfToken }: { roles: Role[] | null; csrfToken: string }) {
+export function AddUserForm({ roles, csrfToken }: { roles: AssignableRole[] | null; csrfToken: string }) {
   const t = useTranslations("directory.users");
   const locale = useLocale() as Locale;
   const router = useRouter();

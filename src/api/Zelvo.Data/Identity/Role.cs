@@ -127,7 +127,7 @@ public sealed class RoleDefaultGrant : ITenantOwned
     public required string Grant { get; init; }
 }
 
-/// <summary>Keys of the six built-in persona roles (requirements, "Users and personas").</summary>
+/// <summary>Keys of the built-in roles: the six personas (requirements, "Users and personas") and the client administrator (module 30).</summary>
 public static class BuiltInRoles
 {
     /// <summary>End user / customer.</summary>
@@ -148,9 +148,12 @@ public static class BuiltInRoles
     /// <summary>Executive / auditor.</summary>
     public const string ExecutiveAuditor = "executive-auditor";
 
+    /// <summary>Client administrator (module 30, task T2): their client's people, approvals, reports and status page only.</summary>
+    public const string ClientAdmin = "client-admin";
+
     /// <summary>All built-in role keys, in persona order.</summary>
-    public static IReadOnlyList<string> All { get; } = [Requester, Agent, TeamLead, Approver, TenantAdmin, ExecutiveAuditor];
+    public static IReadOnlyList<string> All { get; } = [Requester, Agent, TeamLead, Approver, TenantAdmin, ExecutiveAuditor, ClientAdmin];
 
     /// <summary>Roles that always need a second factor ("mandatory MFA for agents and admins").</summary>
-    public static IReadOnlySet<string> AlwaysRequireMfa { get; } = new HashSet<string>(StringComparer.Ordinal) { Agent, TeamLead, TenantAdmin };
+    public static IReadOnlySet<string> AlwaysRequireMfa { get; } = new HashSet<string>(StringComparer.Ordinal) { Agent, TeamLead, TenantAdmin, ClientAdmin };
 }

@@ -667,7 +667,7 @@ services:
   otel-collector:
     <<: *hardened
     profiles: [observability]
-    image: otel/opentelemetry-collector:0.166.0
+    image: otel/opentelemetry-collector:0.167.0
     read_only: true
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
@@ -683,7 +683,7 @@ services:
   prometheus:
     <<: *hardened
     profiles: [observability]
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     read_only: true
     command:
       - --config.file=/etc/prometheus/prometheus.yaml
@@ -706,7 +706,7 @@ services:
   tempo:
     <<: *hardened
     profiles: [observability]
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     read_only: true
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
@@ -733,7 +733,7 @@ services:
   grafana:
     <<: *hardened
     profiles: [observability]
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     read_only: true
     tmpfs: [/tmp]
     environment:

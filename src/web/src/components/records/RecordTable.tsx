@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Localized } from "@/components/directory/common";
@@ -32,7 +33,7 @@ export function RecordTable({ records, typeKey, caption, staff, display, query }
   const columns: Column<CustomRecord>[] = [
     {
       key: "number", header: t("number"), label: t("number"), sortKey: "number",
-      cell: (r) => <Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link>,
+      cell: (r) => <span className="inline-flex flex-col items-start gap-1"><Link href={`${basePath}/${r.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{r.number}</Link><ClientChip kind="ticket" id={r.id} /></span>,
     },
     { key: "title", header: t("titleColumn"), label: t("titleColumn"), sortKey: "title", cell: (r) => <span dir="auto">{r.title}</span> },
     { key: "state", header: t("state"), label: t("state"), cell: (r) => <span className="inline-block rounded-pill border border-line px-2 py-0.5 text-xs font-semibold"><Localized text={r.stateOfType.name} locale={locale} /></span> },

@@ -26,8 +26,11 @@ Defined in code (`Zelvo.Api/Demo/DemoCatalog.cs`). The names and people are fict
 | --- | --- | --- | --- |
 | `demo-municipality` | Government | Department of Municipal Services / دائرة الخدمات البلدية | Arabic |
 | `demo-company` | Company | Gulf Horizon Trading / أفق الخليج للتجارة | English |
+| `demo-msp` | ServiceProvider | Falcon Managed Services / فالكون للخدمات المدارة | English |
 
-Each has one demo user per persona: `requester@`, `agent@`, `lead@`, `approver@`, `admin@` and `executive@` at `municipality.example` or `gulfhorizon.example`. A demo user has exactly the built-in role of its persona and no password.
+The first two have one demo user per persona: `requester@`, `agent@`, `lead@`, `approver@`, `admin@` and `executive@` at `municipality.example` or `gulfhorizon.example`. A demo user has exactly the built-in role of its persona and no password.
+
+`demo-msp` (task T2) shows module 30: `agent@`, `lead@`, `admin@` and `executive@falconmsp.example`, and for each of its clients a client administrator and a requester (`clinic-admin@` and `clinic-requester@palmclinic.example`, `logistics-admin@` and `logistics-requester@marinalogistics.example`). Seeders skip it unless they say otherwise (`IDemoSeeder.For`).
 
 ## Seeding framework
 

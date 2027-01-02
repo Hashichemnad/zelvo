@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CiLookup } from "@/components/cmdb/CiLookup";
@@ -146,6 +147,7 @@ export function BlackoutsPanel({ initial, csrfToken }: { initial: Blackout[]; cs
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface-muted p-2">
               <span>
                 <span className="font-semibold"><Localized text={b.name} locale={locale} /></span>{" "}
+<ClientChip kind="change-blackout" id={b.id} />
                 <span className="text-sm" dir="ltr">{new Date(b.startsAt).toLocaleString(locale === "ar" ? "ar-AE" : "en-GB")} – {new Date(b.endsAt).toLocaleString(locale === "ar" ? "ar-AE" : "en-GB")}</span>{" "}
                 <span className="text-sm text-ink-muted">{b.item ? t("item", { name: b.item.name }) : t("all")}</span>
               </span>

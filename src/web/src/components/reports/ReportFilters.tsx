@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { fieldInput, primaryAction } from "@/components/forms/ui";
+import { ClientFilter } from "@/components/clients/ClientFilter";
 import { nameIn, reportIntervals, type RecordType, type ReportFilterValues, type ReportName } from "@/lib/reports";
 
 /**
@@ -33,6 +34,8 @@ export function ReportFilters({ values, types, groups, showInterval = true }: {
           <label htmlFor={`${id}-to`} className="block text-sm font-semibold">{t("to")}</label>
           <input id={`${id}-to`} type="date" name="to" defaultValue={values.to} className={fieldInput} />
         </div>
+        {/* Task T3: one client's records, in an organisation that serves clients. */}
+        <ClientFilter />
         {showInterval && (
           <div className="space-y-1">
             <label htmlFor={`${id}-interval`} className="block text-sm font-semibold">{t("interval")}</label>

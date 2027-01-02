@@ -81,7 +81,7 @@ internal static partial class BrandingEndpoints
             .Produces<BrandingSettingsResponse>();
         settings.MapPut("/", UpdateDraftAsync)
             .WithName("UpdateBrandingDraft")
-            .WithSummary("Changes the draft: product name (English and Arabic, up to 80 characters each), brand colours for light and dark mode (#rrggbb) and font. Nobody sees it until it is published. Needs branding.manage; audited.")
+            .WithSummary("Changes the draft: product name (English and Arabic, up to 80 characters each), brand colours for light and dark mode (#rrggbb) and font. Nobody sees it until it is published. Needs branding.manage; audited. With ?client=, a client's own look, here and on the other branding settings (task T2): it starts from the organisation's and replaces it on the client's portal, emails and PDFs once published.")
             .RequirePermission(Permissions.BrandingManage)
             .Produces<BrandingSettingsResponse>()
             .ProducesValidationProblem();
@@ -192,7 +192,7 @@ internal static partial class BrandingEndpoints
         // The web app finds the tenant of a custom domain (no tenant is known yet).
         group.MapGet("/platform/hosts/{host}", HostAsync)
             .WithName("GetTenantOfHost").WithTags("Branding")
-            .WithSummary("The tenant served on a verified custom domain: its identifier only. Anyone; 404 for unknown hosts.")
+            .WithSummary("The tenant served on a verified custom domain, and the client whose portal it is (task T2): identifiers only. Anyone; 404 for unknown hosts.")
             .AllowAnonymousAccess()
             .Produces<HostResponse>();
 
@@ -205,14 +205,16 @@ internal static partial class BrandingEndpoints
 
     // --- Published branding ---
 
-    internal static async Task<IResult> PublishedAsync(ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> PublishedAsync(ZelvoDbContext db, ITenantContext tenant, CancellationToken cancellationToken)
     {
-        var row = await db.TenantBrandings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
-        var value = BrandingValue.Read(row?.Published);
-        return TypedResults.Ok(await PublicAsync(db, value, row?.PublishedAt, draft: false, cancellationToken));
+        var look = await BrandingReader.LookAsync(db, LookClient(tenant), cancellationToken);
+        return TypedResults.Ok(await PublicAsync(db, look.Value, look.PublishedAt, cancellationToken));
     }
 
-    internal static async Task<IResult> ImageAsync(string slot, bool? draft, HttpContext http, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    /// <summary>Task T2: whose look the caller sees: the client of their portal's host or their own, or the one named by <c>?client=</c>.</summary>
+    internal static Guid? LookClient(ITenantContext tenant) => tenant.Clients.OneClient ?? tenant.ClientFocus.ClientId;
+
+    internal static async Task<IResult> ImageAsync(string slot, bool? draft, HttpContext http, ZelvoDbContext db, ITenantContext tenant, CurrentUser user, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<BrandingSlot>(slot, ignoreCase: true, out var which) || !Enum.IsDefined(which))
         {
@@ -225,8 +227,10 @@ internal static partial class BrandingEndpoints
             return ImageNotFound();
         }
 
-        var row = await db.TenantBrandings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
-        var value = BrandingValue.Read(preview ? row?.Draft : row?.Published);
+        var client = LookClient(tenant);
+        var value = !preview ? await BrandingReader.PublishedAsync(db, cancellationToken, client)
+            : BrandingValue.Read(client is { } of ? await db.ClientBrandings.AsNoTracking().Where(b => b.ClientId == of).Select(b => b.Draft).FirstOrDefaultAsync(cancellationToken)
+                : await db.TenantBrandings.AsNoTracking().Select(b => b.Draft).FirstOrDefaultAsync(cancellationToken));
         var image = await BrandingReader.ImageAsync(db, value, which, cancellationToken);
         if (image is null)
         {
@@ -246,13 +250,13 @@ internal static partial class BrandingEndpoints
         return TypedResults.File(image.Content, image.ContentType);
     }
 
-    private static async Task<PublicBrandingResponse> PublicAsync(ZelvoDbContext db, BrandingValue value, DateTimeOffset? publishedAt, bool draft, CancellationToken cancellationToken)
+    private static async Task<PublicBrandingResponse> PublicAsync(ZelvoDbContext db, BrandingValue value, DateTimeOffset? publishedAt, CancellationToken cancellationToken)
     {
         var images = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var slot in Enum.GetValues<BrandingSlot>())
         {
             var image = await BrandingReader.ImageAsync(db, value, slot, cancellationToken);
-            images[Camel(slot)] = image is null ? null : $"/api/v1/branding/images/{slot}?{(draft ? "draft=true&" : string.Empty)}v={image.Sha256[..12]}";
+            images[Camel(slot)] = image is null ? null : $"/api/v1/branding/images/{slot}?v={image.Sha256[..12]}";
         }
 
         return new PublicBrandingResponse(LocalizedTextDto.From(value.ProductName), value.LightColour, value.DarkColour, value.Font, value.FontFamily, images, publishedAt, ThemeOf(value));
@@ -260,12 +264,16 @@ internal static partial class BrandingEndpoints
 
     // --- Settings ---
 
-    internal static async Task<IResult> SettingsAsync(ZelvoDbContext db, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await SettingsViewAsync(db, await RowAsync(db, cancellationToken), cancellationToken));
+    internal static async Task<IResult> SettingsAsync(string? client, ZelvoDbContext db, CancellationToken cancellationToken) =>
+        await RowAsync(db, client, cancellationToken) is { } row ? TypedResults.Ok(await SettingsViewAsync(db, row, cancellationToken)) : Clients.ClientEndpoints.NotFound();
 
-    internal static async Task<IResult> UpdateDraftAsync(BrandingDraftRequest request, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> UpdateDraftAsync(BrandingDraftRequest request, string? client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
-        var row = await RowAsync(db, cancellationToken);
+        if (await RowAsync(db, client, cancellationToken) is not { } row)
+        {
+            return Clients.ClientEndpoints.NotFound();
+        }
+
         var draft = BrandingValue.Read(row.Draft);
         var name = request.ProductName is { } given ? new LocalizedText(given.En, given.Ar) : draft.ProductName;
         if ((name.En?.Length ?? 0) > BrandingValue.NameMaxLength || (name.Ar?.Length ?? 0) > BrandingValue.NameMaxLength)
@@ -299,7 +307,7 @@ internal static partial class BrandingEndpoints
     }
 
     internal static async Task<IResult> UploadImageAsync(
-        string slot, IFormFile? file, ZelvoDbContext db, CurrentUser user, IAttachmentStore store, IAuditLog audit,
+        string slot, IFormFile? file, string? client, ZelvoDbContext db, CurrentUser user, IAttachmentStore store, IAuditLog audit,
         IOptions<AttachmentScanningOptions> scanning, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<BrandingSlot>(slot, ignoreCase: true, out var which) || !Enum.IsDefined(which))
@@ -350,7 +358,11 @@ internal static partial class BrandingEndpoints
             return ApiProblem.Create(StatusCodes.Status422UnprocessableEntity, iconProblem.Code, iconProblem.Message);
         }
 
-        var row = await RowAsync(db, cancellationToken);
+        if (await RowAsync(db, client, cancellationToken) is not { } row)
+        {
+            return Clients.ClientEndpoints.NotFound();
+        }
+
         var draft = BrandingValue.Read(row.Draft);
         var attachment = new TicketAttachment
         {
@@ -368,26 +380,30 @@ internal static partial class BrandingEndpoints
         row.Draft = (draft with { Images = images }).Write();
         row.UpdatedAt = DateTimeOffset.UtcNow;
         audit.Add(AuditCategory.Change, "branding.image.uploaded", "tenant_branding", which.ToString(),
-            new Dictionary<string, object?>(StringComparer.Ordinal) { ["fileId"] = attachment.Id.ToString(), ["size"] = attachment.Size, ["sha256"] = attachment.Sha256 });
+            new Dictionary<string, object?>(StringComparer.Ordinal) { ["client"] = client, ["fileId"] = attachment.Id.ToString(), ["size"] = attachment.Size, ["sha256"] = attachment.Sha256 });
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(await SettingsViewAsync(db, row, cancellationToken));
     }
 
-    internal static async Task<IResult> RemoveImageAsync(string slot, ZelvoDbContext db, IAuditLog audit, CancellationToken cancellationToken)
+    internal static async Task<IResult> RemoveImageAsync(string slot, string? client, ZelvoDbContext db, IAuditLog audit, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<BrandingSlot>(slot, ignoreCase: true, out var which) || !Enum.IsDefined(which))
         {
             return ImageNotFound();
         }
 
-        var row = await RowAsync(db, cancellationToken);
+        if (await RowAsync(db, client, cancellationToken) is not { } row)
+        {
+            return Clients.ClientEndpoints.NotFound();
+        }
+
         var draft = BrandingValue.Read(row.Draft);
         var images = new Dictionary<BrandingSlot, Guid>(draft.Images);
         if (images.Remove(which))
         {
             row.Draft = (draft with { Images = images }).Write();
             row.UpdatedAt = DateTimeOffset.UtcNow;
-            audit.Add(AuditCategory.Change, "branding.image.removed", "tenant_branding", which.ToString());
+            audit.Add(AuditCategory.Change, "branding.image.removed", "tenant_branding", which.ToString(), Whose(client));
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -395,10 +411,14 @@ internal static partial class BrandingEndpoints
     }
 
     internal static async Task<IResult> PublishAsync(
-        ZelvoDbContext db, CurrentUser user, IAuditLog audit, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> identity,
+        string? client, ZelvoDbContext db, CurrentUser user, IAuditLog audit, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> identity,
         IConfiguration configuration, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        var row = await RowAsync(db, cancellationToken);
+        if (await RowAsync(db, client, cancellationToken) is not { } row)
+        {
+            return Clients.ClientEndpoints.NotFound();
+        }
+
         var problems = await ProblemsAsync(db, BrandingValue.Read(row.Draft), cancellationToken);
         if (problems.Count > 0)
         {
@@ -408,18 +428,27 @@ internal static partial class BrandingEndpoints
         row.Published = row.Draft;
         row.PublishedAt = DateTimeOffset.UtcNow;
         row.PublishedById = user.Account?.Id;
-        audit.Add(AuditCategory.Admin, "branding.published", "tenant_branding", tenant.TenantId.ToString());
+        audit.Add(AuditCategory.Admin, "branding.published", "tenant_branding", client ?? tenant.TenantId.ToString());
         await db.SaveChangesAsync(cancellationToken);
-        await ApplyToSignInAsync(db, keycloak, identity.Value, WebUrl(configuration), tenant.Slug!, loggers, cancellationToken);
+        if (row is TenantBranding)
+        {
+            // The sign-in pages belong to the tenant's realm and show the organisation's look.
+            await ApplyToSignInAsync(db, keycloak, identity.Value, WebUrl(configuration), tenant.Slug!, loggers, cancellationToken);
+        }
+
         return TypedResults.Ok(await SettingsViewAsync(db, row, cancellationToken));
     }
 
-    internal static async Task<IResult> DiscardAsync(ZelvoDbContext db, IAuditLog audit, CancellationToken cancellationToken)
+    internal static async Task<IResult> DiscardAsync(string? client, ZelvoDbContext db, IAuditLog audit, CancellationToken cancellationToken)
     {
-        var row = await RowAsync(db, cancellationToken);
-        row.Draft = row.Published ?? BrandingValue.Default.Write();
+        if (await RowAsync(db, client, cancellationToken) is not { } row)
+        {
+            return Clients.ClientEndpoints.NotFound();
+        }
+
+        row.Draft = row.Published ?? (row is ClientBranding { ClientId: { } of } ? await FirstLookAsync(db, of, cancellationToken) : BrandingValue.Default).Write();
         row.UpdatedAt = DateTimeOffset.UtcNow;
-        audit.Add(AuditCategory.Change, "branding.draft.discarded", "tenant_branding", null);
+        audit.Add(AuditCategory.Change, "branding.draft.discarded", "tenant_branding", client);
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(await SettingsViewAsync(db, row, cancellationToken));
     }
@@ -457,8 +486,16 @@ internal static partial class BrandingEndpoints
     private static string WebUrl(IConfiguration configuration) =>
         configuration[$"{RealmProvisioningOptions.Section}:WebUrl"] is { Length: > 0 } url ? url : new RealmProvisioningOptions().WebUrl;
 
-    private static async Task<TenantBranding> RowAsync(ZelvoDbContext db, CancellationToken cancellationToken)
+    private static Dictionary<string, object?>? Whose(string? client) => client is null ? null : new(StringComparer.Ordinal) { ["client"] = client };
+
+    /// <summary>The look being edited: the organisation's, or that of <c>?client=</c> (task T2); null when the caller does not serve that client.</summary>
+    internal static async Task<IBrandingRow?> RowAsync(ZelvoDbContext db, string? client, CancellationToken cancellationToken)
     {
+        if (client is { Length: > 0 } and not ClientFocus.OwnValue)
+        {
+            return Guid.TryParse(client, out var id) && await db.Clients.AnyAsync(c => c.Id == id, cancellationToken) ? await ClientRowAsync(db, id, cancellationToken) : null;
+        }
+
         var row = await db.TenantBrandings.FirstOrDefaultAsync(cancellationToken);
         if (row is null)
         {
@@ -467,6 +504,28 @@ internal static partial class BrandingEndpoints
         }
 
         return row;
+    }
+
+    /// <summary>A client's look, started from the organisation's when it has none yet.</summary>
+    internal static async Task<ClientBranding> ClientRowAsync(ZelvoDbContext db, Guid client, CancellationToken cancellationToken)
+    {
+        var row = await db.ClientBrandings.FirstOrDefaultAsync(b => b.ClientId == client, cancellationToken);
+        if (row is null)
+        {
+            row = new ClientBranding { ClientId = client, Draft = (await FirstLookAsync(db, client, cancellationToken)).Write() };
+            db.ClientBrandings.Add(row);
+        }
+
+        return row;
+    }
+
+    /// <summary>What a client's look starts from: the organisation's published one without its logos, under the client's name.</summary>
+    private static async Task<BrandingValue> FirstLookAsync(ZelvoDbContext db, Guid client, CancellationToken cancellationToken)
+    {
+        var look = await BrandingReader.PublishedAsync(db, cancellationToken);
+        var name = await db.Clients.AsNoTracking().Where(c => c.Id == client).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken) ?? new LocalizedText(null, null);
+        static string? Fit(string? text) => text is { Length: > BrandingValue.NameMaxLength } ? text[..BrandingValue.NameMaxLength] : text;
+        return look with { ProductName = new LocalizedText(Fit(name.En), Fit(name.Ar)), Images = new Dictionary<BrandingSlot, Guid>() };
     }
 
     // What stops publishing: failed contrast checks and images not scanned clean.
@@ -487,13 +546,13 @@ internal static partial class BrandingEndpoints
         return problems;
     }
 
-    private static async Task<BrandingSettingsResponse> SettingsViewAsync(ZelvoDbContext db, TenantBranding row, CancellationToken cancellationToken)
+    private static async Task<BrandingSettingsResponse> SettingsViewAsync(ZelvoDbContext db, IBrandingRow row, CancellationToken cancellationToken)
     {
         var draft = BrandingValue.Read(row.Draft);
         var ids = draft.Images.Values.ToList();
         var files = await db.TicketAttachments.AsNoTracking().Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, cancellationToken);
         var images = draft.Images.ToDictionary(i => Camel(i.Key), i => files.TryGetValue(i.Value, out var f)
-            ? new BrandingImageResponse(f.Id, f.FileName, f.ContentType, f.Size, f.ScanStatus, $"/api/v1/branding/images/{i.Key}?draft=true&v={f.Sha256[..12]}")
+            ? new BrandingImageResponse(f.Id, f.FileName, f.ContentType, f.Size, f.ScanStatus, $"/api/v1/branding/images/{i.Key}?draft=true{(row is ClientBranding own ? $"&client={own.ClientId}" : string.Empty)}&v={f.Sha256[..12]}")
             : null, StringComparer.Ordinal);
         return new BrandingSettingsResponse(
             Draft(draft), row.Published is null ? null : Draft(BrandingValue.Read(row.Published)), row.PublishedAt, row.UpdatedAt,
@@ -679,11 +738,11 @@ internal static partial class BrandingEndpoints
 
     internal static async Task<IResult> HostAsync(string host, ZelvoDbContext db, CancellationToken cancellationToken) =>
         await TenantOfHostAsync(db, host, cancellationToken) is { } tenant
-            ? TypedResults.Ok(new HostResponse(tenant.Slug))
+            ? TypedResults.Ok(new HostResponse(tenant.Slug, tenant.Client))
             : ApiProblem.Create(StatusCodes.Status404NotFound, "host-not-found", "No tenant is served on this host.");
 
     /// <summary>The tenant of a verified host, through the SECURITY DEFINER function (no tenant is set yet).</summary>
-    internal static async Task<(Guid Id, string Slug)?> TenantOfHostAsync(ZelvoDbContext db, string? host, CancellationToken cancellationToken)
+    internal static async Task<(Guid Id, string Slug, Guid? Client)?> TenantOfHostAsync(ZelvoDbContext db, string? host, CancellationToken cancellationToken)
     {
         if (HostNames.Normalize(host) is not { } normalized)
         {
@@ -691,12 +750,12 @@ internal static partial class BrandingEndpoints
         }
 
         await db.Database.OpenConnectionAsync(cancellationToken);
-        await using var command = new NpgsqlCommand("SELECT id, slug FROM zelvo_tenant_for_host(@host)", (NpgsqlConnection)db.Database.GetDbConnection());
+        await using var command = new NpgsqlCommand("SELECT id, slug, zelvo_client_for_host(@host) FROM zelvo_tenant_for_host(@host)", (NpgsqlConnection)db.Database.GetDbConnection());
         command.Parameters.AddWithValue("host", normalized);
-        (Guid, string)? found;
+        (Guid, string, Guid?)? found;
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            found = await reader.ReadAsync(cancellationToken) ? (reader.GetGuid(0), reader.GetString(1)) : null;
+            found = await reader.ReadAsync(cancellationToken) ? (reader.GetGuid(0), reader.GetString(1), await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetGuid(2)) : null;
         }
 
         // The tenant setting is applied when a connection opens: close it so a tenant set next applies.
@@ -924,14 +983,14 @@ internal sealed record DnsRecordResponse(string Type, string Name, string Value,
 /// <summary>A custom domain.</summary>
 internal sealed record DomainResponse(
     Guid Id, string Host, DomainStatus Status, DateTimeOffset? VerifiedAt, DateTimeOffset? LastCheckedAt, string? LastError, CertificateMode CertificateMode,
-    DateTimeOffset? CertificateExpiresAt, IReadOnlyList<DnsRecordResponse> Records)
+    DateTimeOffset? CertificateExpiresAt, IReadOnlyList<DnsRecordResponse> Records, Guid? ClientId)
 {
     public static DomainResponse From(TenantDomain d, BrandingOptions options) => new(
         d.Id, d.Host, d.Status, d.VerifiedAt, d.LastCheckedAt, d.LastError, d.CertificateMode, d.CertificateExpiresAt,
         [
             new("TXT", $"_zelvo-verify.{d.Host}", $"zelvo-verify={d.VerificationToken}", d.Status == DomainStatus.Verified ? DnsCheck.Passed : d.LastError is null ? DnsCheck.Unknown : DnsCheck.Missing),
             .. options.PublicHost is { Length: > 0 } target ? [new DnsRecordResponse("CNAME", d.Host, target, DnsCheck.Unknown)] : Array.Empty<DnsRecordResponse>(),
-        ]);
+        ], d.ClientId);
 }
 
 /// <summary>The sender domain with its DNS records.</summary>
@@ -954,7 +1013,9 @@ internal sealed record ExportResponse(Guid Id, ExportKind Kind, Guid? EntityId, 
 }
 
 /// <summary>The tenant of a host.</summary>
-internal sealed record HostResponse(string Tenant);
+/// <param name="Tenant">The tenant's identifier.</param>
+/// <param name="Client">The client whose portal the host is (task T2); null for the organisation's own.</param>
+internal sealed record HostResponse(string Tenant, Guid? Client);
 
 /// <summary>Draft values; leave one out to keep it.</summary>
 internal sealed class BrandingDraftRequest

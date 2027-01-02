@@ -81,7 +81,7 @@ public enum AlertGroupOutcome
 /// join one group, whose root is the item furthest down the impact chain (the one the others'
 /// faults come from). The event rules decide once per group; its incident takes every alert.
 /// </summary>
-public sealed class AlertGroup : ITenantOwned
+public sealed class AlertGroup : ITenantOwned, IClientOwned
 {
     /// <summary>Maximum length of <see cref="Title"/>.</summary>
     public const int TitleMaxLength = 200;
@@ -94,6 +94,9 @@ public sealed class AlertGroup : ITenantOwned
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The first alert's summary.</summary>
     public required string Title { get; set; }
@@ -295,7 +298,7 @@ public sealed record IncomingAlert(
 /// services run on, from its start to its end, are kept as Suppressed: no incident, no
 /// notification. H3 changes in Scheduled or Implementation open windows of their own without a row.
 /// </summary>
-public sealed class MaintenanceWindow : ITenantOwned, IAuditedEntity
+public sealed class MaintenanceWindow : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Reason"/>.</summary>
     public const int ReasonMaxLength = 1000;
@@ -311,6 +314,9 @@ public sealed class MaintenanceWindow : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Title in English and Arabic.</summary>
     public required LocalizedText Title { get; set; }

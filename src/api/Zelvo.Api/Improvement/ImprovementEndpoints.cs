@@ -178,6 +178,7 @@ internal static class ImprovementEndpoints
             return UserEndpoints.Validation("ticketIds", "Choose records that exist.");
         }
 
+        await Data.Clients.ClientAccessRules.FollowAsync(tenant, db, ticketIds, [], cancellationToken);
         var source = request.Source ?? (theme is not null ? ImprovementSource.Theme : SourceOf(found.Select(f => f.Type)));
         var prefix = (await settings.GetAsync(ImprovementSettings.Register, cancellationToken)).NumberPrefix;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);

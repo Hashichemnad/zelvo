@@ -7,6 +7,7 @@ using Zelvo.Api.Installation;
 using Zelvo.Api.Settings;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Improvement;
 using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
@@ -42,7 +43,7 @@ public sealed record VoiceThemeRun(int Made, int Joined, string? Skipped);
 /// records are left alone, and the others (at most <see cref="MaxNamedPerRun"/> a run) are named and
 /// described by the AI in both languages (<see cref="VoiceThemeNamer"/>, requesters masked).
 /// </summary>
-internal sealed class VoiceThemeDetector(ZelvoDbContext db, TenantSettingsStore settings, IAiGateway gateway, VoiceThemeNamer namer, IAuditLog audit)
+internal sealed class VoiceThemeDetector(ZelvoDbContext db, TenantSettingsStore settings, IAiGateway gateway, VoiceThemeNamer namer, IAuditLog audit, ITenantContext? tenant = null)
 {
     /// <summary>Most groups sent to the AI in one run.</summary>
     public const int MaxNamedPerRun = 8;
@@ -53,7 +54,19 @@ internal sealed class VoiceThemeDetector(ZelvoDbContext db, TenantSettingsStore 
     public static SettingDefinition<VoiceThemeSettingsValue> Settings { get; } =
         new("improvement.themes", VoiceThemeSettingsValue.Default, Permissions.ImprovementManage, v => v.IsValid());
 
+    /// <summary>One run; task T1: once for the organisation's own records and once per client, so a theme never mixes clients.</summary>
     public async Task<VoiceThemeRun> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var total = new VoiceThemeRun(0, 0, null);
+        await ClientWork.ForEachPartitionAsync(tenant, db, async () =>
+        {
+            var run = await RunPartitionAsync(now, cancellationToken).ConfigureAwait(false);
+            total = new VoiceThemeRun(total.Made + run.Made, total.Joined + run.Joined, run.Skipped);
+        }, cancellationToken).ConfigureAwait(false);
+        return total;
+    }
+
+    private async Task<VoiceThemeRun> RunPartitionAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var value = await settings.GetAsync(Settings, cancellationToken).ConfigureAwait(false);
         if (!value.Enabled)

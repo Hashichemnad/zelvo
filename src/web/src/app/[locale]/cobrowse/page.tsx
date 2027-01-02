@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JoinWithCode } from "@/components/cobrowse/JoinWithCode";
 import { Badge, DataTable, EmptyState, PageHeader, SectionCard, SegmentNav, type Column } from "@/components/ui";
@@ -37,7 +38,7 @@ export default async function CobrowsePage({ params, searchParams }: PageProps<"
   const when = (value: string | null) => (value ? formatDateTime(new Date(value), display) : "—");
   const review = user.permissions.includes("cobrowse.review");
   const columns: Column<CobrowseSession>[] = [
-    { key: "requester", header: t("requester"), cell: (s) => <Link href={`/cobrowse/${s.id}`} className="font-semibold text-brand underline-offset-4 hover:underline"><bdi>{s.requesterName}</bdi></Link> },
+    { key: "requester", header: t("requester"), cell: (s) => <span className="inline-flex flex-col items-start gap-1"><Link href={`/cobrowse/${s.id}`} className="font-semibold text-brand underline-offset-4 hover:underline"><bdi>{s.requesterName}</bdi></Link>{s.ticketId ? <ClientChip kind="ticket" id={s.ticketId} /> : s.chatSessionId && <ClientChip kind="chat" id={s.chatSessionId} />}</span> },
     ...(review ? [{ key: "agent", header: t("agent"), cell: (s: CobrowseSession) => <bdi>{s.agentName ?? "—"}</bdi> }] : []),
     { key: "from", header: t("from"), cell: (s) => s.ticketNumber ? <span className="whitespace-nowrap font-mono" dir="ltr">{s.ticketNumber}</span> : s.chatSessionId ? t("fromChat") : t("fromCode") },
     { key: "state", header: t("state"), cell: (s) => <Badge tone={s.state === "Active" ? "ok" : s.state === "Ended" ? "neutral" : "brand"}>{tState(`state.${s.state}`)}</Badge> },

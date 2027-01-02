@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Zelvo.Data;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Integrations;
 using Zelvo.Data.Tenancy;
 using Zelvo.Licensing;
@@ -52,7 +53,8 @@ public static class WebhookEventTypes
 /// <summary>An event to deliver, found in the changes of one save.</summary>
 /// <param name="Type">Event type (<see cref="WebhookEventTypes"/>).</param>
 /// <param name="Data">The event's <c>data</c>: ids and non-personal values only; receivers fetch details through the API.</param>
-public sealed record WebhookEvent(string Type, object Data);
+/// <param name="ClientId">Task T1: the client the event's record belongs to (null: the organisation's own); only webhooks that cover it get the event.</param>
+public sealed record WebhookEvent(string Type, object Data, Guid? ClientId = null);
 
 /// <summary>Finds webhook events in the pending changes of a save. Each module registers one.</summary>
 public interface IWebhookEventSource
@@ -133,20 +135,21 @@ public sealed class WebhookEventInterceptor(
 
             var subscriptions = await db.WebhookSubscriptions.AsNoTracking()
                 .Where(s => s.TenantId == tenantId && s.Status == WebhookStatus.Active)
-                .Select(s => new { s.Id, s.Events })
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             if (subscriptions.Count == 0)
             {
                 return;
             }
 
+            // Without clients every webhook covers everything, as before.
+            var clients = await tenantContext.HasClientsAsync(db, cancellationToken).ConfigureAwait(false);
             var environment = licenses.EnvironmentName();
             var now = DateTimeOffset.UtcNow;
             foreach (var webhookEvent in events)
             {
                 var eventId = Guid.CreateVersion7();
                 var payload = new WebhookPayload(eventId, webhookEvent.Type, now, slug, environment, webhookEvent.Data).Serialize();
-                foreach (var subscription in subscriptions.Where(s => s.Events.Contains(webhookEvent.Type)))
+                foreach (var subscription in subscriptions.Where(s => s.Events.Contains(webhookEvent.Type) && (!clients || s.Covers(webhookEvent.ClientId))))
                 {
                     db.WebhookDeliveries.Add(new WebhookDelivery
                     {

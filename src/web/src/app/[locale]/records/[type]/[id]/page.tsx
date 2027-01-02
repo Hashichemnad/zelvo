@@ -1,3 +1,4 @@
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Localized } from "@/components/directory/common";
@@ -52,6 +53,8 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
   const mine = record.requester?.id === user?.id;
   const typeName = inLanguage(type.name, l);
 
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: record.id, permissions: staff ? user?.permissions ?? [] : [], token, tenant, csrfToken: session.data.csrfToken, display });
   const tabs: RecordTab[] = [
     {
       key: "details",
@@ -92,11 +95,12 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
           canWrite={record.state !== "Closed" && (type.access.edit || mine)} csrfToken={session.data.csrfToken} display={display} />
       ),
     },
+    ...time.tabs,
   ];
 
   return (
     <article aria-labelledby="record-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="record-heading" backHref={`/records/${key}`}
+      <RecordHeader client={{ kind: "ticket", id: record.id }} headingId="record-heading" backHref={`/records/${key}`}
         backLabel={typeName.value}
         number={record.number} title={record.title}
         chips={
@@ -104,6 +108,7 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
             <Badge tone="brand"><Localized text={record.stateOfType.name} locale={l} /></Badge>
             {record.awaitingApproval && <Badge tone="warn">{t("awaitingApprovalShort")}</Badge>}
             {staff && record.sla.length > 0 && <SlaCell clocks={record.sla} display={display} />}
+            {time.chip}
           </>
         } />
       <RecordLayout labelledBy="record-heading" sideLabel={tUi("side")}
@@ -115,6 +120,7 @@ export default async function RecordPage({ params }: PageProps<"/[locale]/record
                   canAssign={type.access.assign} csrfToken={session.data.csrfToken} />
               </div>
             )}
+            {time.timer}
             <RecordTabs label={tUi("tabs")} tabs={tabs} />
           </>
         } />

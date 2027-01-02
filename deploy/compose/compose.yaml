@@ -334,7 +334,7 @@ services:
   # security "No TLS", and send it mail from the host with any SMTP client on localhost:3025.
   greenmail:
     <<: *restart
-    image: greenmail/standalone:2.1.15
+    image: greenmail/standalone:2.1.18
     environment:
       GREENMAIL_OPTS: -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled -Dgreenmail.verbose=false
     ports:
@@ -768,7 +768,7 @@ services:
   # The collector receives OTLP from Zelvo's services and fans it out.
   otel-collector:
     <<: *restart
-    image: otel/opentelemetry-collector:0.166.0
+    image: otel/opentelemetry-collector:0.167.0
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
@@ -779,7 +779,7 @@ services:
 
   prometheus:
     <<: *restart
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yaml
       - --storage.tsdb.path=/prometheus
@@ -798,7 +798,7 @@ services:
   # Traces, kept 7 days. The image has no shell, so Compose cannot check its health.
   tempo:
     <<: *restart
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./observability/tempo.yaml:/etc/tempo.yaml:ro
@@ -816,7 +816,7 @@ services:
   # Dashboards and alerts: http://localhost:3001 (GRAFANA_ADMIN_USER / GRAFANA_ADMIN_PASSWORD).
   grafana:
     <<: *restart
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}

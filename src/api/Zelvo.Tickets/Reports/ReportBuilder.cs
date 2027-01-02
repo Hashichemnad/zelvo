@@ -192,7 +192,14 @@ public sealed partial class ReportBuilder(ZelvoDbContext db)
             """, r => (Id: r.GetGuid(0), Count: I(r, 1), Percent: r.IsDBNull(2) ? (double?)null : Math.Round(D(r, 2), 1)), cancellationToken).ConfigureAwait(false))
             .ToDictionary(r => r.Id);
 
-        var ids = rows.Select(r => r.Id).Concat(members ?? []).Distinct().Where(id => members is null || members.Contains(id)).ToList();
+        // Task T3: time people logged for days of the period, also on tickets assigned to others.
+        var worked = await QueryAsync(filter, scope with { Agent = null }, cancellationToken).ConfigureAwait(false);
+        var spent = (await worked.RowsAsync($"""
+            SELECT e.person_id, sum(e.minutes) FROM time_entries e JOIN tickets t ON t.id = e.ticket_id
+            WHERE {worked.Where("t")} AND e.date >= @first AND e.date <= @last GROUP BY e.person_id
+            """, r => (Id: r.GetGuid(0), Minutes: I(r, 1)), cancellationToken).ConfigureAwait(false)).ToDictionary(r => r.Id, r => r.Minutes);
+
+        var ids = rows.Select(r => r.Id).Concat(spent.Keys).Concat(members ?? []).Distinct().Where(id => members is null || members.Contains(id)).ToList();
         var names = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName ?? u.Email ?? u.Id.ToString(), cancellationToken).ConfigureAwait(false);
         var agents = ids.Select(id =>
@@ -203,7 +210,7 @@ public sealed partial class ReportBuilder(ZelvoDbContext db)
             return new AgentRow(id, names.GetValueOrDefault(id) ?? string.Empty, row.Assigned, row.Resolved, row.Open, row.Response, row.Resolution,
                 new SlaFigures(clocks.Met, clocks.Breached, 0).Percent,
                 row.Resolved == 0 ? null : Math.Round(row.Reopened * 100.0 / row.Resolved, 1),
-                rated.Count, rated.Percent);
+                rated.Count, rated.Percent, spent.GetValueOrDefault(id));
         }).OrderByDescending(a => a.Resolved).ThenByDescending(a => a.Assigned).ThenBy(a => a.Name, StringComparer.CurrentCulture).ToList();
         return new AgentsReport(filter.From, filter.To, agents);
     }
@@ -429,7 +436,7 @@ public sealed partial class ReportBuilder(ZelvoDbContext db)
         private readonly NpgsqlConnection _connection;
         private readonly NpgsqlTransaction? _transaction;
         private readonly List<NpgsqlParameter> _parameters = [];
-        private readonly string _condition;
+        private string _condition;
         private readonly TimeZoneInfo _zone;
 
         public Query(
@@ -440,6 +447,8 @@ public sealed partial class ReportBuilder(ZelvoDbContext db)
             _zone = zone;
             _parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.TimestampTz) { Value = Instant(filter.From) });
             _parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.TimestampTz) { Value = Instant(filter.To.AddDays(1)) });
+            _parameters.Add(new NpgsqlParameter("first", NpgsqlDbType.Date) { Value = filter.From });
+            _parameters.Add(new NpgsqlParameter("last", NpgsqlDbType.Date) { Value = filter.To });
             _parameters.Add(new NpgsqlParameter("tz", NpgsqlDbType.Text) { Value = zone.Id });
             _parameters.Add(new NpgsqlParameter("unit", NpgsqlDbType.Text) { Value = filter.EffectiveInterval.ToString().ToLowerInvariant() });
             var condition = new StringBuilder($"{{0}}.type = ANY({Add(types, NpgsqlDbType.Array | NpgsqlDbType.Text)})");
@@ -460,6 +469,9 @@ public sealed partial class ReportBuilder(ZelvoDbContext db)
 
             _condition = condition.ToString();
         }
+
+        /// <summary>Adds <paramref name="condition"/>, with the table alias as <c>{0}</c>, to the ticket condition.</summary>
+        public void Narrow(string condition) => _condition += " AND " + condition;
 
         /// <summary>The ticket condition for the table alias.</summary>
         public string Where(string alias) => string.Format(CultureInfo.InvariantCulture, _condition, alias);

@@ -13,20 +13,22 @@ export interface ScheduleFormInitial {
   time: string;
   types: RecordType[];
   groups: string[];
+  /** Task T3: only this client's records; empty for all the recipient may see. */
+  client: string;
   recipients: ReportPerson[];
   active: boolean;
 }
 
 /** A new schedule's starting values. */
-export function newSchedule(me: ReportPerson, report: ReportKind = "Overview", types: RecordType[] = [], groups: string[] = []): ScheduleFormInitial {
-  return { name: "", report, frequency: "Weekly", dayOfWeek: 1, dayOfMonth: 1, time: "07:00", types, groups, recipients: [me], active: true };
+export function newSchedule(me: ReportPerson, report: ReportKind = "Overview", types: RecordType[] = [], groups: string[] = [], client = ""): ScheduleFormInitial {
+  return { name: "", report, frequency: report === "Billing" ? "Monthly" : "Weekly", dayOfWeek: 1, dayOfMonth: 1, time: "07:00", types, groups, client, recipients: [me], active: true };
 }
 
 /** The starting values of an existing schedule. */
 export function fromSchedule(s: ReportSchedule): ScheduleFormInitial {
   return {
     id: s.id, name: s.name, report: s.report, frequency: s.frequency, dayOfWeek: s.dayOfWeek ?? 1, dayOfMonth: s.dayOfMonth ?? 1, time: s.time,
-    types: s.types, groups: s.groups, recipients: s.recipients, active: s.active,
+    types: s.types, groups: s.groups, client: s.client ?? "", recipients: s.recipients, active: s.active,
   };
 }
 

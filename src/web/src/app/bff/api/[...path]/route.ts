@@ -46,6 +46,8 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   // Task F4: update packages are large, so their upload is streamed to the API, not buffered.
   // Task M1: so are malware definition files (main.cvd is about 90 MB).
   const packageUpload = request.method === "POST" && ["v1/updates/packages", "v1/malware-definitions/files"].includes(path.join("/"));
+  // Task T2: collecting or erasing everything of a client takes longer than the usual timeout.
+  const wholeClient = request.method === "POST" && /^v1\/clients\/[0-9a-f-]+\/(export|erase)$/i.test(path.join("/"));
   const headers = new Headers();
   // The chat token proves a visitor's chat is theirs (task E2).
   for (const name of ["content-type", "accept", "accept-language", "if-match", "x-chat-token", ...(live ? ["x-requested-with", "x-signalr-user-agent"] : [])]) {
@@ -59,7 +61,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     headers,
     body: changes ? (packageUpload ? request.body : await request.arrayBuffer()) : undefined,
     ...(packageUpload ? { duplex: "half", signal: AbortSignal.timeout(3_600_000) } as RequestInit : {}),
-    ...(live ? { signal: request.signal } : demoReset ? { signal: AbortSignal.timeout(300_000) } : {}),
+    ...(live ? { signal: request.signal } : demoReset || wholeClient ? { signal: AbortSignal.timeout(300_000) } : {}),
   });
 
   // A saved profile language applies on this device right away (LANG-2).

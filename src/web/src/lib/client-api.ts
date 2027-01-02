@@ -70,6 +70,15 @@ export async function postJson<T>(path: string, body: unknown, csrfToken: string
   return (await response.json()) as T;
 }
 
+/** POST through the proxy whose answer is a file; returns it with the name the API gave it. */
+export async function postForFile(path: string, csrfToken: string): Promise<{ blob: Blob; name: string | null }> {
+  const response = await fetch(`/bff/api${path}`, { method: "POST", headers: { "X-CSRF-Token": csrfToken } });
+  if (!response.ok) {
+    throw await refused(response, `POST ${path}`);
+  }
+  return { blob: await response.blob(), name: /filename="?([^";]+)"?/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? null };
+}
+
 /** PATCH through the proxy, with the CSRF token. */
 export async function patchJson<T>(path: string, body: unknown, csrfToken: string, extraHeaders: Record<string, string> = {}): Promise<T> {
   const response = await fetch(`/bff/api${path}`, {

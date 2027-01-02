@@ -26,7 +26,7 @@ public enum VoiceThemeStatus
 /// both languages (feature <c>voiceThemes</c>). People rename, merge, split and dismiss themes; a
 /// theme a person renamed is never renamed by the AI again.
 /// </summary>
-public sealed class VoiceTheme : ITenantOwned, IAuditedEntity
+public sealed class VoiceTheme : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of a title in each language.</summary>
     public const int TitleMaxLength = 300;
@@ -42,6 +42,9 @@ public sealed class VoiceTheme : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Where it stands.</summary>
     public VoiceThemeStatus Status { get; set; } = VoiceThemeStatus.Open;
@@ -158,7 +161,7 @@ public enum ImprovementSource
 /// closes as successful, the suggestions linked to it are implemented and their submitters told
 /// through customer voice's own <c>suggestion.reviewed</c>.
 /// </summary>
-public sealed class ImprovementItem : ITenantOwned, IAuditedEntity
+public sealed class ImprovementItem : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Number"/>.</summary>
     public const int NumberMaxLength = 20;
@@ -180,6 +183,9 @@ public sealed class ImprovementItem : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The number, for example <c>CSI-000123</c>; never reused.</summary>
     public string Number { get; init; } = string.Empty;

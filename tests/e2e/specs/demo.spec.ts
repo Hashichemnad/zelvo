@@ -34,7 +34,7 @@ test.describe("demo mode", () => {
 
     const panel = await openPanel(page);
     await expect(panel.getByRole("button", { name: /Agent\s*Hamad Al Ketbi/ })).toBeVisible();
-    await expect(panel.getByRole("button")).toHaveCount(7); // six personas and the other organisation
+    await expect(panel.getByRole("button")).toHaveCount(8); // six personas and the two other organisations
     expect((await (await axeFromTop(page)).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
 
     await page.goto("/ar");

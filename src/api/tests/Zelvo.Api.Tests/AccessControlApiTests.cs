@@ -18,7 +18,7 @@ public sealed class AccessControlApiTests(DatabaseFixture database) : IAsyncDisp
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
-    public async Task Every_tenant_has_the_six_persona_roles_with_least_privilege_defaults()
+    public async Task Every_tenant_has_the_built_in_roles_with_least_privilege_defaults()
     {
         var tenant = await database.CreateTenantAsync();
         using var admin = await _factory.ForTenant(tenant).SignedInAsync(database, tenant, BuiltInRoles.TenantAdmin);
@@ -26,7 +26,7 @@ public sealed class AccessControlApiTests(DatabaseFixture database) : IAsyncDisp
         var roles = await admin.GetFromJsonAsync<List<RoleBody>>(U("/roles"), Ct) ?? [];
 
         Assert.Equal(
-            [BuiltInRoles.Agent, BuiltInRoles.Approver, BuiltInRoles.ExecutiveAuditor, BuiltInRoles.Requester, BuiltInRoles.TeamLead, BuiltInRoles.TenantAdmin],
+            [BuiltInRoles.Agent, BuiltInRoles.Approver, BuiltInRoles.ClientAdmin, BuiltInRoles.ExecutiveAuditor, BuiltInRoles.Requester, BuiltInRoles.TeamLead, BuiltInRoles.TenantAdmin],
             roles.Select(r => r.Key));
         Assert.All(roles, r => Assert.True(r.IsSystem));
         Assert.Empty(Role(roles, BuiltInRoles.Requester).Permissions);
@@ -52,7 +52,7 @@ public sealed class AccessControlApiTests(DatabaseFixture database) : IAsyncDisp
         var agent = await admin.GetFromJsonAsync<RoleBody>(U("/roles/agent"), Ct);
         Assert.Empty(agent!.Permissions);
         await using var db = TestData.AppContext(database, tenant);
-        Assert.Equal(6, await db.Roles.CountAsync(Ct));
+        Assert.Equal(7, await db.Roles.CountAsync(Ct));
     }
 
     [Fact]

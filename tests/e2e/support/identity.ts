@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Helpers for sign-in journeys against the running stack: development users (created by
@@ -102,6 +102,17 @@ export function totp(secret: string, at = Date.now()): string {
   return ((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
 }
 
+/** Whether a worker process still runs; a lock file whose owner is not written yet counts as held. */
+function running(pid: number): boolean {
+  if (!pid) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A code Keycloak has not seen yet: it refuses a code that was already used, also by an earlier
  * test run within the same 30-second window. The last used code is kept next to the secret.
@@ -109,16 +120,22 @@ export function totp(secret: string, at = Date.now()): string {
 async function freshCode(user: string, secret: string): Promise<string> {
   // Parallel workers sign the same person in: a lock file makes "read the last code, pick a new
   // one, write it" one step, so two workers never submit the same code.
+  // Each code lasts 30 seconds and counts once, so with two workers signing the same person in,
+  // one may wait for the window after next: that wait is not the test's own time.
+  const { timeout } = test.info();
+  if (timeout > 0) test.setTimeout(timeout + 60_000);
   mkdirSync(stateDir, { recursive: true });
   const lockFile = path.join(stateDir, `${user}.lock`);
   for (;;) {
     try {
-      closeSync(openSync(lockFile, "wx"));
+      const lock = openSync(lockFile, "wx");
+      writeFileSync(lock, String(process.pid));
+      closeSync(lock);
       break;
     } catch {
-      // A lock left by a worker that stopped is removed after a minute.
+      // A lock left by a worker that stopped (Playwright ends the worker of a failed test) is removed.
       try {
-        if (Date.now() - statSync(lockFile).mtimeMs > 60_000) unlinkSync(lockFile);
+        if (!running(Number(readIfPresent(lockFile))) || Date.now() - statSync(lockFile).mtimeMs > 60_000) unlinkSync(lockFile);
       } catch {
         // Released meanwhile.
       }

@@ -160,13 +160,16 @@ public sealed class SurveyInvitation : ITenantOwned
 /// An answer to a survey (task P3). Anonymous answers have no person, invitation or ticket, only the
 /// record type, service and group, and their day.
 /// </summary>
-public sealed class SurveyResponse : ITenantOwned
+public sealed class SurveyResponse : ITenantOwned, IClientOwned
 {
     /// <summary>Unique id (UUID version 7).</summary>
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The survey.</summary>
     public Guid SurveyId { get; init; }

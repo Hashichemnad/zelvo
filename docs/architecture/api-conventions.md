@@ -6,6 +6,7 @@ Every feature is available through this REST API before or alongside its UI; the
 | --- | --- |
 | Versioning | In the path: `/api/v1/...`. A breaking change goes to `/api/v2` while v1 stays available for a deprecation period. |
 | Tenant | `X-Zelvo-Tenant: <slug>` header. Single-tenant installations set `Tenancy:DefaultTenant` and clients may omit it. Unknown tenant → 404 `tenant-not-found`; suspended → 403 `tenant-suspended`; missing where needed → 400 `tenant-required`. |
+| Client | Organisations that serve clients (module 30): `?client=<id>` or `?client=own` on any `GET` narrows its records to one client or to the organisation's own; on a `POST` it names the client the new record is for (404 `client-not-found`). It never widens what the caller may see. See [multi-client.md](multi-client.md). |
 | JSON | camelCase properties; enums as strings (`"Create"`); times in ISO 8601 with offset (UTC); ids are UUIDs (version 7). |
 | Bilingual values | `{"en": "...", "ar": "...", "missing": ["ar"]}` in responses, `{"en": "...", "ar": "..."}` in requests. |
 | Errors | RFC 9457 problem details (`application/problem+json`) with `type` = `urn:zelvo:problem:<code>`, a stable `code` and a `traceId`. Titles are English and meant for developers; the UI shows a translated message for the `code`. |

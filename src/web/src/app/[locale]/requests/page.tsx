@@ -33,10 +33,11 @@ export default async function RequestsPage({ params, searchParams }: PageProps<"
   const sort = allowed("sort", requestSorts);
   const requested = Number(raw.page);
   const page = Number.isInteger(requested) && requested > 0 && requested < 10_000 ? requested : 1;
-  const filter: ListQuery = { ...(state ? { state } : { open }), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}) };
+  const client: ListQuery = raw.client ? { client: raw.client } : {};
+  const filter: ListQuery = { ...client, ...(state ? { state } : { open }), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}) };
   // The page's address: the filters as chosen (open only when "all" was chosen), the sort and the page.
   const query: ListQuery = {
-    ...(state ? { state } : {}), ...(open === "false" ? { open } : {}), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}),
+    ...client, ...(state ? { state } : {}), ...(open === "false" ? { open } : {}), ...(assignee ? { assignee } : {}), ...(group ? { group } : {}),
     ...(sort ? { sort } : {}), ...(page > 1 ? { page: String(page) } : {}),
   };
   const [requests, format] = await Promise.all([
@@ -44,7 +45,7 @@ export default async function RequestsPage({ params, searchParams }: PageProps<"
     getDisplayFormat(),
   ]);
   const sortOnly = pick(query, ["sort"]);
-  const active = [state, assignee, group].filter(Boolean).length + (open === "false" ? 1 : 0);
+  const active = [state, assignee, group].filter(Boolean).length + (open === "false" ? 1 : 0) + (raw.client ? 1 : 0);
   return (
     <section aria-labelledby="requests-heading" className="space-y-(--space-gap)">
       <PageHeader title={<span id="requests-heading">{t("title")}</span>} description={t("list.intro")} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { SaveStatusLine, useSaver } from "@/components/directory/common";
@@ -43,6 +44,7 @@ export function ScheduleList({ schedules, csrfToken, display }: { schedules: Rep
               <tr key={s.id}>
                 <th scope="row" className={`${cell} font-semibold`}>
                   <Link href={`/reports/schedules/${s.id}`} className="text-brand underline-offset-4 hover:underline"><bdi>{s.name}</bdi></Link>
+<ClientChip kind="report-schedule" id={s.id} />
                   {!s.active && <span className="ms-2 rounded bg-surface-muted px-2 text-xs">{t("paused")}</span>}
                 </th>
                 <td className={cell}>{tReports(`dashboards.${s.report}.title`)}</td>

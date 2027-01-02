@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Zelvo.Data;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Knowledge;
@@ -78,13 +79,28 @@ public sealed class NotificationInterceptor(IEnumerable<INotificationSource> sou
             db.ChangeTracker.DetectChanges();
             Guid? actor = auditContext.ActorType == AuditActorType.User && Guid.TryParse(auditContext.ActorId, out var id) ? id : null;
             var now = DateTimeOffset.UtcNow;
+            var clients = new Dictionary<Guid, Guid?>();
             var queued = new HashSet<(string, Guid, Guid?, Guid?, Guid?)>();
             foreach (var source in sources)
             {
                 foreach (var request in await source.CollectAsync(db, actor, cancellationToken).ConfigureAwait(false))
                 {
                     var data = NotificationData.Serialize(request.Values);
-                    foreach (var recipient in request.Recipients.Distinct())
+                    var recipients = request.Recipients.Distinct().ToList();
+                    if (request.TicketId is { } about && recipients.Count > 0 && tenantContext.HasClients != false)
+                    {
+                        // Task T1: group members and leads who do not serve the ticket's client hear nothing of it.
+                        if (!clients.TryGetValue(about, out var client))
+                        {
+                            client = (await SourceLookups.TicketAsync(db, about, cancellationToken).ConfigureAwait(false))?.ClientId;
+                            clients[about] = client;
+                        }
+
+                        var allowed = await ClientAccessRules.WhoMaySeeAsync(tenantContext, db, client, recipients, cancellationToken).ConfigureAwait(false);
+                        recipients.RemoveAll(r => !allowed.Contains(r) && !db.ChangeTracker.Entries<UserAccount>().Any(u => u.State == EntityState.Added && u.Entity.Id == r));
+                    }
+
+                    foreach (var recipient in recipients)
                     {
                         // The same person once per event and subject in one save.
                         if (!queued.Add((request.EventType, recipient, request.TicketId, request.ArticleId, request.SlaAlertId)))

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Tenancy;
 
@@ -68,7 +69,7 @@ public sealed class SearchService(OpenSearchClient client, IOptions<SearchOption
         }
 
         var alias = SearchIndexDefinition.AliasFor(options.Value.IndexPrefix, tenantId);
-        var response = await client.SearchAsync(alias, BuildRequest(tenantId, query), cancellationToken).ConfigureAwait(false);
+        var response = await client.SearchAsync(alias, BuildRequest(tenantId, query, tenantContext.Clients), cancellationToken).ConfigureAwait(false);
         if (response is null)
         {
             return new([], 0);
@@ -79,7 +80,7 @@ public sealed class SearchService(OpenSearchClient client, IOptions<SearchOption
         return new([.. hits.OfType<JsonObject>().Select(ReadHit)], total);
     }
 
-    internal static JsonObject BuildRequest(Guid tenantId, SearchQuery query)
+    internal static JsonObject BuildRequest(Guid tenantId, SearchQuery query, ClientScope? clients = null)
     {
         var filters = new JsonArray(
             Term("tenantId", tenantId.ToString("D")),
@@ -88,6 +89,22 @@ public sealed class SearchService(OpenSearchClient client, IOptions<SearchOption
         foreach (var (key, value) in query.Attributes ?? new Dictionary<string, string>())
         {
             filters.Add(Term($"attributes.{key}", value));
+        }
+
+        if (ClientSearch.Findable(clients ?? ClientScope.All) is { } findable)
+        {
+            filters.Add(findable.Contains(ClientSearch.Own)
+                // Documents written before there were clients have no mark: they are the organisation's own.
+                ? new JsonObject
+                {
+                    ["bool"] = new JsonObject
+                    {
+                        ["should"] = new JsonArray(Terms("clients", findable),
+                            new JsonObject { ["bool"] = new JsonObject { ["must_not"] = new JsonObject { ["exists"] = new JsonObject { ["field"] = "clients" } } } }),
+                        ["minimum_should_match"] = 1,
+                    },
+                }
+                : Terms("clients", findable));
         }
 
         var text = query.Text.Trim();

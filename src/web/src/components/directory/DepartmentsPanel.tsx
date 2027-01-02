@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deleteRequest, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -60,7 +61,7 @@ export function DepartmentsPanel({ initial, csrfToken, canManage }: { initial: D
                           <button type="submit" className={smallButton} disabled={busy}>{t("save")}</button>
                         </form>
                       ) : (
-                        <Localized text={department.name} locale={locale} />
+                        <><Localized text={department.name} locale={locale} /> <ClientChip kind="department" id={department.id} /></>
                       )}
                     </td>
                     <td className={cellClass}>{department.userCount ?? "—"}</td>

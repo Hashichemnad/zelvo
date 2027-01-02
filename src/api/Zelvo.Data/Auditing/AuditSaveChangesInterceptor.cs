@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Tenancy;
 
 namespace Zelvo.Data.Auditing;
@@ -15,19 +17,19 @@ public sealed class AuditSaveChangesInterceptor(ITenantContext tenantContext, IA
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        Prepare(eventData.Context);
+        PrepareAsync(eventData.Context, async: false, CancellationToken.None).GetAwaiter().GetResult();
         return result;
     }
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        Prepare(eventData.Context);
-        return ValueTask.FromResult(result);
+        await PrepareAsync(eventData.Context, async: true, cancellationToken).ConfigureAwait(false);
+        return result;
     }
 
-    private void Prepare(DbContext? context)
+    private async Task PrepareAsync(DbContext? context, bool async, CancellationToken cancellationToken)
     {
         if (context is null)
         {
@@ -36,8 +38,20 @@ public sealed class AuditSaveChangesInterceptor(ITenantContext tenantContext, IA
 
         context.ChangeTracker.DetectChanges();
         StampTenant(context);
-        var events = AuditChangeCollector.Collect(context, tenantContext, auditContext);
-        context.Set<AuditEvent>().AddRange(events);
+        var changes = AuditChangeCollector.Collect(context, tenantContext, auditContext);
+        if (context is ZelvoDbContext db)
+        {
+            await ClientSaveRules.CheckAssignmentsAsync(db, tenantContext, async, cancellationToken).ConfigureAwait(false);
+            await ClientSaveRules.StampSearchAsync(db, tenantContext, async, cancellationToken).ConfigureAwait(false);
+
+            // Task T1: every entry records the client it is about.
+            var written = db.ChangeTracker.Entries<AuditEvent>().Where(e => e.State == EntityState.Added)
+                .Select(e => (e.Entity, (EntityEntry?)null)).ToList();
+            await ClientAuditStamp.ApplyAsync(db, tenantContext, [.. changes.Select(c => (c.Event, (EntityEntry?)c.Record)), .. written], async, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        context.Set<AuditEvent>().AddRange(changes.Select(c => c.Event));
     }
 
     private void StampTenant(DbContext context)

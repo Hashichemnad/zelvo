@@ -85,6 +85,12 @@ public sealed class ApiClient : ITenantOwned, IAuditedEntity
     /// </summary>
     public string[] Scopes { get; set; } = [];
 
+    /// <summary>Which clients of a multi-client tenant it works for (module 30): the organisation's own records unless given more.</summary>
+    public Clients.ClientAccessMode ClientAccess { get; set; }
+
+    /// <summary>The clients of <see cref="Clients.ClientAccessMode.Listed"/>.</summary>
+    public Guid[] ClientIds { get; set; } = [];
+
     /// <summary>Requests per minute this integration may make (set by the administrator).</summary>
     public int RateLimitPerMinute { get; set; } = DefaultRateLimit;
 

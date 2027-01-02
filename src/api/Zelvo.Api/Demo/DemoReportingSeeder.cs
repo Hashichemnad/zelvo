@@ -182,7 +182,7 @@ internal sealed class DemoReportingSeeder : IDemoSeeder
 
     // A clock as the B3 engine would have left it: stopped at the response or resolution, breached
     // when that came after the target (approximated with elapsed time for the sample data).
-    private static TicketSla Clock(Ticket ticket, SlaMetric metric, Guid? policy, int target, DateTimeOffset created, DateTimeOffset? stopped, DateTimeOffset now)
+    internal static TicketSla Clock(Ticket ticket, SlaMetric metric, Guid? policy, int target, DateTimeOffset created, DateTimeOffset? stopped, DateTimeOffset now)
     {
         var until = stopped ?? now;
         var elapsed = (long)(until - created).TotalSeconds;

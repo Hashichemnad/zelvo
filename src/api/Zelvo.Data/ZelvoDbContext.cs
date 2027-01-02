@@ -474,6 +474,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         ConfigureReviews(modelBuilder);
         ConfigureLibrary(modelBuilder);
         ConfigureCobrowse(modelBuilder);
+        ConfigureClients(modelBuilder);
 
         modelBuilder.Entity<TenantDataKey>(key =>
         {
@@ -661,7 +662,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             binding.HasOne<Category>().WithMany().HasForeignKey(b => b.CategoryId).OnDelete(DeleteBehavior.Cascade);
             binding.Property(b => b.RecordType).HasConversion<string>().HasMaxLength(20);
             binding.HasOne<Records.RecordType>().WithMany().HasForeignKey(b => b.CustomRecordTypeId).OnDelete(DeleteBehavior.Cascade);
-            binding.HasIndex(b => new { b.TenantId, b.RecordType, b.CustomRecordTypeId, b.CategoryId }).IsUnique().AreNullsDistinct(false);
+            binding.HasIndex(b => new { b.TenantId, b.ClientId, b.RecordType, b.CustomRecordTypeId, b.CategoryId }).IsUnique().AreNullsDistinct(false);
             binding.HasIndex(b => b.FormId);
             binding.HasIndex(b => b.CategoryId);
         });
@@ -2086,7 +2087,7 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         {
             schedule.ToTable("report_schedules", table =>
             {
-                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience')");
+                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience', 'Billing')");
                 table.HasCheckConstraint("ck_report_schedules_frequency", EnumCheck("frequency", Enum.GetNames<Reports.ReportFrequency>()));
                 table.HasCheckConstraint("ck_report_schedules_day_of_week", "(frequency = 'Weekly') = (day_of_week IS NOT NULL) AND (day_of_week IS NULL OR day_of_week BETWEEN 1 AND 7)");
                 table.HasCheckConstraint("ck_report_schedules_day_of_month", "(frequency = 'Monthly') = (day_of_month IS NOT NULL) AND (day_of_month IS NULL OR day_of_month BETWEEN 1 AND 28)");
@@ -2721,10 +2722,10 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
             notice.ConfigureLocalizedText(n => n.Body, "body", PrivacyNotice.BodyMaxLength);
             notice.Property(n => n.State).HasConversion<string>().HasMaxLength(20);
             notice.Property(n => n.RowVersion).IsRowVersion();
-            notice.HasIndex(n => new { n.TenantId, n.Version }).IsUnique();
+            notice.HasIndex(n => new { n.TenantId, n.ClientId, n.Version }).IsUnique().AreNullsDistinct(false);
             // One draft and one published version per tenant.
-            notice.HasIndex(n => n.TenantId, "ix_privacy_notices_draft").IsUnique().HasFilter("state = 'Draft'");
-            notice.HasIndex(n => n.TenantId, "ix_privacy_notices_published").IsUnique().HasFilter("state = 'Published'");
+            notice.HasIndex(n => new { n.TenantId, n.ClientId }, "ix_privacy_notices_draft").IsUnique().AreNullsDistinct(false).HasFilter("state = 'Draft'");
+            notice.HasIndex(n => new { n.TenantId, n.ClientId }, "ix_privacy_notices_published").IsUnique().AreNullsDistinct(false).HasFilter("state = 'Published'");
             notice.HasIndex(n => n.CreatedById);
             notice.HasIndex(n => n.PublishedById);
         });

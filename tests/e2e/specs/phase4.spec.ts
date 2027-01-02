@@ -259,3 +259,118 @@ test.describe("Phase 4: co-browse (S2)", () => {
     await agent.close();
   });
 });
+
+/**
+ * Module 30 in the sample service provider (`demo-msp`): two clients that never see each other, each
+ * with its own look and administrator, and the provider's staff who serve both.
+ */
+test.describe("a service provider's clients (tasks T1 and T2)", () => {
+  const provider = "demo-msp";
+  async function signInAtProvider(page: Page, persona: string, baseURL: string | undefined, locale = "en") {
+    const response = await page.request.post("/auth/demo", { form: { tenant: provider, locale, persona }, headers: { Origin: baseURL ?? "http://localhost:3000" } });
+    expect(response.ok(), `demo sign-in as ${persona}`).toBeTruthy();
+    // A page to call the API from (it holds the session's CSRF token).
+    await page.goto(`/${locale}`);
+  }
+
+  test("a client's administrator has their client's home, look and people only", async ({ browser, baseURL }) => {
+    const page = await newPage(browser);
+    await signInAtProvider(page, "logistics-admin", baseURL);
+    await page.goto("/en");
+    await expect(page.getByTestId("client-home")).toBeVisible();
+    await expect(page.getByRole("banner")).toContainText("Marina IT Help");
+    await noViolations(page);
+    await page.goto("/en/settings/users");
+    await expect(page.getByTestId("users-table")).toContainText("Anita Joseph");
+    await expect(page.getByTestId("users-table")).not.toContainText("Khalid");
+    await expect(page.getByTestId("users-table")).not.toContainText("Omar Farouk");
+    await noViolations(page);
+    await page.goto("/en/reports");
+    await expect(page.getByRole("link", { name: "Agent performance" })).toHaveCount(0);
+    expect((await api(page, "GET", "/clients")).status).toBe(403);
+    await page.close();
+  });
+
+  test("the clinic's administrator works in Arabic", async ({ browser, baseURL }) => {
+    const page = await newPage(browser);
+    await signInAtProvider(page, "clinic-admin", baseURL, "ar");
+    await page.goto("/ar");
+    await expect(page.getByTestId("client-home")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await noViolations(page);
+    await page.close();
+  });
+
+  test("the provider's administrator narrows lists to one client and changes its look", async ({ browser, baseURL }) => {
+    const page = await newPage(browser);
+    await signInAtProvider(page, "admin", baseURL);
+    const clients = (await api(page, "GET", "/clients")).json as { id: string; key: string }[];
+    const clinic = clients.find((c) => c.key === "palm-clinic")!.id;
+    await page.goto(`/en/clients/${clinic}`);
+    await expect(page.getByTestId("client-portal")).toBeVisible();
+    await noViolations(page);
+    await page.goto(`/en/settings/branding?client=${clinic}`);
+    await expect(page.getByTestId("client-settings-picker").getByRole("combobox")).toHaveValue(clinic);
+    await noViolations(page);
+    const all = (await api(page, "GET", "/incidents")).json.totalCount as number;
+    const one = (await api(page, "GET", `/incidents?client=${clinic}`)).json.totalCount as number;
+    expect(one).toBeGreaterThan(0);
+    expect(one).toBeLessThan(all);
+    await page.close();
+  });
+
+  // Task T3: time on a ticket with the timer, the client's report, its contract and the settings.
+  test("an agent logs time, and the client's service report counts it", async ({ browser, baseURL }) => {
+    const agent = await newPage(browser);
+    await signInAtProvider(agent, "agent", baseURL);
+    // A timer of an earlier run would be in the way.
+    await api(agent, "DELETE", "/me/timer");
+    const incidents = (await api(agent, "GET", "/incidents?state=Assigned&pageSize=1")).json.items as { id: string }[];
+    const incident = incidents[0] ?? ((await api(agent, "GET", "/incidents?pageSize=1")).json.items as { id: string }[])[0]!;
+    await agent.goto(`/en/incidents/${incident.id}`);
+    await agent.getByTestId("timer-start").click();
+    await expect(agent.getByRole("timer")).toBeVisible();
+    await noViolations(agent);
+    // It is kept on the server: the Time page shows it too.
+    await agent.goto("/en/time");
+    await expect(agent.getByTestId("timer").getByRole("link")).toBeVisible();
+    await noViolations(agent);
+    await agent.getByTestId("timer-stop").click();
+    await agent.getByTestId("time-form-stop").getByLabel("Note").fill("Checked the printer queue");
+    await noViolations(agent);
+    await agent.getByTestId("time-form-stop").getByRole("button", { name: "Log time" }).click();
+    await expect(agent.getByTestId("time-list")).toContainText("Checked the printer queue");
+    await agent.goto(`/en/incidents/${incident.id}#tab-time`);
+    const form = agent.getByTestId("time-form-add");
+    await form.getByLabel("Minutes").fill("20");
+    await form.getByRole("button", { name: "Log time" }).click();
+    await expect(agent.getByTestId("ticket-time")).toContainText("20 min");
+    await noViolations(agent);
+    await agent.close();
+
+    const admin = await newPage(browser);
+    await signInAtProvider(admin, "admin", baseURL);
+    const clients = (await api(admin, "GET", "/clients")).json as { id: string; key: string }[];
+    const clinic = clients.find((c) => c.key === "palm-clinic")!.id;
+    await admin.goto(`/en/clients/${clinic}`);
+    await expect(admin.getByTestId("client-contract")).toContainText("30 hours");
+    await admin.getByTestId("client-report").click();
+    await expect(admin.getByTestId("billing-report")).toContainText("Palm Family Clinic");
+    await expect(admin.getByTestId("billing-by-person")).toBeVisible();
+    await noViolations(admin);
+    await admin.goto("/en/settings/time");
+    await expect(admin.getByTestId("work-type").first()).toBeVisible();
+    await noViolations(admin);
+    await admin.close();
+
+    // The client's own administrator reads the same report in Arabic, without names of staff.
+    const client = await newPage(browser);
+    await signInAtProvider(client, "clinic-admin", baseURL, "ar");
+    await client.goto("/ar/reports/billing");
+    await expect(client.getByTestId("billing-report")).toBeVisible();
+    await expect(client.getByTestId("billing-by-person")).toHaveCount(0);
+    await noViolations(client);
+    expect((await api(client, "GET", "/time-entries")).status).toBe(403);
+    await client.close();
+  });
+});

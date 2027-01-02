@@ -166,6 +166,7 @@ internal static class ChangeEndpoints
             return UserEndpoints.Validation("title", "Give a title.");
         }
 
+        await Data.Clients.ClientAccessRules.FollowAsync(tenant, db, [], items, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var me = user.Account!.Id;
         var ticket = await ChangeCore.CreateAsync(db, settings, tenant, indexer, new ChangeDraft(

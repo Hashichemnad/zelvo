@@ -4,14 +4,14 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { getJson, patchJson, putJson } from "@/lib/client-api";
-import { languages, selectableNodes, textOf, type Department, type DirectoryUser, type Language, type Role, type Skill, type TreeNode, type UserStatus } from "@/lib/directory";
+import { languages, selectableNodes, textOf, type Department, type DirectoryUser, type Language, type AssignableRole, type Skill, type TreeNode, type UserStatus } from "@/lib/directory";
 import type { Locale } from "@/lib/incidents";
 import { Localized, SaveStatusLine, inputClass, primaryButton, useSaver } from "./common";
 
 export interface UserEditFormProps {
   initial: DirectoryUser;
   /** Roles to choose from; null when the caller may not list roles (then roles are shown by key). */
-  roles: Role[] | null;
+  roles: AssignableRole[] | null;
   skills: Skill[];
   /** Task C1: departments and locations to choose from. */
   departments?: Department[];

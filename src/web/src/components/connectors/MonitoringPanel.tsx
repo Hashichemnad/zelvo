@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -78,6 +79,7 @@ export function MonitoringPanel({ initial, csrfToken, categories, groups, mailbo
       {sources.map((s) => (
         <section key={s.id} className="space-y-2 rounded-control border border-line p-4" aria-label={s.name} data-testid="monitoring-source">
           <h3 className="text-lg font-semibold">{s.name}</h3>
+<ClientChip kind="monitoring-source" id={s.id} />
           <p className="text-sm text-ink-muted">
             {t(`formats.${s.format}`)} · {s.lastAlertAt ? t("lastAlert", { when: formatDateTime(new Date(s.lastAlertAt), display) }) : t("noAlerts")}
           </p>

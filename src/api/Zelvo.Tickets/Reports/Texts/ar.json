@@ -7,7 +7,8 @@
     "Agents": "أداء موظفي الدعم",
     "Happiness": "سعادة المتعاملين",
     "Improvement": "التحسين المستمر",
-    "Experience": "تجربة المتعاملين"
+    "Experience": "تجربة المتعاملين",
+    "Billing": "تقرير خدمة العميل"
   },
   "period": "الفترة: من {from} إلى {to}",
   "filters": "عوامل التصفية",
@@ -70,7 +71,10 @@
     "Complaint": "الشكاوى",
     "Inquiry": "الاستفسارات",
     "Suggestion": "الاقتراحات",
-    "Portal": "البوابة"
+    "Portal": "البوابة",
+    "Problem": "مشكلة",
+    "Change": "تغيير",
+    "Custom": "سجلات أخرى"
   },
   "channels": {
     "Portal": "البوابة",
@@ -251,5 +255,17 @@
       "change": "التغيير",
       "child": "البلاغ الفرعي"
     }
-  }
+  },
+  "timeSpent": "الوقت المستغرق",
+  "billableTime": "وقت محسوب على العميل",
+  "nonBillableTime": "وقت غير محسوب",
+  "duration": "{hours} س {minutes} د",
+  "contract": "ساعات العقد",
+  "contractedHours": "المشمول هذا الشهر",
+  "contractUsed": "المستخدم (المحسوب)",
+  "contractOver": "الزائد على العقد",
+  "byWorkType": "حسب نوع العمل",
+  "byPerson": "حسب الموظف",
+  "slaByPriority": "نتائج اتفاقيات مستوى الخدمة حسب الأولوية",
+  "ownRecords": "سجلات الجهة نفسها"
 }

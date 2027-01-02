@@ -21,7 +21,7 @@ public enum ReportFrequency
 /// to tenant users who may see reports, each built with the recipient's own access and in their
 /// language (product owner decision 2026-11-25). Audited.
 /// </summary>
-public sealed class ReportSchedule : ITenantOwned, IAuditedEntity
+public sealed class ReportSchedule : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 150;
@@ -34,6 +34,9 @@ public sealed class ReportSchedule : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name shown in the list and the email subject.</summary>
     public required string Name { get; set; }

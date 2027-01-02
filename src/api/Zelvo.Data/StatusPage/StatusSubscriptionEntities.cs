@@ -34,7 +34,7 @@ public enum SubscriberState
 /// tenant's retention period ends; in F5's copy of the person's data and removed by erasure.
 /// Unsubscribing deletes the row.
 /// </summary>
-public sealed class StatusSubscriber : ITenantOwned, IAuditedEntity
+public sealed class StatusSubscriber : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Address"/>.</summary>
     public const int AddressMaxLength = 254;
@@ -44,6 +44,9 @@ public sealed class StatusSubscriber : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Email, SMS or WhatsApp.</summary>
     public SubscriptionChannel Channel { get; init; }

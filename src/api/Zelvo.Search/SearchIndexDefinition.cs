@@ -21,7 +21,7 @@ namespace Zelvo.Search;
 public static class SearchIndexDefinition
 {
     /// <summary>Version of the mapping and analysers below.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     /// <summary>Analyser for Arabic text: normalisation, stop words and light stemming.</summary>
     public const string ArabicAnalyzer = "zelvo_arabic";
@@ -112,6 +112,7 @@ public static class SearchIndexDefinition
                     ["type"] = Keyword(),
                     ["id"] = Keyword(),
                     ["readers"] = Keyword(),
+                    ["clients"] = Keyword(),
                     ["outboxId"] = new JsonObject { ["type"] = "long" },
                     ["updatedAt"] = new JsonObject { ["type"] = "date" },
                     ["url"] = new JsonObject { ["type"] = "keyword", ["index"] = false },

@@ -97,7 +97,7 @@ const pages: Record<Persona, Target[]> = {
   // Detail pages marked optional depend on sample data the demo may not have at that moment
   // (an approval waiting for this approver, a webhook, a paid receipt); they are listed as skipped.
   approver: ["/approvals", { from: "/approvals", link: /\/approvals\/[0-9a-f-]{36}$/, name: "/approvals/[id]", optional: true }],
-  admin: ["/admin", "/settings", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
+  admin: ["/admin", "/settings", "/settings/client-mode", "/settings/client-access", "/clients", "/clients/new", "/setup", "/privacy-requests", "/payments", "/reports/schedules", "/reports/schedules/new", "/cmdb/new", "/cmdb/review", "/assets/new",
     "/settings/ai", "/settings/ai/features", "/settings/ai/log", "/settings/ai/mcp", "/settings/ai/mcp-servers", "/settings/ai/virtual-agent-actions", "/settings/ai/prices",
     "/settings/ai/usage", "/settings/assignment", "/settings/attachments", "/settings/branding", "/settings/business-calendars",
     "/settings/assets", "/settings/catalog", "/settings/categories", "/settings/cmdb", "/settings/problems", "/settings/changes", "/settings/event-rules", "/settings/status-page", "/system-status", "/settings/record-types", "/settings/apps", "/settings/apps/hr", "/settings/data-lists", "/settings/scripts", "/settings/chat", "/settings/connectors", "/settings/customer-groups",
@@ -108,6 +108,8 @@ const pages: Record<Persona, Target[]> = {
     "/settings/notifications/deliveries", "/settings/payments", "/settings/privacy", "/settings/reports", "/settings/roles",
     "/settings/search", "/settings/sign-in", "/settings/sign-in/uae-pass", "/settings/sign-in/passkeys", "/settings/skills", "/settings/sla-policies",
     "/settings/translations", "/settings/updates", "/settings/updates/malware-definitions", "/settings/users", "/settings/workflows", "/settings/wellbeing", "/settings/improvement", "/settings/reviews", "/settings/recording",
+    // Task T3: time (its records, reports and contracts are checked with the clients of demo-msp in phase4.spec.ts).
+    "/settings/time", "/time",
     // Task P3: surveys (with the demo's resolution survey and its results), experience targets and the experience dashboard.
     "/settings/surveys", "/settings/experience-targets", "/reports/experience",
     { from: "/settings/surveys", link: /\/settings\/surveys\/[0-9a-f-]{36}$/, name: "/settings/surveys/[id]" },

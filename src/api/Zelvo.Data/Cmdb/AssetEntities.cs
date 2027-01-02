@@ -136,7 +136,7 @@ public sealed class AssetTagSequence : ITenantOwned
 /// A contract or warranty (task G3) on one or more assets, with the date it ends; an alert goes
 /// out a set number of days before.
 /// </summary>
-public sealed class AssetContract : ITenantOwned, IAuditedEntity
+public sealed class AssetContract : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>, <see cref="Supplier"/>.</summary>
     public const int NameMaxLength = 200;
@@ -149,6 +149,9 @@ public sealed class AssetContract : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>What it is.</summary>
     public AssetContractKind Kind { get; set; } = AssetContractKind.Warranty;
@@ -207,7 +210,7 @@ public sealed class AssetContractItem : ITenantOwned, IAuditedEntity
 /// A software licence (task G3): an entitlement to a product, counted per device or per person,
 /// compared with the installations G2's discovery found (the products are discovery's product keys).
 /// </summary>
-public sealed class SoftwareLicense : ITenantOwned, IAuditedEntity
+public sealed class SoftwareLicense : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Name"/>, <see cref="Publisher"/>, <see cref="Supplier"/>.</summary>
     public const int NameMaxLength = 200;
@@ -220,6 +223,9 @@ public sealed class SoftwareLicense : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name, for example "Microsoft 365 E3".</summary>
     public required string Name { get; set; }

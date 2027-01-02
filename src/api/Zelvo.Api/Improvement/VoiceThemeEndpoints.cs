@@ -191,6 +191,7 @@ internal static class VoiceThemeEndpoints
         var now = DateTimeOffset.UtcNow;
         var created = new VoiceTheme
         {
+            ClientId = theme!.ClientId,
             Title = title,
             Description = ImprovementText.Clean(request.Description, VoiceTheme.TextMaxLength) ?? new LocalizedText(null, null),
             RecordCount = records.Count,

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Reports;
 using Zelvo.Data.Tenancy;
@@ -164,13 +165,17 @@ public sealed partial class ReportScheduleJob(
         var now = time.GetUtcNow();
         delivery.LeaseUntil = null;
 
+        // Task T1: the report counts only the clients the recipient serves.
+        await ClientAccessRules.ActForPersonAsync(services.GetRequiredService<ITenantContext>(), db, delivery.RecipientId, cancellationToken).ConfigureAwait(false);
+
         // Access is checked when the report is made, so a person who lost it gets nothing.
         var permissions = await ReportAccess.PermissionsOfAsync(db, delivery.RecipientId, cancellationToken).ConfigureAwait(false);
-        var scopeOfRecipient = ReportAccess.MayReceive(permissions)
-            ? await ReportAccess.ScopeAsync(db, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
-            : null;
         var request = schedule is null ? null : ReportScheduleTimes.Request(schedule, delivery.PeriodFrom, delivery.PeriodTo);
-        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null)
+        var kind = request?.Kind ?? ReportKind.Overview;
+        var scopeOfRecipient = ReportAccess.MayReceive(permissions, kind)
+            ? await ReportAccess.ScopeForAsync(db, kind, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null || !scopeOfRecipient.Sees(request.Kind))
         {
             delivery.Status = ReportDeliveryStatus.Skipped;
             delivery.Error = recipient is not { Status: UserStatus.Active } ? "The recipient is no longer active."
@@ -187,8 +192,15 @@ public sealed partial class ReportScheduleJob(
         EmailResult result;
         try
         {
+            // Task T3: a schedule for one client counts only that client's records.
+            if (request.Filter.Client is { } client && ClientFocus.TryParse(client, out var focus))
+            {
+                services.GetRequiredService<ITenantContext>().SetClientFocus(focus);
+            }
+
             var (html, fileName) = await new ReportRenderer(db, time).HtmlAsync(request, scopeOfRecipient, recipient.Id, format.Language, pdf.FontsDirectory, cancellationToken)
                 .ConfigureAwait(false);
+            services.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             var content = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             var message = await EmailAsync(services, composer, schedule, delivery, request, recipient, format, cancellationToken).ConfigureAwait(false);
             result = await services.GetRequiredService<IEmailSender>()
@@ -196,6 +208,7 @@ public sealed partial class ReportScheduleJob(
         }
         catch (PdfRenderException exception)
         {
+            services.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             LogReportFailed(logger, exception, id);
             result = new EmailResult(false, false, exception.Message);
         }
@@ -228,7 +241,7 @@ public sealed partial class ReportScheduleJob(
 
     // The email: subject and wording from the report texts in the recipient's language, the
     // organisation's letterhead, a link to the dashboard with the same period and filters.
-    private async Task<EmailMessage> EmailAsync(
+    private static async Task<EmailMessage> EmailAsync(
         IServiceProvider services, NotificationComposer composer, ReportSchedule schedule, ReportDelivery delivery, ReportRequest request, UserAccount recipient,
         RecipientFormat format, CancellationToken cancellationToken)
     {
@@ -248,12 +261,12 @@ public sealed partial class ReportScheduleJob(
             string.Empty,
             ReportTexts.Get(language, "emailOpen"));
         var path = request.Kind == ReportKind.Overview ? "reports" : $"reports/{request.Kind.ToString().ToLowerInvariant()}";
-        var query = string.Create(CultureInfo.InvariantCulture, $"from={delivery.PeriodFrom:yyyy-MM-dd}&to={delivery.PeriodTo:yyyy-MM-dd}");
-        var link = new Uri(options.WebUrl, $"{language}/{path}?{query}");
-        var letterhead = await composer.LetterheadAsync(cancellationToken).ConfigureAwait(false);
+        var query = string.Create(CultureInfo.InvariantCulture, $"from={delivery.PeriodFrom:yyyy-MM-dd}&to={delivery.PeriodTo:yyyy-MM-dd}{(request.Filter.Client is { } of ? "&client=" + of : "")}");
+        var link = new Uri(await composer.PortalAsync(recipient.ClientId, cancellationToken).ConfigureAwait(false), $"{language}/{path}?{query}");
+        var letterhead = await composer.LetterheadAsync(cancellationToken, recipient.ClientId).ConfigureAwait(false);
         var rendered = NotificationRenderer.Render(template, new Dictionary<string, PlaceholderValue>(), format, letterhead, new NotificationLinks(link, null));
         return await services.GetRequiredService<NotificationProcessor>().MessageAsync(recipient.Email!, language, rendered.Subject, rendered.Html, rendered.Text,
-            $"zelvo.report.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken).ConfigureAwait(false);
+            $"zelvo.report.{delivery.TenantId:N}.{delivery.Id:N}", cancellationToken, recipient.ClientId).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Sending scheduled reports failed; trying again shortly.")]

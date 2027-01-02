@@ -92,6 +92,15 @@ public sealed record LicenseStatus(
     /// <summary>Feature versions unlocked by upgrade licenses.</summary>
     public IReadOnlyList<Version> Upgrades { get; init; } = [];
 
+    /// <summary>
+    /// The most active clients the license allows with module 30 (task T1), raised by upgrade
+    /// licenses: 10 for development, demo and test licenses.
+    /// </summary>
+    public int MaxClients { get; init; }
+
+    /// <summary>Active clients of development, demo and test licenses.</summary>
+    public const int DefaultMaxClients = 10;
+
     /// <summary>When we issued the license.</summary>
     public DateTimeOffset? IssuedAt { get; init; }
 

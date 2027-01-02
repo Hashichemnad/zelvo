@@ -105,10 +105,10 @@ internal static partial class PasskeyEndpoints
     }
 
     internal static async Task<IResult> RemoveAllOfUserAsync(
-        Guid id, ZelvoDbContext db, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> options, IAuditLog audit,
+        Guid id, ZelvoDbContext db, CurrentUser user, ITenantContext tenant, IKeycloakAdmin keycloak, IOptions<IdentityOptions> options, IAuditLog audit,
         ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        var person = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        var person = await UserEndpoints.Theirs(db, user).AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (person is null)
         {
             return ApiProblem.Create(StatusCodes.Status404NotFound, "user-not-found", "There is no user with this id.");

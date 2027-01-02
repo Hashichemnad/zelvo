@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BilingualInputs, dangerButton, primaryButton, SaveStatusLine, secondaryButton, smallButton, useSaver } from "@/components/directory/common";
@@ -83,6 +84,7 @@ export function MaintenanceWindows({ initial, classes, canManage, csrfToken, dis
         {windows.map((w) => (
           <li key={w.id ?? `change-${w.changeId}`} className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="maintenance-window">
             <MaintenanceWindowLine window={w} display={display} />
+{w.id && !w.changeId && <ClientChip kind="maintenance-window" id={w.id} />}
             {w.reason && <p className="text-sm" dir="auto">{w.reason}</p>}
             {w.changeId === null && canManage && w.id && (
               <div className="flex flex-wrap gap-2">

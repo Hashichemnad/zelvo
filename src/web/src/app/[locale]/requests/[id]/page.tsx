@@ -1,3 +1,4 @@
+import { loadRecordTime } from "@/components/time/RecordTime";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { FormAnswersView } from "@/components/forms/FormAnswersView";
@@ -62,6 +63,8 @@ export default async function RequestPage({ params }: PageProps<"/[locale]/reque
   }
   const mayWork = permissions.includes("requests.edit") || permissions.includes("requests.assign");
 
+  // Task T3: working time, with its timer.
+  const time = await loadRecordTime({ ticketId: request.id, permissions: permissions, token, tenant, csrfToken: csrfToken, display });
   const tabs: RecordTab[] = [
     {
       key: "details",
@@ -92,15 +95,17 @@ export default async function RequestPage({ params }: PageProps<"/[locale]/reque
   if (request.isBundle && request.parts?.length) {
     tabs.push({ key: "related", label: tUi("related"), count: request.parts.length, content: <BundleParts request={request} basePath="/requests" /> });
   }
+  tabs.push(...time.tabs);
 
   return (
     <article aria-labelledby="request-heading" className="space-y-(--space-gap)" data-layout="wide">
-      <RecordHeader headingId="request-heading" backHref="/requests" backLabel={t("backToList")} number={request.number} title={request.title}
+      <RecordHeader client={{ kind: "ticket", id: request.id }} headingId="request-heading" backHref="/requests" backLabel={t("backToList")} number={request.number} title={request.title}
         chips={
           <>
             <StateBadge state={request.state} />
             {request.awaitingApproval && <Badge tone="warn">{t("bundle.approval")}</Badge>}
             {request.sla.length > 0 && <SlaCell clocks={request.sla} display={display} />}
+            {time.chip}
           </>
         }
         actions={<ExportPdfButton path={`/service-requests/${request.id}`} csrfToken={csrfToken} />}
@@ -117,6 +122,7 @@ export default async function RequestPage({ params }: PageProps<"/[locale]/reque
                 <RequestWorkPanel request={request} settings={settings} groups={groups ?? []} assignees={assignees} permissions={permissions} csrfToken={csrfToken} />
               </div>
             )}
+            {time.timer}
             <RecordTabs label={tUi("tabs")} tabs={tabs} />
           </>
         }

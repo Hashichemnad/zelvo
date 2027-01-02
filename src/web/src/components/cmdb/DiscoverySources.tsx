@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, deleteRequest, getJson, patchJson, postJson } from "@/lib/client-api";
@@ -212,6 +213,7 @@ export function DiscoverySources({
                 <tr key={s.id}>
                   <td className={cellClass}>
                     <span className="font-semibold" dir="auto">{s.name}</span>
+<ClientChip kind="discovery-source" id={s.id} />
                     <span className="block text-sm text-ink-muted">{s.active ? t("on") : t("off")} · {t("priorityShort", { priority: number(s.priority) })}</span>
                     {s.connectorName && <span className="block text-sm text-ink-muted" dir="auto">{t("usesConnector", { name: s.connectorName })}</span>}
                   </td>

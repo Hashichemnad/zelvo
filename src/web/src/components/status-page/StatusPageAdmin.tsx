@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { inputClass, primaryButton, SaveStatusLine, secondaryButton, smallButton, useSaver } from "@/components/directory/common";
@@ -103,7 +104,7 @@ function NoticeCard({ notice: initial, csrfToken, display }: { notice: StatusInc
   const states = notice.kind === "Maintenance" ? maintenanceStates : incidentStates;
   return (
     <li className="space-y-2 rounded-card border border-line p-(--space-card) bg-surface shadow-card" data-testid="status-admin-notice">
-      <p className="font-semibold"><bdi dir="auto">{textOf(notice.title, locale)}</bdi></p>
+      <p className="font-semibold"><bdi dir="auto">{textOf(notice.title, locale)}</bdi> <ClientChip kind="status-incident" id={notice.id} /></p>
       <p className="text-sm">
         <span className={`me-2 rounded border px-1 ${statusTone(notice.impact)}`}>{tStates(notice.state)}</span>
         {notice.kind === "Incident" && <>{tStatus(notice.impact)} · </>}

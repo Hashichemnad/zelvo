@@ -232,7 +232,7 @@ public sealed class ChangeTemplate : ITenantOwned, IAuditedEntity
 /// A blackout period (task H3): a window in which changes should not run, for the whole tenant or
 /// for one configuration item (a business service blacks out the items it depends on).
 /// </summary>
-public sealed class ChangeBlackout : ITenantOwned, IAuditedEntity
+public sealed class ChangeBlackout : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Name"/>.</summary>
     public const int NameMaxLength = 200;
@@ -242,6 +242,9 @@ public sealed class ChangeBlackout : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Name in English and Arabic, for example "Year-end closing".</summary>
     public required LocalizedText Name { get; set; }

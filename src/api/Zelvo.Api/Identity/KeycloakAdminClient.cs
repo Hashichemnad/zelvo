@@ -61,9 +61,9 @@ internal interface IKeycloakAdmin
     /// <summary>
     /// Task E7: "Sign in with Microsoft" (an OIDC identity provider for the tenant's Entra
     /// directory, emails trusted) or sign-in with the directory password (read-only LDAP
-    /// federation); <paramref name="signIn"/> null removes it.
+    /// federation); <paramref name="signIn"/> null removes it. <paramref name="clientKey"/>: a client's own directory (task T2).
     /// </summary>
-    Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, CancellationToken cancellationToken);
+    Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, string? clientKey, CancellationToken cancellationToken);
 
     /// <summary>
     /// Task F5: removes a person's Keycloak user (sign-in details, linked UAE PASS identity and
@@ -726,17 +726,22 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
     /// <summary>Name of the LDAP user federation in every realm.</summary>
     internal const string LdapComponent = "zelvo-ldap";
 
-    public async Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, CancellationToken cancellationToken)
+    /// <summary>A directory's name in the realm: the organisation's own, or a client's (task T2, decision 4).</summary>
+    internal static string AliasOf(string name, string? clientKey) => clientKey is null ? name : $"{name}-{clientKey}";
+
+    public async Task ApplyDirectorySignInAsync(string realm, DirectorySignInKind kind, DirectorySignIn? signIn, string? clientKey, CancellationToken cancellationToken)
     {
+        var alias = AliasOf(EntraAlias, clientKey);
+        var component = AliasOf(LdapComponent, clientKey);
         if (kind == DirectorySignInKind.Entra)
         {
             var path = $"realms/{E(realm)}/identity-provider/instances";
-            var existing = await GetAsync($"{path}/{EntraAlias}", cancellationToken).ConfigureAwait(false);
+            var existing = await GetAsync($"{path}/{alias}", cancellationToken).ConfigureAwait(false);
             if (signIn is null)
             {
                 if (existing is not null)
                 {
-                    using var _ = await SendAsync(HttpMethod.Delete, $"{path}/{EntraAlias}", null, cancellationToken, allowNotFound: true).ConfigureAwait(false);
+                    using var _ = await SendAsync(HttpMethod.Delete, $"{path}/{alias}", null, cancellationToken, allowNotFound: true).ConfigureAwait(false);
                 }
 
                 return;
@@ -770,12 +775,16 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
 
             var representation = new JsonObject
             {
-                ["alias"] = EntraAlias,
+                ["alias"] = alias,
                 ["displayName"] = signIn.DisplayName,
                 ["providerId"] = "oidc",
                 ["enabled"] = true,
-                // Entra's own directory vouches for its emails, so the synced account is taken over.
-                ["trustEmail"] = true,
+                // Task T2: a client's directory is not offered to everyone; the client's portal goes to it.
+                ["hideOnLogin"] = clientKey is not null,
+                // The organisation's own directory vouches for its emails, so the synced account is taken
+                // over. A client's directory does not (task T2): it could name one of the organisation's
+                // staff, so linking to an existing account needs the emailed link or the password.
+                ["trustEmail"] = clientKey is null,
                 ["firstBrokerLoginFlowAlias"] = "first broker login",
                 ["config"] = config,
             };
@@ -791,13 +800,13 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
                     config["clientSecret"] = existing["config"]?["clientSecret"]?.DeepClone();
                 }
 
-                using var _ = await SendAsync(HttpMethod.Put, $"{path}/{EntraAlias}", representation, cancellationToken).ConfigureAwait(false);
+                using var _ = await SendAsync(HttpMethod.Put, $"{path}/{alias}", representation, cancellationToken).ConfigureAwait(false);
             }
 
             return;
         }
 
-        var components = await GetArrayAsync($"realms/{E(realm)}/components?type=org.keycloak.storage.UserStorageProvider&name={LdapComponent}", cancellationToken).ConfigureAwait(false);
+        var components = await GetArrayAsync($"realms/{E(realm)}/components?type=org.keycloak.storage.UserStorageProvider&name={component}", cancellationToken).ConfigureAwait(false);
         var current = (components.Count > 0 ? components[0] : null) as JsonObject;
         if (signIn is null)
         {
@@ -831,7 +840,7 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
             ["importEnabled"] = One("true"),
             ["syncRegistrations"] = One("false"),
             ["authType"] = One("simple"),
-            ["trustEmail"] = One("true"),
+            ["trustEmail"] = One(clientKey is null ? "true" : "false"),
             ["pagination"] = One("true"),
             ["useTruststoreSpi"] = One("always"),
         };
@@ -844,9 +853,9 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
             throw new KeycloakAdminException($"Realm {realm} has no directory sign-in yet, so the bind password is needed.");
         }
 
-        var component = new JsonObject
+        var federation = new JsonObject
         {
-            ["name"] = LdapComponent,
+            ["name"] = component,
             ["providerId"] = "ldap",
             ["providerType"] = "org.keycloak.storage.UserStorageProvider",
             ["parentId"] = realmId,
@@ -854,17 +863,17 @@ internal sealed class KeycloakAdminClient : IKeycloakAdmin
         };
         if (current is null)
         {
-            using var _ = await SendAsync(HttpMethod.Post, $"realms/{E(realm)}/components", component, cancellationToken).ConfigureAwait(false);
+            using var _ = await SendAsync(HttpMethod.Post, $"realms/{E(realm)}/components", federation, cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            component["id"] = current["id"]?.DeepClone();
+            federation["id"] = current["id"]?.DeepClone();
             if (signIn.Secret is null)
             {
                 ldapConfig["bindCredential"] = current["config"]?["bindCredential"]?.DeepClone();
             }
 
-            using var _ = await SendAsync(HttpMethod.Put, $"realms/{E(realm)}/components/{E((string)current["id"]!)}", component, cancellationToken).ConfigureAwait(false);
+            using var _ = await SendAsync(HttpMethod.Put, $"realms/{E(realm)}/components/{E((string)current["id"]!)}", federation, cancellationToken).ConfigureAwait(false);
         }
     }
 

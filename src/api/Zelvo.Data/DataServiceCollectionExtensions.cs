@@ -24,6 +24,7 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<IAuditContext>(sp => sp.GetRequiredService<AuditContext>());
         services.AddScoped<TenantConnectionInterceptor>();
         services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddScoped<Clients.ClientRecordInterceptor>();
         services.AddScoped<Live.LiveUpdateInterceptor>();
         services.AddScoped<IAuditLog, AuditLog>();
 
@@ -33,6 +34,8 @@ public static class DataServiceCollectionExtensions
             .UseZelvoNpgsql(connectionString)
             .AddInterceptors([
                 sp.GetRequiredService<TenantConnectionInterceptor>(),
+                // Task T1: new records get their client before the modules look at them.
+                sp.GetRequiredService<Clients.ClientRecordInterceptor>(),
                 .. sp.GetServices<IZelvoSaveChangesInterceptor>(),
                 sp.GetRequiredService<AuditSaveChangesInterceptor>(),
                 // Last: it reads the tenant ids the audit interceptor stamps (task B4).

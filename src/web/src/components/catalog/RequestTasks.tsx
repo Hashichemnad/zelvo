@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -86,6 +87,7 @@ export function TaskTable({ tasks, display, csrfToken, showRequest, onChanged }:
                 <td className={cell}>
                   <Link href={task.reviewId ? `/reviews/${task.reviewId}` : task.requestType === "Change" ? `/changes/${task.requestId}` : `/requests/${task.requestId}`} className="font-mono font-semibold text-brand underline whitespace-nowrap" dir="ltr">{task.reviewNumber ?? task.requestNumber}</Link>
                   <span className="block text-sm" dir="auto">{task.requestTitle}</span>
+                  <ClientChip kind="ticket" id={task.requestId} />
                 </td>
               )}
               <td className={cell}>{task.group ? <Localized text={task.group.name} locale={locale} /> : "—"}</td>

@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
+import { formatDuration } from "@/lib/time";
 import { Link } from "@/i18n/navigation";
 import {
-  bucketLabel, dashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
+  bucketLabel, dashboards as allDashboards, formatDay, formatFigure, nameIn, type AgentsReport, type BacklogReport, type HappinessGroup, type HappinessReport, type ImprovementReport, type KeyCount,
   type NamedCount, type OverviewReport, type ReportDisplay, type SlaReport, type SlaRow, type VolumesReport,
 } from "@/lib/reports";
 import { isAverage, type ExperienceReport, type XlaResult } from "@/lib/surveys";
@@ -35,7 +36,7 @@ function Bars({ t, caption, rows, percent = false }: { t: T; caption: string; ro
   return <BarList caption={caption} rows={rows} max={percent ? 100 : undefined} labelHeading={t("labels.name")} valueHeading={percent ? t("labels.percent") : t("labels.count")} empty={t("labels.empty")} />;
 }
 
-export async function OverviewView({ report, display, own }: { report: OverviewReport; display: ReportDisplay; own: boolean }) {
+export async function OverviewView({ report, display, own, dashboards }: { report: OverviewReport; display: ReportDisplay; own: boolean; dashboards?: readonly (typeof allDashboards)[number][] }) {
   const t = await getTranslations({ locale: display.locale, namespace: "reports" });
   const { n, pct } = helpers(t, display);
   const slaTarget = report.targets.slaTargetPercent;
@@ -58,7 +59,7 @@ export async function OverviewView({ report, display, own }: { report: OverviewR
       <p className="text-sm text-ink-muted">{t("labels.happinessExplained")}</p>
       {!own && (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {dashboards.map((d) => (
+          {(dashboards ?? allDashboards).map((d) => (
             <li key={d.slug} className="rounded-card border border-line bg-surface p-(--space-card) shadow-card">
               <h2 className="text-lg font-bold">
                 <Link href={`/reports/${d.slug}`} className="text-brand underline-offset-4 hover:underline">{t(`dashboards.${d.kind}.title`)}</Link>
@@ -273,6 +274,9 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
   const { n, pct } = helpers(t, display);
   const cell = "border-b border-line px-3 py-(--space-row) text-start";
   const num = `${cell} text-end tabular-nums`;
+  // Task T3: time is logged only in organisations that serve clients.
+  const tTime = await getTranslations({ locale: display.locale, namespace: "time" });
+  const withTime = report.agents.some((a) => (a.minutesLogged ?? 0) > 0);
   return (
     <div className="space-y-4">
       <p className="text-sm">{t("period", { from: formatDay(report.from, display), to: formatDay(report.to, display) })}</p>
@@ -291,6 +295,7 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
               <th scope="col" className={`${cell} text-end`}>{t("labels.slaMet")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("labels.reopened")}</th>
               <th scope="col" className={`${cell} text-end`}>{t("figures.happiness")}</th>
+              {withTime && <th scope="col" className={`${cell} text-end`}>{t("labels.timeLogged")}</th>}
             </tr></thead>
             <tbody>
               {report.agents.map((a) => (
@@ -304,6 +309,7 @@ export async function AgentsView({ report, display }: { report: AgentsReport; di
                   <td className={num}>{pct(a.slaPercent)}</td>
                   <td className={num}>{pct(a.reopenPercent)}</td>
                   <td className={num}>{pct(a.happinessPercent)} ({n(a.ratings)})</td>
+                  {withTime && <td className={num}>{formatDuration(a.minutesLogged ?? 0, tTime, display.locale, display.digits)}</td>}
                 </tr>
               ))}
             </tbody>

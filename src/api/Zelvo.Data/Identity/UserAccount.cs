@@ -8,7 +8,7 @@ namespace Zelvo.Data.Identity;
 /// A person who signs in to a tenant. Keycloak (the tenant's realm) checks who they are; this
 /// record holds what Zelvo needs: their roles and status. Created on first sign-in.
 /// </summary>
-public sealed class UserAccount : ITenantOwned, IAuditedEntity
+public sealed class UserAccount : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Subject"/>.</summary>
     public const int SubjectMaxLength = 255;
@@ -33,6 +33,9 @@ public sealed class UserAccount : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The user's id in the tenant's Keycloak realm (the token's <c>sub</c>).</summary>
     public required string Subject { get; set; }

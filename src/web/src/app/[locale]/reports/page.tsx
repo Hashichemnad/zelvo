@@ -4,7 +4,7 @@ import { ReportShell } from "@/components/reports/ReportShell";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
-import { filterQuery, readFilter, type AgentsReport, type OverviewReport } from "@/lib/reports";
+import { dashboardsFor, filterQuery, readFilter, type AgentsReport, type OverviewReport } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reports">) {
@@ -40,7 +40,7 @@ export default async function ReportsPage({ params, searchParams }: PageProps<"/
   const display = { locale, calendar: format.calendar, digits: format.digits };
   return (
     <ReportShell kind="Overview" locale={locale} scope={scope} filter={filter} query={query} groups={groups} csrfToken={session.data.csrfToken} showInterval={false}>
-      {!overview ? <p role="alert">{t("unavailable")}</p> : <OverviewView report={overview} display={display} own={own} />}
+      {!overview ? <p role="alert">{t("unavailable")}</p> : <OverviewView report={overview} display={display} own={own} dashboards={dashboardsFor(scope)} />}
       {own && agents && <AgentsView report={agents} display={display} />}
     </ReportShell>
   );

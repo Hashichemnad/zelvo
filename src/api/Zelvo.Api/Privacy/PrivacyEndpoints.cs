@@ -11,6 +11,7 @@ using Zelvo.Data.Auditing;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Localization;
 using Zelvo.Data.Privacy;
+using Zelvo.Data.Tenancy;
 using Zelvo.Data.Tickets;
 using Zelvo.Notifications;
 
@@ -101,16 +102,16 @@ internal static partial class PrivacyEndpoints
             .WithSummary("The published privacy notice in English and Arabic (Markdown), or 404 when the tenant has none. Open to visitors.")
             .AllowAnonymousAccess().Produces<NoticeResponse>();
         notices.MapGet("/notices", ListNoticesAsync).WithName("ListPrivacyNotices")
-            .WithSummary("Every version of the privacy notice, newest first: the draft, the published version and those it replaced. Needs privacy.manage.")
+            .WithSummary("Every version of the privacy notice, newest first: the draft, the published version and those it replaced. With `client`, that client's own notice (module 30); its people see the organisation's until it has one. Needs privacy.manage.")
             .RequirePermission(Permissions.PrivacyManage).Produces<IReadOnlyList<NoticeResponse>>();
         notices.MapPut("/notices/draft", SaveDraftAsync).WithName("SavePrivacyNoticeDraft")
-            .WithSummary("Write the next version as a draft (title and Markdown body in both languages; created from the published version when there is no draft). Needs privacy.manage; audited by length.")
+            .WithSummary("Write the next version as a draft (title and Markdown body in both languages; created from the published version when there is no draft). With `client`, that client's own notice (module 30); its people see the organisation's until it has one. Needs privacy.manage; audited by length.")
             .RequirePermission(Permissions.PrivacyManage).Produces<NoticeResponse>().ProducesValidationProblem();
         notices.MapDelete("/notices/draft", DeleteDraftAsync).WithName("DeletePrivacyNoticeDraft")
-            .WithSummary("Discard the draft. Needs privacy.manage; audited.")
+            .WithSummary("Discard the draft. With `client`, that client's own notice (module 30); its people see the organisation's until it has one. Needs privacy.manage; audited.")
             .RequirePermission(Permissions.PrivacyManage).Produces(StatusCodes.Status204NoContent);
         notices.MapPost("/notices/draft/publish", PublishAsync).WithName("PublishPrivacyNotice")
-            .WithSummary("Publish the draft: it becomes the notice everyone sees, and signed-in people accept it at their next visit. Both languages are needed. Needs privacy.manage; audited.")
+            .WithSummary("Publish the draft: it becomes the notice everyone sees, and signed-in people accept it at their next visit. Both languages are needed. With `client`, that client's own notice (module 30); its people see the organisation's until it has one. Needs privacy.manage; audited.")
             .RequirePermission(Permissions.PrivacyManage).Produces<NoticeResponse>().ProducesValidationProblem();
 
         notices.MapGet("/purposes", ListPurposesAsync).WithName("ListConsentPurposes")
@@ -214,17 +215,26 @@ internal static partial class PrivacyEndpoints
 
     // ---- the notice ----
 
-    internal static async Task<IResult> GetPublishedAsync(ZelvoDbContext db, CancellationToken cancellationToken) =>
-        await db.PrivacyNotices.AsNoTracking().SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Published, cancellationToken) is { } notice
+    internal static async Task<IResult> GetPublishedAsync(ZelvoDbContext db, ITenantContext tenant, CancellationToken cancellationToken) =>
+        await PrivacyConsents.PublishedAsync(db, Branding.BrandingEndpoints.LookClient(tenant), cancellationToken) is { } notice
             ? TypedResults.Ok(NoticeResponse.From(notice))
             : ApiProblem.Create(StatusCodes.Status404NotFound, "no-privacy-notice", "The organisation has not published a privacy notice.");
 
-    internal static async Task<IResult> ListNoticesAsync(ZelvoDbContext db, CancellationToken cancellationToken) =>
-        TypedResults.Ok((await db.PrivacyNotices.AsNoTracking().OrderByDescending(n => n.Version).ToListAsync(cancellationToken)).Select(NoticeResponse.From).ToList());
-
-    internal static async Task<IResult> SaveDraftAsync(NoticeRequest request, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    internal static async Task<IResult> ListNoticesAsync(string? client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
-        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Draft, cancellationToken);
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        return problem ?? TypedResults.Ok((await db.PrivacyNotices.AsNoTracking().Where(n => n.ClientId == of).OrderByDescending(n => n.Version).ToListAsync(cancellationToken)).Select(NoticeResponse.From).ToList());
+    }
+
+    internal static async Task<IResult> SaveDraftAsync(NoticeRequest request, string? client, ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    {
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.ClientId == of && n.State == PrivacyNoticeState.Draft, cancellationToken);
         var title = request.Title?.ToText();
         var body = request.Body?.ToText();
         if (title is not null && (title.En?.Length > PrivacyNotice.TitleMaxLength || title.Ar?.Length > PrivacyNotice.TitleMaxLength))
@@ -239,10 +249,11 @@ internal static partial class PrivacyEndpoints
 
         if (draft is null)
         {
-            var published = await db.PrivacyNotices.AsNoTracking().SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Published, cancellationToken);
-            var version = (await db.PrivacyNotices.MaxAsync(n => (int?)n.Version, cancellationToken) ?? 0) + 1;
+            var published = await PrivacyConsents.PublishedAsync(db, of, cancellationToken);
+            var version = (await db.PrivacyNotices.Where(n => n.ClientId == of).MaxAsync(n => (int?)n.Version, cancellationToken) ?? 0) + 1;
             draft = new PrivacyNotice
             {
+                ClientId = of,
                 Version = version,
                 Title = title ?? published?.Title ?? new LocalizedText("Privacy notice", "إشعار الخصوصية"),
                 Body = body ?? published?.Body ?? new LocalizedText(null, null),
@@ -261,9 +272,15 @@ internal static partial class PrivacyEndpoints
         return TypedResults.Ok(NoticeResponse.From(draft));
     }
 
-    internal static async Task<IResult> DeleteDraftAsync(ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> DeleteDraftAsync(string? client, ZelvoDbContext db, CancellationToken cancellationToken)
     {
-        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Draft, cancellationToken);
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.ClientId == of && n.State == PrivacyNoticeState.Draft, cancellationToken);
         if (draft is not null)
         {
             db.PrivacyNotices.Remove(draft);
@@ -273,9 +290,15 @@ internal static partial class PrivacyEndpoints
         return TypedResults.NoContent();
     }
 
-    internal static async Task<IResult> PublishAsync(ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
+    internal static async Task<IResult> PublishAsync(string? client, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
     {
-        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Draft, cancellationToken);
+        var (of, problem) = await Clients.ClientEndpoints.NamedAsync(client, db, cancellationToken);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        var draft = await db.PrivacyNotices.SingleOrDefaultAsync(n => n.ClientId == of && n.State == PrivacyNoticeState.Draft, cancellationToken);
         if (draft is null)
         {
             return ApiProblem.Create(StatusCodes.Status409Conflict, "no-draft", "Write a draft first.");
@@ -289,13 +312,13 @@ internal static partial class PrivacyEndpoints
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.PrivacyNotices.Where(n => n.State == PrivacyNoticeState.Published)
+        await db.PrivacyNotices.Where(n => n.ClientId == of && n.State == PrivacyNoticeState.Published)
             .ExecuteUpdateAsync(u => u.SetProperty(n => n.State, PrivacyNoticeState.Superseded), cancellationToken);
         draft.State = PrivacyNoticeState.Published;
         draft.PublishedAt = DateTimeOffset.UtcNow;
         draft.PublishedById = user.Account?.Id;
         audit.Add(AuditCategory.Admin, "privacy.notice.published", "privacy-notice", draft.Id.ToString(),
-            new Dictionary<string, object?>(StringComparer.Ordinal) { ["version"] = draft.Version });
+            new Dictionary<string, object?>(StringComparer.Ordinal) { ["version"] = draft.Version, ["client"] = of?.ToString() });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.Ok(NoticeResponse.From(draft));
@@ -408,7 +431,7 @@ internal static partial class PrivacyEndpoints
         }
 
         var state = await PrivacyConsents.StateAsync(db, userId, cancellationToken);
-        var current = await db.PrivacyNotices.AsNoTracking().Where(n => n.State == PrivacyNoticeState.Published).Select(n => (int?)n.Version).SingleOrDefaultAsync(cancellationToken);
+        var current = (await PrivacyConsents.PublishedForAsync(db, userId, cancellationToken))?.Version;
         audit.Add(AuditCategory.View, "privacy.consents.viewed", "user", userId.ToString());
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(new ConsentStateResponse(userId, state.AcceptedVersion, current is not null && state.AcceptedVersion == current,
@@ -443,7 +466,7 @@ internal static partial class PrivacyEndpoints
 
     internal static async Task<MyPrivacyResponse> MyPrivacyAsync(ZelvoDbContext db, Guid userId, CancellationToken cancellationToken)
     {
-        var notice = await db.PrivacyNotices.AsNoTracking().SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Published, cancellationToken);
+        var notice = await PrivacyConsents.PublishedForAsync(db, userId, cancellationToken);
         var state = await PrivacyConsents.StateAsync(db, userId, cancellationToken);
         var history = await db.ConsentRecords.AsNoTracking().Where(r => r.UserId == userId).OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(100).ToListAsync(cancellationToken);
         var keys = state.Purposes.ToDictionary(p => p.Id, p => p.Key);
@@ -459,7 +482,7 @@ internal static partial class PrivacyEndpoints
 
     internal static async Task<IResult> AcceptAsync(AcceptNoticeRequest request, ZelvoDbContext db, CurrentUser user, IAuditLog audit, CancellationToken cancellationToken)
     {
-        var notice = await db.PrivacyNotices.AsNoTracking().SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Published, cancellationToken);
+        var notice = await PrivacyConsents.PublishedForAsync(db, user.Account!.Id, cancellationToken);
         if (notice is null || request.NoticeId != notice.Id)
         {
             return UserEndpoints.Validation("noticeId", "Accept the privacy notice that is published now.");
@@ -556,9 +579,18 @@ internal static class PrivacyConsents
         })]);
     }
 
+    /// <summary>The notice people of <paramref name="client"/> accept (task T2): the client's own when it has published one, else the organisation's.</summary>
+    public static async Task<PrivacyNotice?> PublishedAsync(ZelvoDbContext db, Guid? client, CancellationToken cancellationToken) =>
+        await db.PrivacyNotices.AsNoTracking().Where(n => n.State == PrivacyNoticeState.Published && (n.ClientId == null || n.ClientId == client))
+            .OrderBy(n => n.ClientId == null ? 1 : 0).FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>The notice <paramref name="userId"/> accepts.</summary>
+    public static async Task<PrivacyNotice?> PublishedForAsync(ZelvoDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        await PublishedAsync(db, await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.ClientId).FirstOrDefaultAsync(cancellationToken), cancellationToken);
+
     public static async Task RecordPurposeAsync(ZelvoDbContext db, Guid userId, Guid purposeId, bool granted, ConsentChannel channel, Guid? recordedBy, CancellationToken cancellationToken)
     {
-        var notice = await db.PrivacyNotices.AsNoTracking().Where(n => n.State == PrivacyNoticeState.Published).Select(n => new { n.Id, n.Version }).SingleOrDefaultAsync(cancellationToken);
+        var notice = await PublishedForAsync(db, userId, cancellationToken);
         db.ConsentRecords.Add(new ConsentRecord
         {
             UserId = userId,
@@ -576,9 +608,9 @@ internal static class PrivacyConsents
     /// published they must have seen it. Returns a validation problem when they did not say so,
     /// else the published notice (null when there is none) to record with <see cref="RecordVisitor"/>.
     /// </summary>
-    public static async Task<(IResult? Problem, PrivacyNotice? Notice)> VisitorCheckAsync(ZelvoDbContext db, bool? accepted, CancellationToken cancellationToken)
+    public static async Task<(IResult? Problem, PrivacyNotice? Notice)> VisitorCheckAsync(ZelvoDbContext db, bool? accepted, CancellationToken cancellationToken, Guid? client = null)
     {
-        var notice = await db.PrivacyNotices.AsNoTracking().SingleOrDefaultAsync(n => n.State == PrivacyNoticeState.Published, cancellationToken);
+        var notice = await PublishedAsync(db, client, cancellationToken);
         return notice is not null && accepted != true
             ? (UserEndpoints.Validation("privacyNoticeAccepted", "Please read and accept the privacy notice first."), null)
             : (null, notice);

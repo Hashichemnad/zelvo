@@ -23,6 +23,9 @@ describe("branding", () => {
   it("serves images through the web app with the tenant in the path", () => {
     expect(brandingImagePath("demo-company", "LogoLight", "/api/v1/branding/images/LogoLight?v=abc123")).toBe("/branding/demo-company/LogoLight?v=abc123");
     expect(brandingImagePath("t", "Favicon", "/api/v1/branding/images/Favicon?draft=true&v=ff")).toBe("/branding/t/Favicon/draft?v=ff");
+    const client = "0f0e0d0c-0b0a-4908-8706-050403020100";
+    expect(brandingImagePath("t", "LogoLight", `/api/v1/branding/images/LogoLight?v=ab&client=${client}`)).toBe(`/branding/t/LogoLight?v=ab&client=${client}`);
+    expect(brandingImagePath("t", "LogoLight", "/api/v1/branding/images/LogoLight?v=ab&client=x")).toBe("/branding/t/LogoLight?v=ab");
     expect(brandingImagePath("t", "Favicon", null)).toBeNull();
   });
 });
@@ -40,9 +43,9 @@ describe("custom domains", () => {
 
   it("caches answers, unknown hosts too", async () => {
     forgetHosts();
-    const lookup = vi.fn(async (host: string) => (host === "support.entity.gov.ae" ? "entity" : null));
-    expect(await tenantOfHost("support.entity.gov.ae", lookup, 0)).toEqual({ host: "support.entity.gov.ae", tenant: "entity" });
-    expect(await tenantOfHost("support.entity.gov.ae", lookup, 1000)).toEqual({ host: "support.entity.gov.ae", tenant: "entity" });
+    const lookup = vi.fn(async (host: string) => (host === "support.entity.gov.ae" ? { tenant: "entity", client: null } : null));
+    expect(await tenantOfHost("support.entity.gov.ae", lookup, 0)).toEqual({ host: "support.entity.gov.ae", tenant: "entity", client: null });
+    expect(await tenantOfHost("support.entity.gov.ae", lookup, 1000)).toEqual({ host: "support.entity.gov.ae", tenant: "entity", client: null });
     expect(await tenantOfHost("unknown.example", lookup, 0)).toBeNull();
     expect(await tenantOfHost("unknown.example", lookup, 1000)).toBeNull();
     expect(lookup).toHaveBeenCalledTimes(2);

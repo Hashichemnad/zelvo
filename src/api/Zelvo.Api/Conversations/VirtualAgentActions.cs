@@ -367,6 +367,8 @@ internal sealed class VirtualAgentActions(
         var scope = scopes.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().SetTenant(
             tenant.TenantId ?? throw new InvalidOperationException("Virtual agent actions need a tenant."), tenant.Slug!);
+        // Task T1: within the person's client, also when a member of staff approves it.
+        scope.ServiceProvider.GetRequiredService<TenantContext>().SetClients(person?.ClientId is { } client ? ClientScope.Only(client) : tenant.Clients);
         audit = scope.ServiceProvider.GetRequiredService<AuditContext>();
         audit.SetActor(AuditActorType.AiAgent, ActorId, "Virtual agent");
         foreach (var (key, value) in caller.Metadata)

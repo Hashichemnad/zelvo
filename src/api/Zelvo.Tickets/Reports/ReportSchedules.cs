@@ -8,7 +8,8 @@ namespace Zelvo.Tickets.Reports;
 /// <param name="Types">Record types; empty for every type the recipient can see.</param>
 /// <param name="Groups">Group ids; empty for every group the recipient can see.</param>
 /// <param name="Categories">Category ids (with the ones below them); empty for all.</param>
-public sealed record ScheduleFilters(IReadOnlyList<TicketType> Types, IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories)
+/// <param name="Client">One client's id (task T3); null for every client the recipient serves.</param>
+public sealed record ScheduleFilters(IReadOnlyList<TicketType> Types, IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Categories, Guid? Client = null)
 {
     /// <summary>No filter.</summary>
     public static ScheduleFilters None { get; } = new([], [], []);
@@ -94,7 +95,7 @@ public static class ReportScheduleTimes
         }
 
         var filters = ScheduleFilters.FromJson(schedule.Filters);
-        return new ReportRequest(kind, new ReportFilter(from, to, filters.Types, filters.Groups, filters.Categories));
+        return new ReportRequest(kind, new ReportFilter(from, to, filters.Types, filters.Groups, filters.Categories, null, filters.Client?.ToString("D")));
     }
 
     private static DateTimeOffset Instant(DateOnly day, int minutes, TimeZoneInfo zone)

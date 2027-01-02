@@ -11,14 +11,25 @@ public enum DemoOrganisationKind
 
     /// <summary>A private company with internal IT and customer service.</summary>
     Company,
+
+    /// <summary>A managed service provider with clients of its own (module 30, task T2).</summary>
+    ServiceProvider,
 }
+
+/// <summary>A sample client of the sample service provider (task T2).</summary>
+/// <param name="Key">The client's key.</param>
+/// <param name="Name">Name in English and Arabic (fictional).</param>
+/// <param name="EmailDomain">The client's reserved .example email domain.</param>
+/// <param name="Language">The language its people work in.</param>
+internal sealed record DemoClient(string Key, LocalizedText Name, string EmailDomain, string Language);
 
 /// <summary>A ready-made demo user of a sample organisation: one per persona.</summary>
 /// <param name="Persona">Short persona key used in addresses and the demo panel, for example <c>agent</c>.</param>
 /// <param name="RoleKey">The built-in role the user holds.</param>
 /// <param name="FirstName">Given name (fictional).</param>
 /// <param name="LastName">Family name (fictional).</param>
-internal sealed record DemoUser(string Persona, string RoleKey, string FirstName, string LastName)
+/// <param name="Client">Key of the client they belong to; null for the organisation's own people (task T2).</param>
+internal sealed record DemoUser(string Persona, string RoleKey, string FirstName, string LastName, string? Client = null)
 {
     public string DisplayName => $"{FirstName} {LastName}";
 }
@@ -34,16 +45,21 @@ internal sealed record DemoOrganisation(
     DigitSystem DefaultDigits,
     IReadOnlyList<DemoUser> Users)
 {
+    /// <summary>Its sample clients (task T2); none for organisations that serve only themselves.</summary>
+    public IReadOnlyList<DemoClient> Clients { get; init; } = [];
+
+    public DemoClient? ClientOf(DemoUser user) => Clients.FirstOrDefault(c => c.Key == user.Client);
+
     /// <summary>Username (and email) of a demo user in Keycloak.</summary>
-    public string UsernameOf(DemoUser user) => $"{user.Persona}@{EmailDomain}";
+    public string UsernameOf(DemoUser user) => $"{user.Persona}@{ClientOf(user)?.EmailDomain ?? EmailDomain}";
 
     public DemoUser? User(string persona) => Users.FirstOrDefault(u => string.Equals(u.Persona, persona, StringComparison.Ordinal));
 }
 
 /// <summary>
 /// The sample organisations of a demo installation (demo mode, <c>docs/requirements.md</c>):
-/// a government entity and a private company, with fictional names and people (product owner
-/// decision 2026-11-18). Email addresses use the reserved <c>.example</c> domain, so nothing is
+/// a government entity, a private company (product owner decision 2026-11-18) and a managed
+/// service provider with two clients (task T2), with fictional names and people. Email addresses use the reserved <c>.example</c> domain, so nothing is
 /// ever sent to a real mailbox. Later modules add their sample data through
 /// <see cref="IDemoSeeder"/>s, not here.
 /// </summary>
@@ -94,7 +110,37 @@ internal static class DemoCatalog
             new("executive", BuiltInRoles.ExecutiveAuditor, "Rashid", "Al Marri"),
         ]);
 
-    public static IReadOnlyList<DemoOrganisation> Organisations { get; } = [Government, Company];
+    /// <summary>
+    /// A managed service provider with two clients (module 30, task T2): a clinic whose people work
+    /// in Arabic and a logistics company whose people work in English.
+    /// </summary>
+    public static DemoOrganisation ServiceProvider { get; } = new(
+        "demo-msp",
+        DemoOrganisationKind.ServiceProvider,
+        new LocalizedText("Falcon Managed Services", "فالكون للخدمات المدارة"),
+        "falconmsp.example",
+        LocalizedText.English,
+        CalendarSystem.Gregorian,
+        DigitSystem.Western,
+        [
+            new("agent", BuiltInRoles.Agent, "Omar", "Farouk"),
+            new("lead", BuiltInRoles.TeamLead, "Lina", "Aziz"),
+            new("admin", BuiltInRoles.TenantAdmin, "Thomas", "Reid"),
+            new("executive", BuiltInRoles.ExecutiveAuditor, "Huda", "Al Zaabi"),
+            new("clinic-admin", BuiltInRoles.ClientAdmin, "Salma", "Al Ali", "palm-clinic"),
+            new("clinic-requester", BuiltInRoles.Requester, "Khalid", "Al Mazrouei", "palm-clinic"),
+            new("logistics-admin", BuiltInRoles.ClientAdmin, "Marco", "Silva", "marina-logistics"),
+            new("logistics-requester", BuiltInRoles.Requester, "Anita", "Joseph", "marina-logistics"),
+        ])
+    {
+        Clients =
+        [
+            new("palm-clinic", new LocalizedText("Palm Family Clinic", "عيادة النخلة العائلية"), "palmclinic.example", LocalizedText.Arabic),
+            new("marina-logistics", new LocalizedText("Marina Logistics", "مارينا للخدمات اللوجستية"), "marinalogistics.example", LocalizedText.English),
+        ],
+    };
+
+    public static IReadOnlyList<DemoOrganisation> Organisations { get; } = [Government, Company, ServiceProvider];
 
     public static DemoOrganisation? Find(string slug) =>
         Organisations.FirstOrDefault(o => string.Equals(o.Slug, slug, StringComparison.Ordinal));

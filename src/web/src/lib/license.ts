@@ -19,6 +19,8 @@ export interface LicenseState {
   upgrades: string[];
   issuedAt: string | null;
   installedVersion: string;
+  /** The most active clients the license allows (module 30, task T1). */
+  maxClients?: number;
   releaseBuild: boolean;
   modules: { key: string; licensed: boolean }[];
   fingerprint: { key: FingerprintPartKey; value: string | null; matches: boolean | null }[];

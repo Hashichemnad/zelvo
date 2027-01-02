@@ -36,7 +36,7 @@ internal static class GroupEndpoints
 
         var groups = group.MapGroup("/groups").WithTags("Directory").RequireTenant();
         groups.MapGet("/", ListGroupsAsync).WithName("ListGroups")
-            .WithSummary("Groups tickets are assigned to, by English name. Needs directory.read.")
+            .WithSummary("Groups tickets are assigned to, by English name; with servesClient, only those that serve that client (task T1). Needs directory.read.")
             .RequirePermission(Permissions.DirectoryRead).Produces<IReadOnlyList<GroupSummaryResponse>>();
         groups.MapGet("/{id:guid}", GetGroupAsync).WithName("GetGroup")
             .WithSummary("One group with its members, their availability, languages and skills. Needs directory.read.")
@@ -142,9 +142,11 @@ internal static class GroupEndpoints
 
     // Groups
 
-    internal static async Task<Ok<List<GroupSummaryResponse>>> ListGroupsAsync(bool? includeInactive, ZelvoDbContext db, CancellationToken cancellationToken)
+    internal static async Task<Ok<List<GroupSummaryResponse>>> ListGroupsAsync(
+        bool? includeInactive, Guid? servesClient, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         var groups = await db.SupportGroups.AsNoTracking().Where(g => includeInactive == true || g.Active)
+            .Where(g => servesClient == null || db.ClientAccess.Any(a => a.ClientId == servesClient && a.GroupId == g.Id))
             .Select(g => new { Group = g, Members = g.Members.Count, Leads = g.Members.Count(m => m.IsLead) })
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(groups.OrderBy(g => g.Group.Name.En ?? g.Group.Name.Ar, StringComparer.OrdinalIgnoreCase)

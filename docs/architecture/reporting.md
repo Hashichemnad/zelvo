@@ -125,3 +125,7 @@ The `f2-reporting` seeder adds about six months of weekday incidents and service
 ## Experience targets and the experience dashboard (task P3)
 
 `SlaReport.Experience` carries every active experience target (XLA) for the period, shown beside the SLAs in the SLA compliance dashboard and its PDF. `ReportKind.Experience` (`/reports/experience`) shows each target over the period and per month or quarter, how many were met and missed, and each survey's answers (count, average score, net score, average effort), within the reader's scope. `report_schedules.report` accepts `Experience`. See `continual-improvement.md`.
+
+## Client service report and the client filter (task T3)
+
+In an organisation that serves clients (module 30) every dashboard, export and schedule takes `client`, agent performance shows the time logged, and *Client service report* (`/reports/billing`, `billing.read`) reports one client and month. See `multi-client.md` (Time and client reports).

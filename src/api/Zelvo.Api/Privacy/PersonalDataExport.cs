@@ -59,6 +59,9 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
         // Task K4: the person's daily wellbeing figures and alerts (while wellbeing is on, 90 days).
         var wellbeingDays = await db.WellbeingDays.AsNoTracking().Where(d => d.UserId == personId).OrderBy(d => d.Day).ToListAsync(cancellationToken);
         var wellbeingAlerts = await db.WellbeingAlerts.AsNoTracking().Where(a => a.UserId == personId).OrderBy(a => a.RaisedAt).ToListAsync(cancellationToken);
+        // Task T3: the working time the person logged.
+        var time = await db.TimeEntries.AsNoTracking().Where(e => e.PersonId == personId).OrderBy(e => e.Date).ThenBy(e => e.CreatedAt)
+            .Join(db.Tickets.AsNoTracking(), e => e.TicketId, t => t.Id, (e, t) => new { t.Number, e.Date, e.Minutes, e.Billable, e.WorkType, e.Note }).ToListAsync(cancellationToken);
         // Task P3: the person's named survey answers (anonymous answers are not linked to anyone).
         var surveyAnswers = await db.SurveyResponses.AsNoTracking().Where(r => r.UserId == personId).OrderBy(r => r.SubmittedAt)
             .Join(db.Surveys.AsNoTracking(), r => r.SurveyId, s => s.Id, (r, s) => new { r.SubmittedAt, r.Answers, s.Name }).ToListAsync(cancellationToken);
@@ -180,6 +183,15 @@ internal sealed class PersonalDataExport(ZelvoDbContext db, IAttachmentStore att
                 ["survey"] = a.Name.En ?? a.Name.Ar,
                 ["submittedAt"] = a.SubmittedAt,
                 ["answers"] = JsonNode.Parse(a.Answers),
+            })]),
+            ["timeEntries"] = new JsonArray([.. time.Select(e => (JsonNode)new JsonObject
+            {
+                ["ticket"] = e.Number,
+                ["date"] = e.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                ["minutes"] = e.Minutes,
+                ["billable"] = e.Billable,
+                ["workType"] = e.WorkType,
+                ["note"] = e.Note,
             })]),
             ["wellbeing"] = new JsonObject
             {

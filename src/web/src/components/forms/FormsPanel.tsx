@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -158,7 +159,8 @@ export function FormBindingsPanel({ initial, forms, categories, csrfToken, custo
                 return (
                   <tr key={b.id}>
                     <td className={cellClass}>{b.recordType === "Custom" ? typeName(b.recordType, b.customRecordTypeId) : t(`recordTypeNames.${b.recordType}`)}</td>
-                    <td className={cellClass}>{where}</td>
+                    <td className={cellClass}>{where}
+<ClientChip kind="form-binding" id={b.id} /></td>
                     <td className={cellClass}>
                       <Localized text={b.form.name} locale={locale} />
                       {b.form.state !== "Published" && <span className="block text-sm text-ink-muted">{t("notPublished")}</span>}

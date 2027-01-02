@@ -195,13 +195,16 @@ public sealed class FieldSetVersion : ITenantOwned, IAuditedEntity
 /// without a category is the record type's default; otherwise the binding of the ticket's category,
 /// or of the nearest category above it, wins.
 /// </summary>
-public sealed class FormBinding : ITenantOwned, IAuditedEntity
+public sealed class FormBinding : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Unique id (UUID version 7).</summary>
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The record type, for example incidents.</summary>
     public TicketType RecordType { get; init; }

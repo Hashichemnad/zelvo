@@ -26,13 +26,13 @@ internal static partial class AccountSetupEndpoints
         setup.MapPost("/check", CheckAsync)
             .WithName("CheckAccountSetupLink")
             .WithSummary("Whether a one-time setup link still works, and for which email. Anyone with the link; 404 setup-link-invalid when it is unknown, used or expired.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces<AccountSetupCheckResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
         setup.MapPost("/", CompleteAsync)
             .WithName("CompleteAccountSetup")
             .WithSummary("Uses a one-time setup link: sets the person's password in Keycloak (the realm's password policy decides; 422 password-refused) and makes the link unusable. The person then signs in and sets up the authenticator app. Anyone with the link; audited.")
-            .AllowAnonymousAccess()
+            .AllowAnonymousAccess().FindsBySecret()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);

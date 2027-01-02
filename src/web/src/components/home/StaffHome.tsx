@@ -1,3 +1,4 @@
+import { ClientChip } from "@/components/clients/ClientChip";
 import { getTranslations } from "next-intl/server";
 import { StateBadge } from "@/components/incidents/StateBadge";
 import { SlaCell } from "@/components/sla/SlaClocks";
@@ -36,6 +37,7 @@ function IncidentList({ incidents, display, empty, testId }: { incidents: Incide
           <span className="min-w-0 space-y-0.5">
             <Link href={`/workspace/${i.id}`} className="block font-semibold text-brand underline-offset-4 hover:underline">
               <span dir="ltr" className="font-mono text-sm">{i.number}</span> <span dir="auto">{i.title}</span>
+<ClientChip kind="ticket" id={i.id} />
             </Link>
             <span className="flex flex-wrap items-center gap-2 text-xs"><StateBadge state={i.state} /></span>
           </span>

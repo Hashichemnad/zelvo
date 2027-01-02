@@ -135,7 +135,7 @@ internal static partial class SetupEndpoints
     internal static IResult TemplatesAsync() => TypedResults.Ok(DepartmentTemplates.All.Select(DepartmentTemplateResponse.From).ToList());
 
     internal static async Task<IResult> ApplyAsync(
-        string key, ApplyTemplateRequest? request, ZelvoDbContext db, CurrentUser user, TenantSettingsStore store, IAuditLog audit, TimeProvider time,
+        string key, ApplyTemplateRequest? request, ZelvoDbContext db, CurrentUser user, ITenantContext tenant, TenantSettingsStore store, IAuditLog audit, TimeProvider time,
         CancellationToken cancellationToken)
     {
         var template = DepartmentTemplates.Find(key);
@@ -182,6 +182,11 @@ internal static partial class SetupEndpoints
             var created = new SupportGroup { Name = groupNames[group.Key] };
             db.SupportGroups.Add(created);
             groups[group.Key] = created;
+            if (tenant.NewRecordsClient is { } client)
+            {
+                // Task T2: a template for a client (?client=): its groups serve the client.
+                db.ClientAccess.Add(new Data.Clients.ClientAccess { ClientId = client, GroupId = created.Id });
+            }
         }
 
         // The department's own category tree: a new root named after it, so nothing existing changes.

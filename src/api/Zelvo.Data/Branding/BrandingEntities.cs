@@ -3,11 +3,65 @@ using Zelvo.Data.Tenancy;
 
 namespace Zelvo.Data.Branding;
 
+/// <summary>A look with its draft: the organisation's, or one client's (module 30, task T2).</summary>
+public interface IBrandingRow
+{
+    /// <summary>What the administrator is editing.</summary>
+    string Draft { get; set; }
+
+    /// <summary>What everyone sees; null until the first publish.</summary>
+    string? Published { get; set; }
+
+    /// <summary>When it was last published.</summary>
+    DateTimeOffset? PublishedAt { get; set; }
+
+    /// <summary>Who last published it.</summary>
+    Guid? PublishedById { get; set; }
+
+    /// <summary>When the draft last changed.</summary>
+    DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// A client's own look on its portal, emails and PDFs (module 30, task T2). It starts as a copy of
+/// the organisation's published look with the client's name; until it is published the client sees
+/// the organisation's. "Powered by Zelvo" is always shown. Audited.
+/// </summary>
+public sealed class ClientBranding : ITenantOwned, IClientOwned, IBrandingRow, IAuditedEntity
+{
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>The client; one look each.</summary>
+    public Guid? ClientId { get; set; }
+
+    /// <summary>Unique id (UUID version 7).</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public required string Draft { get; set; }
+
+    /// <inheritdoc />
+    public string? Published { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? PublishedAt { get; set; }
+
+    /// <inheritdoc />
+    public Guid? PublishedById { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>).</summary>
+    public uint Version { get; init; }
+}
+
 /// <summary>
 /// A tenant's white-label branding (module 11, task F1): edited as a draft, previewed live and
 /// published. One row per tenant; the values are <see cref="BrandingValue"/> as JSON. Audited.
 /// </summary>
-public sealed class TenantBranding : ITenantOwned, IAuditedEntity
+public sealed class TenantBranding : ITenantOwned, IBrandingRow, IAuditedEntity
 {
     /// <inheritdoc />
     public Guid TenantId { get; set; }
@@ -56,7 +110,7 @@ public enum CertificateMode
 /// DNS TXT record; host names are unique across the installation. Audited (the private key only as
 /// "set").
 /// </summary>
-public sealed class TenantDomain : ITenantOwned, IAuditedEntity
+public sealed class TenantDomain : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Host"/>.</summary>
     public const int HostMaxLength = 253;
@@ -72,6 +126,9 @@ public sealed class TenantDomain : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>Host name in lower case, without a trailing dot.</summary>
     public required string Host { get; init; }

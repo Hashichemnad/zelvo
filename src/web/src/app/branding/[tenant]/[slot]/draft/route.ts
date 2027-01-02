@@ -14,5 +14,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (config.tenant !== tenant) return new Response(null, { status: 404 });
   const session = await getSession(config).catch(() => null);
   if (!session) return new Response(null, { status: 404 });
-  return proxyBrandingImage(`/api/v1/branding/images/${slot}?draft=true`, session.data.accessToken, tenant, "private, no-store");
+  return proxyBrandingImage(`/api/v1/branding/images/${slot}?draft=true`, session.data.accessToken, tenant, "private, no-store", request.nextUrl.searchParams.get("client"));
 }

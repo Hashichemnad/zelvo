@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -47,7 +48,7 @@ export function AssetTable({ items, csrfToken, display, warningDays }: { items: 
     },
     {
       key: "tag", header: t("tag"), label: t("tag"),
-      cell: (a) => <Link href={`/assets/${a.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{a.tag}</Link>,
+      cell: (a) => <span className="inline-flex flex-col items-start gap-1"><Link href={`/assets/${a.id}`} className="font-mono font-semibold text-brand underline-offset-4 hover:underline whitespace-nowrap" dir="ltr">{a.tag}</Link><ClientChip kind="configuration-item" id={a.id} /></span>,
     },
     {
       key: "name", header: t("name"), label: t("name"),

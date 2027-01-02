@@ -60,7 +60,7 @@ public sealed class AuditChangeCollectorTests
         db.ChangeTracker.DetectChanges();
         var tenant = new TenantContext();
         tenant.SetTenant(TenantId, "sample");
-        return AuditChangeCollector.Collect(db, tenant, new AuditContext());
+        return [.. AuditChangeCollector.Collect(db, tenant, new AuditContext()).Select(e => e.Event)];
     }
 
     private sealed class Person : IAuditedEntity, ITenantOwned

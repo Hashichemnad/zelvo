@@ -14,6 +14,8 @@ import { pickTenant, tenantCookieName } from "../tenant";
 export interface AuthConfig {
   appUrl: URL;
   tenant: string;
+  /** Task T2: the client whose portal this host is; null on the organisation's own addresses. */
+  client: string | null;
   /** Demo installations: the sample organisations' tenants (empty otherwise). */
   demoTenants: string[];
   issuer: URL;
@@ -51,6 +53,7 @@ export function getAuthConfig(env: NodeJS.ProcessEnv = process.env, requestedTen
   return {
     appUrl,
     tenant,
+    client: hostTenant?.client ?? null,
     demoTenants,
     issuer,
     keycloakPublicUrl,

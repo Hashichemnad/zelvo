@@ -21,6 +21,9 @@ public sealed class OpenApiTests : IAsyncDisposable
 
         Assert.Equal("Zelvo API", document.RootElement.GetProperty("info").GetProperty("title").GetString());
         Assert.Contains("/api/v1/tenant", paths);
+        // Task T2: ?client= is described once for each list and each new record.
+        var incidents = document.RootElement.GetProperty("paths").GetProperty("/api/v1/incidents");
+        Assert.All(new[] { "get", "post" }, m => Assert.Single(incidents.GetProperty(m).GetProperty("parameters").EnumerateArray(), p => p.GetProperty("name").GetString() == "client"));
         Assert.Contains("/api/v1/audit/events", paths);
         Assert.Contains("/api/v1/audit/verification", paths);
         Assert.Contains("/api/v1/translations/missing", paths);

@@ -88,6 +88,7 @@ internal static class SearchSource
             ["text"] = Strings(document.Text),
             ["keywords"] = Strings(document.Keywords),
             ["readers"] = Strings(document.Readers),
+            ["clients"] = Strings(document.Clients),
             ["attributes"] = attributes,
             ["url"] = document.Url,
             ["updatedAt"] = document.UpdatedAt?.ToUniversalTime().ToString("O"),

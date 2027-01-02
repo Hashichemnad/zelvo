@@ -364,6 +364,27 @@ internal static class Permissions
 
     /// <summary>Task S2: see every co-browse session of the tenant and the agents' notes (team leads, administrators).</summary>
     public const string CobrowseReview = "cobrowse.review";
+
+    /// <summary>
+    /// Task T1 (module 30): Settings → Client mode, Clients and Client access: add clients, move
+    /// requesters into them and say who serves which (tenant administrators). People only.
+    /// </summary>
+    public const string ClientsManage = "clients.manage";
+
+    /// <summary>
+    /// Task T1 (decision 2 of the Phase 4 plan): see and work for every client without being
+    /// assigned to them (tenant administrators). Integrations name their clients instead.
+    /// </summary>
+    public const string ClientsAll = Zelvo.Data.Clients.ClientPermissions.All;
+
+    /// <summary>Task T3 (module 30): log working time on the tickets one may see, and run the timer (staff). People only.</summary>
+    public const string TimeLog = "time.log";
+
+    /// <summary>
+    /// Task T3 (module 30): read clients' billing reports, for the organisation's own billing system
+    /// too (administrators, executives; a client's administrator only their client's).
+    /// </summary>
+    public const string BillingRead = Zelvo.Tickets.Reports.ReportPermissions.Billing;
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -484,6 +505,10 @@ internal static class PermissionCatalog
         Permissions.ReviewsRead,
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        Permissions.ClientsManage,
+        Permissions.ClientsAll,
+        Permissions.TimeLog,
+        Permissions.BillingRead,
     ];
 
     /// <summary>
@@ -554,7 +579,27 @@ internal static class PermissionCatalog
         // Task S2: co-browse is between a person at the service desk and a requester who sees who asks.
         Permissions.CobrowseUse,
         Permissions.CobrowseReview,
+        // Task T1: who serves which client stays with people; an integration's clients are named on it.
+        Permissions.ClientsManage,
+        Permissions.ClientsAll,
+        // Task T3: time is logged by the person who worked.
+        Permissions.TimeLog,
     };
+
+    /// <summary>
+    /// The only permissions a person of a client can use, whatever roles they hold (decision 2 of
+    /// the Phase 4 plan): never the organisation's settings, workflow rules, AI or scripts. Rows of
+    /// other clients and of the organisation stay hidden by the database.
+    /// </summary>
+    public static IReadOnlySet<string> ForClientPeople { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage,
+        Permissions.BillingRead,
+    };
+
+    /// <summary>The roles a client's administrator may give to their client's people (task T2).</summary>
+    public static IReadOnlySet<string> RolesForClientPeople { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { BuiltInRoles.Requester, BuiltInRoles.Approver, BuiltInRoles.ClientAdmin };
 
     /// <summary>Permissions an integration may be given as scopes.</summary>
     public static IReadOnlyList<string> IntegrationScopes { get; } = [.. All.Where(p => !NotForIntegrations.Contains(p))];
@@ -616,7 +661,8 @@ internal static class PermissionCatalog
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.DirectoryRead,
                 Permissions.KnowledgeRead, Permissions.KnowledgeWrite, Permissions.RequestsRead, Permissions.RequestsEdit, Permissions.RequestsAssign, Permissions.ChatHandle,
                 Permissions.VoiceRead, Permissions.VoiceEdit, Permissions.VoiceAssign, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ProblemsEdit,
-                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse],
+                Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.CobrowseUse,
+                Permissions.TimeLog],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.TeamLead, new LocalizedText("Team lead", "قائد الفريق"),
             [Permissions.UsersRead, Permissions.IncidentsRead, Permissions.IncidentsCreate, Permissions.IncidentsEdit, Permissions.IncidentsAssign, Permissions.IncidentsMajor, Permissions.DirectoryRead,
@@ -625,7 +671,7 @@ internal static class PermissionCatalog
                 Permissions.ProblemsRead, Permissions.ProblemsEdit, Permissions.ProblemsManage,
                 Permissions.ChangesRead, Permissions.ChangesEdit, Permissions.ChangesManage, Permissions.ChangesApprove, Permissions.EventsRead,
                 Permissions.ImprovementRead, Permissions.ImprovementManage, Permissions.StatusPageManage, Permissions.VirtualAgentApprove, Permissions.ReviewsRead,
-                Permissions.CobrowseUse, Permissions.CobrowseReview],
+                Permissions.CobrowseUse, Permissions.CobrowseReview, Permissions.TimeLog],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         new(BuiltInRoles.Approver, new LocalizedText("Approver", "المعتمِد"), [], new Dictionary<string, FieldAccess>()),
         new(BuiltInRoles.TenantAdmin, new LocalizedText("Tenant administrator", "مسؤول الجهة"),
@@ -635,8 +681,12 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.BillingRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
+        // Task T2: applies to people of a client only; everything they see is limited to their client.
+        new(BuiltInRoles.ClientAdmin, new LocalizedText("Client administrator", "مسؤول العميل"),
+            [Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage, Permissions.BillingRead],
+            new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read, ["users.phone"] = FieldAccess.Edit }),
     ];
 
     /// <summary>Permissions the tenant administrator role always keeps, so a tenant cannot lock itself out.</summary>
@@ -676,6 +726,7 @@ internal static class PermissionCatalog
         Permissions.VirtualAgentApprove => Zelvo.Licensing.LicensedModules.VirtualAgent,
         Permissions.ReviewsRead => Zelvo.Licensing.LicensedModules.PostIncidentReviews,
         Permissions.CobrowseUse or Permissions.CobrowseReview => Zelvo.Licensing.LicensedModules.RecordingCobrowse,
+        Permissions.ClientsManage or Permissions.TimeLog or Permissions.BillingRead => Zelvo.Licensing.LicensedModules.MultiClient,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

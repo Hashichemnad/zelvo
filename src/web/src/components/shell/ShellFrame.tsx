@@ -10,6 +10,7 @@ import type { CreateAction, NavGroup } from "@/lib/navigation";
 import {
   favouritePages, navCollapsed, onShellStorage, pageTitle, recentPages, rememberPage, setNavCollapsed, toggleFavourite, type PageRef,
 } from "@/lib/shell-storage";
+import { ClientSwitcher } from "../clients/ClientSwitcher";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { CommandPalette } from "./CommandPalette";
 import { SideNav } from "./SideNav";
@@ -138,6 +139,8 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
                     <span>{t("search")}</span>
                   </button>
                 </div>
+                {/* Task T1: on phones the client switcher is in the drawer. */}
+                <ClientSwitcher className="flex border-b border-line/40 p-2 md:hidden" testId="client-switcher-drawer" />
                 <nav aria-label={t("navLabel")} className="min-h-0 flex-1">{nav(true)}</nav>
               </Dialog.Content>
             </Dialog.Portal>
@@ -172,6 +175,7 @@ export function ShellFrame({ groups, createActions, product, logo, personId, act
           </button>
 
           <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <ClientSwitcher className="hidden md:inline-flex" />
             {createActions.length > 0 && (
               <Menu.Root>
                 <Menu.Trigger className="hidden items-center gap-1.5 rounded-control bg-brand px-2 py-1.5 min-[360px]:inline-flex sm:px-3 text-sm font-semibold text-on-brand hover:brightness-110" data-testid="create-button">

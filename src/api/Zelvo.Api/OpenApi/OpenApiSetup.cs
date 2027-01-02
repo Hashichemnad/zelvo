@@ -49,8 +49,44 @@ internal static class OpenApiSetup
                 new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("apiKey", document)] = [] },
                 new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("bearer", document)] = [] },
             ];
+            DescribeClient(document);
             return Task.CompletedTask;
         }));
+
+    /// <summary>
+    /// <c>?client=</c> is read for every request rather than by each endpoint (module 30), so it is
+    /// described here: on lists, where it narrows the records, and where a record is made.
+    /// </summary>
+    private static void DescribeClient(OpenApiDocument document)
+    {
+        string[] without = ["/api/v1/system", "/api/v1/platform", "/api/v1/demo", "/api/v1/license", "/api/v1/updates", "/api/v1/hooks"];
+        foreach (var (path, item) in document.Paths)
+        {
+            if (path.Contains('{', StringComparison.Ordinal) || without.Any(w => path.StartsWith(w, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            foreach (var (method, operation) in item.Operations ?? [])
+            {
+                if ((method != HttpMethod.Get && method != HttpMethod.Post) || operation.Parameters?.Any(p => p.Name == "client") == true)
+                {
+                    continue;
+                }
+
+                operation.Parameters ??= [];
+                operation.Parameters.Add(new OpenApiParameter
+                {
+                    Name = "client",
+                    In = ParameterLocation.Query,
+                    Description = method == HttpMethod.Get
+                        ? "Multi-client mode: only the records of this client (its id), or the organisation's own ('own')."
+                        : "Multi-client mode: the client (its id) the new record is for.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                });
+            }
+        }
+    }
 
     public static bool IsEnabled(WebApplication app) =>
         app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled");

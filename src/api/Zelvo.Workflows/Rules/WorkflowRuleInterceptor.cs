@@ -109,6 +109,10 @@ public sealed class WorkflowRuleInterceptor(ITenantContext tenantContext, Pendin
                                 await NotifyAsync(db, ticket, facts, notify, cancellationToken).ConfigureAwait(false);
                                 applied.Add("notify");
                                 break;
+                            case ConnectorAction { ConnectorId: { } other } when ticket.ClientId != null || tenantContext.HasClients != false
+                                && await db.Connectors.AnyAsync(c => c.Id == other && c.ClientId != null && c.ClientId != ticket.ClientId, cancellationToken).ConfigureAwait(false):
+                                // Task T1: another client's connector is never told about this ticket.
+                                break;
                             case ConnectorAction { ConnectorId: { } connectorId, Operation: { Length: > 0 } operation }:
                                 // Task E7: the call goes out from the worker after the save, with retries.
                                 db.ConnectorCalls.Add(new Data.Connectors.ConnectorCall
@@ -206,7 +210,8 @@ public sealed class WorkflowRuleInterceptor(ITenantContext tenantContext, Pendin
     private static async Task<bool> AssignAsync(ZelvoDbContext db, Ticket ticket, AssignAction action, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (ticket.AwaitingApproval || ticket.Held || !TicketWorkflow.IsOpen(ticket.State) || action.GroupId is not { } groupId
-            || !await db.SupportGroups.AnyAsync(g => g.Id == groupId && g.Active, cancellationToken).ConfigureAwait(false))
+            || !await db.SupportGroups.AnyAsync(g => g.Id == groupId && g.Active, cancellationToken).ConfigureAwait(false)
+            || !await Data.Clients.ClientAccessRules.MayTakeAsync(db, ticket, groupId, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }

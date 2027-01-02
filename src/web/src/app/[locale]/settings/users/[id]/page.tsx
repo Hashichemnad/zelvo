@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { UserEditForm } from "@/components/directory/UserEditForm";
 import { Link } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
-import type { Department, DirectoryUser, Role, Skill, TreeNode } from "@/lib/directory";
+import type { Department, DirectoryUser, AssignableRole, Skill, TreeNode } from "@/lib/directory";
 import { isId } from "@/lib/incident-pages";
 import { requireSignedIn } from "@/lib/signed-in";
 
@@ -29,7 +29,7 @@ export default async function UserPage({ params }: PageProps<"/[locale]/settings
   const token = session.data.accessToken;
   const [account, roles, skills, departments, locations] = await Promise.all([
     getJsonAs<DirectoryUser>(`/api/v1/users/${id}`, token, tenant),
-    user.permissions.includes("roles.manage") ? getJsonAs<Role[]>("/api/v1/roles", token, tenant) : Promise.resolve(null),
+    user.permissions.includes("users.manage") ? getJsonAs<AssignableRole[]>("/api/v1/users/assignable-roles", token, tenant) : Promise.resolve(null),
     user.permissions.includes("directory.read") ? getJsonAs<Skill[]>("/api/v1/skills?includeInactive=true", token, tenant) : Promise.resolve(null),
     // Task C1: profile fields.
     getJsonAs<Department[]>("/api/v1/departments", token, tenant),

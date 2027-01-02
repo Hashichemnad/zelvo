@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ofClient } from "@/lib/clients";
 import { fieldButton, fieldInput, primaryAction } from "@/components/forms/ui";
 import { MarkdownView } from "@/components/knowledge/MarkdownView";
 import type { Locale } from "@/i18n/routing";
@@ -26,7 +27,7 @@ function StatusLine({ status }: { status: Status }) {
 }
 
 /** Settings → Privacy, the privacy notice: versions, the draft in English and Arabic side by side with a preview, publishing. */
-export function NoticeEditor({ initial, display, csrfToken }: { initial: PrivacyNotice[]; display: DateDisplayOptions; csrfToken: string }) {
+export function NoticeEditor({ initial, display, csrfToken, client = null }: { client?: string | null; initial: PrivacyNotice[]; display: DateDisplayOptions; csrfToken: string }) {
   const confirm = useConfirm();
   const t = useTranslations("privacy.settings.notice");
   const id = useId();
@@ -41,14 +42,14 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  const reload = async () => setNotices(await getJson<PrivacyNotice[]>("/v1/privacy/notices"));
+  const reload = async () => setNotices(await getJson<PrivacyNotice[]>(`/v1/privacy/notices${ofClient(client)}`));
 
   async function save(event?: FormEvent) {
     event?.preventDefault();
     setStatus("saving");
     setError(null);
     try {
-      await putJson("/v1/privacy/notices/draft", { title: { en: text.titleEn, ar: text.titleAr }, body: { en: text.bodyEn, ar: text.bodyAr } }, csrfToken);
+      await putJson(`/v1/privacy/notices/draft${ofClient(client)}`, { title: { en: text.titleEn, ar: text.titleAr }, body: { en: text.bodyEn, ar: text.bodyAr } }, csrfToken);
       await reload();
       setStatus("saved");
       return true;
@@ -62,7 +63,7 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
     if (!(await save())) return;
     setStatus("saving");
     try {
-      await postJson("/v1/privacy/notices/draft/publish", {}, csrfToken);
+      await postJson(`/v1/privacy/notices/draft/publish${ofClient(client)}`, {}, csrfToken);
       await reload();
       setStatus("saved");
     } catch (e) {
@@ -75,7 +76,7 @@ export function NoticeEditor({ initial, display, csrfToken }: { initial: Privacy
     if (!(await confirm())) return;
     setStatus("saving");
     try {
-      await deleteRequest("/v1/privacy/notices/draft", csrfToken);
+      await deleteRequest(`/v1/privacy/notices/draft${ofClient(client)}`, csrfToken);
       await reload();
       setText({ titleEn: published?.title.en ?? "", titleAr: published?.title.ar ?? "", bodyEn: published?.body.en ?? "", bodyAr: published?.body.ar ?? "" });
       setStatus("idle");

@@ -4,6 +4,7 @@ using DnsClient;
 using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
 using Zelvo.Data.Branding;
+using Zelvo.Data.Localization;
 using Zelvo.Data.Tickets;
 
 namespace Zelvo.Tickets.Branding;
@@ -15,15 +16,40 @@ namespace Zelvo.Tickets.Branding;
 /// <param name="Sha256">Its hash, for caching.</param>
 public sealed record BrandingImage(Guid Id, string ContentType, byte[] Content, string Sha256);
 
+/// <summary>A published look and whose it is.</summary>
+/// <param name="Value">The look.</param>
+/// <param name="ClientName">The client's name when the look is its own; null for the organisation's.</param>
+/// <param name="PublishedAt">When it was published; null for Zelvo's default look.</param>
+public sealed record BrandingLook(BrandingValue Value, LocalizedText? ClientName, DateTimeOffset? PublishedAt)
+{
+    /// <summary>The name to show: the client's, else <paramref name="organisation"/>'s.</summary>
+    public LocalizedText NameOr(LocalizedText organisation) => ClientName is { HasAnyValue: true } own ? own : organisation;
+}
+
 /// <summary>Reads the current tenant's branding (module 11). Row-level security limits it to the tenant.</summary>
 public static class BrandingReader
 {
-    /// <summary>The published branding, or Zelvo's default look.</summary>
-    public static async Task<BrandingValue> PublishedAsync(ZelvoDbContext db, CancellationToken cancellationToken)
+    /// <summary>The published branding, or Zelvo's default look. Task T2: of <paramref name="clientId"/> when it published its own.</summary>
+    public static async Task<BrandingValue> PublishedAsync(ZelvoDbContext db, CancellationToken cancellationToken, Guid? clientId = null) =>
+        (await LookAsync(db, clientId, cancellationToken).ConfigureAwait(false)).Value;
+
+    /// <summary>
+    /// Task T2: the look for <paramref name="clientId"/>'s people: its own once published, under its
+    /// own name, else the organisation's.
+    /// </summary>
+    public static async Task<BrandingLook> LookAsync(ZelvoDbContext db, Guid? clientId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(db);
-        var json = await db.TenantBrandings.AsNoTracking().Select(b => b.Published).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return BrandingValue.Read(json);
+        if (clientId is { } client
+            && await db.ClientBrandings.AsNoTracking().Where(b => b.ClientId == client && b.Published != null).Select(b => new { b.Published, b.PublishedAt })
+                .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } own)
+        {
+            var name = await db.Clients.AsNoTracking().Where(c => c.Id == client).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            return new BrandingLook(BrandingValue.Read(own.Published), name, own.PublishedAt);
+        }
+
+        var row = await db.TenantBrandings.AsNoTracking().Select(b => new { b.Published, b.PublishedAt }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return new BrandingLook(BrandingValue.Read(row?.Published), null, row?.PublishedAt);
     }
 
     /// <summary>The image of <paramref name="slot"/> in <paramref name="branding"/>, when it was scanned clean.</summary>

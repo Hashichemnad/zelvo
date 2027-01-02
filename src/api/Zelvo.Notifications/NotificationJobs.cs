@@ -77,7 +77,7 @@ public sealed partial class NotificationProcessor(
         var rule = notification.EventType == NotificationEvents.WorkflowRule;
         var template = rule
             ? NotificationComposer.RuleTemplate(values, format.Language)
-            : await composer.TemplateAsync(notification.EventType, format.Language, cancellationToken).ConfigureAwait(false);
+            : await composer.TemplateAsync(notification.EventType, format.Language, cancellationToken, recipient.ClientId).ConfigureAwait(false);
         var rendered = await composer.RenderAsync(template, values, recipient, format, notification.LinkPath, cancellationToken, notification.EventType)
             .ConfigureAwait(false);
         // A rule's own setting says whether its notification also goes by email.
@@ -119,7 +119,7 @@ public sealed partial class NotificationProcessor(
         // Task E3: WhatsApp, SMS and Teams; task K1: a rule names its own channels.
         var ruleChannels = rule ? MessagingNotifications.RuleChannels(values.GetValueOrDefault(Placeholders.RuleChannels)?.Text) : null;
         await new MessagingNotifications(db).QueueAsync(notification, recipient, definition, setting, rendered, format.Language,
-            composer.LinksFor(notification.EventType, format.Language, notification.LinkPath), now, cancellationToken, ruleChannels).ConfigureAwait(false);
+            composer.LinksFor(notification.EventType, format.Language, notification.LinkPath, await composer.PortalAsync(recipient.ClientId, cancellationToken).ConfigureAwait(false)), now, cancellationToken, ruleChannels).ConfigureAwait(false);
 
         // Task J2: web push to the person's devices (event and reference number only).
         await new PushNotifications(db, options).QueueAsync(notification, recipient, definition, setting, values, format.Language, now, cancellationToken)
@@ -200,7 +200,8 @@ public sealed partial class NotificationProcessor(
         }
 
         var message = await MessageAsync(delivery.Address, delivery.Language, delivery.Subject, delivery.HtmlBody, delivery.TextBody,
-            $"zelvo.{delivery.TenantId:N}.{delivery.Id}", cancellationToken).ConfigureAwait(false);
+            $"zelvo.{delivery.TenantId:N}.{delivery.Id}", cancellationToken,
+            await db.Users.AsNoTracking().Where(u => u.Id == delivery.RecipientId).Select(u => u.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
         // Task H4: board meeting invitations and cancellations carry the calendar file.
         if (delivery.EventType is NotificationEvents.CabInvited or NotificationEvents.CabCancelled && delivery.NotificationId is { } notificationId
             && MeetingInvites.MeetingOf(await db.Notifications.AsNoTracking().Where(n => n.Id == notificationId).Select(n => n.LinkPath)
@@ -256,9 +257,10 @@ public sealed partial class NotificationProcessor(
     /// used by scheduled reports (task F2).
     /// </summary>
     public async Task<EmailMessage> MessageAsync(
-        string to, string language, string subject, string html, string text, string messageIdLocalPart, CancellationToken cancellationToken)
+        string to, string language, string subject, string html, string text, string messageIdLocalPart, CancellationToken cancellationToken,
+        Guid? clientId = null)
     {
-        var letterhead = await composer.LetterheadAsync(cancellationToken).ConfigureAwait(false);
+        var letterhead = await composer.LetterheadAsync(cancellationToken, clientId).ConfigureAwait(false);
         var domain = options.Smtp.From.Split('@') is [_, { Length: > 0 } host] ? host : "zelvo.invalid";
         // Task F1: the tenant's own verified sender domain, signed with its DKIM key, and the logo.
         var senderDomain = await db.SenderDomains.AsNoTracking().FirstOrDefaultAsync(s => s.Verified, cancellationToken).ConfigureAwait(false);
@@ -273,7 +275,7 @@ public sealed partial class NotificationProcessor(
 
         IReadOnlyList<EmailImage> images = [];
         if (html.Contains($"cid:{NotificationRenderer.LogoContentId}", StringComparison.Ordinal)
-            && await Zelvo.Tickets.Branding.BrandingReader.ImageAsync(db, await Zelvo.Tickets.Branding.BrandingReader.PublishedAsync(db, cancellationToken).ConfigureAwait(false),
+            && await Zelvo.Tickets.Branding.BrandingReader.ImageAsync(db, await Zelvo.Tickets.Branding.BrandingReader.PublishedAsync(db, cancellationToken, clientId).ConfigureAwait(false),
                 Data.Branding.BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false) is { } logo)
         {
             images = [new EmailImage(NotificationRenderer.LogoContentId, logo.ContentType, logo.Content)];

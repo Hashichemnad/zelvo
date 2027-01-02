@@ -4,10 +4,11 @@ using Zelvo.Ai;
 using Zelvo.Ai.Features;
 using Zelvo.Api.Cmdb;
 using Zelvo.Api.Identity;
-using Zelvo.Api.Settings;
 using Zelvo.Api.Installation;
+using Zelvo.Api.Settings;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
+using Zelvo.Data.Clients;
 using Zelvo.Data.Cmdb;
 using Zelvo.Data.Problems;
 using Zelvo.Data.Tenancy;
@@ -61,7 +62,7 @@ public sealed record ProblemDetectionRun(int Similar, int Trends, int Updated, s
 /// </summary>
 internal sealed class ProblemDetector(
     ZelvoDbContext db, TenantSettingsStore settings, IAiGateway gateway, ProblemGroupJudge judge, IAuditLog audit,
-    Zelvo.Notifications.PendingNotifications? notifications = null)
+    Zelvo.Notifications.PendingNotifications? notifications = null, ITenantContext? tenant = null)
 {
     private readonly ProblemTrendDetector _trends = new(db, audit);
 
@@ -74,7 +75,19 @@ internal sealed class ProblemDetector(
     public static SettingDefinition<ProblemDetectionSettingsValue> Settings { get; } =
         new("problems.detection", ProblemDetectionSettingsValue.Default, Permissions.ProblemsManage, v => v.IsValid());
 
+    /// <summary>One run; task T1: once for the organisation's own incidents and once per client, so a suggestion never mixes clients.</summary>
     public async Task<ProblemDetectionRun> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var total = new ProblemDetectionRun(0, 0, 0, null);
+        await ClientWork.ForEachPartitionAsync(tenant, db, async () =>
+        {
+            var run = await RunPartitionAsync(now, cancellationToken).ConfigureAwait(false);
+            total = new ProblemDetectionRun(total.Similar + run.Similar, total.Trends + run.Trends, total.Updated + run.Updated, run.SimilarSkipped);
+        }, cancellationToken).ConfigureAwait(false);
+        return total;
+    }
+
+    private async Task<ProblemDetectionRun> RunPartitionAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var value = await settings.GetAsync(Settings, cancellationToken).ConfigureAwait(false);
         var similar = 0;
@@ -113,6 +126,11 @@ internal sealed class ProblemDetector(
         var managers = await db.Users.AsNoTracking()
             .Where(u => u.Status == Data.Identity.UserStatus.Active && u.ErasedAt == null && u.Roles.Any(r => r.Role!.Permissions.Any(p => p.Permission == Permissions.ProblemsManage)))
             .Select(u => u.Id).Take(50).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (tenant is not null)
+        {
+            managers = [.. await ClientAccessRules.WhoMaySeeAsync(tenant, db, tenant.Clients.OneClient, managers, cancellationToken).ConfigureAwait(false)];
+        }
+
         if (managers.Count == 0)
         {
             return;

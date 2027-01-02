@@ -99,7 +99,7 @@ public enum SuggestionReview
 /// One answer to the happiness meter (GOV-2, task C6): on a ticket once it is resolved (once per
 /// ticket) or a general rating in the portal. The score is 1 (worst) to <see cref="Points"/>.
 /// </summary>
-public sealed class HappinessRating : ITenantOwned, IAuditedEntity
+public sealed class HappinessRating : ITenantOwned, IClientOwned, IAuditedEntity
 {
     /// <summary>Maximum length of <see cref="Comment"/>.</summary>
     public const int CommentMaxLength = 2000;
@@ -109,6 +109,9 @@ public sealed class HappinessRating : ITenantOwned, IAuditedEntity
 
     /// <inheritdoc />
     public Guid TenantId { get; set; }
+
+    /// <summary>Client of a multi-client tenant the row belongs to (module 30); null for the organisation's own.</summary>
+    public Guid? ClientId { get; set; }
 
     /// <summary>The ticket rated; null for a portal rating.</summary>
     public Guid? TicketId { get; init; }

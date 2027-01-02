@@ -2,11 +2,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScheduleForm } from "@/components/reports/ScheduleForm";
 import { newSchedule } from "@/components/reports/schedule-defaults";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
-import { readFilter, type ReportKind } from "@/lib/reports";
+import { dashboardsFor, readFilter, type ReportKind } from "@/lib/reports";
 import { requireSignedIn } from "@/lib/signed-in";
 import { PageHeader } from "@/components/ui";
-
-const kinds: ReportKind[] = ["Overview", "Volumes", "Backlog", "Sla", "Agents", "Happiness"];
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/reports/schedules/new">) {
   const { locale } = await params;
@@ -26,13 +24,15 @@ export default async function NewSchedulePage({ params, searchParams }: PageProp
   }
   const search = await searchParams;
   const filter = readFilter(search);
+  const kinds: ReportKind[] = ["Overview", ...dashboardsFor(scope).map((d) => d.kind)];
+  const client = filter.client && filter.client !== "own" && filter.client !== "all" ? filter.client : "";
   const report = typeof search.report === "string" && (kinds as string[]).includes(search.report) ? (search.report as ReportKind) : "Overview";
   const groups = await loadFilterGroups(scope, user.permissions, session.data.accessToken, tenant);
   const me = { id: user.id, name: user.displayName ?? user.email ?? "" };
   return (
     <section aria-labelledby="schedule-heading" className="space-y-6">
       <PageHeader back={{ href: "/reports/schedules", label: t("schedules.back") }} titleId="schedule-heading" title={t("schedules.new")} description={t("schedules.formIntro")} />
-      <ScheduleForm initial={newSchedule(me, report, filter.types, filter.groups)} types={scope.types} groups={groups}
+      <ScheduleForm initial={newSchedule(me, report, filter.types, filter.groups, client)} kinds={kinds} types={scope.types} groups={groups}
         canChooseRecipients={scope.canManageSchedules} csrfToken={session.data.csrfToken} />
     </section>
   );

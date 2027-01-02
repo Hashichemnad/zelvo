@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientChip } from "@/components/clients/ClientChip";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -51,6 +52,7 @@ export function MailboxesPanel({
                   <tr key={m.id} data-testid="mailbox-row">
                     <td className={cellClass}>
                       <Link href={`/settings/mailboxes/${m.id}`} className="font-semibold text-brand underline">{m.name}</Link>
+<ClientChip kind="mailbox" id={m.id} />
                       {m.status === "Disabled" && <span className="block text-sm text-ink-muted">{t("statuses.Disabled")}</span>}
                     </td>
                     <td className={cellClass}><span dir="ltr">{m.address}</span></td>

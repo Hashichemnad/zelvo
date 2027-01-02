@@ -182,11 +182,67 @@ public sealed class NotificationDelivery : ITenantOwned
     public DateTimeOffset? SentAt { get; set; }
 }
 
+/// <summary>The wording of a notification event: the organisation's, or one client's (module 30, task T2).</summary>
+public interface INotificationWording
+{
+    /// <summary>Subject line, also the in-app title.</summary>
+    LocalizedText Subject { get; set; }
+
+    /// <summary>Email body.</summary>
+    LocalizedText Body { get; set; }
+
+    /// <summary>Short text of the in-app notification.</summary>
+    LocalizedText InApp { get; set; }
+
+    /// <summary>Label of the link.</summary>
+    LocalizedText Action { get; set; }
+
+    /// <summary>When it was last changed.</summary>
+    DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// A client's own wording of an event for its people (module 30, task T2); without one they get the
+/// organisation's. Audited.
+/// </summary>
+public sealed class ClientNotificationTemplate : ITenantOwned, IClientOwned, INotificationWording, IAuditedEntity
+{
+    /// <summary>Unique id (UUID version 7).</summary>
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <inheritdoc />
+    public Guid TenantId { get; set; }
+
+    /// <summary>The client.</summary>
+    public Guid? ClientId { get; set; }
+
+    /// <summary>Event type.</summary>
+    public required string EventType { get; init; }
+
+    /// <inheritdoc />
+    public required LocalizedText Subject { get; set; }
+
+    /// <inheritdoc />
+    public required LocalizedText Body { get; set; }
+
+    /// <inheritdoc />
+    public required LocalizedText InApp { get; set; }
+
+    /// <inheritdoc />
+    public required LocalizedText Action { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>).</summary>
+    public uint Version { get; init; }
+}
+
 /// <summary>
 /// A tenant's own wording of one notification (LANG-5, GOV-8): subject, email body, in-app text and
 /// the label of the link, in English and Arabic. Events without a row use Zelvo's default wording. Audited.
 /// </summary>
-public sealed class NotificationTemplate : ITenantOwned, IAuditedEntity
+public sealed class NotificationTemplate : ITenantOwned, INotificationWording, IAuditedEntity
 {
     /// <summary>Maximum length of each language of <see cref="Subject"/>.</summary>
     public const int SubjectMaxLength = 200;

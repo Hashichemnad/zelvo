@@ -2,12 +2,13 @@ using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using Zelvo.Api.Conventions;
 using Zelvo.Api.Identity;
+using Zelvo.Api.Installation;
 using Zelvo.Api.Settings;
 using Zelvo.Api.Tenancy;
-using Zelvo.Api.Installation;
 using Zelvo.Data;
 using Zelvo.Data.Auditing;
 using Zelvo.Data.Branding;
+using Zelvo.Data.Tenancy;
 using Zelvo.Tickets.Branding;
 
 namespace Zelvo.Api.Branding;
@@ -61,9 +62,9 @@ internal static class AppEndpoints
         return group;
     }
 
-    internal static async Task<IResult> AppAsync(ZelvoDbContext db, TenantSettingsStore store, Zelvo.Licensing.ILicenseService license, CancellationToken cancellationToken)
+    internal static async Task<IResult> AppAsync(ZelvoDbContext db, ITenantContext tenant, TenantSettingsStore store, Zelvo.Licensing.ILicenseService license, CancellationToken cancellationToken)
     {
-        var branding = await BrandingReader.PublishedAsync(db, cancellationToken);
+        var branding = await BrandingReader.PublishedAsync(db, cancellationToken, BrandingEndpoints.LookClient(tenant));
         var icon = await BrandingReader.ImageAsync(db, branding, BrandingSlot.AppIcon, cancellationToken);
         var icons = icon is null
             ? null
@@ -72,10 +73,10 @@ internal static class AppEndpoints
         return TypedResults.Ok(new AppResponse(offline, icons));
     }
 
-    internal static async Task<IResult> IconAsync(string name, HttpContext http, ZelvoDbContext db, IMemoryCache cache, CancellationToken cancellationToken)
+    internal static async Task<IResult> IconAsync(string name, HttpContext http, ZelvoDbContext db, ITenantContext tenant, IMemoryCache cache, CancellationToken cancellationToken)
     {
         var rendition = AppIcons.Find(name);
-        var branding = await BrandingReader.PublishedAsync(db, cancellationToken);
+        var branding = await BrandingReader.PublishedAsync(db, cancellationToken, BrandingEndpoints.LookClient(tenant));
         var icon = rendition is null ? null : await BrandingReader.ImageAsync(db, branding, BrandingSlot.AppIcon, cancellationToken);
         if (rendition is null || icon is null)
         {
