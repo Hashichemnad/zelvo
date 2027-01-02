@@ -3,11 +3,14 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AgentsView, BacklogView, ExperienceView, HappinessView, ImprovementView, SlaView, VolumesView } from "@/components/reports/DashboardViews";
 import { BillingFilter } from "@/components/reports/BillingFilter";
 import { BillingView } from "@/components/reports/BillingView";
+import { EvidenceFilter } from "@/components/reports/EvidenceFilter";
+import { EvidenceView } from "@/components/reports/EvidenceView";
 import { ReportShell } from "@/components/reports/ReportShell";
 import { redirect } from "@/i18n/navigation";
 import { chosenClient, getJsonAs } from "@/lib/api";
 import { isClientChoice, ownClient } from "@/lib/clients";
 import { getDisplayFormat } from "@/lib/display";
+import { recentQuarters, type EvidenceReport } from "@/lib/evidence";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
 import {
   apiSegment, dashboardOf, filterQuery, readFilter, type AgentsReport, type BacklogReport, type HappinessReport, type ImprovementReport, type SlaReport,
@@ -40,6 +43,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const scope = user ? await loadReportScope(token, tenant) : null;
   if (scope === "forbidden" || scope === null) {
     return <p role="alert" data-testid="reports-no-access">{t(scope === "forbidden" ? "noAccess" : "unavailable")}</p>;
+  }
+  if (dashboard.kind === "Evidence") {
+    return <Evidence locale={locale} scope={scope} filter={readFilter(await searchParams)} token={token} tenant={tenant} csrfToken={session.data.csrfToken} canVerify={user?.permissions.includes("audit.read") ?? false} />;
   }
   if (scope.mode === "Own") {
     redirect({ href: "/reports", locale });
@@ -103,6 +109,34 @@ async function ClientReport({ locale, scope, filter, token, tenant, csrfToken, o
       {!client ? <p role="status">{t("billing.chooseClient")}</p>
         : !report ? <p role="alert">{t("unavailable")}</p>
           : <BillingView report={report} display={{ locale, calendar: format.calendar, digits: format.digits }} />}
+    </ReportShell>
+  );
+}
+
+/** The ISO/IEC 20000-1 evidence of a quarter (task Q2): the last complete one unless another is chosen; for one client when chosen. */
+async function Evidence({ locale, scope, filter, token, tenant, csrfToken, canVerify }: {
+  locale: string;
+  scope: ReportScope;
+  filter: ReportFilterValues;
+  token: string;
+  tenant: string;
+  csrfToken: string;
+  canVerify: boolean;
+}) {
+  const t = await getTranslations({ locale, namespace: "reports" });
+  if (!scope.canReadEvidence) return <p role="alert" data-testid="reports-no-access">{t("evidence.noAccess")}</p>;
+  const [format, working] = await Promise.all([getDisplayFormat(), chosenClient()]);
+  const quarters = recentQuarters(todayIn(format.timeZone));
+  const period = filter.from && filter.to ? filter : quarters[1]!;
+  const client = filter.client ?? (isClientChoice(working) ? working : undefined);
+  const values: ReportFilterValues = { from: period.from, to: period.to, types: [], groups: [], interval: "", ...(client ? { client } : {}) };
+  const query = filterQuery(values);
+  const report = await getJsonAs<EvidenceReport>(`/api/v1/reports/evidence?${query}`, token, tenant);
+  const display = { locale, calendar: format.calendar, digits: format.digits, timeZone: format.timeZone };
+  return (
+    <ReportShell kind="Evidence" locale={locale} scope={scope} filter={values} query={query} groups={[]} csrfToken={csrfToken} showExports={report !== null}
+      filters={<EvidenceFilter key={query} from={values.from} to={values.to} client={client === "all" ? "" : client ?? ""} quarters={quarters} display={{ locale, calendar: format.calendar, digits: format.digits }} />}>
+      {report ? <EvidenceView report={report} display={display} canVerify={canVerify} /> : <p role="alert">{t("unavailableFilter")}</p>}
     </ReportShell>
   );
 }

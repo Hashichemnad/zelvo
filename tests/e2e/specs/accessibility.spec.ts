@@ -129,7 +129,7 @@ const pages: Record<Persona, Target[]> = {
     // Task L2: an installed connector package's page, when the installation has one (the demo has none).
     { from: "/settings/integrations/library", link: /\/settings\/integrations\/library\/(?!imports$)[a-z0-9-]+$/, name: "/settings/integrations/library/[key]", optional: true },
     { from: "/payments", link: /\/payments\/[0-9a-f-]{36}\/receipt$/, name: "/payments/[id]/receipt", optional: true }],
-  executive: ["/reports", "/reports/volumes", "/reports/backlog", "/reports/sla", "/reports/happiness", "/customer-voice/report"],
+  executive: ["/reports", "/reports/volumes", "/reports/backlog", "/reports/sla", "/reports/happiness", "/reports/evidence", "/customer-voice/report"],
 };
 
 interface Finding {
@@ -412,7 +412,7 @@ const phonePages: Partial<Record<Persona, Target[]>> = {
   admin: ["/admin", "/settings", "/settings/surveys", "/reports/experience", "/cmdb/review", "/settings/cmdb", "/settings/assets", "/settings/problems", "/settings/changes", "/settings/record-types", "/settings/apps",
     "/settings/data-lists", "/settings/scripts", "/settings/integrations/library", "/settings/wellbeing", "/settings/sign-in/passkeys", "/settings/updates/malware-definitions",
     "/settings/event-rules", "/settings/monitoring", "/settings/status-page", "/settings/reviews", "/settings/improvement", "/settings/experience-targets", "/settings/ai/virtual-agent-actions",
-    "/reports/improvement", "/surveys",
+    "/reports/improvement", "/reports/evidence", "/surveys",
     { from: "/settings/scripts", link: /\/settings\/scripts\/[0-9a-f-]{36}$/, name: "/settings/scripts/[id]" }],
 };
 

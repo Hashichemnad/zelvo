@@ -92,8 +92,8 @@ internal static class AuditEndpoints
     internal static async Task<Ok<AuditVerificationResponse>> VerifyAsync(
         ZelvoDbContext db, ITenantContext tenantContext, IAuditLog auditLog, CancellationToken cancellationToken)
     {
-        var result = await db.VerifyAuditChainAsync(tenantContext.TenantId!.Value, cancellationToken);
-        await auditLog.RecordAsync(AuditCategory.Admin, "audit.chain.verified", details: new Dictionary<string, object?>(StringComparer.Ordinal)
+        var result = await db.VerifyWholeAuditChainAsync(tenantContext.TenantId!.Value, cancellationToken);
+        await auditLog.RecordAsync(AuditCategory.Admin, Zelvo.Tickets.Reports.ReportBuilder.VerifiedAction, Zelvo.Tickets.Reports.ReportBuilder.VerifiedEntity, details: new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["valid"] = result.IsValid,
             ["eventsChecked"] = result.EventsChecked,

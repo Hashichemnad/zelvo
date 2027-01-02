@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Zelvo.Data.Tenancy;
 
 namespace Zelvo.Data.Auditing;
 
@@ -38,5 +39,50 @@ public static class AuditChain
             FROM zelvo_verify_audit_chain({tenantId})
             """).ToListAsync(cancellationToken).ConfigureAwait(false);
         return results.Single();
+    }
+
+    /// <summary>
+    /// <see cref="VerifyAuditChainAsync"/> over every entry of the tenant, whichever clients the
+    /// caller serves or has chosen (module 30): a chain with the entries of other clients left out
+    /// would look broken. The result says nothing about any one entry's content.
+    /// </summary>
+    public static Task<AuditChainVerification> VerifyWholeAuditChainAsync(this ZelvoDbContext db, Guid tenantId, CancellationToken cancellationToken = default) =>
+        db.ForWholeTenantAsync(() => db.VerifyAuditChainAsync(tenantId, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Runs <paramref name="read"/> with every client of the tenant in view, in a transaction that is
+    /// rolled back, so the connection returns to the caller's own clients whatever happens. For
+    /// reads whose answer holds no client's data.
+    /// </summary>
+    public static async Task<T> ForWholeTenantAsync<T>(this ZelvoDbContext db, Func<Task<T>> read, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(read);
+        const string savepoint = "whole_tenant";
+        var outer = db.Database.CurrentTransaction;
+        await using var own = outer is null ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
+        if (outer is not null)
+        {
+            await outer.CreateSavepointAsync(savepoint, cancellationToken).ConfigureAwait(false);
+        }
+
+        try
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT set_config({TenantConnectionInterceptor.ClientScopeSetting}, {ClientScope.All.Setting}, true), set_config({TenantConnectionInterceptor.ClientFocusSetting}, {ClientFocus.None.Setting}, true)",
+                cancellationToken).ConfigureAwait(false);
+            return await read().ConfigureAwait(false);
+        }
+        finally
+        {
+            if (outer is not null)
+            {
+                await outer.RollbackToSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
+            }
+            else if (own is not null)
+            {
+                await own.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
     }
 }

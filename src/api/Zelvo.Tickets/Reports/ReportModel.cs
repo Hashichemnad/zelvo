@@ -33,6 +33,9 @@ public enum ReportKind
 
     /// <summary>A client's month: tickets, time spent, SLA results and contracted hours (module 30, task T3). Needs a client.</summary>
     Billing,
+
+    /// <summary>ISO/IEC 20000-1 evidence: a section per clause with figures, sample records and who approved them (module 32, task Q2).</summary>
+    Evidence,
 }
 
 /// <summary>How the period is split for trends.</summary>
@@ -62,6 +65,9 @@ public static class ReportPermissions
 
     /// <summary>Clients' billing reports (module 30, task T3).</summary>
     public const string Billing = "billing.read";
+
+    /// <summary>The ISO/IEC 20000-1 evidence report (module 32, task Q2); <see cref="All"/> opens it too.</summary>
+    public const string Evidence = "evidence.read";
 
     /// <summary>The record types a person with <paramref name="permissions"/> may see in reports.</summary>
     public static IReadOnlySet<TicketType> TypesFor(IReadOnlySet<string> permissions)
@@ -129,6 +135,13 @@ public sealed record ReportFilter(
     {
         var first = new DateOnly(day.Year, day.Month, 1);
         return new(first, first.AddMonths(1).AddDays(-1), [], [], [], ReportInterval.Month, client.ToString("D"));
+    }
+
+    /// <summary>The last complete quarter before <paramref name="today"/> (evidence reports).</summary>
+    public static ReportFilter LastQuarter(DateOnly today)
+    {
+        var start = new DateOnly(today.Year, ((today.Month - 1) / 3 * 3) + 1, 1);
+        return new(start.AddMonths(-3), start.AddDays(-1), [], [], [], ReportInterval.Month);
     }
 
     /// <summary>Why the filter cannot be used, or null.</summary>
@@ -228,8 +241,18 @@ public sealed record ReportScope(IReadOnlySet<TicketType> Types, IReadOnlySet<Gu
     /// <summary>Whether this is the scope of a client's billing report: every ticket of the client.</summary>
     public bool Billing { get; init; }
 
+    /// <summary>
+    /// The scope of an evidence report (task Q2): the permissions of the reader, which decide whose
+    /// records are given as samples. Null for every other report.
+    /// </summary>
+    public IReadOnlySet<string>? EvidenceReads { get; init; }
+
+    /// <summary>Evidence packs (PDF, Excel, CSV) verify the audit log's hash chain; the page shows the last verification.</summary>
+    public bool VerifyAudit { get; init; }
+
     /// <summary>Whether the reader may see <paramref name="kind"/>.</summary>
-    public bool Sees(ReportKind kind) => Billing == (kind == ReportKind.Billing) && (!Client || ForClientPeople.Contains(kind));
+    public bool Sees(ReportKind kind) =>
+        Billing == (kind == ReportKind.Billing) && (EvidenceReads is not null) == (kind == ReportKind.Evidence) && (!Client || ForClientPeople.Contains(kind));
 
     /// <summary>The whole tenant, every record type.</summary>
     public static ReportScope Everything { get; } = new(Enum.GetValues<TicketType>().ToHashSet(), null, null, true);

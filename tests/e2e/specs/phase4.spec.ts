@@ -17,7 +17,7 @@ import { csrfToken } from "../support/theme";
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const tenant = process.env.E2E_DEMO_TENANT ?? "demo-municipality";
 
-type Persona = "requester" | "agent" | "lead" | "admin";
+type Persona = "requester" | "agent" | "lead" | "admin" | "executive";
 
 async function signInAs(page: Page, persona: Persona, baseURL: string | undefined) {
   const response = await page.request.post("/auth/demo", { form: { tenant, locale: "en", persona }, headers: { Origin: baseURL ?? "http://localhost:3000" } });
@@ -528,5 +528,49 @@ test.describe("runbooks in packages (R3)", () => {
     await admin.getByRole("tab", { name: /^Versions/ }).click();
     await expect(admin.getByTestId("runbook-draft")).toBeVisible();
     await admin.close();
+  });
+});
+
+test.describe("ISO/IEC 20000 evidence (Q2)", () => {
+  test("an executive reads the evidence, verifies the audit log and downloads the packs", async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const executive = await newPage(browser);
+    await signInAs(executive, "executive", baseURL);
+    await executive.goto("/en?home=agent");
+    await expect(executive.getByTestId("home-evidence")).toContainText("Packs are scheduled");
+    await executive.getByTestId("nav-evidence").click();
+    await expect(executive.getByRole("heading", { level: 1, name: "ISO/IEC 20000 evidence" })).toBeVisible();
+    await executive.getByTestId("verify-audit").click();
+    await expect(executive.getByTestId("evidence-audit")).toHaveAttribute("data-state", "valid");
+    await expect(executive.getByTestId("evidence-audit")).toContainText("Verified by");
+
+    // The current quarter, which the demo's records are in; a sample opens its record.
+    const now = new Date();
+    await executive.getByLabel("Quarter").selectOption({ index: 0 });
+    await executive.getByTestId("evidence-filter").getByRole("button").click();
+    await expect(executive).toHaveURL(new RegExp(`from=${now.getUTCFullYear()}-`));
+    await noViolations(executive);
+    if (process.env.E2E_SCREENSHOTS === "1") await executive.screenshot({ path: "../../docs/screenshots/q2-evidence-en.png", fullPage: true });
+    const csrf = await csrfToken(executive);
+    const query = executive.url().split("?")[1];
+    const workbook = await executive.request.get(`/bff/api/v1/reports/evidence/table?${query}&format=xlsx&language=ar`);
+    expect(workbook.status()).toBe(200);
+    expect(workbook.headers()["content-type"]).toContain("spreadsheetml");
+    const pdf = await executive.request.post(`/bff/api/v1/reports/evidence/exports?${query}&language=ar`, { headers: { "X-CSRF-Token": csrf, Origin: baseURL ?? "http://localhost:3000" }, data: {} });
+    expect(pdf.status()).toBe(202);
+
+    await executive.goto(`/ar/reports/evidence?${query}`);
+    await expect(executive.getByTestId("evidence-section-changes")).toBeVisible();
+    await noViolations(executive);
+    if (process.env.E2E_SCREENSHOTS === "1") await executive.screenshot({ path: "../../docs/screenshots/q2-evidence-ar.png", fullPage: true });
+    await executive.close();
+
+    // Agents do not see it.
+    const agent = await newPage(browser);
+    await signInAs(agent, "agent", baseURL);
+    await agent.goto("/en/reports/evidence");
+    await expect(agent.getByTestId("reports-no-access")).toBeVisible();
+    await expect(agent.getByTestId("nav-evidence")).toHaveCount(0);
+    await agent.close();
   });
 });

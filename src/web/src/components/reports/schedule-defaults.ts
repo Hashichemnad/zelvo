@@ -21,7 +21,7 @@ export interface ScheduleFormInitial {
 
 /** A new schedule's starting values. */
 export function newSchedule(me: ReportPerson, report: ReportKind = "Overview", types: RecordType[] = [], groups: string[] = [], client = ""): ScheduleFormInitial {
-  return { name: "", report, frequency: report === "Billing" ? "Monthly" : "Weekly", dayOfWeek: 1, dayOfMonth: 1, time: "07:00", types, groups, client, recipients: [me], active: true };
+  return { name: "", report, frequency: report === "Evidence" ? "Quarterly" : report === "Billing" ? "Monthly" : "Weekly", dayOfWeek: 1, dayOfMonth: 1, time: "07:00", types, groups, client, recipients: [me], active: true };
 }
 
 /** The starting values of an existing schedule. */

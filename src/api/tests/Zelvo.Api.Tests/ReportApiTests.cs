@@ -323,6 +323,10 @@ public sealed class ReportScheduleTimeTests
         Assert.Equal(new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero), ReportScheduleTimes.NextRun(ReportFrequency.Daily, null, null, 720, Dubai, now));
         Assert.Equal(new DateTimeOffset(2026, 11, 30, 3, 30, 0, TimeSpan.Zero), ReportScheduleTimes.NextRun(ReportFrequency.Weekly, 1, null, 450, Dubai, now));
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 3, 30, 0, TimeSpan.Zero), ReportScheduleTimes.NextRun(ReportFrequency.Monthly, null, 1, 450, Dubai, now));
+        // Quarterly runs fall in January, April, July and October, also when the next one is a quarter away.
+        Assert.Equal(new DateTimeOffset(2027, 1, 5, 3, 30, 0, TimeSpan.Zero), ReportScheduleTimes.NextRun(ReportFrequency.Quarterly, null, 5, 450, Dubai, now));
+        Assert.Equal(new DateTimeOffset(2027, 4, 5, 3, 30, 0, TimeSpan.Zero),
+            ReportScheduleTimes.NextRun(ReportFrequency.Quarterly, null, 5, 450, Dubai, new DateTimeOffset(2027, 1, 5, 3, 30, 0, TimeSpan.Zero)));
         Assert.Null(ReportScheduleTimes.NextRun(ReportFrequency.Monthly, null, 30, 450, Dubai, now));
         Assert.Null(ReportScheduleTimes.NextRun(ReportFrequency.Weekly, 0, null, 450, Dubai, now));
     }
@@ -334,6 +338,8 @@ public sealed class ReportScheduleTimeTests
         Assert.Equal((new DateOnly(2026, 11, 30), new DateOnly(2026, 11, 30)), ReportScheduleTimes.Period(ReportFrequency.Daily, run, Dubai));
         Assert.Equal((new DateOnly(2026, 11, 24), new DateOnly(2026, 11, 30)), ReportScheduleTimes.Period(ReportFrequency.Weekly, run, Dubai));
         Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), ReportScheduleTimes.Period(ReportFrequency.Monthly, run, Dubai));
+        Assert.Equal((new DateOnly(2026, 10, 1), new DateOnly(2026, 12, 31)),
+            ReportScheduleTimes.Period(ReportFrequency.Quarterly, new DateTimeOffset(2027, 1, 5, 3, 30, 0, TimeSpan.Zero), Dubai));
     }
 
     [Fact]

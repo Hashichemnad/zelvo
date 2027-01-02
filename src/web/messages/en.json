@@ -746,7 +746,8 @@
         "clients_manage": "Turn client mode on, add clients and say who serves them",
         "clients_all": "Serve every client",
         "time_log": "Log working time on tickets and tasks",
-        "billing_read": "Read the service reports of clients: tickets, time and contracted hours"
+        "billing_read": "Read the service reports of clients: tickets, time and contracted hours",
+        "evidence_read": "Read the ISO/IEC 20000 evidence report and its packs"
       },
       "events": {
         "user_created": "A user was created",
@@ -2466,7 +2467,8 @@
       "clients_manage": "Turn client mode on, add clients and say who serves them",
       "clients_all": "Serve every client",
       "time_log": "Log working time on tickets and tasks",
-      "billing_read": "Read the service reports of clients: tickets, time and contracted hours"
+      "billing_read": "Read the service reports of clients: tickets, time and contracted hours",
+      "evidence_read": "Read the ISO/IEC 20000 evidence report and its packs"
     },
     "assignment": {
       "intro": "The rules are checked in order and the first that matches decides where a new ticket goes. They run when a ticket is created and when an agent chooses \"Route again\"; they never move a ticket on their own later.",
@@ -6006,6 +6008,10 @@
       "Billing": {
         "title": "Client service report",
         "description": "One client and month: tickets, time spent, contracted hours used and SLA results."
+      },
+      "Evidence": {
+        "title": "ISO/IEC 20000 evidence",
+        "description": "Evidence by clause of ISO/IEC 20000-1: figures, sample records and who approved them."
       }
     },
     "filters": {
@@ -6131,7 +6137,7 @@
     },
     "schedules": {
       "title": "Scheduled reports",
-      "intro": "A scheduled report is emailed as a PDF every day, week or month. Each recipient gets the report built with what they may see, in their own language.",
+      "intro": "A scheduled report is emailed as a PDF every day, week, month or quarter. Each recipient gets the report built with what they may see, in their own language.",
       "new": "New scheduled report",
       "edit": "Scheduled report",
       "back": "All scheduled reports",
@@ -6147,12 +6153,14 @@
       "frequencies": {
         "Daily": "Every day",
         "Weekly": "Every week",
-        "Monthly": "Every month"
+        "Monthly": "Every month",
+        "Quarterly": "Every quarter"
       },
       "periods": {
         "Daily": "Each report covers the day before.",
         "Weekly": "Each report covers the seven days before.",
-        "Monthly": "Each report covers the month before."
+        "Monthly": "Each report covers the month before.",
+        "Quarterly": "Each report covers the quarter before. It goes out in January, April, July and October."
       },
       "dayOfWeek": "Day of the week",
       "days": {
@@ -6211,7 +6219,9 @@
       "everyClient": "Every client",
       "chooseClient": "Choose a client",
       "clientRequired": "Choose the client the report is for.",
-      "clientHint": "Only this client’s records. A client’s own people receive only reports of their client."
+      "clientHint": "Only this client’s records. A client’s own people receive only reports of their client.",
+      "dayOfQuarterHint": "From 1 to 28, in the first month of the quarter.",
+      "everyQuarter": "Day {day} of every quarter"
     },
     "settings": {
       "intro": "The dashboards compare SLA compliance and happiness with these targets.",
@@ -6279,6 +6289,192 @@
       "byPerson": "Time by person",
       "slaByPriority": "SLA results by priority",
       "explained": "Tickets created in the month and the SLA clocks of those tickets; time by the day it was worked. Billable time counts against the contracted hours. The report holds no prices."
+    },
+    "evidence": {
+      "intro": "Figures of the period, sample records and the people who reviewed or approved them, by clause of ISO/IEC 20000-1:2018.",
+      "clauses": "Clauses of ISO/IEC 20000-1",
+      "record": "Record",
+      "state": "State",
+      "date": "Date",
+      "decisions": "Reviews and approvals",
+      "people": "{count} active people",
+      "samplesHidden": "Sample records are left out: you may not read this kind of record.",
+      "headHash": "Hash of the newest entry",
+      "auditNever": "The audit log has not been verified yet.",
+      "auditValid": "The audit log is intact: {count} entries verified on {date}.",
+      "auditBroken": "The audit log is NOT intact: entry {sequence} was changed, removed or reordered (verified on {date}).",
+      "sections": {
+        "catalogue": "Service catalogue",
+        "configuration": "Configuration, assets and contracts",
+        "serviceLevel": "Service levels and targets",
+        "customerVoice": "Customer voice and surveys",
+        "incidents": "Incidents",
+        "requests": "Service requests",
+        "problems": "Problems and known errors",
+        "changes": "Changes",
+        "events": "Event management",
+        "reviews": "Post-incident reviews",
+        "improvement": "Continual improvement",
+        "knowledge": "Documents and knowledge",
+        "administration": "Changes to settings",
+        "roles": "Roles and responsibilities",
+        "audit": "Audit log integrity"
+      },
+      "figures": {
+        "activeServices": "Active services",
+        "versionsPublished": "Versions published",
+        "approvedByAnother": "Of them approved by someone other than the author",
+        "servicesRetired": "Services retired",
+        "activeItems": "Configuration items in use",
+        "itemsAdded": "Configuration items added",
+        "duplicatesDecided": "Possible duplicates decided",
+        "assetsInUse": "Assets not retired",
+        "activeContracts": "Contracts and warranties in force",
+        "contractsEnding": "Of them ending within 90 days",
+        "softwareLicences": "Software licences in force",
+        "responseMet": "Response targets met",
+        "resolutionMet": "Resolution targets met",
+        "targetsBreached": "SLA targets missed",
+        "activePolicies": "Active SLA policies",
+        "xlaMet": "Experience targets met",
+        "xlaMissed": "Experience targets missed",
+        "complaints": "Complaints received",
+        "complaintsConfirmed": "Resolutions the customer confirmed",
+        "complaintsNotAccepted": "Resolutions the customer did not accept",
+        "inquiries": "Inquiries received",
+        "suggestions": "Suggestions received",
+        "ratings": "Happiness ratings",
+        "happiness": "Happiness",
+        "surveyAnswers": "Survey answers",
+        "created": "Created",
+        "resolved": "Resolved",
+        "completed": "Completed",
+        "majorIncidents": "Major incidents declared",
+        "majorUpdates": "Updates posted during major incidents",
+        "medianResponse": "Median first response",
+        "medianResolution": "Median time to resolve",
+        "approvalsGiven": "Approvals given",
+        "approvalsRefused": "Approvals refused",
+        "tasksDone": "Tasks done",
+        "rootCauses": "Resolved with a recorded root cause",
+        "knownErrorsRecorded": "Known errors recorded",
+        "knownErrorsActive": "Active known errors",
+        "changesApproved": "Approved",
+        "changesReviewed": "Reviewed after implementation",
+        "changesSuccessful": "Of them successful",
+        "changesFailed": "Of them failed or backed out",
+        "changesEmergency": "Emergency changes",
+        "boardMeetings": "Change advisory board meetings held",
+        "alertGroups": "Alert groups opened",
+        "alertsCleared": "Alert groups cleared",
+        "alertsAcknowledged": "Alert groups acknowledged by a person",
+        "alertIncidents": "Incidents raised from alerts",
+        "reviewsStarted": "Reviews started",
+        "reviewsApproved": "Reviews approved",
+        "actionsRaised": "Action items raised",
+        "improvementsAdded": "Items added",
+        "improvementsDone": "Items done",
+        "improvementsOpen": "Items open now",
+        "improvementsOverdue": "Of them past their target date",
+        "articlesPublished": "Articles published now",
+        "articlesRetired": "Articles retired",
+        "adminActions": "Changes to settings and administrative actions",
+        "adminPeople": "People and integrations that made them",
+        "roles": "Roles",
+        "rolesWithMfa": "Roles that need a second factor",
+        "peopleWithMfa": "Active people in those roles",
+        "auditEntries": "Entries written",
+        "viewEntries": "Of them views of records and reports",
+        "securityEntries": "Of them security events"
+      },
+      "kinds": {
+        "service": "Service",
+        "configurationItem": "Configuration item",
+        "contract": "Contract or warranty",
+        "xla": "Experience target",
+        "incident": "Incident",
+        "request": "Service request",
+        "customerVoice": "Complaint or suggestion",
+        "problem": "Problem",
+        "knownError": "Known error",
+        "change": "Change",
+        "boardMeeting": "Board meeting",
+        "alertGroup": "Alert group",
+        "review": "Post-incident review",
+        "improvement": "Improvement item",
+        "article": "Knowledge article",
+        "auditEntry": "Audit log entry",
+        "role": "Role"
+      },
+      "states": {
+        "Draft": "Draft",
+        "UnderReview": "Under review",
+        "InReview": "In review",
+        "Active": "Active",
+        "Suspended": "Suspended",
+        "Retired": "Retired",
+        "Published": "Published",
+        "Planned": "Planned",
+        "Maintenance": "Maintenance",
+        "Ended": "Ended",
+        "Met": "Met",
+        "Missed": "Missed",
+        "NoData": "No data",
+        "Breached": "Target missed",
+        "New": "New",
+        "Assigned": "Assigned",
+        "InProgress": "In progress",
+        "OnHold": "On hold",
+        "Resolved": "Resolved",
+        "Closed": "Closed",
+        "Reopened": "Reopened",
+        "Successful": "Successful",
+        "SuccessfulWithProblems": "Successful with problems",
+        "Failed": "Failed",
+        "BackedOut": "Backed out",
+        "Completed": "Completed",
+        "Rejected": "Rejected",
+        "Cancelled": "Cancelled",
+        "Held": "Held",
+        "Open": "Open",
+        "Acknowledged": "Acknowledged",
+        "Cleared": "Cleared",
+        "InApproval": "Waiting for approval",
+        "Approved": "Approved",
+        "Proposed": "Proposed",
+        "Done": "Done"
+      },
+      "actions": {
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Reviewed": "Reviewed",
+        "BoardApproved": "Approved by the board",
+        "BoardRejected": "Rejected by the board",
+        "BoardDeferred": "Deferred by the board",
+        "Chaired": "Chaired",
+        "Acknowledged": "Acknowledged",
+        "DeclaredMajor": "Declared a major incident",
+        "ConfirmedByCustomer": "Confirmed by the customer",
+        "NotAcceptedByCustomer": "Not accepted by the customer",
+        "DuplicateDecided": "Possible duplicate decided",
+        "Changed": "Done by"
+      },
+      "quarter": "Quarter",
+      "custom": "Other dates",
+      "quarterName": "Quarter {quarter}, {year}",
+      "contents": "Sections",
+      "verify": "Verify the audit log",
+      "verifying": "Verifying…",
+      "verifyFailed": "The audit log could not be verified. Try again.",
+      "verifiedBy": "Verified by {name}.",
+      "packHint": "The PDF and Excel packs verify the audit log again when they are made.",
+      "samples": "Sample records",
+      "noSamples": "No records in this period.",
+      "noAccess": "You cannot see the evidence report: it needs the permission to read ISO/IEC 20000 evidence, and a license that includes it.",
+      "scope": "The whole organisation, or the clients you serve",
+      "figuresOf": "{section}: figures",
+      "minutes": "{value} minutes",
+      "hours": "{value} hours"
     }
   },
   "setup": {
@@ -7165,7 +7361,8 @@
       "m27-integration-library": "Integration library (connector packages)",
       "m31-recording-cobrowse": "Screen recording and co-browse",
       "m29-runbooks": "Self-healing runbooks",
-      "m30-multi-client": "Multi-client (MSP) mode"
+      "m30-multi-client": "Multi-client (MSP) mode",
+      "m32-certification-evidence": "Certification evidence"
     },
     "licensed": "licensed",
     "notLicensed": "not licensed",
@@ -10851,7 +11048,8 @@
       "cobrowse": "Co-browse",
       "runbooks": "Runbooks",
       "clients": "Clients",
-      "time": "Time"
+      "time": "Time",
+      "evidence": "ISO 20000 evidence"
     }
   },
   "themes": {
@@ -11006,6 +11204,14 @@
       "people": "Active people",
       "addPerson": "Add or manage people",
       "statusPage": "Status page"
+    },
+    "evidence": {
+      "title": "ISO/IEC 20000 evidence",
+      "scheduled": "Packs are scheduled",
+      "notScheduled": "No pack is scheduled",
+      "next": "Next pack",
+      "last": "Last pack",
+      "open": "Open the evidence"
     }
   },
   "admin": {

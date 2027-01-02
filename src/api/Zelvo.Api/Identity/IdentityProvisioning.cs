@@ -38,6 +38,12 @@ internal static class IdentityProvisioning
                 };
                 db.Roles.Add(role);
             }
+            else if (!role.IsSystem)
+            {
+                // A role the organisation made with this key before it was built in stays as it is:
+                // an update must never give people permissions nobody decided.
+                continue;
+            }
 
             foreach (var permission in defaults.Permissions)
             {

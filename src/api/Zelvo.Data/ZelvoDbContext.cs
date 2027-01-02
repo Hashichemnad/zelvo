@@ -2088,10 +2088,10 @@ public sealed partial class ZelvoDbContext(DbContextOptions<ZelvoDbContext> opti
         {
             schedule.ToTable("report_schedules", table =>
             {
-                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience', 'Billing')");
+                table.HasCheckConstraint("ck_report_schedules_report", "report IN ('Overview', 'Volumes', 'Backlog', 'Sla', 'Agents', 'Happiness', 'Improvement', 'Experience', 'Billing', 'Evidence')");
                 table.HasCheckConstraint("ck_report_schedules_frequency", EnumCheck("frequency", Enum.GetNames<Reports.ReportFrequency>()));
                 table.HasCheckConstraint("ck_report_schedules_day_of_week", "(frequency = 'Weekly') = (day_of_week IS NOT NULL) AND (day_of_week IS NULL OR day_of_week BETWEEN 1 AND 7)");
-                table.HasCheckConstraint("ck_report_schedules_day_of_month", "(frequency = 'Monthly') = (day_of_month IS NOT NULL) AND (day_of_month IS NULL OR day_of_month BETWEEN 1 AND 28)");
+                table.HasCheckConstraint("ck_report_schedules_day_of_month", "(frequency IN ('Monthly', 'Quarterly')) = (day_of_month IS NOT NULL) AND (day_of_month IS NULL OR day_of_month BETWEEN 1 AND 28)");
                 table.HasCheckConstraint("ck_report_schedules_time_of_day", "time_of_day BETWEEN 0 AND 1439");
             });
             schedule.HasKey(s => s.Id);

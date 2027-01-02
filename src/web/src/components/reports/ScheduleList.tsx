@@ -22,6 +22,7 @@ export function ScheduleList({ schedules, csrfToken, display }: { schedules: Rep
     const time = <bdi dir="ltr">{s.time}</bdi>;
     if (s.frequency === "Weekly") return <>{t("everyWeek", { day: t(`days.${s.dayOfWeek ?? 1}`) })} · {time}</>;
     if (s.frequency === "Monthly") return <>{t("everyMonth", { day: String(s.dayOfMonth ?? 1) })} · {time}</>;
+    if (s.frequency === "Quarterly") return <>{t("everyQuarter", { day: String(s.dayOfMonth ?? 1) })} · {time}</>;
     return <>{t("everyDay")} · {time}</>;
   };
 

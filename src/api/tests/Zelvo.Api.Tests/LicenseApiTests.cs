@@ -122,7 +122,9 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
             // Task T3: module 30 too.
             "/api/v1/time-entries", "/api/v1/me/timer", "/api/v1/settings/time", $"/api/v1/clients/{Guid.NewGuid()}/contracts", $"/api/v1/clients/{Guid.NewGuid()}/billing", "/api/v1/reports/billing",
             // Task R1: module 29.
-            "/api/v1/runbooks", "/api/v1/runbook-runs", "/api/v1/settings/runbooks" })
+            "/api/v1/runbooks", "/api/v1/runbook-runs", "/api/v1/settings/runbooks",
+            // Task Q2: module 32, also for holders of reports.all.
+            "/api/v1/reports/evidence", "/api/v1/reports/evidence/table" })
         {
             var refused = await admin.GetAsync(new Uri(path, UriKind.Relative), Ct);
             Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{path}: {refused.StatusCode}");
@@ -132,7 +134,7 @@ public sealed class LicenseApiTests(DatabaseFixture database) : IDisposable
         Assert.DoesNotContain(after, p => p.StartsWith("problems.", StringComparison.Ordinal) || p.StartsWith("changes.", StringComparison.Ordinal)
             || p.StartsWith("cmdb.", StringComparison.Ordinal) || p.StartsWith("assets.", StringComparison.Ordinal) || p.StartsWith("wellbeing.", StringComparison.Ordinal)
             || p is "recordtypes.manage" or "apps.manage" || p.StartsWith("improvement.", StringComparison.Ordinal) || p is "surveys.manage" or "xla.manage" or "statuspage.manage"
-            || p.StartsWith("events.", StringComparison.Ordinal) || p.StartsWith("reviews.", StringComparison.Ordinal) || p.StartsWith("scripts.", StringComparison.Ordinal) || p is "virtualagent.approve" or "time.log" or "billing.read" or "clients.manage"
+            || p.StartsWith("events.", StringComparison.Ordinal) || p.StartsWith("reviews.", StringComparison.Ordinal) || p.StartsWith("scripts.", StringComparison.Ordinal) || p is "evidence.read" or "virtualagent.approve" or "time.log" or "billing.read" or "clients.manage"
             || p.StartsWith("runbooks.", StringComparison.Ordinal));
         Assert.False((bool)(await admin.SendOkAsync(HttpMethod.Get, "/api/v1/app"))["offlineData"]!);
         Assert.DoesNotContain(LicensedModules.Payments, (await admin.GetFromJsonAsync<JsonObject>("/api/v1/system/info", Ct))!["modules"]!.AsArray().Select(m => (string?)m));

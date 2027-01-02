@@ -65,8 +65,11 @@ internal static class ReportEndpoints
         reports.MapGet("/billing", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Billing, q, new(db, user, audit, time), ct))
             .WithName("GetBillingReport").WithSummary("A client's service report for one calendar month (module 30, task T3): tickets by record type, priority and channel, time spent (billable and not, by kind of work, group and person; persons are left out for the client's own people), SLA results per priority and the contracted hours used. Never prices. client is needed (their own for a client's people); the month is the one of from, by default the last complete one; the other filters do not apply. Needs billing.read; audited.")
             .Produces<BillingReport>().ProducesValidationProblem().WithMetadata(new LicensedModuleMetadata(LicensedModules.MultiClient));
+        reports.MapGet("/evidence", ([AsParameters] ReportQuery q, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken ct) => GetAsync(ReportKind.Evidence, q, new(db, user, audit, time), ct))
+            .WithName("GetEvidenceReport").WithSummary("Evidence for an ISO/IEC 20000-1 audit (module 32, task Q2): a section per group of clauses with figures of the period, up to 10 sample records per kind with the path of their page, who reviewed or approved them and when, and the last verification of the audit log. Samples are null for kinds of records the caller may not read. from and to are the last complete quarter by default; client narrows it to one client's records (or own); the other filters do not apply. Packs: GET /reports/evidence/table?format=xlsx (a workbook with a sheet per section) and POST /reports/evidence/exports (PDF); both verify the audit log. Needs evidence.read or reports.all; audited.")
+            .Produces<EvidenceReport>().ProducesValidationProblem().WithMetadata(new LicensedModuleMetadata(LicensedModules.CertificationEvidence));
         reports.MapGet("/{kind}/table", TableAsync).WithName("ExportReportTable")
-            .WithSummary("The dashboard's main table as CSV (UTF-8 with BOM) or Excel (format=csv|xlsx; csv by default); cells that look like formulas are neutralised. Audited." + FilterHelp)
+            .WithSummary("The dashboard's main table as CSV (UTF-8 with BOM) or Excel (format=csv|xlsx; csv by default); cells that look like formulas are neutralised. For evidence, Excel is the evidence pack's workbook in en or ar (language; the caller's by default). Audited." + FilterHelp)
             .Produces<string>(contentType: "text/csv");
         reports.MapPost("/{kind}/exports", ExportAsync).WithName("ExportReportPdf").RequirePerson()
             .WithSummary("Asks for a branded PDF of the dashboard in en or ar (language; the caller's by default) with the filter in the query. Built by the worker with the caller's access; poll GET /exports/{id}. Audited." + FilterHelp)
@@ -85,21 +88,25 @@ internal static class ReportEndpoints
     /// <summary>The services a dashboard needs.</summary>
     internal sealed record ReportContext(ZelvoDbContext Db, CurrentUser User, IAuditLog Audit, TimeProvider Time);
 
-    internal static async Task<IResult> ScopeAsync(ZelvoDbContext db, CurrentUser user, CancellationToken cancellationToken)
+    internal static async Task<IResult> ScopeAsync(ZelvoDbContext db, CurrentUser user, ILicenseService license, CancellationToken cancellationToken)
     {
         var scope = await CallerScopeAsync(db, user, ReportKind.Overview, cancellationToken);
-        if (scope is null)
+        var evidence = ReportAccess.Licensed(license, ReportKind.Evidence) && await CallerScopeAsync(db, user, ReportKind.Evidence, cancellationToken) is not null;
+        if (scope is null && !evidence)
         {
             return NoReports();
         }
+
+        // Somebody who may only read the evidence sees no dashboards: no record types.
+        scope ??= new ReportScope(new HashSet<TicketType>(), null, null, false);
 
         var groupIds = scope.Groups?.ToList() ?? [];
         var groups = await db.SupportGroups.AsNoTracking().Where(g => groupIds.Contains(g.Id)).OrderBy(g => g.Name.En)
             .Select(g => new ReportGroupResponse(g.Id, ReportName.From(g.Name))).ToListAsync(cancellationToken);
         var mode = scope.Client ? "Client" : scope.OwnFiguresOnly ? "Own" : scope.Groups is null ? "All" : "Groups";
         return TypedResults.Ok(new ReportScopeResponse(mode, [.. scope.Types.Order()], groups,
-            user.Has(Permissions.ReportsManage), user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll),
-            user.Has(Permissions.BillingRead) && await db.Clients.AnyAsync(cancellationToken)));
+            user.Has(Permissions.ReportsManage), user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll) || evidence,
+            user.Has(Permissions.BillingRead) && await db.Clients.AnyAsync(cancellationToken), evidence));
     }
 
     internal static async Task<IResult> GetAsync(ReportKind kind, ReportQuery query, ReportContext context, CancellationToken cancellationToken)
@@ -122,11 +129,16 @@ internal static class ReportEndpoints
     }
 
     internal static async Task<IResult> TableAsync(
-        string kind, string? format, [AsParameters] ReportQuery query, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, IInstallationWatermark watermark, CancellationToken cancellationToken)
+        string kind, string? format, string? language, [AsParameters] ReportQuery query, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, IInstallationWatermark watermark, ILicenseService license, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<ReportKind>(kind, ignoreCase: true, out var reportKind))
         {
             return ApiProblem.Create(StatusCodes.Status404NotFound, "report-not-found", "There is no such report.");
+        }
+
+        if (!ReportAccess.Licensed(license, reportKind))
+        {
+            return NotLicensed();
         }
 
         var tabular = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) ? TabularFormat.Xlsx : TabularFormat.Csv;
@@ -142,20 +154,33 @@ internal static class ReportEndpoints
             return NoReports();
         }
 
-        var report = await new ReportRenderer(db, time).BuildAsync(new ReportRequest(reportKind, filter!), scope, cancellationToken);
-        var (header, rows) = ReportTables.Of(report);
+        var renderer = new ReportRenderer(db, time);
+        var request = new ReportRequest(reportKind, filter!);
+        var report = await renderer.BuildAsync(request, scope with { VerifyAudit = true }, cancellationToken);
         await audit.RecordAsync(AuditCategory.View, "report.exported", "report", reportKind.ToString(),
             new Dictionary<string, object?>(Details(filter!, scope)) { ["format"] = tabular.ToString() }, cancellationToken);
+        if (report is EvidenceReport evidence && tabular == TabularFormat.Xlsx)
+        {
+            var (content, fileName) = await renderer.WorkbookAsync(evidence, request, user.Account?.Id ?? Guid.Empty, LanguageOf(language, user), watermark.Current, cancellationToken);
+            return TypedResults.File(content, EvidenceWorkbook.ContentType, fileName);
+        }
+
+        var (header, rows) = ReportTables.Of(report);
         var name = string.Create(CultureInfo.InvariantCulture, $"{reportKind.ToString().ToLowerInvariant()}-{filter!.From:yyyy-MM-dd}-{filter.To:yyyy-MM-dd}.{TabularFile.Extension(tabular)}");
         return TypedResults.File(TabularFile.Write(tabular, header, rows, watermark.Current), TabularFile.ContentType(tabular), name);
     }
 
     internal static async Task<IResult> ExportAsync(
-        string kind, string? language, [AsParameters] ReportQuery query, ZelvoDbContext db, CurrentUser user, IAuditLog audit, TimeProvider time, CancellationToken cancellationToken)
+        string kind, string? language, [AsParameters] ReportQuery query, ZelvoDbContext db, CurrentUser user, IAuditLog audit, ILicenseService license, TimeProvider time, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<ReportKind>(kind, ignoreCase: true, out var reportKind))
         {
             return ApiProblem.Create(StatusCodes.Status404NotFound, "report-not-found", "There is no such report.");
+        }
+
+        if (!ReportAccess.Licensed(license, reportKind))
+        {
+            return NotLicensed();
         }
 
         var (filter, problem) = await query.ToFilterAsync(reportKind, db, user, time, cancellationToken);
@@ -176,8 +201,7 @@ internal static class ReportEndpoints
             return ApiProblem.Create(StatusCodes.Status429TooManyRequests, "too-many-exports", "Wait for your other exports to finish.");
         }
 
-        var lang = language is LocalizedText.English or LocalizedText.Arabic ? language
-            : me.PreferredLanguage is LocalizedText.English or LocalizedText.Arabic ? me.PreferredLanguage : LocalizedText.English;
+        var lang = LanguageOf(language, user);
         var export = new DocumentExport
         {
             Kind = ExportKind.Report, Parameters = new ReportRequest(reportKind, filter!).ToJson(), Language = lang, StaffView = true, RequestedById = me.Id,
@@ -221,6 +245,11 @@ internal static class ReportEndpoints
             return ReportAccess.ScopeForAsync(db, kind, account.Id, user.Permissions, cancellationToken);
         }
 
+        if (kind == ReportKind.Evidence)
+        {
+            return Task.FromResult(user.ApiClient is not null ? ReportAccess.EvidenceScope(user.Permissions) : null);
+        }
+
         if (kind == ReportKind.Billing)
         {
             return Task.FromResult(user.ApiClient is not null && user.Has(Permissions.BillingRead) ? ReportScope.Everything with { Billing = true, PortalRatings = false } : null);
@@ -233,6 +262,14 @@ internal static class ReportEndpoints
 
     internal static IReadOnlyDictionary<string, object?> Details(ReportFilter filter, ReportScope scope) =>
         new Dictionary<string, object?>(filter.AuditDetails()) { ["scope"] = scope.OwnFiguresOnly ? "own" : scope.Groups is null ? "all" : "groups" };
+
+    // The language asked for, else the caller's, else English.
+    private static string LanguageOf(string? asked, CurrentUser user) =>
+        asked is LocalizedText.English or LocalizedText.Arabic ? asked
+            : user.Account?.PreferredLanguage is LocalizedText.English or LocalizedText.Arabic ? user.Account.PreferredLanguage : LocalizedText.English;
+
+    internal static IResult NotLicensed() =>
+        ApiProblem.Create(StatusCodes.Status403Forbidden, "module-not-licensed", "This installation's license does not include this module.");
 
     private static IResult NoReports() =>
         ApiProblem.Create(StatusCodes.Status403Forbidden, "forbidden", "You cannot see reports: they need permission to read incidents, service requests or customer voice.");
@@ -279,6 +316,13 @@ internal sealed class ReportQuery
             return clientId is { } billed
                 ? (ReportFilter.Month(From ?? new DateOnly(today.Year, today.Month, 1).AddDays(-1), billed), null)
                 : (null, UserEndpoints.Validation("client", "Choose the client the report is for."));
+        }
+
+        if (kind == ReportKind.Evidence)
+        {
+            var quarter = ReportFilter.LastQuarter(today);
+            var period = quarter with { From = From ?? (To is null ? quarter.From : To.Value.AddMonths(-3).AddDays(1)), To = To ?? (From is null ? quarter.To : From.Value.AddMonths(3).AddDays(-1)), Client = clientId?.ToString("D") ?? (Client == "own" ? Client : null) };
+            return period.Problem() is { } wrong ? (null, UserEndpoints.Validation("from", wrong)) : (period, null);
         }
 
         var to = To ?? today;
@@ -337,7 +381,8 @@ internal sealed record ReportGroupResponse(Guid Id, ReportName Name);
 /// <param name="CanManageSchedules">May schedule reports for other people.</param>
 /// <param name="CanSchedule">May schedule reports for themselves.</param>
 /// <param name="CanReadBilling">May read client service reports, of at least one client (task T3).</param>
-internal sealed record ReportScopeResponse(string Mode, IReadOnlyList<TicketType> Types, IReadOnlyList<ReportGroupResponse> Groups, bool CanManageSchedules, bool CanSchedule, bool CanReadBilling);
+/// <param name="CanReadEvidence">May read the ISO/IEC 20000-1 evidence report, and the license includes it (task Q2).</param>
+internal sealed record ReportScopeResponse(string Mode, IReadOnlyList<TicketType> Types, IReadOnlyList<ReportGroupResponse> Groups, bool CanManageSchedules, bool CanSchedule, bool CanReadBilling, bool CanReadEvidence);
 
 /// <summary>The main table of each dashboard, for CSV and Excel.</summary>
 internal static class ReportTables
@@ -356,6 +401,8 @@ internal static class ReportTables
         HappinessReport h => (["period", "ratings", "happinessPercent"], h.Trend.Select(p => (IReadOnlyList<string?>)[D(p.Bucket), N(p.Ratings), P(p.HappinessPercent)])),
         // Task T3: one row per figure, so a billing system can read any of them.
         BillingReport b => (["section", "key", "nameEn", "nameAr", "value", "billableMinutes", "nonBillableMinutes", "met", "breached"], BillingRows(b)),
+        // Task Q2: one row per figure, and per decision of each sample record.
+        EvidenceReport e => (["section", "clauses", "figure", "value", "unit", "record", "number", "title", "titleAr", "state", "at", "decision", "by", "decidedAt", "note"], EvidenceRows(e)),
         // Task P3: each experience target's result over the period.
         ExperienceReport x => (["target", "targetAr", "metric", "value", "goal", "count", "met"],
             x.Targets.Select(t => (IReadOnlyList<string?>)[t.Total.Name.En, t.Total.Name.Ar, t.Total.Metric.ToString(), ReportBuilder.Figure(t.Total.Value), ReportBuilder.Figure(t.Total.Target),
@@ -395,6 +442,34 @@ internal static class ReportTables
                 }
                 : [],
         ];
+    }
+
+    private static IEnumerable<IReadOnlyList<string?>> EvidenceRows(EvidenceReport e)
+    {
+        static string? M(DateTimeOffset? at) => at?.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        foreach (var section in e.Sections)
+        {
+            var clauses = string.Join(' ', section.Clauses);
+            foreach (var figure in section.Figures)
+            {
+                yield return [section.Key, clauses, figure.Key, figure.Value?.ToString("0.#", CultureInfo.InvariantCulture), figure.Unit.ToString(), null, null, null, null, null, null, null, null, null, null];
+            }
+
+            foreach (var sample in section.Samples ?? [])
+            {
+                foreach (var decision in sample.Approvals.Count == 0 ? [null] : sample.Approvals.Cast<EvidenceApproval?>())
+                {
+                    yield return [section.Key, clauses, null, sample.People?.ToString(CultureInfo.InvariantCulture), null, sample.Kind, sample.Number, sample.Title.En, sample.Title.Ar, sample.State, M(sample.At),
+                        decision?.Action, decision?.By, M(decision?.At), decision?.Note];
+                }
+            }
+        }
+
+        if (e.Audit is { } audit)
+        {
+            yield return ["audit", "7.5.3 9.2", "chainVerified", audit.EventsChecked.ToString(CultureInfo.InvariantCulture), nameof(EvidenceUnit.Count), null, null, null, null,
+                audit.Valid ? "valid" : "invalid", M(audit.VerifiedAt), null, null, null, audit.HeadHash];
+        }
     }
 
     private static string D(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

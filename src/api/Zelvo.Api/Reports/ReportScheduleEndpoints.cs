@@ -10,6 +10,7 @@ using Zelvo.Data.Auditing;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Reports;
 using Zelvo.Data.Tickets;
+using Zelvo.Licensing;
 using Zelvo.Tickets.Reports;
 
 namespace Zelvo.Api.Reports;
@@ -30,10 +31,10 @@ internal static class ReportScheduleEndpoints
             .WithSummary("Scheduled reports the caller owns or receives; every schedule with reports.manage.")
             .Produces<IReadOnlyList<ReportScheduleResponse>>();
         schedules.MapPost("/", CreateAsync).WithName("CreateReportSchedule")
-            .WithSummary("Schedule a dashboard: name, report (Overview, Volumes, Backlog, Sla, Agents, Happiness), frequency (Daily: the day before; Weekly with dayOfWeek 1–7: the 7 days before; Monthly with dayOfMonth 1–28: the month before), time (HH:mm in the tenant's time zone), filters and recipients. client (multi-client mode) counts one client's records; a Billing report needs one, is Monthly, and goes to people holding billing.read. A client's people receive only reports of their own client. Without reports.manage the only recipient is the caller. Recipients must be active users who may see reports. Audited.")
+            .WithSummary("Schedule a dashboard: name, report (Overview, Volumes, Backlog, Sla, Agents, Happiness, Improvement, Experience, Billing, Evidence), frequency (Daily: the day before; Weekly with dayOfWeek 1–7: the 7 days before; Monthly with dayOfMonth 1–28: the month before; Quarterly with dayOfMonth, in January, April, July and October: the quarter before), time (HH:mm in the tenant's time zone), filters and recipients. client (multi-client mode) counts one client's records; a Billing report needs one, is Monthly, and goes to people holding billing.read. An Evidence pack (module 32) is Monthly or Quarterly, carries the PDF and the Excel workbook, and goes to people holding evidence.read or reports.all. A client's people receive only reports of their own client. Without reports.manage the only recipient is the caller. Recipients must be active users who may see reports. Audited.")
             .Produces<ReportScheduleResponse>(StatusCodes.Status201Created).ProducesValidationProblem();
         schedules.MapGet("/recipients", RecipientsAsync).WithName("ListReportRecipients")
-            .WithSummary("People who may receive scheduled reports (active, holding reports.read or reports.all), by name; search narrows the list; report=Billing lists the holders of billing.read. Needs reports.manage.")
+            .WithSummary("People who may receive scheduled reports (active, holding reports.read or reports.all), by name; search narrows the list; report=Billing lists the holders of billing.read, report=Evidence those of evidence.read or reports.all. Needs reports.manage.")
             .RequirePermission(Permissions.ReportsManage).Produces<IReadOnlyList<ReportRecipientResponse>>();
         schedules.MapGet("/{id:guid}", GetAsync).WithName("GetReportSchedule")
             .WithSummary("A scheduled report the caller owns or receives (any with reports.manage).").Produces<ReportScheduleResponse>();
@@ -44,7 +45,7 @@ internal static class ReportScheduleEndpoints
             .WithSummary("Remove a schedule and its delivery log (its owner or reports.manage). Audited.")
             .Produces(StatusCodes.Status204NoContent);
         schedules.MapPost("/{id:guid}/send-now", SendNowAsync).WithName("SendReportScheduleNow")
-            .WithSummary("Queue the report for every recipient now, for the period its next run would cover so far (the last complete day, 7 days or month). Audited.")
+            .WithSummary("Queue the report for every recipient now, for the period its next run would cover so far (the last complete day, 7 days, month or quarter). Audited.")
             .Produces<ReportScheduleResponse>(StatusCodes.Status202Accepted);
         schedules.MapGet("/{id:guid}/deliveries", DeliveriesAsync).WithName("ListReportDeliveries")
             .WithSummary("The delivery log of a schedule: the last 100 emails with recipient, period, status and error; kept 30 days.")
@@ -69,7 +70,7 @@ internal static class ReportScheduleEndpoints
     }
 
     internal static async Task<IResult> CreateAsync(
-        ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, TimeProvider time, CancellationToken cancellationToken)
+        ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, ILicenseService license, TimeProvider time, CancellationToken cancellationToken)
     {
         if (!MaySchedule(user))
         {
@@ -77,7 +78,7 @@ internal static class ReportScheduleEndpoints
         }
 
         var schedule = new ReportSchedule { Name = string.Empty, Report = string.Empty, Filters = "{}", OwnerId = user.Account!.Id };
-        if (await ApplyAsync(schedule, request, db, user, builder, time, cancellationToken) is { } problem)
+        if (await ApplyAsync(schedule, request, db, user, builder, license, time, cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -88,7 +89,7 @@ internal static class ReportScheduleEndpoints
     }
 
     internal static async Task<IResult> UpdateAsync(
-        Guid id, ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, TimeProvider time, CancellationToken cancellationToken)
+        Guid id, ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, ILicenseService license, TimeProvider time, CancellationToken cancellationToken)
     {
         var schedule = await EditableAsync(db, user, id, cancellationToken);
         if (schedule is null)
@@ -96,7 +97,7 @@ internal static class ReportScheduleEndpoints
             return NotFound();
         }
 
-        if (await ApplyAsync(schedule, request, db, user, builder, time, cancellationToken) is { } problem)
+        if (await ApplyAsync(schedule, request, db, user, builder, license, time, cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -163,9 +164,15 @@ internal static class ReportScheduleEndpoints
     internal static async Task<IResult> RecipientsAsync(string? search, string? report, ZelvoDbContext db, CancellationToken cancellationToken)
     {
         var term = search?.Trim();
-        var billing = report == nameof(ReportKind.Billing);
-        var holders = db.RoleGrants.Where(g => billing ? g.Permission == Permissions.BillingRead : g.Permission == Permissions.ReportsRead || g.Permission == Permissions.ReportsAll).Select(g => g.RoleId);
-        var query = db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && u.Roles.Any(r => holders.Contains(r.RoleId)));
+        string[] needed = report switch
+        {
+            nameof(ReportKind.Billing) => [Permissions.BillingRead],
+            nameof(ReportKind.Evidence) => [Permissions.EvidenceRead, Permissions.ReportsAll],
+            _ => [Permissions.ReportsRead, Permissions.ReportsAll],
+        };
+        var organisationOnly = report == nameof(ReportKind.Evidence);
+        var holders = db.RoleGrants.Where(g => needed.Contains(g.Permission)).Select(g => g.RoleId);
+        var query = db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && (!organisationOnly || u.ClientId == null) && u.Roles.Any(r => holders.Contains(r.RoleId)));
         if (!string.IsNullOrEmpty(term))
         {
             var pattern = "%" + term.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
@@ -178,7 +185,7 @@ internal static class ReportScheduleEndpoints
 
     // Validates the request and applies it; a problem or null.
     private static async Task<IResult?> ApplyAsync(
-        ReportSchedule schedule, ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, TimeProvider time, CancellationToken cancellationToken)
+        ReportSchedule schedule, ReportScheduleRequest request, ZelvoDbContext db, CurrentUser user, ReportBuilder builder, ILicenseService license, TimeProvider time, CancellationToken cancellationToken)
     {
         var name = request.Name?.Trim();
         if (string.IsNullOrEmpty(name) || name.Length > ReportSchedule.NameMaxLength)
@@ -188,7 +195,7 @@ internal static class ReportScheduleEndpoints
 
         if (!Enum.TryParse<ReportKind>(request.Report, ignoreCase: false, out var kind) || !Enum.IsDefined(kind))
         {
-            return UserEndpoints.Validation("report", "Choose Overview, Volumes, Backlog, Sla, Agents or Happiness.");
+            return UserEndpoints.Validation("report", "Choose Overview, Volumes, Backlog, Sla, Agents, Happiness, Improvement, Experience, Billing or Evidence.");
         }
 
         if (user.ClientId is not null && !ReportScope.ForClientPeople.Contains(kind))
@@ -199,6 +206,17 @@ internal static class ReportScheduleEndpoints
         if (kind == ReportKind.Billing && !user.Has(Permissions.BillingRead))
         {
             return UserEndpoints.Validation("report", "Billing reports need billing.read.");
+        }
+
+        // Task Q2: the evidence pack (module 32).
+        if (kind == ReportKind.Evidence && !ReportAccess.Licensed(license, kind))
+        {
+            return ReportEndpoints.NotLicensed();
+        }
+
+        if (kind == ReportKind.Evidence && !ReportAccess.MayReceive(user.Permissions, kind))
+        {
+            return UserEndpoints.Validation("report", "Evidence reports need evidence.read or reports.all.");
         }
 
         // Task T3: a client's people schedule their client's; staff any client they serve.
@@ -213,19 +231,24 @@ internal static class ReportScheduleEndpoints
             return UserEndpoints.Validation(client is null ? "client" : "frequency", "A billing report is of one client and sent monthly.");
         }
 
+        if (kind == ReportKind.Evidence && request.Frequency is not (ReportFrequency.Monthly or ReportFrequency.Quarterly))
+        {
+            return UserEndpoints.Validation("frequency", "An evidence pack is sent monthly or quarterly.");
+        }
+
         if (request.Frequency is not { } frequency || !Enum.IsDefined(frequency))
         {
-            return UserEndpoints.Validation("frequency", "Choose Daily, Weekly or Monthly.");
+            return UserEndpoints.Validation("frequency", "Choose Daily, Weekly, Monthly or Quarterly.");
         }
 
         int? dayOfWeek = frequency == ReportFrequency.Weekly ? request.DayOfWeek : null;
-        int? dayOfMonth = frequency == ReportFrequency.Monthly ? request.DayOfMonth : null;
+        int? dayOfMonth = frequency is ReportFrequency.Monthly or ReportFrequency.Quarterly ? request.DayOfMonth : null;
         if (frequency == ReportFrequency.Weekly && dayOfWeek is not (>= 1 and <= 7))
         {
             return UserEndpoints.Validation("dayOfWeek", "Choose a day of the week, 1 (Monday) to 7 (Sunday).");
         }
 
-        if (frequency == ReportFrequency.Monthly && dayOfMonth is not (>= 1 and <= 28))
+        if (frequency is ReportFrequency.Monthly or ReportFrequency.Quarterly && dayOfMonth is not (>= 1 and <= 28))
         {
             return UserEndpoints.Validation("dayOfMonth", "Choose a day of the month from 1 to 28.");
         }
@@ -295,7 +318,7 @@ internal static class ReportScheduleEndpoints
         return null;
     }
 
-    private static bool MaySchedule(CurrentUser user) => user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll);
+    private static bool MaySchedule(CurrentUser user) => user.Has(Permissions.ReportsRead) || user.Has(Permissions.ReportsAll) || user.Has(Permissions.EvidenceRead);
 
     private static Task<ReportSchedule?> VisibleAsync(ZelvoDbContext db, CurrentUser user, Guid id, CancellationToken cancellationToken)
     {
@@ -349,13 +372,13 @@ internal sealed class ReportScheduleRequest
     /// <summary>Multi-client mode: only this client's records (task T3).</summary>
     public Guid? Client { get; init; }
 
-    /// <summary>Daily, Weekly or Monthly.</summary>
+    /// <summary>Daily, Weekly, Monthly or Quarterly.</summary>
     public ReportFrequency? Frequency { get; init; }
 
     /// <summary>Weekly: 1 (Monday) to 7 (Sunday).</summary>
     public int? DayOfWeek { get; init; }
 
-    /// <summary>Monthly: 1–28.</summary>
+    /// <summary>Monthly and Quarterly (January, April, July and October): 1–28.</summary>
     public int? DayOfMonth { get; init; }
 
     /// <summary>HH:mm in the tenant's time zone.</summary>

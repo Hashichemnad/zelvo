@@ -15,7 +15,7 @@ import { sectionsByCategory, type SettingsCategory, type SettingsSection } from 
 export type NavIcon =
   | "home" | "catalog" | "report" | "tickets" | "contact" | "approvals" | "workspace" | "incidents" | "chats" | "cobrowse" | "voice" | "records" | "apps"
   | "tasks" | "aiApprovals" | "requests" | "payments" | "help" | "knowledge" | "knownErrors" | "problems" | "changes" | "reviews"
-  | "events" | "runbooks" | "statusPage" | "cmdb" | "assets" | "reports" | "improvement" | "wellbeing" | "settings" | "privacy"
+  | "events" | "runbooks" | "statusPage" | "cmdb" | "assets" | "reports" | "evidence" | "improvement" | "wellbeing" | "settings" | "privacy"
   // Task U4: the admin home and the categories of Settings.
   | "clients" | "time" | "adminHome" | "organisation" | "peopleAccess" | "serviceDesk" | "catalogForms" | "channels" | "operations" | "experience" | "platform" | "installation";
 
@@ -140,6 +140,8 @@ const rules: EntryRule[] = [
     key: "reports", group: "reports", href: "/reports", icon: "reports", testId: "nav-reports", shown: (c) => c.p !== null && canSeeReports(c.p, c.clientId),
     labelKey: (p, clientId) => (seesDashboards(p, clientId) ? "reports" : "myPerformance"),
   },
+  // Task Q2: ISO/IEC 20000-1 evidence (evidence.read is granted only with module 32).
+  { key: "evidence", group: "reports", href: "/reports/evidence", icon: "evidence", testId: "nav-evidence", shown: (c) => c.has("evidence.read") },
   { key: "improvement", group: "reports", href: "/improvement", icon: "improvement", testId: "nav-improvement", shown: (c) => c.has("improvement.read") },
   { key: "wellbeing", group: "reports", href: "/wellbeing", icon: "wellbeing", testId: "nav-wellbeing", shown: (c) => c.has("wellbeing.read") },
   // Administration.

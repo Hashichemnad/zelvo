@@ -81,7 +81,7 @@ public sealed record ReportFormat(string Language, CalendarSystem Calendar, Digi
     }
 
     /// <summary>A moment, with its time, in the tenant's time zone.</summary>
-    public string Moment(DateTimeOffset at) => new DocumentFormat(Language, Calendar, Digits, TimeZone).Date(at);
+    public string Moment(DateTimeOffset at) => new Exports.DocumentFormat(Language, Calendar, Digits, TimeZone).Date(at);
 
     private CultureInfo Culture()
     {
@@ -211,6 +211,9 @@ public static class ReportDocument
             case BillingReport b:
                 Billing(html, b, format);
                 break;
+            case EvidenceReport e:
+                EvidenceDocument.Append(html, e, format);
+                break;
             default:
                 throw new ArgumentException("Unknown report.", nameof(report));
         }
@@ -238,6 +241,11 @@ public static class ReportDocument
         if (scope.Billing)
         {
             return string.Join(" · ", parts);
+        }
+
+        if (scope.EvidenceReads is not null)
+        {
+            return client ?? T(format, "wholeOrganisation");
         }
 
         parts.Add(filter.Types.Count == 0 ? T(format, "allRecords") : string.Join(", ", filter.Types.Select(t => T(format, $"types.{t}"))));
@@ -630,6 +638,7 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
             ReportKind.Experience => await builder.ExperienceAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
             ReportKind.Billing => await builder.BillingAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false)
                 ?? throw new PdfRenderException("The report's client does not exist any more, or the reader does not serve it."),
+            ReportKind.Evidence => await builder.EvidenceAsync(request.Filter, scope, time.GetUtcNow(), cancellationToken).ConfigureAwait(false),
             _ => await builder.OverviewAsync(request.Filter, scope, cancellationToken).ConfigureAwait(false),
         };
     }
@@ -649,7 +658,16 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
         ReportRequest request, ReportScope scope, Guid readerId, string language, string? fontsDirectory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var report = await BuildAsync(request, scope, cancellationToken).ConfigureAwait(false);
+        // Task Q2: a pack carries the verification of the audit log made with it.
+        var report = await BuildAsync(request, scope with { VerifyAudit = true }, cancellationToken).ConfigureAwait(false);
+        return await HtmlOfAsync(report, request, scope, readerId, language, fontsDirectory, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The branded HTML of a report that was built already, and its file name.</summary>
+    public async Task<(string Html, string FileName)> HtmlOfAsync(
+        object report, ReportRequest request, ReportScope scope, Guid readerId, string language, string? fontsDirectory, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
         var format = await FormatAsync(readerId, language, cancellationToken).ConfigureAwait(false);
         var organisation = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => t.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
         // Task T2: a client's people read reports in their client's look.
@@ -668,7 +686,24 @@ public sealed class ReportRenderer(ZelvoDbContext db, TimeProvider time)
         var logo = await BrandingReader.ImageAsync(db, branding, BrandingSlot.LogoLight, cancellationToken).ConfigureAwait(false);
         var html = ReportDocument.Html(request.Kind, report, request.Filter, scope, branding, look.NameOr(organisation), logo, format, time.GetUtcNow(), fontsDirectory,
             served?.Name.GetOrFallback(format.Language) ?? (request.Filter.Client == "own" ? ReportTexts.Get(format.Language, "ownRecords") : null));
-        var name = string.Create(CultureInfo.InvariantCulture, $"{request.Kind.ToString().ToLowerInvariant()}{(served is null ? "" : "-" + served.Key)}-{request.Filter.From:yyyy-MM-dd}-{request.Filter.To:yyyy-MM-dd}-{format.Language}.pdf");
-        return (html, name);
+        return (html, FileName(request, served?.Key, format.Language, "pdf"));
     }
+
+    /// <summary>The Excel workbook of an evidence report (task Q2) and its file name.</summary>
+    public async Task<(byte[] Content, string FileName)> WorkbookAsync(
+        EvidenceReport report, ReportRequest request, Guid readerId, string language, string? watermark, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var format = await FormatAsync(readerId, language, cancellationToken).ConfigureAwait(false);
+        var organisation = await db.Tenants.AsNoTracking().OrderBy(t => t.Id).Select(t => t.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
+        var served = Guid.TryParse(request.Filter.Client, out var id)
+            ? await db.Clients.AsNoTracking().Where(c => c.Id == id).Select(c => new { c.Key, c.Name }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+        var subject = served?.Name.GetOrFallback(format.Language) ?? ReportTexts.Get(format.Language, request.Filter.Client == "own" ? "ownRecords" : "wholeOrganisation");
+        return (EvidenceWorkbook.Write(report, format, organisation.GetOrFallback(format.Language) ?? string.Empty, subject, time.GetUtcNow(), watermark),
+            FileName(request, served?.Key, format.Language, "xlsx"));
+    }
+
+    private static string FileName(ReportRequest request, string? client, string language, string extension) =>
+        string.Create(CultureInfo.InvariantCulture, $"{request.Kind.ToString().ToLowerInvariant()}{(client is null ? "" : "-" + client)}-{request.Filter.From:yyyy-MM-dd}-{request.Filter.To:yyyy-MM-dd}-{language}.{extension}");
 }

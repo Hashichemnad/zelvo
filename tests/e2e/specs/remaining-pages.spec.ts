@@ -56,6 +56,7 @@ const pages: Record<Persona, Entry[]> = {
     { key: "reports", path: "/reports", shot: true },
     { key: "report-sla", path: "/reports/sla", shot: true },
     { key: "report-improvement", path: "/reports/improvement", shot: false },
+    { key: "report-evidence", path: "/reports/evidence", shot: false },
     { key: "report-schedules", path: "/reports/schedules", shot: false },
     { key: "improvement", path: "/improvement", shot: true },
     { key: "improvement-themes", path: "/improvement/themes", shot: false },

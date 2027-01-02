@@ -26,13 +26,16 @@ public sealed class AccessControlApiTests(DatabaseFixture database) : IAsyncDisp
         var roles = await admin.GetFromJsonAsync<List<RoleBody>>(U("/roles"), Ct) ?? [];
 
         Assert.Equal(
-            [BuiltInRoles.Agent, BuiltInRoles.Approver, BuiltInRoles.ClientAdmin, BuiltInRoles.ExecutiveAuditor, BuiltInRoles.Requester, BuiltInRoles.TeamLead, BuiltInRoles.TenantAdmin],
+            [BuiltInRoles.Agent, BuiltInRoles.Approver, BuiltInRoles.Auditor, BuiltInRoles.ClientAdmin, BuiltInRoles.ExecutiveAuditor, BuiltInRoles.Requester, BuiltInRoles.TeamLead, BuiltInRoles.TenantAdmin],
             roles.Select(r => r.Key));
         Assert.All(roles, r => Assert.True(r.IsSystem));
         Assert.Empty(Role(roles, BuiltInRoles.Requester).Permissions);
         Assert.Empty(Role(roles, BuiltInRoles.Approver).Permissions);
         Assert.Equal(PermissionCatalog.All.Order(StringComparer.Ordinal), Role(roles, BuiltInRoles.TenantAdmin).Permissions);
         Assert.True(Role(roles, BuiltInRoles.Agent).RequiresMfa);
+        // Task Q2: auditors read and never change anything.
+        Assert.True(Role(roles, BuiltInRoles.Auditor).RequiresMfa);
+        Assert.All(Role(roles, BuiltInRoles.Auditor).Permissions, p => Assert.True(p.EndsWith(".read", StringComparison.Ordinal) || p == Permissions.ReportsAll, p));
         Assert.True(Role(roles, BuiltInRoles.TeamLead).RequiresMfa);
         Assert.True(Role(roles, BuiltInRoles.TenantAdmin).RequiresMfa);
         Assert.False(Role(roles, BuiltInRoles.Requester).RequiresMfa);
@@ -52,7 +55,24 @@ public sealed class AccessControlApiTests(DatabaseFixture database) : IAsyncDisp
         var agent = await admin.GetFromJsonAsync<RoleBody>(U("/roles/agent"), Ct);
         Assert.Empty(agent!.Permissions);
         await using var db = TestData.AppContext(database, tenant);
-        Assert.Equal(7, await db.Roles.CountAsync(Ct));
+        Assert.Equal(8, await db.Roles.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_role_the_organisation_made_with_a_key_that_is_built_in_later_keeps_its_permissions()
+    {
+        var tenant = await database.CreateTenantAsync();
+        await database.EnsureIdentityAsync(tenant);
+        await database.ExecuteAsOwnerAsync("DELETE FROM role_permissions WHERE role_id IN (SELECT id FROM roles WHERE tenant_id = @t AND key = 'auditor')", ("t", tenant.Id));
+        await database.ExecuteAsOwnerAsync("DELETE FROM role_default_grants WHERE tenant_id = @t AND role_key = 'auditor'", ("t", tenant.Id));
+        await database.ExecuteAsOwnerAsync("UPDATE roles SET is_system = false WHERE tenant_id = @t AND key = 'auditor'", ("t", tenant.Id));
+
+        await IdentityProvisioning.EnsureTenantIdentityAsync(database.OwnerConnectionString, tenant, Ct);
+
+        await using var db = TestData.AppContext(database, tenant);
+        var role = await db.Roles.Include(r => r.Permissions).SingleAsync(r => r.Key == BuiltInRoles.Auditor, Ct);
+        Assert.False(role.IsSystem);
+        Assert.Empty(role.Permissions);
     }
 
     [Fact]

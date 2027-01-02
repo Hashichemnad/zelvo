@@ -57,6 +57,7 @@ Keycloak has no built-in authenticator that emails a sign-in code (checked again
 | Approver | `approver` | no (admin may require it) | none |
 | Tenant administrator | `tenant-admin` | **always** | all |
 | Executive / auditor | `executive-auditor` | no (admin may require it) | `audit.read`, `users.read` |
+| Auditor (task Q2) | `auditor` | always | Read permissions, `reports.all` and `evidence.read`; changes nothing. For assessors and internal auditors |
 
 - The catalog of what can be granted is code (`PermissionCatalog`): permission keys and resources with fields. Each module adds its own.
 - What each role holds is data (`roles`, `role_permissions`, `role_field_rules`), changed by tenant administrators through `/api/v1/roles` and Settings → Roles (task B2, which also adds custom roles) and audited field by field.

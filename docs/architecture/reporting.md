@@ -71,6 +71,7 @@ A schedule names a dashboard, its filters (record types, groups, categories), a 
 | Daily | every day at the time | the day before |
 | Weekly | on a day of the week (1 Monday – 7 Sunday) | the seven days before |
 | Monthly | on a day of the month (1–28) | the calendar month before |
+| Quarterly (evidence packs only, task Q2) | on a day (1–28) of January, April, July and October | the calendar quarter before |
 
 People with `reports.read` or `reports.all` schedule reports for themselves. With `reports.manage` they add up to 50 recipients, who must be active users holding `reports.read` or `reports.all`. Owners change and remove their own schedules; `reports.manage` changes all of them.
 
@@ -129,3 +130,13 @@ The `f2-reporting` seeder adds about six months of weekday incidents and service
 ## Client service report and the client filter (task T3)
 
 In an organisation that serves clients (module 30) every dashboard, export and schedule takes `client`, agent performance shows the time logged, and *Client service report* (`/reports/billing`, `billing.read`) reports one client and month. See `multi-client.md` (Time and client reports).
+
+## ISO/IEC 20000-1 evidence (task Q2, module 32)
+
+*ISO/IEC 20000 evidence* (`/reports/evidence`, `GET /reports/evidence?from&to&client`, the last complete quarter when no dates are given) answers an assessor from Zelvo's own records. The clauses behind each section are mapped in `docs/certification/iso20000-1.md`.
+
+- **Sections** (`ReportBuilder.Evidence.cs`): service catalogue, configuration and assets, service level, customer voice and surveys, incidents, service requests, problems and known errors, changes (with advisory board meetings), event management, post-incident reviews, continual improvement, documented information, configuration changes, roles, and the integrity of the audit log. Each has the period's **figures**, **samples** of records with links, and the **reviews and approvals** behind them: who, when and the reason given. Changes made by the system itself, such as seeding, are not listed as configuration changes.
+- **Who reads it**: `evidence.read` or `reports.all`, with module 32 (`m32-certification-evidence`) in the license. The figures are always the whole organisation's. Samples of a kind are shown only to people who may read that kind of record (`samples: null` otherwise). People whose data was erased are not named. The built-in **Auditor** role holds `evidence.read`, `reports.all` and read permissions only, and always needs a second factor.
+- **Audit log**: the page shows the last verification of the hash chain; holders of `audit.read` run one with *Verify the audit log* (gap G-07), which is audited as `audit.chain.verified`. A pack always verifies the whole chain when it is made. The chain is per tenant, so it is checked across all clients, also when the reader serves only some.
+- **Packs**: a branded PDF (F1's exports) and an Excel workbook with one sheet per section (`GET /reports/evidence/table?format=xlsx&language=en|ar`); CSV holds the figures. Scheduled packs go out monthly or quarterly with both files attached, to people who may read the evidence.
+- **Clients** (module 30): `client=` narrows the evidence to one client. People of a client do not get it.

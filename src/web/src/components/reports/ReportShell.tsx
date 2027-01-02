@@ -28,13 +28,14 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
   showExports?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "reports" });
-  const own = scope.mode === "Own";
+  // The evidence report is never of one's own figures (task Q2).
+  const own = scope.mode === "Own" && kind !== "Evidence";
   const title = own ? t("myPerformance.title") : t(`dashboards.${kind}.title`);
   const segment = apiSegment(kind);
-  const table = (format: "csv" | "xlsx") => `/bff/api/v1/reports/${segment}/table?${new URLSearchParams([...new URLSearchParams(query), ["format", format]])}`;
+  const table = (format: "csv" | "xlsx") => `/bff/api/v1/reports/${segment}/table?${new URLSearchParams([...new URLSearchParams(query), ["format", format], ...(kind === "Evidence" ? [["language", locale === "ar" ? "ar" : "en"]] : [])])}`;
   const scheduleQuery = new URLSearchParams({ report: kind, ...(filter.types.length ? { types: filter.types.join(",") } : {}), ...(filter.groups.length ? { groups: filter.groups.join(",") } : {}), ...(filter.client && !["own", "all"].includes(filter.client) ? { client: filter.client } : {}) });
 
-  const scopeText = scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`);
+  const scopeText = kind === "Evidence" ? t("evidence.scope") : scope.mode === "Groups" ? t("scope.Groups", { groups: scope.groups.map((g) => nameIn(g.name, locale)).join(locale === "ar" ? "، " : ", ") }) : t(`scope.${scope.mode}`);
 
   return (
     <section aria-labelledby="report-heading" className="space-y-(--space-gap)">
@@ -66,7 +67,7 @@ export async function ReportShell({ kind, locale, scope, filter, query, groups, 
       {!own && (
         <nav aria-label={t("menuLabel")} className="overflow-x-auto border-b border-line">
           <ul className="flex min-w-max gap-1 text-sm font-semibold">
-            <li><Link href="/reports" aria-current={kind === "Overview" ? "page" : undefined} className={pill(kind === "Overview")}>{t("dashboards.Overview.title")}</Link></li>
+            {scope.types.length > 0 && <li><Link href="/reports" aria-current={kind === "Overview" ? "page" : undefined} className={pill(kind === "Overview")}>{t("dashboards.Overview.title")}</Link></li>}
             {dashboardsFor(scope).map((d) => (
               <li key={d.slug}>
                 <Link href={`/reports/${d.slug}`} aria-current={kind === d.kind ? "page" : undefined} className={pill(kind === d.kind)}>{t(`dashboards.${d.kind}.title`)}</Link>
