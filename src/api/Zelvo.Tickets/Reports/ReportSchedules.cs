@@ -33,7 +33,8 @@ public sealed record ScheduleFilters(IReadOnlyList<TicketType> Types, IReadOnlyL
 
 /// <summary>
 /// When scheduled reports go out and what period they cover, in the tenant's time zone: daily
-/// reports cover the day before, weekly ones the seven days before, monthly ones the month before.
+/// reports cover the day before, weekly ones the seven days before, monthly ones the month before,
+/// quarterly ones (task Q2; in January, April, July and October) the quarter before.
 /// </summary>
 public static class ReportScheduleTimes
 {
@@ -42,19 +43,20 @@ public static class ReportScheduleTimes
     {
         ArgumentNullException.ThrowIfNull(zone);
         if (timeOfDay is < 0 or > 1439 || (frequency == ReportFrequency.Weekly && dayOfWeek is not (>= 1 and <= 7))
-            || (frequency == ReportFrequency.Monthly && dayOfMonth is not (>= 1 and <= 28)))
+            || (frequency is ReportFrequency.Monthly or ReportFrequency.Quarterly && dayOfMonth is not (>= 1 and <= 28)))
         {
             return null;
         }
 
         var localToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(after, zone).DateTime);
-        // Look a little over a month ahead; every valid schedule has a run in that window.
-        for (var day = localToday.AddDays(-1); day <= localToday.AddDays(40); day = day.AddDays(1))
+        // Look a little over a month (a quarter for quarterly reports) ahead; every valid schedule has a run in that window.
+        for (var day = localToday.AddDays(-1); day <= localToday.AddDays(frequency == ReportFrequency.Quarterly ? 125 : 40); day = day.AddDays(1))
         {
             var matches = frequency switch
             {
                 ReportFrequency.Weekly => ((int)day.DayOfWeek + 6) % 7 + 1 == dayOfWeek,
                 ReportFrequency.Monthly => day.Day == dayOfMonth,
+                ReportFrequency.Quarterly => day.Day == dayOfMonth && day.Month % 3 == 1,
                 _ => true,
             };
             if (!matches)
@@ -81,6 +83,7 @@ public static class ReportScheduleTimes
         {
             ReportFrequency.Weekly => (day.AddDays(-7), day.AddDays(-1)),
             ReportFrequency.Monthly => (new DateOnly(day.Year, day.Month, 1).AddMonths(-1), new DateOnly(day.Year, day.Month, 1).AddDays(-1)),
+            ReportFrequency.Quarterly => (ReportFilter.LastQuarter(day).From, ReportFilter.LastQuarter(day).To),
             _ => (day.AddDays(-1), day.AddDays(-1)),
         };
     }

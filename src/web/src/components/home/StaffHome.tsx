@@ -13,6 +13,7 @@ import type { Bilingual, Incident, IncidentPage, Locale } from "@/lib/incidents"
 import type { Page } from "@/lib/integrations";
 import type { McpAction } from "@/lib/mcp";
 import type { CobrowseSession } from "@/lib/cobrowse";
+import { EvidenceCard } from "./EvidenceCard";
 import type { AgentsReport } from "@/lib/reports";
 import type { WellbeingGroupSummary, WellbeingSettings } from "@/lib/wellbeing";
 import type { ApprovalPage } from "@/lib/workflows";
@@ -177,6 +178,7 @@ export async function AgentHome(ctx: Context) {
         <HomeSection id="home-approvals" title={t("approvals.title")} allHref="/approvals" allLabel={t("seeAll")}>
           <ApprovalList page={approvals} display={ctx.display} empty={t("approvals.none")} locale={ctx.locale} />
         </HomeSection>
+        {has("evidence.read") && <EvidenceCard token={ctx.token} tenant={ctx.tenant} locale={ctx.locale} display={ctx.display} />}
         {myCobrowse.length > 0 && (
           <HomeSection id="home-cobrowse" title={t("cobrowse.title")} allHref="/cobrowse" allLabel={t("seeAll")}>
             <ul className="divide-y divide-line" data-testid="home-cobrowse-list">

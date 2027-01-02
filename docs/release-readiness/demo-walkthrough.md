@@ -520,6 +520,16 @@ The sections below show the Phase 3 modules: event management and maintenance wi
 
 **قولوا:** «عندما لا تكفي الخصائص المدمجة، يستطيع مطوّروكم توسيع المنصة بأمان: برامج نصية معتمدة تعمل في بيئة معزولة، وحزم تطوير بثلاث لغات، وموصلات موقّعة تُبيّن بدقة البيانات التي تتعامل معها.»
 
+## 32. ISO/IEC 20000 evidence
+
+Sign in as the executive.
+
+1. Home → **أدلة ISO/IEC 20000** (ISO/IEC 20000 evidence): the quarterly pack is scheduled. Press **فتح الأدلة** (Open the evidence).
+2. Choose the current quarter; the sample records are mostly in it.
+3. Show the changes section: figures, sample changes, and who approved each one and when. Open one of them.
+4. Press **Verify the audit log** («التحقق من سجل التدقيق» in Arabic) and show the result with the number of entries checked.
+5. Download the Excel workbook or the PDF, in Arabic and in English.
+
 ## UAE government requirements
 
 **Who:** government administrator and requester, Arabic.

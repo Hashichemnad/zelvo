@@ -451,7 +451,7 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
                 tenant.SetClientFocus(focus);
             }
 
-            var (html, name) = await HtmlAsync(db, export, cancellationToken).ConfigureAwait(false);
+            var (html, name) = await HtmlAsync(db, export, scope.ServiceProvider.GetService<ILicenseService>(), cancellationToken).ConfigureAwait(false);
             tenant.SetClientFocus(ClientFocus.None);
             var pdf = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             // The installation's hidden mark (module 12, task F6).
@@ -478,11 +478,11 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
     }
 
     /// <summary>The document of an export and its file name.</summary>
-    internal async Task<(string Html, string FileName)> HtmlAsync(ZelvoDbContext db, DocumentExport export, CancellationToken cancellationToken)
+    internal async Task<(string Html, string FileName)> HtmlAsync(ZelvoDbContext db, DocumentExport export, ILicenseService? license, CancellationToken cancellationToken)
     {
         if (export.Kind == ExportKind.Report)
         {
-            return await ReportHtmlAsync(db, export, cancellationToken).ConfigureAwait(false);
+            return await ReportHtmlAsync(db, export, license, cancellationToken).ConfigureAwait(false);
         }
 
         // Task G3: a sheet of asset labels.
@@ -570,13 +570,13 @@ public sealed partial class DocumentExportJob(IServiceScopeFactory scopes, IPdfR
     }
 
     // Task F2: a dashboard, built with the access the person has now (a lost permission shows less).
-    private async Task<(string Html, string FileName)> ReportHtmlAsync(ZelvoDbContext db, DocumentExport export, CancellationToken cancellationToken)
+    private async Task<(string Html, string FileName)> ReportHtmlAsync(ZelvoDbContext db, DocumentExport export, ILicenseService? license, CancellationToken cancellationToken)
     {
         var request = Reports.ReportRequest.FromJson(export.Parameters) ?? throw new PdfRenderException("The report export has no valid dashboard and filter.");
         var permissions = await Reports.ReportAccess.PermissionsOfAsync(db, export.RequestedById, cancellationToken).ConfigureAwait(false);
         var scope = await Reports.ReportAccess.ScopeForAsync(db, request.Kind, export.RequestedById, permissions, cancellationToken).ConfigureAwait(false)
             ?? throw new PdfRenderException("The person who asked may no longer see reports.");
-        if (!scope.Sees(request.Kind))
+        if (!scope.Sees(request.Kind) || !Reports.ReportAccess.Licensed(license, request.Kind))
         {
             throw new PdfRenderException("The person who asked may not see this report.");
         }

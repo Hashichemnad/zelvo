@@ -9,7 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import { getJson, postJson, putJson } from "@/lib/client-api";
 import { clientName } from "@/lib/clients";
 import {
-  nameIn, recordTypes, reportFrequencies, type RecordType, type ReportFrequency, type ReportKind, type ReportName, type ReportPerson,
+  frequenciesOf, nameIn, recordTypes, type RecordType, type ReportFrequency, type ReportKind, type ReportName, type ReportPerson,
   type ReportSchedule, type ReportScheduleInput,
 } from "@/lib/reports";
 import type { ScheduleFormInitial } from "./schedule-defaults";
@@ -41,6 +41,9 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
   // Task T3: a client service report is of one client and sent monthly.
   const { clients } = useClients();
   const billing = value.report === "Billing";
+  // Neither it nor the evidence pack (task Q2) is filtered by record type or group.
+  const whole = billing || value.report === "Evidence";
+  const monthly = value.frequency === "Monthly" || value.frequency === "Quarterly";
   const [problem, setProblem] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<ReportPerson[] | null>(null);
@@ -50,7 +53,7 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
 
   async function findPeople() {
     try {
-      setFound(await getJson<ReportPerson[]>(`/v1/reports/schedules/recipients?${new URLSearchParams({ search, ...(billing ? { report: "Billing" } : {}) })}`));
+      setFound(await getJson<ReportPerson[]>(`/v1/reports/schedules/recipients?${new URLSearchParams({ search, ...(whole ? { report: value.report } : {}) })}`));
     } catch {
       setFound([]);
     }
@@ -74,8 +77,8 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
     const body: ReportScheduleInput = {
       name: value.name.trim(), report: value.report, frequency: value.frequency,
       dayOfWeek: value.frequency === "Weekly" ? value.dayOfWeek : null,
-      dayOfMonth: value.frequency === "Monthly" ? value.dayOfMonth : null,
-      time: value.time, types: billing ? [] : value.types, groups: billing ? [] : value.groups, ...(value.client ? { client: value.client } : {}), active: value.active,
+      dayOfMonth: monthly ? value.dayOfMonth : null,
+      time: value.time, types: whole ? [] : value.types, groups: whole ? [] : value.groups, ...(value.client ? { client: value.client } : {}), active: value.active,
       ...(canChooseRecipients ? { recipientIds: value.recipients.map((r) => r.id) } : {}),
     };
     const saved = await run(() => (value.id ? putJson<ReportSchedule>(`/v1/reports/schedules/${value.id}`, body, csrfToken) : postJson<ReportSchedule>("/v1/reports/schedules", body, csrfToken)));
@@ -96,7 +99,7 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
           <label htmlFor={`${id}-report`} className="block font-semibold">{t("report")}</label>
           <select id={`${id}-report`} value={value.report} onChange={(e) => {
             const report = e.target.value as ReportKind;
-            setValue((current) => ({ ...current, report, ...(report === "Billing" ? { frequency: "Monthly" as const } : {}) }));
+            setValue((current) => ({ ...current, report, ...(frequenciesOf(report).includes(current.frequency) ? {} : { frequency: frequenciesOf(report).at(-1)! }) }));
           }} className={fieldInput}>
             {kinds.map((k) => <option key={k} value={k}>{tReports(`dashboards.${k}.title`)}</option>)}
           </select>
@@ -104,7 +107,7 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
         <div className="space-y-1">
           <label htmlFor={`${id}-frequency`} className="block font-semibold">{t("frequency")}</label>
           <select id={`${id}-frequency`} value={value.frequency} onChange={(e) => set("frequency", e.target.value as ReportFrequency)} className={fieldInput} aria-describedby={`${id}-period`}>
-            {reportFrequencies.filter((f) => !billing || f === "Monthly").map((f) => <option key={f} value={f}>{t(`frequencies.${f}`)}</option>)}
+            {frequenciesOf(value.report).map((f) => <option key={f} value={f}>{t(`frequencies.${f}`)}</option>)}
           </select>
           <p id={`${id}-period`} className="text-sm text-ink-muted">{t(`periods.${value.frequency}`)}</p>
         </div>
@@ -127,11 +130,11 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
             </select>
           </div>
         )}
-        {value.frequency === "Monthly" && (
+        {monthly && (
           <div className="space-y-1">
             <label htmlFor={`${id}-dom`} className="block font-semibold">{t("dayOfMonth")}</label>
             <input id={`${id}-dom`} type="number" min={1} max={28} value={value.dayOfMonth} onChange={(e) => set("dayOfMonth", Math.min(28, Math.max(1, Number(e.target.value) || 1)))} className={fieldInput} aria-describedby={`${id}-dom-hint`} />
-            <p id={`${id}-dom-hint`} className="text-sm text-ink-muted">{t("dayOfMonthHint")}</p>
+            <p id={`${id}-dom-hint`} className="text-sm text-ink-muted">{t(value.frequency === "Quarterly" ? "dayOfQuarterHint" : "dayOfMonthHint")}</p>
           </div>
         )}
         <div className="space-y-1">
@@ -140,7 +143,7 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
           <p id={`${id}-time-hint`} className="text-sm text-ink-muted">{t("timeHint")}</p>
         </div>
       </div>
-      {!billing && shownTypes.length > 1 && (
+      {!whole && shownTypes.length > 1 && (
         <fieldset className="space-y-1">
           <legend className="font-semibold">{tReports("filters.types")}</legend>
           <div className="flex flex-wrap gap-3">
@@ -154,7 +157,7 @@ export function ScheduleForm({ initial, kinds, types, groups, canChooseRecipient
           <p className="text-sm text-ink-muted">{tReports("filters.hint")}</p>
         </fieldset>
       )}
-      {!billing && groups.length > 1 && (
+      {!whole && groups.length > 1 && (
         <fieldset className="space-y-1">
           <legend className="font-semibold">{tReports("filters.groups")}</legend>
           <div className="flex flex-wrap gap-3">

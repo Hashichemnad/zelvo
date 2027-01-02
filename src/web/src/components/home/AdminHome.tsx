@@ -12,6 +12,7 @@ import type { SetupState } from "@/lib/reports";
 import type { CurrentUser } from "@/lib/api";
 import type { DisplayFormat } from "@/lib/display";
 import type { HomeKind } from "@/lib/home";
+import { EvidenceCard } from "./EvidenceCard";
 import { HomeSwitch } from "./HomeParts";
 
 interface AuditEntry {
@@ -160,6 +161,7 @@ export async function AdminHome({ user, token, tenant, locale, display, homes }:
             </div>
           </SectionCard>
         )}
+        {has("evidence.read") && <EvidenceCard token={token} tenant={tenant} locale={locale} display={display} />}
         {automation && (
           <SectionCard id="admin-automation" title={t("automation.title")}>
             <div className="space-y-3" data-testid="admin-automation">

@@ -10,6 +10,7 @@ using Zelvo.Data.Clients;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Reports;
 using Zelvo.Data.Tenancy;
+using Zelvo.Licensing;
 using Zelvo.Tickets.Exports;
 using Zelvo.Tickets.Reports;
 
@@ -175,7 +176,8 @@ public sealed partial class ReportScheduleJob(
         var scopeOfRecipient = ReportAccess.MayReceive(permissions, kind)
             ? await ReportAccess.ScopeForAsync(db, kind, delivery.RecipientId, permissions, cancellationToken).ConfigureAwait(false)
             : null;
-        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null || !scopeOfRecipient.Sees(request.Kind))
+        if (schedule is null || recipient is not { Status: UserStatus.Active, Email: { Length: > 0 } } || scopeOfRecipient is null || request is null
+            || !scopeOfRecipient.Sees(request.Kind) || !ReportAccess.Licensed(services.GetService<ILicenseService>(), request.Kind))
         {
             delivery.Status = ReportDeliveryStatus.Skipped;
             delivery.Error = recipient is not { Status: UserStatus.Active } ? "The recipient is no longer active."
@@ -198,13 +200,24 @@ public sealed partial class ReportScheduleJob(
                 services.GetRequiredService<ITenantContext>().SetClientFocus(focus);
             }
 
-            var (html, fileName) = await new ReportRenderer(db, time).HtmlAsync(request, scopeOfRecipient, recipient.Id, format.Language, pdf.FontsDirectory, cancellationToken)
+            var reports = new ReportRenderer(db, time);
+            var report = await reports.BuildAsync(request, scopeOfRecipient with { VerifyAudit = true }, cancellationToken).ConfigureAwait(false);
+            var (html, fileName) = await reports.HtmlOfAsync(report, request, scopeOfRecipient, recipient.Id, format.Language, pdf.FontsDirectory, cancellationToken)
                 .ConfigureAwait(false);
+            // Task Q2: an evidence pack is the PDF and the Excel workbook of the same report.
+            (byte[] Content, string FileName)? workbook = report is EvidenceReport evidence
+                ? await reports.WorkbookAsync(evidence, request, recipient.Id, format.Language, services.GetService<IInstallationWatermark>()?.Current, cancellationToken).ConfigureAwait(false)
+                : null;
             services.GetRequiredService<ITenantContext>().SetClientFocus(ClientFocus.None);
             var content = await renderer.RenderAsync(html, cancellationToken).ConfigureAwait(false);
             var message = await EmailAsync(services, composer, schedule, delivery, request, recipient, format, cancellationToken).ConfigureAwait(false);
             result = await services.GetRequiredService<IEmailSender>()
-                .SendAsync(message with { Attachments = [new EmailAttachment(fileName, "application/pdf", content)] }, cancellationToken).ConfigureAwait(false);
+                .SendAsync(message with
+                {
+                    Attachments = workbook is { } sheets
+                        ? [new EmailAttachment(fileName, "application/pdf", content), new EmailAttachment(sheets.FileName, EvidenceWorkbook.ContentType, sheets.Content)]
+                        : [new EmailAttachment(fileName, "application/pdf", content)],
+                }, cancellationToken).ConfigureAwait(false);
         }
         catch (PdfRenderException exception)
         {
@@ -256,7 +269,7 @@ public sealed partial class ReportScheduleJob(
         static string Plain(string text) => text.Replace("{{", "{ {", StringComparison.Ordinal);
         var template = new TemplateText(
             ReportTexts.Get(language, "emailSubject", ("name", Plain(schedule.Name)), ("period", period)),
-            ReportTexts.Get(language, "emailIntro", ("name", Plain(schedule.Name)), ("period", period)) + "\n\n"
+            ReportTexts.Get(language, request.Kind == ReportKind.Evidence ? "emailIntroEvidence" : "emailIntro", ("name", Plain(schedule.Name)), ("period", period)) + "\n\n"
                 + ReportTexts.Get(language, "emailWhy", ("owner", Plain(owner))),
             string.Empty,
             ReportTexts.Get(language, "emailOpen"));

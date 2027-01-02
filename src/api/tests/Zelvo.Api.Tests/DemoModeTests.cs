@@ -8,6 +8,7 @@ using Zelvo.Api.Identity;
 using Zelvo.Data.Identity;
 using Zelvo.Data.Tenancy;
 using Zelvo.Licensing;
+using Zelvo.Tickets.Reports;
 
 namespace Zelvo.Api.Tests;
 
@@ -170,6 +171,24 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("p1-reviews", ran);
         await using var db = TestData.AppContext(database, tenant);
 
+        // Task Q2: the evidence of the sample records: figures and samples in every section, every word of it in the report texts.
+        Assert.Contains("q2-evidence", ran);
+        Assert.Equal(Data.Reports.ReportFrequency.Quarterly, (await db.ReportSchedules.AsNoTracking().SingleAsync(s => s.Report == nameof(ReportKind.Evidence), Ct)).Frequency);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await using (var reading = TestData.AppContext(database, tenant))
+        {
+            var scope = ReportAccess.EvidenceScope(PermissionCatalog.All.ToHashSet(StringComparer.Ordinal))! with { VerifyAudit = true };
+            var evidence = await new ReportBuilder(reading).EvidenceAsync(new ReportFilter(today.AddDays(-180), today.AddDays(1), [], [], []), scope, DateTimeOffset.UtcNow, Ct);
+            Assert.True(evidence.Audit?.Valid);
+            // Seeding changes settings as the system, which is not evidence of an administrator's change.
+            Assert.All(evidence.Sections.Where(s => s.Key != "administration"), s => Assert.True(s.Figures.Any(f => f.Value > 0), s.Key));
+            Assert.All(evidence.Sections.Where(s => s.Key is not ("administration" or "audit")), s => Assert.True(s.Samples?.Count > 0, s.Key));
+            var samples = evidence.Sections.SelectMany(s => s.Samples ?? []).ToList();
+            Assert.All(samples, s => Assert.True(ReportTexts.Has("evidence.kinds." + s.Kind) && (s.State is null || ReportTexts.Has("evidence.states." + s.State)), $"{s.Kind} {s.State}"));
+            Assert.All(samples.SelectMany(s => s.Approvals), a => Assert.True(ReportTexts.Has("evidence.actions." + a.Action), a.Action));
+            Assert.All(new[] { "catalogue", "changes", "reviews", "knowledge" }, key => Assert.Contains(evidence.Sections.Single(s => s.Key == key).Samples!, s => s.Approvals.Count > 0));
+        }
+
         // Task R2: a disk alert cleared without an incident, and a restart that waits for two people.
         Assert.Contains("r2-automatic-runbooks", ran);
         var disk = await db.AlertGroups.AsNoTracking().SingleAsync(g => g.Outcome == Zelvo.Data.Events.AlertGroupOutcome.Runbook, Ct);
@@ -299,7 +318,7 @@ public sealed class DemoModeTests(DatabaseFixture database) : IAsyncDisposable
         Assert.Contains("f2-reporting", ran);
         Assert.True(await db.Tickets.CountAsync(t => t.CreatedById == null && t.CreatedAt < DateTimeOffset.UtcNow.AddDays(-150), Ct) > 10);
         Assert.True(await db.HappinessRatings.CountAsync(Ct) > 50);
-        Assert.Single(await db.ReportSchedules.Include(s => s.Recipients).Where(s => s.Recipients.Count == 1).ToListAsync(Ct));
+        Assert.Single(await db.ReportSchedules.Include(s => s.Recipients).Where(s => s.Recipients.Count == 1 && s.Report != nameof(ReportKind.Evidence)).ToListAsync(Ct));
         Assert.Contains(await db.TenantSettings.Select(s => s.Key).ToListAsync(Ct), k => k == "setup.progress");
     }
 

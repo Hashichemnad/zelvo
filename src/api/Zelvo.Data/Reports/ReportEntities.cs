@@ -14,6 +14,9 @@ public enum ReportFrequency
 
     /// <summary>Every month on a day; covers the month before.</summary>
     Monthly,
+
+    /// <summary>On a day of January, April, July and October; covers the quarter before (task Q2).</summary>
+    Quarterly,
 }
 
 /// <summary>
@@ -53,7 +56,7 @@ public sealed class ReportSchedule : ITenantOwned, IClientOwned, IAuditedEntity
     /// <summary>Weekly: ISO day of the week, 1 Monday to 7 Sunday.</summary>
     public int? DayOfWeek { get; set; }
 
-    /// <summary>Monthly: day of the month, 1–28.</summary>
+    /// <summary>Monthly and quarterly: day of the month, 1–28.</summary>
     public int? DayOfMonth { get; set; }
 
     /// <summary>Time of day in the tenant's time zone, in minutes after midnight.</summary>

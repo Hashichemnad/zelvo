@@ -1,5 +1,5 @@
 import {
-  Activity, BadgeCheck, Building, Building2, Cable, Gauge, HardDrive, Inbox, LayoutDashboard, Smile, UsersRound, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileStack, GitPullRequestArrow, Headset,
+  Activity, BadgeCheck, Building, Building2, Cable, Gauge, HardDrive, Inbox, LayoutDashboard, Smile, UsersRound, Blocks, Bot, BookOpen, Bug, ChartColumn, ClipboardList, CreditCard, FileCheck, FileStack, GitPullRequestArrow, Headset,
   HeartPulse, House, LayoutGrid, Laptop, LifeBuoy, ListChecks, Megaphone, MessageSquareText, MessagesSquare, ScreenShare, Network, NotebookPen,
   Radio, ScrollText, SearchCode, Timer, Settings, ShieldCheck, Siren, Ticket, TrendingUp, Wrench, type LucideIcon,
 } from "lucide-react";
@@ -37,6 +37,7 @@ export const navIcons: Record<NavIcon, LucideIcon> = {
   cmdb: Network,
   assets: Laptop,
   reports: ChartColumn,
+  evidence: FileCheck,
   improvement: TrendingUp,
   wellbeing: HeartPulse,
   settings: Settings,

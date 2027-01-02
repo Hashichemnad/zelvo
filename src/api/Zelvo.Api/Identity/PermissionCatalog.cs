@@ -398,6 +398,12 @@ internal static class Permissions
 
     /// <summary>Task R1: approve a runbook's version and set its risk; not its author's own (four eyes). Tenant administrators; never for integrations.</summary>
     public const string RunbooksApprove = "runbooks.approve";
+
+    /// <summary>
+    /// Task Q2 (module 32): the ISO/IEC 20000-1 evidence report and its packs (auditors,
+    /// executives, administrators). Samples show only records the reader may read.
+    /// </summary>
+    public const string EvidenceRead = Zelvo.Tickets.Reports.ReportPermissions.Evidence;
 }
 
 /// <summary>A field of a resource that field rules can hide or make read-only.</summary>
@@ -525,6 +531,7 @@ internal static class PermissionCatalog
         Permissions.RunbooksRun,
         Permissions.RunbooksManage,
         Permissions.RunbooksApprove,
+        Permissions.EvidenceRead,
     ];
 
     /// <summary>
@@ -700,12 +707,18 @@ internal static class PermissionCatalog
             [Permissions.AuditRead, Permissions.UsersRead, Permissions.IncidentsRead, Permissions.DirectoryRead, Permissions.KnowledgeRead, Permissions.RequestsRead,
                 Permissions.VoiceRead, Permissions.VoiceReport, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.PaymentsRead,
                 Permissions.CmdbRead, Permissions.AssetsRead, Permissions.WellbeingRead, Permissions.ProblemsRead,
-                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.BillingRead],
+                Permissions.ChangesRead, Permissions.EventsRead, Permissions.ImprovementRead, Permissions.ReviewsRead, Permissions.BillingRead, Permissions.EvidenceRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read }),
         // Task T2: applies to people of a client only; everything they see is limited to their client.
         new(BuiltInRoles.ClientAdmin, new LocalizedText("Client administrator", "مسؤول العميل"),
             [Permissions.UsersRead, Permissions.UsersManage, Permissions.ApprovalsRead, Permissions.ReportsRead, Permissions.ReportsAll, Permissions.StatusPageManage, Permissions.BillingRead],
             new Dictionary<string, FieldAccess> { ["users.email"] = FieldAccess.Read, ["users.phone"] = FieldAccess.Edit }),
+        // Task Q2 (decision 20 of the Phase 4 plan): reads the evidence and the records behind it; changes nothing.
+        new(BuiltInRoles.Auditor, new LocalizedText("Auditor", "مدقق"),
+            [Permissions.EvidenceRead, Permissions.ReportsAll, Permissions.AuditRead, Permissions.ApprovalsRead, Permissions.DirectoryRead, Permissions.IncidentsRead, Permissions.RequestsRead,
+                Permissions.VoiceRead, Permissions.KnowledgeRead, Permissions.CmdbRead, Permissions.AssetsRead, Permissions.ProblemsRead, Permissions.ChangesRead, Permissions.EventsRead,
+                Permissions.ImprovementRead, Permissions.ReviewsRead],
+            new Dictionary<string, FieldAccess>()),
     ];
 
     /// <summary>Permissions the tenant administrator role always keeps, so a tenant cannot lock itself out.</summary>
@@ -747,6 +760,7 @@ internal static class PermissionCatalog
         Permissions.CobrowseUse or Permissions.CobrowseReview => Zelvo.Licensing.LicensedModules.RecordingCobrowse,
         Permissions.ClientsManage or Permissions.TimeLog or Permissions.BillingRead => Zelvo.Licensing.LicensedModules.MultiClient,
         Permissions.RunbooksRun or Permissions.RunbooksManage or Permissions.RunbooksApprove => Zelvo.Licensing.LicensedModules.Runbooks,
+        Permissions.EvidenceRead => Zelvo.Licensing.LicensedModules.CertificationEvidence,
         _ when Zelvo.Tickets.RecordPermissions.Parse(permission) is not null => Zelvo.Licensing.LicensedModules.WorkflowAutomation,
         Permissions.IncidentsRead or Permissions.IncidentsCreate or Permissions.IncidentsEdit or Permissions.IncidentsAssign or Permissions.IncidentsMajor
             => Zelvo.Licensing.LicensedModules.Incidents,

@@ -5,7 +5,7 @@
 
 import { displayLocale, type CalendarSystem, type DigitSystem } from "./format";
 
-export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness" | "Improvement" | "Experience" | "Billing";
+export type ReportKind = "Overview" | "Volumes" | "Backlog" | "Sla" | "Agents" | "Happiness" | "Improvement" | "Experience" | "Billing" | "Evidence";
 export type ReportInterval = "Day" | "Week" | "Month";
 export type RecordType = "Incident" | "ServiceRequest" | "Complaint" | "Inquiry" | "Suggestion";
 
@@ -23,16 +23,21 @@ export const dashboards = [
   { kind: "Experience", slug: "experience" },
   // Task T3: a client's service report of one month.
   { kind: "Billing", slug: "billing" },
+  // Task Q2: ISO/IEC 20000-1 evidence.
+  { kind: "Evidence", slug: "evidence" },
 ] as const satisfies readonly { kind: ReportKind; slug: string }[];
 
 export type DashboardSlug = (typeof dashboards)[number]["slug"];
 
 /**
  * The dashboards of a scope: a client's administrator sees none about the organisation's staff or
- * its improvement work (task T2); client service reports are for holders of `billing.read` (task T3).
+ * its improvement work (task T2); client service reports are for holders of `billing.read` (task T3);
+ * the evidence report for `evidence.read` or `reports.all` with module 32 (task Q2), and it is the only
+ * one of somebody who reads no records.
  */
-export function dashboardsFor(scope: Pick<ReportScope, "mode" | "canReadBilling">) {
-  return dashboards.filter((d) => (d.kind !== "Billing" || scope.canReadBilling) && (scope.mode !== "Client" || (d.kind !== "Agents" && d.kind !== "Improvement")));
+export function dashboardsFor(scope: Pick<ReportScope, "mode" | "canReadBilling" | "canReadEvidence"> & { types?: RecordType[] }) {
+  if (scope.types?.length === 0) return dashboards.filter((d) => d.kind === "Evidence" && scope.canReadEvidence);
+  return dashboards.filter((d) => (d.kind !== "Billing" || scope.canReadBilling) && (d.kind !== "Evidence" || scope.canReadEvidence) && (scope.mode !== "Client" || (d.kind !== "Agents" && d.kind !== "Improvement")));
 }
 
 /** The dashboard of a path segment, or null. */
@@ -60,6 +65,8 @@ export interface ReportScope {
   canSchedule: boolean;
   /** Task T3: may read the service reports of clients. */
   canReadBilling?: boolean;
+  /** Task Q2: may read the ISO/IEC 20000-1 evidence. */
+  canReadEvidence?: boolean;
 }
 
 export interface ReportTargets {
@@ -211,8 +218,13 @@ export interface ImprovementReport {
   register: { total: number; byStatus: KeyCount[]; created: number; done: number; overdue: number } | null;
 }
 
-export type ReportFrequency = "Daily" | "Weekly" | "Monthly";
-export const reportFrequencies: ReportFrequency[] = ["Daily", "Weekly", "Monthly"];
+export type ReportFrequency = "Daily" | "Weekly" | "Monthly" | "Quarterly";
+export const reportFrequencies: ReportFrequency[] = ["Daily", "Weekly", "Monthly", "Quarterly"];
+
+/** How often a report may be sent: a client service report monthly, an evidence pack monthly or quarterly. */
+export function frequenciesOf(report: ReportKind): ReportFrequency[] {
+  return report === "Billing" ? ["Monthly"] : report === "Evidence" ? ["Monthly", "Quarterly"] : reportFrequencies;
+}
 
 export interface ReportPerson {
   id: string;

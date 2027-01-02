@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Zelvo.Data;
 using Zelvo.Data.Directory;
 using Zelvo.Data.Identity;
+using Zelvo.Licensing;
 
 namespace Zelvo.Tickets.Reports;
 
@@ -59,6 +60,12 @@ public static class ReportAccess
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(permissions);
+        if (kind == ReportKind.Evidence)
+        {
+            // Task Q2: never for a client's people; the organisation gives them the pack itself.
+            return await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.ClientId != null, cancellationToken).ConfigureAwait(false) ? null : EvidenceScope(permissions);
+        }
+
         if (kind != ReportKind.Billing)
         {
             return await ScopeAsync(db, userId, permissions, cancellationToken).ConfigureAwait(false);
@@ -72,6 +79,26 @@ public static class ReportAccess
         var ofClient = await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.ClientId != null, cancellationToken).ConfigureAwait(false);
         return ReportScope.Everything with { Billing = true, Client = ofClient, PortalRatings = false };
     }
+
+    /// <summary>
+    /// The scope of the ISO/IEC 20000-1 evidence report (task Q2): every record of the organisation
+    /// in figures, samples only of the kinds of records the reader may read. Null without
+    /// <see cref="ReportPermissions.Evidence"/> or <see cref="ReportPermissions.All"/>.
+    /// </summary>
+    public static ReportScope? EvidenceScope(IReadOnlySet<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        return permissions.Contains(ReportPermissions.Evidence) || permissions.Contains(ReportPermissions.All)
+            ? ReportScope.Everything with { EvidenceReads = permissions }
+            : null;
+    }
+
+    /// <summary>
+    /// Whether the license includes <paramref name="kind"/>: evidence reports belong to module 32, also for
+    /// holders of <see cref="ReportPermissions.All"/>. Without a license service (some tests) everything is.
+    /// </summary>
+    public static bool Licensed(ILicenseService? license, ReportKind kind) =>
+        kind != ReportKind.Evidence || license?.IsModuleLicensed(LicensedModules.CertificationEvidence) != false;
 
     /// <summary>
     /// The permissions an active person holds through their roles, for the worker (no token, so a
@@ -96,7 +123,9 @@ public static class ReportAccess
     public static bool MayReceive(IReadOnlySet<string> permissions, ReportKind kind = ReportKind.Overview)
     {
         ArgumentNullException.ThrowIfNull(permissions);
-        return kind == ReportKind.Billing ? permissions.Contains(ReportPermissions.Billing) : permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All);
+        return kind == ReportKind.Billing ? permissions.Contains(ReportPermissions.Billing)
+            : kind == ReportKind.Evidence ? permissions.Contains(ReportPermissions.Evidence) || permissions.Contains(ReportPermissions.All)
+            : permissions.Contains(ReportPermissions.Read) || permissions.Contains(ReportPermissions.All);
     }
 }
 

@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AgentsView, OverviewView } from "@/components/reports/DashboardViews";
 import { ReportShell } from "@/components/reports/ReportShell";
+import { redirect } from "@/i18n/navigation";
 import { getJsonAs } from "@/lib/api";
 import { getDisplayFormat } from "@/lib/display";
 import { loadFilterGroups, loadReportScope } from "@/lib/report-pages";
@@ -27,6 +28,10 @@ export default async function ReportsPage({ params, searchParams }: PageProps<"/
   const scope = user ? await loadReportScope(token, tenant) : null;
   if (scope === "forbidden" || scope === null) {
     return <p role="alert" data-testid="reports-no-access">{t(scope === "forbidden" ? "noAccess" : "unavailable")}</p>;
+  }
+  // Task Q2: somebody who reads no records, only the evidence.
+  if (scope.types.length === 0 && scope.canReadEvidence) {
+    redirect({ href: "/reports/evidence", locale });
   }
   const filter = readFilter(await searchParams);
   const query = filterQuery(filter);
